@@ -38,7 +38,7 @@
   var draft = { name: "", mobile: "", idCard: "", bankName: "", cardNo: "", remarks: "", wallet: "" };
   var rememberCard = true, rememberPrefTouched = false, userClearedDraft = false, delArmIdx = -1, delArmTimer = 0;
   var pollTimer = 0, clockTimer = 0, visBound = false, serverClockOffset = 0;
-  var pasteSeq = 0, activeClipSeq = 0, clipTimer = 0, submitSeq = 0;
+  var pasteSeq = 0, activeClipSeq = 0, clipTimer = 0, submitSeq = 0, activeRecFieldKey = "";
 
   // 官方节假日出款与提前截单安排（北京时间 UTC+8，供本地每分钟实时刷新，与服务端 lib/cnh.js 严格同步）
   var HOLIDAY_SCHEDULE = [
@@ -222,9 +222,7 @@
       if (suspDates.length) briefHtml += '<span class="cnh-hb susp">' + esc(suspDates.join("、")) + ' 全天暂停出款</span>';
     }
 
-    var isDesk = true;
-    try { isDesk = window.innerWidth > 760; } catch (e) {}
-    var autoOpen = isDesk || fx.holidayAlert === "suspended" || fx.holidayAlert === "early_cutoff_open" || fx.holidayAlert === "early_cutoff_preopen" || fx.holidayAlert === "early_cutoff_closed";
+    var autoOpen = fx.holidayAlert === "suspended" || fx.holidayAlert === "early_cutoff_open" || fx.holidayAlert === "early_cutoff_preopen" || fx.holidayAlert === "early_cutoff_closed";
 
     var tilesHtml = list.map(function (item) {
       var stCls = item.state === "today_closed" ? " is-today-off"
@@ -596,6 +594,7 @@
     });
     if (g("cnh-smart-in")) g("cnh-smart-in").value = "";
     saveSessionDraft();
+    activeRecFieldKey = "";
     syncSavedCardActiveUi(cardsSnapshot);
     updateRecipientFieldWarns(true);
     var msgEl = g("cnh-smart-msg");
@@ -814,6 +813,10 @@
     if (curBalEl && payMode === "anubis") {
       curBalEl.textContent = bals[selAsset] != null ? ("可用 " + fmtTok(bals[selAsset], selAsset) + " " + selAsset) : "";
     }
+    var maxEl = g("cnh-max");
+    if (maxEl && payMode === "anubis") {
+      maxEl.hidden = !(bals[selAsset] > 0);
+    }
   }
 
   var pubFetchSeq = 0;
@@ -891,37 +894,33 @@
     var q = calcQuoteLocal(activeAsset, amtStr, pubData.prices, cfg);
 
     var outEl = g("cnh-q-cnh");
-    if (outEl) outEl.textContent = q.cnhNet > 0 ? ("¥ " + num(q.cnhNet, 2)) : "¥ 0.00";
+    if (outEl) {
+      outEl.textContent = "";
+      var yenSm = document.createElement("small");
+      yenSm.textContent = "¥";
+      outEl.appendChild(yenSm);
+      outEl.appendChild(document.createTextNode(q.cnhNet > 0 ? num(q.cnhNet, 2) : "0.00"));
+    }
 
     var rateEl = g("cnh-q-rate");
     if (rateEl) {
       if (q.cnhNet > 0) {
-        if (activeAsset === "DAI" || activeAsset === "USDT") {
-          rateEl.textContent = "1 " + activeAsset + " ≈ ¥" + num(q.effCnhPerToken, 4);
-        } else {
-          rateEl.textContent = "1 " + activeAsset + " ≈ $" + num(q.tokenPriceUsd, activeAsset === "LGNS" ? 4 : 2) + " ≈ ¥" + num(q.effCnhPerToken, 2);
-        }
+        rateEl.textContent = "";
+        var rateNum = document.createElement("span");
+        rateNum.setAttribute("data-nolang", "");
+        rateNum.textContent = "1 " + activeAsset + " ≈ ¥" + num(q.effCnhPerToken, 4);
+        var rateNote = document.createElement("span");
+        rateNote.textContent = " · 已含全部费用，不再另扣";
+        rateEl.appendChild(rateNum);
+        rateEl.appendChild(rateNote);
       } else {
-        rateEl.textContent = "输入数量实时试算";
+        rateEl.textContent = "输入 DAI 数量实时计算实到金额";
       }
     }
 
     var eqEl = g("cnh-amt-eq");
     if (eqEl) {
       eqEl.textContent = q.equivUsdt > 0 ? ("≈ $" + num(q.equivUsdt, 2) + " USD") : "";
-    }
-
-    var bdEl = g("cnh-q-bd");
-    if (bdEl) {
-      var fmtPct = function (bps) { return (Number(bps || 0) / 100).toFixed(2).replace(/\.00$/, ""); };
-      var rows = "";
-      if (q.platformFeeBps > 0) {
-        var capTxt = "含换汇通道费共 " + fmtPct(q.totalFeeBps) + "% 封顶";
-        rows += '<div><span>① 平台合规出金服务费（' + esc(fmtPct(q.platformFeeBps)) + '% · ' + esc(capTxt) + '）</span><b>-$' + num(q.platformFeeUsd, 2) + " USD</b></div>";
-      }
-      rows += '<div><span>② 持牌换汇通道（换汇费 ' + esc(fmtPct(q.baxsFeeBps)) + '% · 离岸汇率 ' + num(cfg.usdToCnh, 4) + '）</span><b>' + (q.cnhGross > 0 ? ("¥" + num(q.cnhGross, 2)) : "—") + "</b></div>";
-      rows += '<div><span>③ 大陆银行卡合规打款（后台全程代操作 · 不冻卡）</span><b class="ok">' + (cfg.rmbTransferFee > 0 ? ("-¥" + num(cfg.rmbTransferFee, 2)) : "0 CNH 免手续费") + "</b></div>";
-      bdEl.innerHTML = rows;
     }
 
     var minCnh = Number(cfg.minCnh != null ? cfg.minCnh : 1500);
@@ -948,7 +947,7 @@
               b.classList.toggle("on", Number(b.getAttribute("data-cnh-amt")) === Number(amtStr));
             });
             updateQuoteDom();
-    updateRecipientFieldWarns(false);
+            updateRecipientFieldWarns(false);
           };
         }
       } else {
@@ -961,17 +960,34 @@
     var ctaMeta = g("cnh-cta-meta");
     var fxNow = computeLiveFxWindow();
     if (ctaMeta) {
-      var rmbStr = q.cnhNet > 0 ? ("¥" + num(q.cnhNet, 2)) : "—";
-      ctaMeta.className = "cnh-cta-meta " + (fxNow.open ? "open" : "queue");
-      ctaMeta.innerHTML = fxNow.open
-        ? ('<span>🟢 预计到账 <b>' + esc(rmbStr) + '</b></span><span>' + (fxNow.holidayAlert === "early_cutoff_open" ? ("今日 " + esc(fxNow.closeTimeText) + " 截单 · 2 秒验真后后台自动处理") : "工作日实时出金时段 · 2 秒验真后后台自动处理") + '</span>')
-        : ('<span>⏳ 预计到账 <b>' + esc(rmbStr) + '</b></span><span>' + esc(fxNow.queueReason || "非出金时段") + ' · 锁价排队至' + esc(fxNow.nextOpenText) + '</span>');
+      ctaMeta.className = "cnh-opus-eta " + (fxNow.open ? "open" : "queue");
+      if (fxNow.open) {
+        ctaMeta.innerHTML = fxNow.holidayAlert === "early_cutoff_open"
+          ? ('<strong>1–3 小时</strong><p>今日 <b>' + esc(fxNow.closeTimeText) + '</b> 前完成转入，一般 1–3 小时内合规直付到卡，最快约 30 分钟。</p><p class="cnh-opus-eta-sub">超时后订单自动锁价排队，顺延至下个工作日 09:30（北京时间）起按顺序出款。</p>')
+          : '<strong>1–3 小时</strong><p>工作日实时出金时段，一般 1–3 小时内合规直付到卡，最快约 30 分钟。</p><p class="cnh-opus-eta-sub">夜间、周末及法定节假日照常锁价接单，下个工作日 09:30（北京时间）按顺序出款。</p>';
+      } else {
+        ctaMeta.innerHTML = '<strong>锁价排队</strong><p><span>' + esc(fxNow.queueReason || "当前非实时出金时段") + '</span><span>，现在下单自动锁价，将于</span><span>' + esc(fxNow.nextOpenText || "下个工作日 09:30（北京时间）按顺序批量出金") + '</span><span>。</span></p><p class="cnh-opus-eta-sub">工作日实时出金时段为周一至周五 09:30–18:30（北京时间），一般 1–3 小时到账。</p>';
+      }
     }
     if (goBtn && !busy && payMode === "anubis" && cfg.anubisReady && !cfg.paused) {
       var dispAmt = Number(amtStr) > 0 ? (amtStr + " DAI") : "DAI";
-      goBtn.textContent = fxNow.open
-        ? ("确认实时出金 · 转入 " + dispAmt)
-        : ("确认排队出金 · 转入 " + dispAmt);
+      goBtn.textContent = "";
+      var spHead = document.createElement("span");
+      spHead.textContent = fxNow.open ? "确认出金 · 转入 " : "确认排队出金 · 转入 ";
+      goBtn.appendChild(spHead);
+      var spAmt = document.createElement("span");
+      spAmt.setAttribute("data-nolang", "");
+      spAmt.textContent = dispAmt;
+      goBtn.appendChild(spAmt);
+      if (q.cnhNet > 0) {
+        var spMid = document.createElement("span");
+        spMid.textContent = "，实到 ";
+        goBtn.appendChild(spMid);
+        var emCnh = document.createElement("em");
+        emCnh.setAttribute("data-nolang", "");
+        emCnh.textContent = "¥ " + num(q.cnhNet, 2);
+        goBtn.appendChild(emCnh);
+      }
     }
   }
 
@@ -1203,6 +1219,7 @@
       filled.push(lb);
     });
     if (filled.length) {
+      activeRecFieldKey = "";
       userClearedDraft = false;
       saveSessionDraft();
       syncSavedCardActiveUi();
@@ -1270,6 +1287,7 @@
             userClearedDraft = false;
             saveSessionDraft();
             syncSavedCardActiveUi();
+            activeRecFieldKey = "";
             curEl.classList.remove("cnh-flash");
             void curEl.offsetWidth;
             curEl.classList.add("cnh-flash");
@@ -1341,6 +1359,83 @@
         }
       }
     }
+    syncRecipientStepStates();
+  }
+
+  function syncRecipientStepStates(nextFocusKey) {
+    if (typeof nextFocusKey === "string") activeRecFieldKey = nextFocusKey;
+    var gd = cnhGuard();
+    var defs = [
+      { key: "name", rowId: "cnh-f-name", inId: "cnh-name" },
+      { key: "mobile", rowId: "cnh-f-mobile", inId: "cnh-mob" },
+      { key: "idCard", rowId: "cnh-f-idCard", inId: "cnh-idcard" },
+      { key: "bankName", rowId: "cnh-f-bankName", inId: "cnh-bank" },
+      { key: "cardNo", rowId: "cnh-f-cardNo", inId: "cnh-card" }
+    ];
+    var doneMap = {};
+    var doneCnt = 0;
+    var firstTodo = "";
+    defs.forEach(function (f) {
+      var el = g(f.inId);
+      var raw = el ? el.value : (draft[f.key] || "");
+      var ok = false;
+      if (f.key === "name") {
+        var nm = cleanSingleField("name", raw);
+        ok = /^[\u4e00-\u9fa5·]{2,20}$/.test(nm) && !(gd && gd.detectTradName && gd.detectTradName(nm).hasTrad);
+      } else if (f.key === "mobile") {
+        ok = /^1[3-9]\d{9}$/.test(cleanSingleField("mobile", raw));
+      } else if (f.key === "idCard") {
+        ok = /^\d{17}[\dX]$/.test(cleanSingleField("idCard", raw));
+      } else if (f.key === "bankName") {
+        var bn = cleanPasteStr(raw).replace(/^(?:收款银行|开户银行|开户网点|开户行|所属银行|银行名称|银行)\s*[:：]\s*/, "").replace(/\s+/g, " ").trim();
+        ok = bn.length >= 2 && bn.length <= 40;
+      } else if (f.key === "cardNo") {
+        var cn = cleanSingleField("cardNo", raw);
+        ok = (gd && gd.checkMainlandDebitCard) ? !!gd.checkMainlandDebitCard(cn).ok : /^\d{16,19}$/.test(cn);
+      }
+      doneMap[f.key] = ok;
+      if (ok) doneCnt++;
+      else if (!firstTodo) firstTodo = f.key;
+    });
+
+    var lampKey = activeRecFieldKey || firstTodo;
+    defs.forEach(function (f) {
+      var row = g(f.rowId);
+      if (!row) return;
+      var st = (f.key === lampKey) ? "active" : (doneMap[f.key] ? "done" : "todo");
+      row.classList.toggle("is-active", st === "active");
+      row.classList.toggle("is-done", st === "done");
+      row.classList.toggle("is-todo", st === "todo");
+      var stEl = row.querySelector(".cnh-opus-fst");
+      if (stEl && row.dataset.cnhSt !== st) {
+        row.dataset.cnhSt = st;
+        stEl.textContent = st === "active" ? "正在填写" : (st === "done" ? "已填" : "待填");
+      }
+    });
+
+    var meter = g("cnh-fill-meter");
+    if (meter) meter.style.setProperty("--n", String(doneCnt));
+    var cntEl = g("cnh-fill-cnt");
+    if (cntEl) cntEl.textContent = String(doneCnt) + " / 5";
+
+    var dg = pubData && pubData.domainGate;
+    var domOk = !!(account && dg && dg.wallet === low(account) && dg.ok === true);
+    var s2 = g("cnh-step-2");
+    if (s2) {
+      var s2Done = doneCnt === 5;
+      var s2Act = !s2Done && (domOk || !!activeRecFieldKey);
+      s2.classList.toggle("is-done", s2Done);
+      s2.classList.toggle("is-active", s2Act);
+      s2.classList.toggle("is-todo", !s2Done && !s2Act);
+    }
+    var s3 = g("cnh-step-3");
+    var readyGo = domOk && doneCnt === 5;
+    if (s3) {
+      s3.classList.toggle("is-active", readyGo);
+      s3.classList.toggle("is-todo", !readyGo);
+    }
+    var goBtn = g("cnh-go");
+    if (goBtn) goBtn.classList.toggle("is-active", readyGo && !busy);
   }
 
   function localValidateRecipient() {
@@ -1365,7 +1460,7 @@
     }
     if (!/^1[3-9]\d{9}$/.test(mobile)) return { ok: false, error: "请先填写有效的 11 位中国大陆手机号" };
     if (!/^\d{17}[\dX]$/.test(idCard)) return { ok: false, error: "请先填写有效的 18 位中国大陆身份证号" };
-    if (bankName.length < 2) return { ok: false, error: "请先填写或点选收款银行名称" };
+    if (bankName.length < 2 || bankName.length > 40) return { ok: false, error: "请先填写或点选有效的收款银行名称" };
     if (gd && gd.checkMainlandDebitCard) {
       var cardChk = gd.checkMainlandDebitCard(cardNo);
       if (!cardChk.ok) {
@@ -1727,26 +1822,33 @@
     var meta = (pubData && pubData.statusMeta && pubData.statusMeta[o.status]) || { label: o.status, step: 1, tone: "wait" };
     var step = Number(meta.step || 0);
     var isAnubis = o.net === "ANUBIS";
-    var assetSym = o.asset || "USDT";
+    var assetSym = o.asset || (isAnubis ? "DAI" : "USDT");
     var tokAmt = o.tokenAmt || o.usdt || 0;
-    var steps = isAnubis
-      ? ["1. 转入 " + assetSym, "2. 链上自动验真", "3. 后台合规换汇", "4. 人民币到账"]
-      : ["1. 转入 USDT", "2. 核验到账", "3. 后台合规换汇", "4. 人民币到账"];
+    var stepDefs = [
+      { title: "转入 " + assetSym, sub: isAnubis ? "Anubis 链直付" : (o.net + " 转账") },
+      { title: "链上验真", sub: isAnubis ? "约 2 秒自动核验" : "链上核验" },
+      { title: "持牌结汇", sub: "一般 1–3 小时" },
+      { title: "人民币到卡", sub: "直付储蓄卡" }
+    ];
     var canSubmitTx = (o.status === "pending_usdt" || o.status === "paid_usdt");
     var isRejected = !!o.bankRejected;
     var r = o.recipient || {};
     var showCnh = o.actualCnh > 0 ? o.actualCnh : (o.quote ? o.quote.cnhNet : 0);
 
-    return '<section class="card cnh-act' + (isRejected ? " is-rej" : "") + '" id="cnh-act-card">' +
+    return '<div class="cnh-opus-act' + (isRejected ? " is-rej" : "") + '" id="cnh-act-card">' +
       '<div class="cnh-act-hd">' +
-        '<div><small>当前合规出金单号</small><b class="mono">' + esc(o.id) + '</b> <button type="button" class="cnh-mini" id="cnh-cp-oid">复制单号</button></div>' +
+        '<div><small>当前合规出金单号</small><b class="mono" data-nolang>' + esc(o.id) + '</b> <button type="button" class="cnh-opus-mini" id="cnh-cp-oid">复制单号</button></div>' +
         (isRejected ? '<span class="cnh-st warn">银行退单 · 请换卡重付</span>' : statusBadge(o.status)) +
       "</div>" +
       (step > 0
-        ? ('<div class="cnh-steps">' + steps.map(function (lb, idx) {
-            var cls = (idx + 1 < step) ? "done" : ((idx + 1 === step) ? "cur" : "");
-            return '<div class="' + cls + '"><i>' + (idx + 1) + "</i><span>" + esc(lb) + "</span></div>";
-          }).join("") + "</div>")
+        ? ('<ol class="cnh-opus-track">' + stepDefs.map(function (stObj, idx) {
+            var numIdx = idx + 1;
+            var cls = (o.status === "done" || numIdx < step) ? "is-done" : (numIdx === step ? "is-active" : "is-todo");
+            var subTxt = (numIdx === step && o.status !== "done")
+              ? (isRejected ? "待换卡" : (o.status === "pending_usdt" && numIdx === 1 ? "待转入" : "处理中"))
+              : (cls === "is-done" ? "已完成" : stObj.sub);
+            return '<li class="' + cls + '" data-n="' + numIdx + '"><b>' + esc(stObj.title) + '</b><span class="cnh-opus-tsub">' + esc(subTxt) + '</span></li>';
+          }).join("") + "</ol>")
         : "") +
       (isRejected
         ? ('<div class="cnh-reject-bar">' +
@@ -1757,22 +1859,22 @@
         : (o.chainVerified
           ? ('<div class="cnh-verified-bar">✅ <b>Anubis 链上已自动核验到账</b>（区块 #' + esc(o.chainBlock) + ' · 实收 ' + fmtTok(tokAmt, assetSym) + ' ' + esc(assetSym) + '），' +
               ((pubData && pubData.fxWindow && !pubData.fxWindow.open && o.status === "usdt_received")
-                ? (esc(pubData.fxWindow.queueReason || "当前为排队时段") + '，您的订单已排入【优先批量出金队列】，将于' + esc(pubData.fxWindow.nextOpenText || "下个工作日 09:30（北京时间）批量出金") + '，后台全程帮您操作！')
-                : '后台正全程帮您完成合规换汇并直付收款银行卡！') + '</div>')
+                ? (esc(pubData.fxWindow.queueReason || "当前为排队时段") + '，您的订单已排入优先出款队列，将于' + esc(pubData.fxWindow.nextOpenText || "下个工作日 09:30（北京时间）批量出金") + '，后台全程帮您操作！')
+                : '后台正全程帮您完成合规结汇并直付收款银行卡！') + '</div>')
           : "")) +
       (!o.chainVerified && o.status === "usdt_received" && pubData && pubData.fxWindow && !pubData.fxWindow.open
         ? ('<div class="cnh-warn-bar">⏳ <b>排队中 · 已锁定优先名额：</b>' + esc(pubData.fxWindow.queueReason || "当前非实时出金时段") + '，将于' + esc(pubData.fxWindow.nextOpenText || "下个工作日 09:30（北京时间）按顺序批量出金") + '，后台全程帮您操作，无需重复提交。</div>')
         : "") +
-      '<div class="cnh-act-sum">' +
-        '<div><small>转出资产</small><b>' + fmtTok(tokAmt, assetSym) + " " + esc(assetSym) + " (" + esc(isAnubis ? "Anubis" : o.net) + ")</b></div>" +
-        '<div><small>' + (o.status === "done" ? "实际到账人民币" : "预计实到银行卡") + '</small><b class="ok">¥' + num(showCnh, 2) + "</b></div>" +
-        '<div><small>收款人 / 银行</small><b>' + esc(r.name || "—") + " · " + esc(r.bankName || "—") + "</b></div>" +
-        '<div><small>收款卡号（已脱敏）</small><b class="mono">' + esc(r.cardNo || "—") + "</b></div>" +
+      '<div class="cnh-opus-ordsum">' +
+        '<div><small>转出资产</small><b data-nolang>' + fmtTok(tokAmt, assetSym) + " " + esc(assetSym) + "</b></div>" +
+        '<div><small>' + (o.status === "done" ? "实际到账人民币" : "预计实到银行卡") + '</small><b class="jade" data-nolang>¥' + num(showCnh, 2) + "</b></div>" +
+        '<div><small>收款人 / 银行</small><b data-nolang>' + esc(r.name || "—") + " · " + esc(r.bankName || "—") + "</b></div>" +
+        '<div><small>收款卡号（已脱敏）</small><b class="mono" data-nolang>' + esc(r.cardNo || "—") + "</b></div>" +
       "</div>" +
       ((o.status === "pending_usdt" || o.status === "paid_usdt")
         ? ('<div class="cnh-dep">' +
             '<div class="cnh-dep-hd"><span>📥 请转入 <b>' + fmtTok(tokAmt, assetSym) + " " + esc(assetSym) + "</b> 至官方专户</span><em>" + (isAnubis ? "Anubis 链" : ("仅限 " + esc(o.net) + " 网络")) + "</em></div>" +
-            '<div class="cnh-dep-addr"><code class="mono">' + esc(o.depositAddr) + '</code><button type="button" class="cnh-cp-big" id="cnh-cp-dep">📋 复制地址</button></div>' +
+            '<div class="cnh-dep-addr"><code class="mono" data-nolang>' + esc(o.depositAddr) + '</code><button type="button" class="cnh-cp-big" id="cnh-cp-dep">📋 复制地址</button></div>' +
             (isAnubis && o.status === "pending_usdt"
               ? (function () {
                   var po = getPendForOrder(o.id);
@@ -1796,44 +1898,68 @@
           "</div>")
         : "") +
       '<div class="cnh-act-meta">' +
-        '<div><span>下单时间</span><b>' + bjTime(o.createdAt) + "</b></div>" +
+        '<div><span>下单时间</span><b data-nolang>' + bjTime(o.createdAt) + "</b></div>" +
         '<div><span>链上转账哈希</span><b>' + txLinkHtml(o.net, o.txHash) + "</b></div>" +
-        (o.baxsRef ? ('<div><span>银行结汇回执号</span><b class="mono">' + esc(o.baxsRef) + "</b></div>") : "") +
+        (o.baxsRef ? ('<div><span>银行结汇回执号</span><b class="mono" data-nolang>' + esc(o.baxsRef) + "</b></div>") : "") +
         (sanitizePublicText(o.adminNote) ? ('<div><span>处理说明</span><b>' + esc(sanitizePublicText(o.adminNote)) + "</b></div>") : "") +
       "</div>" +
-    "</section>";
+    "</div>";
   }
 
   function renderDomainGateHtml() {
     var dg = pubData && pubData.domainGate;
-    if (!account) {
-      return '<div class="cnh-domgate info" id="cnh-domgate">' +
-        '<div class="cnh-dg-txt"><b>🔐 安全防线：需本钱包亲手新注册至少 1 枚 .ailgns 域名</b><small>二级市场购买或他人转赠均不算 · 1 个自注册域名仅限绑定 1 个收款人姓名</small></div>' +
-        '<a class="cnh-mini" href="#/names">去注册域名 →</a>' +
-      "</div>";
-    }
-    if (!dg || dg.wallet !== low(account)) {
-      return '<div class="cnh-domgate info" id="cnh-domgate"><div class="cnh-dg-txt"><b>🔍 正在核验当前钱包的自注册 .ailgns 域名资格…</b></div></div>';
-    }
-    if (dg.ok === true) {
+    var walLabel = account ? (accDomain ? (accDomain + " (" + shortAddr(account) + ")") : shortAddr(account)) : "";
+    if (account && dg && dg.wallet === low(account) && dg.ok === true) {
       var listTxt = (dg.domains || []).slice(0, 3).map(function (d) {
-        return esc(d.domain || "已注册域名") + (d.bound ? (d.boundNameMask ? ("（已绑 " + esc(d.boundNameMask) + "）") : "（已绑定）") : "（可绑定新姓名）");
+        return esc(d.domain || "已注册域名") + (d.bound ? (d.boundNameMask ? ("（已绑 " + esc(d.boundNameMask) + "）") : "（已绑定）") : "（可绑新姓名）");
       }).join("、");
-      return '<div class="cnh-domgate ok" id="cnh-domgate">' +
-        '<div class="cnh-dg-txt"><b>✅ 自注册域名防线已通过（有效持有 ' + esc(dg.selfCount || 1) + (dg.hasMore ? "+" : "") + ' 枚）</b><small>' + (listTxt || "1 个自注册域名仅限绑定 1 个收款人姓名") + "</small></div>" +
-        (dg.unboundCount === 0 && !dg.hasMore ? '<a class="cnh-mini" href="#/names">再注册 1 枚</a>' : "") +
-      "</div>";
+      return '<section class="cnh-opus-card cnh-opus-step is-done is-folded" id="cnh-step-1">' +
+        '<header id="cnh-domgate">' +
+          '<div class="cnh-opus-folded-l">' +
+            '<h2 data-n="1">核验域名</h2>' +
+            '<span class="cnh-opus-folded-tag"><span>已通过 · 持有 ' + esc(dg.selfCount || 1) + (dg.hasMore ? "+" : "") + ' 枚自注册 .ailgns</span>' + (listTxt ? (' <span data-nolang>（' + listTxt + '）</span>') : '') + '</span>' +
+          '</div>' +
+          '<div class="cnh-opus-domacts">' +
+            '<span class="cnh-opus-walchip" id="cnh-wal-who" data-nolang>' + esc(walLabel) + '</span>' +
+            (dg.unboundCount === 0 && !dg.hasMore ? '<a class="cnh-opus-mini" href="#/names">再注册 1 枚</a>' : "") +
+            '<button type="button" class="cnh-opus-mini" id="cnh-conn">刷新余额</button>' +
+          '</div>' +
+        '</header>' +
+      '</section>';
     }
-    if (dg.ok === false) {
-      return '<div class="cnh-domgate warn" id="cnh-domgate">' +
-        '<div class="cnh-dg-txt"><b>🛡️ ' + (dg.hasNonSelfDomain ? "检测到当前钱包仅持有买来或转赠的域名（不可用于出金）" : "当前钱包尚未亲手注册 .ailgns 域名") + '</b><small>OTC 合规法币出金须由当前付款钱包亲手新注册至少 1 枚 .ailgns 域名并持续持有（从别人处购买或转赠均不算），且 1 个域名永久只绑定 1 个姓名。</small></div>' +
-        '<div class="cnh-dg-acts"><a class="cnh-mini pri" href="#/names">去注册域名（5 DAI 起）→</a><button type="button" class="cnh-mini" id="cnh-dom-recheck">已注册？重新核验</button></div>' +
-      "</div>";
+
+    var rowCls = "cnh-opus-domrow";
+    var titleTxt = "需连接钱包并核验自注册 .ailgns 域名";
+    var subTxt = "付款钱包须亲手新注册并持续持有至少 1 枚 .ailgns 域名（买来或转赠均不算），1 个域名永久只绑定 1 个收款人姓名。";
+    var actsHtml = '<button type="button" class="cnh-mini pri" id="cnh-conn">' + (account ? "刷新余额" : "连接钱包") + '</button><a class="cnh-opus-mini" href="#/names">去注册域名 →</a>';
+
+    if (account && (!dg || dg.wallet !== low(account))) {
+      titleTxt = "正在核验当前钱包的自注册 .ailgns 域名资格…";
+      subTxt = "已连接钱包：" + walLabel;
+      actsHtml = '<button type="button" class="cnh-opus-mini" id="cnh-conn">刷新余额</button>';
+    } else if (account && dg && dg.ok === false) {
+      rowCls += " is-warn";
+      titleTxt = dg.hasNonSelfDomain ? "检测到当前钱包仅持有买来或转赠的域名（不可用于出金）" : "当前钱包尚未亲手注册 .ailgns 域名";
+      subTxt = "须由当前付款钱包亲手新注册至少 1 枚 .ailgns 域名并持续持有（5 DAI/年起），1 枚域名永久只绑定 1 个姓名。";
+      actsHtml = '<a class="cnh-mini pri" href="#/names">去注册域名（5 DAI 起）→</a><button type="button" class="cnh-opus-mini" id="cnh-dom-recheck">重新核验</button><button type="button" class="cnh-opus-mini" id="cnh-conn">刷新余额</button>';
+    } else if (account && dg) {
+      titleTxt = "链上域名资格核验繁忙";
+      subTxt = dg.reason || "请稍后点击重新核验";
+      actsHtml = '<button type="button" class="cnh-mini pri" id="cnh-dom-recheck">重新核验</button><button type="button" class="cnh-opus-mini" id="cnh-conn">刷新余额</button>';
     }
-    return '<div class="cnh-domgate info" id="cnh-domgate">' +
-      '<div class="cnh-dg-txt"><b>⏳ 链上域名资格核验繁忙</b><small>' + esc(dg.reason || "请稍后点击重新核验") + "</small></div>" +
-      '<button type="button" class="cnh-mini" id="cnh-dom-recheck">重新核验</button>' +
-    "</div>";
+
+    return '<section class="cnh-opus-card cnh-opus-step is-active" id="cnh-step-1">' +
+      '<header>' +
+        '<h2 data-n="1">核验域名</h2>' +
+        '<p id="cnh-wal-who">' + (account ? esc(walLabel) : "未连接钱包 · 核验通过自动收起") + '</p>' +
+      '</header>' +
+      '<div class="cnh-opus-body">' +
+        '<div class="' + rowCls + '" id="cnh-domgate">' +
+          '<div class="cnh-opus-domtxt"><b>' + esc(titleTxt) + '</b><small>' + esc(subTxt) + '</small></div>' +
+          '<div class="cnh-opus-domacts">' + actsHtml + '</div>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
   }
 
   function renderPublic() {
@@ -1849,127 +1975,104 @@
     pubData.fxWindow = fx;
     var anubisToks = cfg.anubisTokens || [];
     var curTok = getCurAnubisTok();
-    var aiTok = anubisToks.filter(function (x) { return x.id === "AiLGNS"; })[0] || { sym: "AiLGNS", ico: "icons/tokens/ailgns.png?v=1", priceUsd: (pubData.prices && pubData.prices.AiLGNS) || 0 };
-    var lgTok = anubisToks.filter(function (x) { return x.id === "LGNS"; })[0] || { sym: "LGNS", ico: "icons/tokens/lgns.png?v=1", priceUsd: (pubData.prices && pubData.prices.LGNS) || 0 };
     var orders = pubData.orders || [];
     var activeOrd = orders.filter(function (x) { return x.id === activeId; })[0] || null;
-    var q100 = calcQuoteLocal("DAI", 100, pubData.prices, cfg);
     var pendAnubis = loadPendAnubis();
     var minCnh = Number(cfg.minCnh != null ? cfg.minCnh : 1500);
     var quickList = (curTok && curTok.quick && curTok.quick.length) ? curTok.quick : [250, 500, 1000, 5000, 10000];
     var savedCards = loadSavedCards();
     var curCardNo = cleanSingleField("cardNo", draft.cardNo || "");
     var canSubmit = !cfg.paused && !busy && curTok.ready;
-    var daiBalTxt = bals.DAI != null ? ("余额 " + fmtTok(bals.DAI, "DAI") + " DAI") : (account ? "读取中…" : "连接钱包自动读取 DAI 余额");
-    var aiPxStr = aiTok.priceUsd > 0 ? ("$" + num(aiTok.priceUsd, 2)) : "实时盘口";
-    var lgPxStr = lgTok.priceUsd > 0 ? ("$" + num(lgTok.priceUsd, 6)) : "实时盘口";
     var pubNotice = sanitizePublicText(cfg.notice || "");
     var showQueueStrip = !fx.open || fx.holidayAlert === "early_cutoff_open";
+    var showJumpOrd = !!(activeOrd && (activeOrd.bankRejected || (activeOrd.status !== "done" && activeOrd.status !== "cancelled")));
+    var jumpMeta = activeOrd ? ((pubData.statusMeta && pubData.statusMeta[activeOrd.status]) || { label: activeOrd.status }) : null;
 
     A.app.innerHTML =
-      '<div class="cnh">' +
-        '<section class="card cnh-hero">' +
-          '<div class="cnh-htop">' +
-            '<div class="cnh-brand">' +
-              '<img class="cnh-chain-ico" src="icons/tokens/chain-anubis.png?v=4" width="38" height="38" alt="Anubis">' +
-              '<div>' +
-                '<h2>Anubis 合规出金人民币</h2>' +
-                '<p class="cnh-sub-meta">费用 2% 封顶 · 0 卡费 · 后台全程托管 · 1 DAI ≈ ¥' + num(q100.effRate, 4) + ' 实到手</p>' +
-              "</div>" +
-            "</div>" +
-            '<div class="cnh-hbadges">' +
-              '<span class="cnh-win ' + esc(fx.badgeCls) + '" id="cnh-win-pill"><i></i>' + esc(fx.badgeText) + "</span>" +
-            "</div>" +
-          "</div>" +
+      '<div class="cnh cnh-opus">' +
+        '<section class="cnh-opus-card cnh-opus-quote">' +
+          '<div class="cnh-opus-qhd">' +
+            '<div class="cnh-opus-qhd-l">' +
+              '<img src="icons/tokens/chain-anubis.png?v=4" width="34" height="34" alt="Anubis">' +
+              '<h1>DAI 换人民币，直接到银行卡</h1>' +
+            '</div>' +
+            '<div class="cnh-opus-qhd-r">' +
+              '<span class="cnh-win ' + esc(fx.badgeCls) + '" id="cnh-win-pill"><i></i>' + esc(fx.badgeText) + '</span>' +
+              '<button type="button" class="cnh-help-mob" id="cnh-help-mob" aria-label="在线客服" title="在线客服">' +
+                '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"></path><circle cx="9" cy="9.6" r="1.2" fill="#fff"></circle><circle cx="12" cy="9.6" r="1.2" fill="#fff"></circle><circle cx="15" cy="9.6" r="1.2" fill="#fff"></circle></svg>' +
+              '</button>' +
+            '</div>' +
+          '</div>' +
 
-          '<div class="cnh-usps" aria-label="核心合规优势">' +
-            '<div class="cnh-usp">' +
-              '<span class="cnh-usp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 6v5.7c0 4.9 3.2 9.1 7.5 10.5 4.3-1.4 7.5-5.6 7.5-10.5V6L12 2.8Z"></path><path d="m8.8 12.2 2.2 2.2 4.4-4.5"></path></svg></span>' +
-              '<div class="cnh-usp-txt"><b>合规结汇资金</b><span>正规持牌通道 · 资金干净透明</span></div>' +
-            "</div>" +
-            '<div class="cnh-usp">' +
-              '<span class="cnh-usp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3 3 7.8V10h18V7.8L12 3Z"></path></svg></span>' +
-              '<div class="cnh-usp-txt"><b>不会冻结银行卡</b><span>银行直付到卡 · 远离散户黑资</span></div>' +
-            "</div>" +
-            '<div class="cnh-usp">' +
-              '<span class="cnh-usp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18.2 15.8c-1.8 0-3.2-1.4-4.7-3.8-1.5-2.4-2.9-3.8-4.7-3.8a3.8 3.8 0 1 0 0 7.6c1.8 0 3.2-1.4 4.7-3.8 1.5-2.4 2.9-3.8 4.7-3.8a3.8 3.8 0 1 1 0 7.6Z"></path></svg></span>' +
-              '<div class="cnh-usp-txt"><b>大额不限额</b><span>单笔 ¥' + num(minCnh, 0) + ' 起 · 无上限免拆卡</span></div>' +
-            "</div>" +
-          "</div>" +
+          '<div class="cnh-opus-paycol">' +
+            '<div class="cnh-opus-lbl">' +
+              '<label for="cnh-amt">输入转出 Anubis DAI</label>' +
+              '<span class="cnh-opus-bal-r">' +
+                '<span class="cnh-lim" id="cnh-cur-bal">' + (bals.DAI != null ? ("可用 " + fmtTok(bals.DAI, "DAI") + " DAI") : "") + '</span>' +
+                '<button type="button" class="cnh-max-pill" id="cnh-max"' + (bals.DAI > 0 ? "" : " hidden") + '>全部</button>' +
+                '<a href="#/otc">去 OTC 换 DAI →</a>' +
+              '</span>' +
+            '</div>' +
+            '<div class="cnh-opus-amount">' +
+              '<img src="icons/tokens/dai.png?v=1" width="26" height="26" alt="DAI">' +
+              '<input id="cnh-amt" type="number" inputmode="decimal" step="any" value="' + esc(amtStr) + '" placeholder="约 230 DAI 起">' +
+              '<span class="cnh-opus-unit">DAI</span>' +
+            '</div>' +
+            '<div class="cnh-opus-qchips">' +
+              quickList.map(function (v) {
+                return '<button type="button" class="' + (Number(amtStr) === Number(v) ? "on" : "") + '" data-cnh-amt="' + esc(v) + '">' + esc(v) + '</button>';
+              }).join("") +
+            '</div>' +
+          '</div>' +
 
-          (pubNotice ? ('<div class="cnh-notice">📣 ' + esc(pubNotice) + "</div>") : "") +
-          '<div class="cnh-queue-strip' + (fx.holidayAlert === "suspended" ? " is-susp" : "") + '" id="cnh-queue-strip"' + (showQueueStrip ? "" : ' style="display:none"') + '>' +
-            (!fx.open
-              ? ('<b>⏳ ' + esc(fx.queueReason || "当前非实时出金时段") + '</b><span>照常锁价转入 DAI · 2 秒链上验真后排入优先队列，将于' + esc(fx.nextOpenText) + '。</span>')
-              : ('<b>⏰ ' + esc(fx.windowText) + '</b><span>请在北京时间 ' + esc(fx.closeTimeText) + ' 前完成转入以享当日出款，之后订单自动顺延至下个工作日批量出金。</span>')) +
-          "</div>" +
-          renderHolidaySectionHtml(fx) +
-          (pendAnubis && pendAnubis.orderId && pendAnubis.tx
-            ? ('<div class="cnh-pend"><span>⚡ 检测到一笔 Anubis DAI 转账待补验（单号 <b class="mono">' + esc(pendAnubis.orderId) + "</b> · " + esc(pendAnubis.amt) + " " + esc(pendAnubis.asset) + '）</span><button type="button" class="cnh-rec" id="cnh-rec-go">立即补验到账</button></div>')
-            : "") +
-        "</section>" +
+          '<div class="cnh-opus-netbox">' +
+            '<div class="cnh-opus-net-hd">' +
+              '<span>预计实到银行卡（人民币）</span>' +
+              '<em>下单自动锁价</em>' +
+            '</div>' +
+            '<output class="cnh-opus-net" id="cnh-q-cnh"><small>¥</small>0.00</output>' +
+            '<p class="cnh-opus-net-sub" id="cnh-q-rate">输入 DAI 数量实时计算实到金额</p>' +
+          '</div>' +
 
-        (activeOrd ? renderActiveOrderCard(activeOrd) : "") +
+          '<div class="cnh-opus-span">' +
+            '<div class="cnh-min-hint" id="cnh-min-hint"></div>' +
+            (showJumpOrd
+              ? ('<button type="button" class="cnh-opus-jump' + (activeOrd.bankRejected ? " is-rej" : "") + '" id="cnh-jump-ord">' +
+                  '<div class="cnh-opus-jump-l">' + (activeOrd.bankRejected
+                    ? ('<span>⚠️ 订单 <b class="mono" data-nolang>' + esc(activeOrd.id) + '</b></span><span class="cnh-opus-jump-st">已被银行退单（资金安全，请换卡重付）</span>')
+                    : ('<span>📌 当前进行中订单 <b class="mono" data-nolang>' + esc(activeOrd.id) + '</b></span><span class="cnh-opus-jump-st">' + esc(jumpMeta.label || activeOrd.status) + '</span>')) + '</div>' +
+                  '<span class="cnh-opus-jump-r">查看进度 ↓</span>' +
+                '</button>')
+              : "") +
+            (pubNotice ? ('<div class="cnh-notice">📣 ' + esc(pubNotice) + '</div>') : "") +
+            '<div class="cnh-queue-strip' + (fx.holidayAlert === "suspended" ? " is-susp" : "") + '" id="cnh-queue-strip"' + (showQueueStrip ? "" : ' style="display:none"') + '>' +
+              (!fx.open
+                ? ('<b>⏳ ' + esc(fx.queueReason || "当前非实时出金时段") + '</b><span>照常锁价转入 DAI · 2 秒链上验真后排入优先队列，将于' + esc(fx.nextOpenText) + '。</span>')
+                : ('<b>⏰ ' + esc(fx.windowText) + '</b><span>请在北京时间 ' + esc(fx.closeTimeText) + ' 前完成转入以享当日出款，之后订单自动顺延至下个工作日批量出金。</span>')) +
+            '</div>' +
+            renderHolidaySectionHtml(fx) +
+            (pendAnubis && pendAnubis.orderId && pendAnubis.tx
+              ? ('<div class="cnh-pend"><span>⚡ 检测到一笔 Anubis DAI 转账待补验（单号 <b class="mono" data-nolang>' + esc(pendAnubis.orderId) + "</b> · " + esc(pendAnubis.amt) + " " + esc(pendAnubis.asset) + '）</span><button type="button" class="cnh-rec" id="cnh-rec-go">立即补验到账</button></div>')
+              : "") +
+          '</div>' +
 
-        '<section class="card cnh-form-card">' +
-          '<div class="cnh-walbar">' +
-            '<div class="cnh-wal-l">' +
-              '<span class="cnh-dot ' + (account ? "on" : "") + '"></span>' +
-              '<span id="cnh-wal-who">' + (account ? (accDomain ? esc(accDomain + " (" + shortAddr(account) + ")") : esc(shortAddr(account))) : "连接钱包自动读取 DAI 余额") + "</span>" +
-            "</div>" +
-            '<button type="button" class="cnh-mini ' + (account ? "" : "pri") + '" id="cnh-conn">' + (account ? "刷新余额" : "连接钱包") + "</button>" +
-            '<button type="button" class="cnh-help-mob" id="cnh-help-mob" aria-label="在线客服" title="在线客服">' +
-              '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"></path><circle cx="9" cy="9.6" r="1.2" fill="#fff"></circle><circle cx="12" cy="9.6" r="1.2" fill="#fff"></circle><circle cx="15" cy="9.6" r="1.2" fill="#fff"></circle></svg>' +
-            '</button>' +
-          "</div>" +
+          '<ul class="cnh-opus-trust" aria-label="合规保障">' +
+            '<li>正规持牌合规结汇</li>' +
+            '<li>银行直付不冻卡</li>' +
+            '<li>报价即实到金额</li>' +
+            '<li>¥' + num(minCnh, 0) + ' 起 · 不限额</li>' +
+          '</ul>' +
+        '</section>' +
 
-          '<div class="cnh-phase1-grid">' +
-            '<div class="cnh-dai-card">' +
-              '<div class="cnh-tok-ic"><img class="timg" src="icons/tokens/dai.png?v=1" alt="DAI"><img class="cimg" src="icons/tokens/chain-anubis.png?v=4" alt="Anubis"></div>' +
-              '<div class="cnh-dai-b">' +
-                '<div class="cnh-dai-t"><b>Anubis DAI</b><small class="cnh-tok-bal" id="cnh-bal-DAI">' + esc(daiBalTxt) + '</small></div>' +
-                '<small class="cnh-dai-sub">1 DAI = $1.00 · 0 滑点 · 隔离外链黑 U · 2 秒自动验真</small>' +
-              "</div>" +
-            "</div>" +
-            '<div class="cnh-otc-card">' +
-              '<div class="cnh-otc-top">' +
-                '<b>持有 AiLGNS / LGNS？先在站内 OTC 换 DAI</b>' +
-                '<div class="cnh-otc-px">' +
-                  '<span><img src="' + esc(aiTok.ico) + '" width="15" height="15" alt="AiLGNS"> AiLGNS ' + esc(aiPxStr) + (bals.AiLGNS != null ? (' · ' + fmtTok(bals.AiLGNS, "AiLGNS")) : "") + '</span>' +
-                  '<span><img src="' + esc(lgTok.ico) + '" width="15" height="15" alt="LGNS"> LGNS ' + esc(lgPxStr) + (bals.LGNS != null ? (' · ' + fmtTok(bals.LGNS, "LGNS")) : "") + '</span>' +
-                '</div>' +
-              '</div>' +
-              '<a class="cnh-otc-go" href="#/otc">去 OTC 换 DAI →</a>' +
-            "</div>" +
-          "</div>" +
+        renderDomainGateHtml() +
 
-          renderDomainGateHtml() +
-
-          '<div class="cnh-sec-block">' +
-            '<div class="cnh-shd"><h3>① 输入转出 DAI 数量</h3><div class="cnh-shd-r"><span class="cnh-lim" id="cnh-cur-bal">' + (bals.DAI != null ? ("可用 " + fmtTok(bals.DAI, "DAI") + " DAI") : ("¥" + num(minCnh, 0) + " 起 · 不限额")) + "</span>" + (bals.DAI > 0 ? '<button type="button" class="cnh-max-pill" id="cnh-max">全部</button>' : "") + "</div></div>" +
-            '<div class="cnh-amt-wrap">' +
-              '<div class="cnh-amt-in">' +
-                '<span class="cnh-coin">DAI</span>' +
-                '<input id="cnh-amt" type="number" inputmode="decimal" step="any" value="' + esc(amtStr) + '" placeholder="输入 DAI 数量（约 230 DAI 起）">' +
-                '<span class="cnh-amt-eq" id="cnh-amt-eq"></span>' +
-              "</div>" +
-              '<div class="cnh-qchips">' +
-                quickList.map(function (v) {
-                  return '<button type="button" class="' + (Number(amtStr) === Number(v) ? "on" : "") + '" data-cnh-amt="' + esc(v) + '">' + esc(v) + "</button>";
-                }).join("") +
-              "</div>" +
-            "</div>" +
-
-            '<div class="cnh-qbox">' +
-              '<div class="cnh-qtop"><span>预计到账银行卡（人民币）</span><b id="cnh-q-cnh">—</b></div>' +
-              '<div class="cnh-min-hint" id="cnh-min-hint"></div>' +
-              '<div class="cnh-qsub"><span id="cnh-q-rate">—</span><span id="cnh-q-win">' + esc(fx.windowText) + '</span></div>' +
-              '<div class="cnh-qbd" id="cnh-q-bd"></div>' +
-            "</div>" +
-          "</div>" +
-
-          '<div class="cnh-sec-block cnh-shd2">' +
-            '<div class="cnh-shd"><h3>② 填写大陆收款银行卡（实名 5 项）</h3><span class="muted">支持本机保存调用、整段粘贴与浏览器自动填充</span></div>' +
+        '<section class="cnh-opus-card cnh-opus-step is-todo" id="cnh-step-2">' +
+          '<header>' +
+            '<h2 data-n="2">填写收款信息</h2>' +
+            '<p>按 1 到 5 顺序填写本人大陆银联储蓄卡，高亮框即当前待填项。</p>' +
+          '</header>' +
+          '<div class="cnh-opus-body">' +
+            '<div class="cnh-opus-meter" id="cnh-fill-meter" style="--n:0"><span>已填 <b id="cnh-fill-cnt" data-nolang>0 / 5</b></span></div>' +
             (savedCards.length
               ? ('<div class="cnh-saved-box" id="cnh-saved-box">' +
                   '<div class="cnh-saved-hd">' +
@@ -1987,88 +2090,139 @@
                   '</div>' +
                 '</div>')
               : "") +
-            '<div class="cnh-smart-box">' +
-              '<div class="cnh-smart-hd">' +
-                '<b>从银行 App / 微信复制了卡号？整段粘贴自动拆分</b>' +
-                '<div class="cnh-smart-acts">' +
-                  '<button type="button" class="cnh-mini pri" id="cnh-smart-paste">一键粘贴识别</button>' +
-                  '<button type="button" class="cnh-mini" id="cnh-copy-filled">复制已填 5 项</button>' +
+            '<div class="cnh-opus-tools">' +
+              '<details class="cnh-opus-fold inline-fold" id="cnh-smart-det">' +
+                '<summary><span>整段粘贴自动拆分（已从银行 App 复制？）</span><span class="cnh-opus-fold-act">展开 ▾</span></summary>' +
+                '<div class="cnh-opus-smart-body">' +
+                  '<div class="cnh-smart-acts">' +
+                    '<button type="button" class="cnh-mini pri" id="cnh-smart-paste">一键粘贴识别</button>' +
+                    '<button type="button" class="cnh-opus-mini" id="cnh-copy-filled">复制已填 5 项</button>' +
+                  '</div>' +
+                  '<textarea id="cnh-smart-in" rows="2" spellcheck="false" placeholder="直接粘贴整段银行卡信息（户名、卡号、开户行、手机号、身份证），自动识别拆分填入下方 5 项…"></textarea>' +
                 '</div>' +
-              '</div>' +
-              '<textarea id="cnh-smart-in" rows="2" spellcheck="false" placeholder="直接粘贴整段银行卡信息（户名、卡号、开户行、手机号、身份证），自动识别拆分填入下方 5 项…"></textarea>' +
-              '<div class="cnh-smart-msg" id="cnh-smart-msg"></div>' +
+              '</details>' +
             '</div>' +
-            '<form class="cnh-fields" id="cnh-rec-form" autocomplete="on" novalidate>' +
-              '<div class="cnh-f2">' +
-                '<div class="cnh-fg"><label><span>收款人简体中文姓名 <i>*</i></span><div class="cnh-in-wrap"><input id="cnh-name" name="name" type="text" autocomplete="name" spellcheck="false" value="' + esc(draft.name) + '" placeholder="与大陆身份证一致（请填简体）"><button type="button" class="cnh-pin" data-cnh-paste="name">粘贴</button></div></label><div class="cnh-field-warn" id="cnh-name-warn" hidden></div></div>' +
-                '<label><span>大陆手机号 <i>*</i></span><div class="cnh-in-wrap"><input id="cnh-mob" name="tel" type="tel" inputmode="tel" autocomplete="tel" spellcheck="false" value="' + esc(draft.mobile) + '" placeholder="11 位手机号（自动去 +86）"><button type="button" class="cnh-pin" data-cnh-paste="mobile">粘贴</button></div></label>' +
-              "</div>" +
-              '<label><span>大陆身份证号 <i>*</i></span><div class="cnh-in-wrap"><input id="cnh-idcard" name="cnh_idcard" type="text" autocomplete="on" spellcheck="false" value="' + esc(draft.idCard) + '" placeholder="18 位身份证号（末位 X 自动大写）"><button type="button" class="cnh-pin" data-cnh-paste="idCard">粘贴</button></div></label>' +
-              '<label><span>收款银行名称 <i>*</i></span><div class="cnh-in-wrap"><input id="cnh-bank" name="cnh_bank_name" type="text" autocomplete="on" spellcheck="false" value="' + esc(draft.bankName) + '" placeholder="例如：中国工商银行 / 招商银行"><button type="button" class="cnh-pin" data-cnh-paste="bankName">粘贴</button></div></label>' +
-              '<div class="cnh-banks">' +
-                (pubData.banks || []).slice(0, 8).map(function (b) {
-                  var shortB = b === "中国银行" ? "中行" : b.replace(/^中国/, "").replace(/银行$/, "");
-                  return '<button type="button" class="cnh-bk" data-cnh-bk="' + esc(b) + '">' + esc(shortB) + "</button>";
-                }).join("") +
-              "</div>" +
-              '<div class="cnh-fg"><label><span>银行卡号（大陆银联 62 开头一类储蓄卡）<i>*</i></span><div class="cnh-in-wrap"><input id="cnh-card" name="cnh_bank_card" type="text" inputmode="numeric" autocomplete="on" spellcheck="false" value="' + esc(draft.cardNo) + '" placeholder="仅支持大陆银联 62 开头储蓄卡（不支持信用卡/外币卡）"><button type="button" class="cnh-pin" data-cnh-paste="cardNo">粘贴</button></div></label><div class="cnh-field-warn" id="cnh-card-warn" hidden></div></div>' +
-              '<div class="cnh-f2">' +
-                '<label><span>备注（选填）</span><input id="cnh-rem" name="cnh_remarks" type="text" autocomplete="on" spellcheck="false" value="' + esc(draft.remarks) + '" placeholder="如：个人合规结汇"></label>' +
-                '<label><span>到账通知钱包（选填）</span><input id="cnh-wal" name="cnh_notify_wallet" type="text" autocomplete="on" spellcheck="false" value="' + esc(draft.wallet || account || "") + '" placeholder="连接钱包自动填入，到账提醒"></label>' +
-              "</div>" +
-              '<div class="cnh-rec-foot">' +
-                '<label class="cnh-save-chk"><input type="checkbox" id="cnh-save-chk"' + (rememberCard ? " checked" : "") + '><span>记住收款卡到本机（下次一键填入 · 共用设备请取消）</span></label>' +
-                '<div class="cnh-rec-acts">' +
-                  '<button type="button" class="cnh-mini" id="cnh-save-now">💾 保存当前信息</button>' +
-                  '<button type="button" class="cnh-mini muted" id="cnh-clear-rec">清空重填</button>' +
+            '<div class="cnh-smart-msg" id="cnh-smart-msg"></div>' +
+
+            '<form class="cnh-opus-fields" id="cnh-rec-form" autocomplete="on" novalidate>' +
+              '<div class="cnh-opus-field is-todo" id="cnh-f-name" data-n="1">' +
+                '<label for="cnh-name">简体姓名 <i>*</i></label>' +
+                '<div class="cnh-opus-fcell"><input id="cnh-name" name="name" type="text" autocomplete="name" spellcheck="false" value="' + esc(draft.name) + '" placeholder="与大陆身份证一致的简体中文姓名"><button type="button" class="cnh-opus-pin" data-cnh-paste="name">粘贴</button></div>' +
+                '<span class="cnh-opus-fst">待填</span>' +
+                '<div class="cnh-field-warn cnh-opus-fwarn" id="cnh-name-warn" hidden></div>' +
+              '</div>' +
+
+              '<div class="cnh-opus-field is-todo" id="cnh-f-mobile" data-n="2">' +
+                '<label for="cnh-mob">大陆手机号 <i>*</i></label>' +
+                '<div class="cnh-opus-fcell"><input id="cnh-mob" name="tel" type="tel" inputmode="tel" autocomplete="tel" spellcheck="false" value="' + esc(draft.mobile) + '" placeholder="11 位手机号（自动去 +86）"><button type="button" class="cnh-opus-pin" data-cnh-paste="mobile">粘贴</button></div>' +
+                '<span class="cnh-opus-fst">待填</span>' +
+              '</div>' +
+
+              '<div class="cnh-opus-field is-todo" id="cnh-f-idCard" data-n="3">' +
+                '<label for="cnh-idcard">身份证号 <i>*</i></label>' +
+                '<div class="cnh-opus-fcell"><input id="cnh-idcard" name="cnh_idcard" type="text" autocomplete="on" spellcheck="false" value="' + esc(draft.idCard) + '" placeholder="18 位大陆身份证号（末位 X 自动大写）"><button type="button" class="cnh-opus-pin" data-cnh-paste="idCard">粘贴</button></div>' +
+                '<span class="cnh-opus-fst">待填</span>' +
+              '</div>' +
+
+              '<div class="cnh-opus-field is-todo" id="cnh-f-bankName" data-n="4">' +
+                '<label for="cnh-bank">收款银行 <i>*</i></label>' +
+                '<div class="cnh-opus-fcell"><input id="cnh-bank" name="cnh_bank_name" type="text" autocomplete="on" spellcheck="false" value="' + esc(draft.bankName) + '" placeholder="例如：中国工商银行 / 招商银行"><button type="button" class="cnh-opus-pin" data-cnh-paste="bankName">粘贴</button></div>' +
+                '<span class="cnh-opus-fst">待填</span>' +
+                '<div class="cnh-opus-banks">' +
+                  (pubData.banks || []).slice(0, 8).map(function (b) {
+                    var shortB = b === "中国银行" ? "中行" : b.replace(/^中国/, "").replace(/银行$/, "");
+                    return '<button type="button" class="cnh-bk" data-cnh-bk="' + esc(b) + '">' + esc(shortB) + '</button>';
+                  }).join("") +
                 '</div>' +
               '</div>' +
-            "</form>" +
-          "</div>" +
 
-          '<div class="cnh-cta-wrap">' +
-            '<div class="cnh-cta-meta ' + (fx.open ? "open" : "queue") + '" id="cnh-cta-meta"></div>' +
-            '<button type="button" class="btn cnh-submit" id="cnh-go"' + (!canSubmit ? " disabled" : "") + '>' +
+              '<div class="cnh-opus-field is-todo" id="cnh-f-cardNo" data-n="5">' +
+                '<label for="cnh-card">储蓄卡号 <i>*</i></label>' +
+                '<div class="cnh-opus-fcell"><input id="cnh-card" name="cnh_bank_card" type="text" inputmode="numeric" autocomplete="on" spellcheck="false" value="' + esc(draft.cardNo) + '" placeholder="大陆银联 62 开头一类储蓄卡（不支持信用卡/外币卡）"><button type="button" class="cnh-opus-pin" data-cnh-paste="cardNo">粘贴</button></div>' +
+                '<span class="cnh-opus-fst">待填</span>' +
+                '<div class="cnh-field-warn cnh-opus-fwarn" id="cnh-card-warn" hidden></div>' +
+              '</div>' +
+
+              '<details class="cnh-opus-fold">' +
+                '<summary><span>选填项（备注、到账通知钱包）</span><span class="cnh-opus-fold-act">展开 ▾</span></summary>' +
+                '<div class="cnh-opus-opt-grid">' +
+                  '<label><span>备注（选填）</span><input id="cnh-rem" name="cnh_remarks" type="text" autocomplete="on" spellcheck="false" value="' + esc(draft.remarks) + '" placeholder="如：个人合规结汇"></label>' +
+                  '<label><span>到账通知钱包（选填）</span><input id="cnh-wal" name="cnh_notify_wallet" type="text" autocomplete="on" spellcheck="false" value="' + esc(draft.wallet || account || "") + '" placeholder="连接钱包自动填入，到账提醒"></label>' +
+                '</div>' +
+              '</details>' +
+
+              '<div class="cnh-opus-recfoot">' +
+                '<label class="cnh-save-chk"><input type="checkbox" id="cnh-save-chk"' + (rememberCard ? " checked" : "") + '><span>记住收款卡到本机（下次一键填入）</span></label>' +
+                '<div class="cnh-rec-acts">' +
+                  '<button type="button" class="cnh-opus-mini" id="cnh-save-now">💾 保存当前信息</button>' +
+                  '<button type="button" class="cnh-opus-mini muted" id="cnh-clear-rec">清空重填</button>' +
+                '</div>' +
+              '</div>' +
+            '</form>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="cnh-opus-card cnh-opus-step is-todo" id="cnh-step-3">' +
+          '<header>' +
+            '<h2 data-n="3">确认到账时间</h2>' +
+            '<p>提交后自动拉起钱包转入 DAI，后台全程帮您合规结汇直付。</p>' +
+          '</header>' +
+          '<div class="cnh-opus-body">' +
+            '<div class="cnh-opus-eta ' + (fx.open ? "open" : "queue") + '" id="cnh-cta-meta"></div>' +
+            '<button type="button" class="cnh-opus-cta" id="cnh-go"' + (!canSubmit ? " disabled" : "") + '>' +
               (cfg.paused ? "通道暂时维护中" : (curTok.ready
-                ? (fx.open ? ("确认实时出金 · 转入 " + esc(amtStr || "0") + " DAI") : ("确认排队出金 · 转入 " + esc(amtStr || "0") + " DAI"))
+                ? (fx.open ? ("确认出金 · 转入 " + esc(amtStr || "0") + " DAI") : ("确认排队出金 · 转入 " + esc(amtStr || "0") + " DAI"))
                 : "请先在后台开启 Anubis 收款钱包")) +
-            "</button>" +
+            '</button>' +
             (curTok.ready && !cfg.paused
-              ? '<button type="button" class="cnh-manual-btn" id="cnh-go-manual">先签名建单，稍后从本钱包手动转入 Anubis DAI</button>'
+              ? '<button type="button" class="cnh-opus-manual" id="cnh-go-manual">先签名建单，稍后从本钱包手动转入 Anubis DAI</button>'
               : "") +
             '<p class="cnh-say muted" id="cnh-say"></p>' +
-          "</div>" +
-        "</section>" +
+          '</div>' +
+        '</section>' +
 
-        '<section class="card cnh-my">' +
-          '<div class="cnh-shd"><h3>📋 我的合规出金记录</h3><div class="cnh-lk"><input id="cnh-find-in" type="text" placeholder="输入 CNH-... 单号查询"><button type="button" class="cnh-mini" id="cnh-find-go">查询</button></div></div>' +
-          (orders.length
-            ? ('<div class="cnh-olist">' + orders.map(function (o) {
-                var on = o.id === activeId;
-                var cnhVal = o.actualCnh > 0 ? o.actualCnh : (o.quote ? o.quote.cnhNet : 0);
-                var sym = o.asset || "DAI";
-                var amtV = o.tokenAmt || o.usdt || 0;
-                return '<button type="button" class="cnh-orow' + (on ? " on" : "") + '" data-cnh-oid="' + esc(o.id) + '">' +
-                  '<div class="cnh-ol"><b class="mono">' + esc(o.id) + "</b><small>" + bjTime(o.createdAt) + " · " + esc(o.net === "ANUBIS" ? "Anubis" : o.net) + " · " + esc((o.recipient && o.recipient.bankName) || "") + "</small></div>" +
-                  '<div class="cnh-or"><b>' + fmtTok(amtV, sym) + " " + esc(sym) + " → ¥" + num(cnhVal, 2) + "</b>" + (o.bankRejected ? '<span class="cnh-st warn">银行退单 · 请换卡</span>' : statusBadge(o.status)) + "</div>" +
-                "</button>";
-              }).join("") + "</div>")
-            : '<p class="cnh-empty">暂无本机记录；转入 DAI 后可随时在此查看链上验真、排队状态与人民币打款进度。</p>') +
-        "</section>" +
+        '<section class="cnh-opus-card cnh-opus-step ' + (activeOrd ? "is-active" : "is-todo") + '" id="cnh-step-4">' +
+          '<header>' +
+            '<h2 data-n="4">查看进度</h2>' +
+            '<p>下单后实时追踪链上验真、合规结汇与人民币到卡全流程。</p>' +
+          '</header>' +
+          '<div class="cnh-opus-body">' +
+            (activeOrd
+              ? renderActiveOrderCard(activeOrd)
+              : ('<ol class="cnh-opus-track">' +
+                  '<li class="is-todo" data-n="1"><b>转入 DAI</b><span class="cnh-opus-tsub">Anubis 链直付</span></li>' +
+                  '<li class="is-todo" data-n="2"><b>链上验真</b><span class="cnh-opus-tsub">约 2 秒自动核验</span></li>' +
+                  '<li class="is-todo" data-n="3"><b>持牌结汇</b><span class="cnh-opus-tsub">一般 1–3 小时</span></li>' +
+                  '<li class="is-todo" data-n="4"><b>人民币到卡</b><span class="cnh-opus-tsub">直付个人储蓄卡</span></li>' +
+                '</ol>' +
+                '<p class="cnh-opus-refund">🛡️ <b>资金安全承诺：</b>如因姓名或银行卡原因导致通道行退单，您的资金 100% 安全，不会丢失，提交工单更换本人一类储蓄卡即可免费重付。</p>')) +
 
-        '<section class="card cnh-rules">' +
-          '<h3>📖 Anubis 合规出金人民币说明（一期）</h3>' +
-          '<ol>' +
-            '<li><b>合规结汇资金 · 不会冻结银行卡 · 大额不限额：</b>正规持牌合规结汇通道直付大陆个人储蓄卡，资金来源干净透明，远离传统 C2C 散户黑资冻卡风险；单笔最低实到 <b>¥' + num(minCnh, 0) + ' 人民币</b>，大额出金<b>不设低额上限</b>，无需拆卡分批。</li>' +
-            '<li><b>一期专收 Anubis 链 DAI（彻底隔离黑 U）：</b>一期仅直收 Anubis 链 <b>DAI</b>，暂不收外部公链 USDT，从源头杜绝外链黑 U；持有 <b>AiLGNS / LGNS</b> 的客户请先点上方按钮前往站内 <b>OTC 市场</b>一键秒换为 <b>DAI</b>（免 DEX 高卖税），再回到本页合规出金。</li>' +
-            '<li><b>出金时间与官方节假日安排：</b>常规实时出金为<b>工作日（周一至周五）北京时间 09:30–18:30</b>；遇到官方节假日提前截单（如 <b>12月24日平安夜、12月31日年终结算日 北京时间 16:00 截单</b>）或全天停付日（如 <b>12月25日圣诞节、1月1日元旦全天暂停换汇与打款</b>）以及夜间/周末，系统均标注为「排队中」——期间可 24 小时照常锁价转入 DAI，2 秒链上验真后自动排入优先队列，顺延至下个工作日 <b>09:30（北京时间）</b>起按顺序批量出金。</li>' +
-            '<li><b>后台全程帮您操作 · 费率 2% 封顶：</b>您只需转入 DAI 并填好收款银行卡，后续换汇、合规结汇与打款全由后台自动帮您完成；综合费率严格 <b>≤ 2.00% 封顶</b>（含 0.30% 换汇通道费 + 1.70% 平台服务费），大陆银行卡打款 <b>0 CNH</b> 手续费。</li>' +
-            '<li><b>实名收款卡要求（防银行退单）：</b>收款人姓名须填写与大陆身份证一致的<b>简体中文姓名</b>（勿填繁体字），收款银行卡须为本人<b>中国大陆银联 62 开头个人一类储蓄卡</b>（不支持万事达 Mastercard、Visa 等信用卡或外币卡）；如填错触发银行退单，资金 100% 安全，联系工单更换本人一类储蓄卡即可免费重付。</li>' +
-            '<li><b>隐私脱敏与安全风控：</b>收款人 5 项信息前台严格脱敏；全站已核实被盗/黑客黑名单钱包自动拦截，保障资金合规与安全。</li>' +
-            '<li><b>自注册域名与姓名唯一绑定防线：</b>为防范脚本套利与异常资金风控，发起法币出金的付款钱包须亲手新注册并持续持有至少 <b>1 枚 .ailgns 域名</b>（从别人那里二级市场购买或他人转赠的域名均不算），且 <b>1 个自注册域名永久只能绑定 1 个收款人中文姓名</b>；如需为其他姓名出金，请再新注册 1 枚 .ailgns 域名。</li>' +
-          "</ol>" +
-        "</section>" +
-      "</div>";
+            '<div class="cnh-opus-lk">' +
+              '<input id="cnh-find-in" type="text" placeholder="输入 CNH-... 订单号查询实时进度">' +
+              '<button type="button" id="cnh-find-go">查询订单</button>' +
+            '</div>' +
+
+            (orders.length
+              ? ('<div class="cnh-olist">' + orders.map(function (o) {
+                  var on = o.id === activeId;
+                  var cnhVal = o.actualCnh > 0 ? o.actualCnh : (o.quote ? o.quote.cnhNet : 0);
+                  var sym = o.asset || (o.net === "ANUBIS" ? "DAI" : "USDT");
+                  var amtV = o.tokenAmt || o.usdt || 0;
+                  return '<button type="button" class="cnh-orow' + (on ? " on" : "") + '" data-cnh-oid="' + esc(o.id) + '">' +
+                    '<div class="cnh-ol"><b class="mono" data-nolang>' + esc(o.id) + '</b><small data-nolang>' + bjTime(o.createdAt) + " · " + esc(o.net === "ANUBIS" ? "Anubis" : o.net) + " · " + esc((o.recipient && o.recipient.bankName) || "") + "</small></div>" +
+                    '<div class="cnh-or"><b data-nolang>' + fmtTok(amtV, sym) + " " + esc(sym) + " → ¥" + num(cnhVal, 2) + "</b>" + (o.bankRejected ? '<span class="cnh-st warn">银行退单 · 请换卡</span>' : statusBadge(o.status)) + "</div>" +
+                  "</button>";
+                }).join("") + "</div>")
+              : '<p class="cnh-empty">暂无本机记录；下单后可随时在此查看链上验真、排队状态与人民币打款进度。</p>') +
+
+            '<ol class="cnh-opus-rules">' +
+              '<li><b>正规持牌合规结汇：</b>资金经持牌合规通道直付本人大陆个人储蓄卡，远离散户黑资冻卡风险；单笔最低实到 <b>¥' + num(minCnh, 0) + '</b>，大额不限额。</li>' +
+              '<li><b>实名与储蓄卡要求：</b>收款人姓名须填写与大陆身份证一致的<b>简体中文</b>，收款卡须为本人<b>中国大陆银联 62 开头个人一类储蓄卡</b>（不支持信用卡及万事达/Visa 等外币卡）。</li>' +
+              '<li><b>自注册域名安全防线：</b>付款钱包须亲手新注册并持续持有至少 1 枚 <b>.ailgns</b> 域名（买来或转赠均不算），且 1 枚自注册域名永久只绑定 1 个收款人中文姓名。</li>' +
+            '</ol>' +
+          '</div>' +
+        '</section>' +
+      '</div>';
 
     updateQuoteDom();
     updateRecipientFieldWarns(false);
@@ -2159,15 +2313,27 @@
     updateRecipientFieldWarns(false);
       };
     });
+    var jumpOrdBtn = g("cnh-jump-ord");
+    if (jumpOrdBtn) {
+      jumpOrdBtn.onclick = function () {
+        var card = g("cnh-act-card") || g("cnh-step-4");
+        if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    }
+
     var maxBtn = g("cnh-max");
-    if (maxBtn && payMode === "anubis" && bals[selAsset] > 0) {
+    if (maxBtn && payMode === "anubis") {
       maxBtn.onclick = function () {
+        if (!(bals[selAsset] > 0)) return;
         var avail = selAsset === "DAI" ? Math.max(0, bals.DAI - 0.1) : bals[selAsset];
         var d = selAsset === "AiLGNS" ? 4 : 2;
         amtStr = String(Math.floor(avail * Math.pow(10, d)) / Math.pow(10, d));
         if (amtIn) amtIn.value = amtStr;
+        Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-amt]"), function (b) {
+          b.classList.toggle("on", Number(b.getAttribute("data-cnh-amt")) === Number(amtStr));
+        });
         updateQuoteDom();
-    updateRecipientFieldWarns(false);
+        updateRecipientFieldWarns(false);
       };
     }
 
@@ -2182,8 +2348,14 @@
 
     // 表单防误提交 + 银行快捷点选 + 常用收款卡保存/调用/删除 + 草稿同步（共享版本号防异步竞态覆盖收款人）
     var recForm = g("cnh-rec-form");
+    var recIdToKey = { "cnh-name": "name", "cnh-mob": "mobile", "cnh-idcard": "idCard", "cnh-bank": "bankName", "cnh-card": "cardNo" };
     if (recForm) {
       recForm.onsubmit = function (e) { if (e && e.preventDefault) e.preventDefault(); return false; };
+      recForm.addEventListener("focusin", function (e) {
+        if (busy) return;
+        var tid = e && e.target && e.target.id;
+        if (tid && recIdToKey[tid]) syncRecipientStepStates(recIdToKey[tid]);
+      });
       recForm.addEventListener("focusout", function (e) {
         if (busy) return;
         syncDraftFromDom();
@@ -2191,6 +2363,12 @@
         saveSessionDraft();
         syncSavedCardActiveUi(savedCards);
         updateRecipientFieldWarns(!!(e && e.target && e.target.id === "cnh-card"));
+        var myRid = rid;
+        setTimeout(function () {
+          if (!A.isCurrent(myRid) || !recForm || g("cnh-rec-form") !== recForm) return;
+          var ae = document.activeElement;
+          if (!ae || !recForm.contains(ae) || !recIdToKey[ae.id]) syncRecipientStepStates("");
+        }, 0);
       });
     }
     Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-bk]"), function (b) {
@@ -2204,6 +2382,8 @@
           userClearedDraft = false;
           saveSessionDraft();
           syncSavedCardActiveUi(savedCards);
+          activeRecFieldKey = "";
+          updateRecipientFieldWarns(false);
         }
       };
     });
@@ -2344,6 +2524,7 @@
         ["cnh-name", "cnh-mob", "cnh-idcard", "cnh-bank", "cnh-card", "cnh-rem", "cnh-smart-in"].forEach(function (eid) {
           if (g(eid)) g(eid).value = "";
         });
+        activeRecFieldKey = "";
         syncSavedCardActiveUi(savedCards);
         updateRecipientFieldWarns(false);
         var msgEl = g("cnh-smart-msg");
@@ -2634,7 +2815,13 @@
         saveOrderId(v);
         activeId = v;
         var myRid = rid;
-        fetchPublic(v).then(function () { if (!busy && A.isCurrent(myRid)) renderPublic(); });
+        fetchPublic(v).then(function () {
+          if (!busy && A.isCurrent(myRid)) {
+            renderPublic();
+            var card = g("cnh-act-card") || g("cnh-step-4");
+            if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
       };
       findGo.onclick = doFind;
       if (g("cnh-find-in")) g("cnh-find-in").onkeydown = function (e) { if (e.key === "Enter") doFind(); };
@@ -3794,6 +3981,7 @@
     sweepTxSeq++;
     sweepTxBusy = false;
     admShowArchived = false;
+    activeRecFieldKey = "";
     busy = false;
   }
 
