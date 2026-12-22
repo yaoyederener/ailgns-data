@@ -14510,16 +14510,7 @@ html.night .tea-akpis b, html.night .tea-asec h3 { color: #f5f3ff; }
 .cnh, .cnh *, .cnh *::before, .cnh *::after { box-sizing: border-box; }
 .cnh { --cnh-card-bg: rgba(255, 255, 255, .94); --cnh-card-bd: rgba(120, 81, 172, .15); --cnh-sep: rgba(120, 81, 172, .12); --cnh-soft-bg: #f8f6fe; --cnh-gold: #935b12; --cnh-gold-bg: #fffdf9; --cnh-gold-bd: rgba(180, 128, 38, .26); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; max-width: 1040px; margin: 0 auto; font-variant-numeric: tabular-nums lining-nums; }
 .cnh > .card { width: 100%; min-width: 0; max-width: 100%; border-radius: 20px; padding: 15px 20px; background: var(--cnh-card-bg); border: 1px solid var(--cnh-card-bd); box-shadow: 0 8px 28px rgba(55, 32, 91, .05); }
-body:has(.cnh) .tabs a, body:has(.cnh) .tabs a.feat { background: rgba(255, 255, 255, .86) !important; background-image: none !important; color: #51466b !important; border: 1px solid rgba(103, 72, 160, .13) !important; box-shadow: none !important; -webkit-text-fill-color: #51466b !important; }
-body:has(.cnh) .tabs a.feat { background: #fdf8ec !important; border-color: rgba(217, 155, 38, .28) !important; color: #8c530e !important; -webkit-text-fill-color: #8c530e !important; }
-body:has(.cnh) .tabs a:hover { background: #f5f1ff !important; color: #5b21b6 !important; -webkit-text-fill-color: #5b21b6 !important; }
-body:has(.cnh) .tabs a i { background: #f3ecff !important; color: #6d28d9 !important; -webkit-text-fill-color: #6d28d9 !important; box-shadow: none !important; }
-body:has(.cnh) .tabs a.feat i { background: #fef3c7 !important; color: #92520c !important; -webkit-text-fill-color: #92520c !important; }
-body:has(.cnh) .tabs a svg { stroke: #6d28d9 !important; }
-body:has(.cnh) .tabs a.feat svg { stroke: #b45309 !important; }
 html.night .cnh { --cnh-card-bg: rgba(24, 19, 48, .92); --cnh-card-bd: rgba(167, 139, 250, .2); --cnh-sep: rgba(167, 139, 250, .16); --cnh-soft-bg: rgba(20, 15, 42, .85); --cnh-gold: #ffd484; --cnh-gold-bg: linear-gradient(135deg, rgba(64, 44, 16, .34) 0%, rgba(36, 24, 72, .85) 56%, rgba(12, 58, 46, .34) 100%); --cnh-gold-bd: rgba(251, 191, 36, .34); }
-html.night body:has(.cnh) .tabs a, html.night body:has(.cnh) .tabs a.feat { background: rgba(28, 22, 54, .82) !important; color: #d8d0f8 !important; border-color: rgba(167, 139, 250, .22) !important; -webkit-text-fill-color: #d8d0f8 !important; }
-html.night body:has(.cnh) .tabs a i { background: rgba(124, 58, 237, .35) !important; color: #ede9fe !important; -webkit-text-fill-color: #ede9fe !important; }
 .cnh-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .cnh-htop { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-width: 0; }
 .cnh-brand { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 260px; }
@@ -15053,7 +15044,6 @@ html.night .cnh-help-mob { background: rgba(124, 58, 237, .28); border-color: rg
 
 @media (max-width: 760px) {
   body:has(.cnh) .cb:not(.open) { display: none !important; }
-  body:has(.cnh) .tabs a { min-height: 44px; }
   .cnh { gap: 9px; }
   .cnh > .card { border-radius: 16px; padding: 12px; }
   .cnh-hero { gap: 8px; }
