@@ -23958,3 +23958,52 @@ html.lang-hi body:not(.calc-page) nav.tabs a[data-tab] {
 .fb-zone .fb-picks.fb-pick2 .fb-pick { display: inline-flex; flex-direction: row; width: 100%; min-width: 0; min-height: 52px; padding: 12px 8px; gap: 6px; }
 .fb-zone .fb-pk-s { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
 .fb-zone .fb-pk-s i { font-style: normal; font-size: 19px; line-height: 1; }
+
+/* 🌞 域名板块白天模式：一键扫单面板 / 我的域名主名字提示卡等共用的深空黑底卡片改回浅色（站长 2026-12-22 反馈：黑底上看不清深色字）。
+   深空主题 body.names-lux 把这些卡片统一刷成 rgba(15,13,28,.86)，白天版只改了文字变量（--nmx-text 变深色）却漏了底色。夜间模式不受影响。 */
+html:not(.night) body.names-lux .nm-wait,
+html:not(.night) body.names-lux .nm-sale,
+html:not(.night) body.names-lux .nm-renewbox,
+html:not(.night) body.names-lux .nm-guide,
+html:not(.night) body.names-lux .nm-mv,
+html:not(.night) body.names-lux .nm-bs,
+html:not(.night) body.names-lux .nm-give {
+  background: #faf8ff !important;
+  border: 1px solid #e3d8ff !important;
+  color: #1c1632 !important;
+}
+html:not(.night) body.names-lux .nm-mv {
+  background: #f3edff !important;
+  border-color: #d9ccff !important;
+  color: #3d2a8c !important;
+}
+html:not(.night) body.names-lux .nm-mv > b { color: #5a35d6 !important; }
+html:not(.night) body.names-lux .nm-mv small { color: #5d4d96 !important; }
+html:not(.night) body.names-lux .nm-taken {
+  background: #fff0f4 !important;
+  border: 1px solid #ffd0dc !important;
+  color: #b3264f !important;
+}
+html:not(.night) body.names-lux .nm-pinbox {
+  background: linear-gradient(135deg, #fff9e8, #f6f0ff) !important;
+  border: 1.5px solid #f0d78a !important;
+  color: #1c1632 !important;
+}
+html:not(.night) body.names-lux .nm-guide.nm-pri-box {
+  background: #fffbeb !important;
+  border: 2px solid #f59e0b !important;
+  color: #1c1632 !important;
+}
+html:not(.night) body.names-lux .nm-bs {
+  background: #faf8ff !important;
+  border: 1.5px solid #d9ccff !important;
+}
+html:not(.night) body.names-lux .nm-bs .nm-bs-h { color: #5a35d6 !important; }
+html:not(.night) body.names-lux .nm-bs .nm-bs-t,
+html:not(.night) body.names-lux .nm-bs .nm-bs-sum b { color: #2d1b69 !important; }
+html:not(.night) body.names-lux .nm-bs .nm-bs-sum small { color: #6b5aa6 !important; }
+html:not(.night) body.names-lux .nm-bs .nm-bs-l {
+  background: #ffffff !important;
+  border: 1px solid #e3d8ff !important;
+}
+html:not(.night) body.names-lux .nm-bs .nm-bs-tip { color: #514b68 !important; }
