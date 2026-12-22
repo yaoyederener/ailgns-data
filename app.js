@@ -985,7 +985,19 @@
         // 点完把那一块滚到眼前（扫单买/卖切换后客户要能马上看到进度条和按钮）
         // 目标按钮是隐藏的（比如 .otc-acts 里的「挂单」，它自己的 onclick 会把表单滚出来）就别再滚，否则会滚回页顶盖掉它（站长 2026-11-09：「我要挂单」点了不动）
         // 带 data-goform 的按钮（OTC「挂单」、借贷「想借 DAI / 想出借」）自己会把表单滚出来，看得见也别再滚（站长 2026-12-01：借贷「我要出借 DAI」点了没跳到挂单）
-        if (c.offsetParent && !c.hasAttribute("data-goform")) setTimeout(function () { var box = c.closest("section, .card") || c; gdScroll(box.getBoundingClientRect().top + window.scrollY - 70); }, 60);
+        if (c.offsetParent && !c.hasAttribute("data-goform")) setTimeout(function () {
+          var box = c.closest("section, .card") || c;
+          var rect = box.getBoundingClientRect(), topEl = document.querySelector("header.top");
+          var mobile = window.innerWidth <= 640, absTop = rect.top + window.scrollY;
+          // 手机端向下滚动超过 140px 时顶栏 header.top 自动隐藏，顶部只留 8px 呼吸，确保整张扫单卡与底部主按钮 100% 完整露屏
+          var padTop = mobile && absTop > 140 ? 8 : (topEl ? topEl.offsetHeight + 10 : 70);
+          var y = absTop - padTop, vh = window.innerHeight || 0;
+          if (vh > 0 && rect.height <= vh - 16) {
+            var minBottomY = absTop + rect.height - (vh - 12);
+            if (minBottomY > y) y = minBottomY;
+          }
+          gdScroll(y);
+        }, 60);
       })();
       return;
     }

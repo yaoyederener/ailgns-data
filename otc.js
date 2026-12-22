@@ -3204,8 +3204,20 @@
         };
       });
       var gm = app.querySelector("[data-gomine]");
-      // 跳到某一块：减去顶部固定导航栏的高度，不然手机上标题和买卖切换会被导航栏挡住
-      function jump(elId) { var x = document.getElementById(elId), top = document.querySelector(".top"); if (x) window.scrollTo({ top: x.getBoundingClientRect().top + window.pageYOffset - (top ? top.offsetHeight : 0) - 8, behavior: "smooth" }); }
+      // 跳到某一块：手机端向下滚动超过 140px 时顶栏自动收起，留 8px 顶部呼吸即可，并确保整张卡底部按钮完整露屏
+      function jump(elId) {
+        var x = document.getElementById(elId), top = document.querySelector("header.top");
+        if (!x) return;
+        var rect = x.getBoundingClientRect(), absTop = rect.top + window.pageYOffset;
+        var mobile = window.innerWidth <= 640;
+        var padTop = mobile && absTop > 140 ? 8 : (top ? top.offsetHeight : 0) + 8;
+        var y = absTop - padTop, vh = window.innerHeight || 0;
+        if (vh > 0 && rect.height <= vh - 16) {
+          var minBottomY = absTop + rect.height - (vh - 12);
+          if (minBottomY > y) y = minBottomY;
+        }
+        window.scrollTo({ top: Math.max(0, Math.round(y)), behavior: "smooth" });
+      }
       if (gm) gm.onclick = function () {
         if (account) return jump("otc-mine");
         connect().then(function () { pendingJump = true; renderOtc(id); }, function (e) { errTip(niceError(e)); }); // 没连钱包：先连，最新订单画完再跳过去
@@ -4757,15 +4769,26 @@
       }).catch(function () {});
     }
 
-    // ---------- 土豪扫单：按价格从优到差一口气吃下挂单簿的一部分，滑块选扫多少（按 DAI 金额占全部挂单的百分比），实时算均价 ----------
+    // ---------- 一键扫单（Opus 5.6 极简紧凑方案 A）：按价格从优到差一次吃下多张单，整卡一屏完整展示 ----------
     var SW_CAP = 9000; // 一键扫单最多扫全部挂单的 90%：别人同时在吃的单会让整笔扫单失败（客户反馈），留 10% 余量
     function sweepHtml() {
-      return '<section class="card sweep" id="otc-sweep"><div class="card-head"><h2>一键扫单</h2><span class="muted">按价格从优到差，一次吃下多张单 · 只吃差价 5% 以内的</span></div>' +
-        '<div class="sw-side"><button type="button" data-sw="buy" class="on">扫卖单 · 买入 ' + SYM + '</button><button type="button" data-sw="sell">扫买单 · 卖出 ' + SYM + "</button></div>" +
-        '<div class="sw-pct"><b id="sw-pv">90%</b><input type="range" id="sw-r" min="1" max="9000" value="9000" step="1" aria-label="扫单比例"></div>' +
-        '<div class="sw-quick">' + [10, 20, 30, 50, 90].map(function (x) { return '<button type="button" data-swp="' + x * 100 + '">' + x + "%</button>"; }).join("") + '<button type="button" data-swp="max" class="sw-max">最大</button></div>' +
+      var isSell = sweepSide === "sell";
+      return '<section class="card sweep sw-v2' + (isSell ? " is-sell" : "") + '" id="otc-sweep" aria-labelledby="s2-title">' +
+        '<div class="s2-head"><h2 class="s2-title" id="s2-title">一键扫单</h2>' +
+        '<span class="s2-guard" id="sw-guard" title="只扫和盘口价相差 5% 以内的单，差得太多的自动跳过">' +
+        '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 1.8 13 3.6v3.9c0 3.1-2 5.5-5 6.7-3-1.2-5-3.6-5-6.7V3.6L8 1.8Z"/><path d="m5.8 7.9 1.6 1.6 2.9-3.1"/></svg>' +
+        '<span id="sw-guard-t">±5% 保护 · 优价先吃</span></span></div>' +
+        '<div class="s2-tabs" role="group" aria-label="买入或卖出">' +
+        '<button type="button" class="s2-tab' + (!isSell ? " on" : "") + '" data-sw="buy" data-side="buy" aria-pressed="' + (!isSell ? "true" : "false") + '"><i class="s2-dot" aria-hidden="true"></i>买入 ' + SYM + "</button>" +
+        '<button type="button" class="s2-tab' + (isSell ? " on" : "") + '" data-sw="sell" data-side="sell" aria-pressed="' + (isSell ? "true" : "false") + '"><i class="s2-dot" aria-hidden="true"></i>卖出 ' + SYM + "</button></div>" +
+        '<div class="s2-ratio"><output class="s2-pct" id="sw-pv" for="sw-r">90<small>%</small></output>' +
+        '<div class="s2-slide"><input class="s2-range" type="range" id="sw-r" min="1" max="9000" value="9000" step="1" aria-label="扫单比例"></div></div>' +
+        '<div class="s2-quick sw-quick" role="group" aria-label="快捷比例">' +
+        [10, 20, 30, 50, 90].map(function (x) { return '<button type="button" class="s2-chip" data-swp="' + x * 100 + '">' + x + "%</button>"; }).join("") +
+        '<button type="button" class="s2-chip sw-max" data-swp="max">最大</button></div>' +
         '<div class="sw-out" id="sw-out"></div><div class="sw-ladder" id="sw-ladder"></div>' +
-        '<button type="button" id="sw-go" class="sw-go' + (sweepSide === "sell" ? " is-sell" : "") + '">👉 点击确认付款</button><p class="note" id="sw-st"></p><div id="sw-rec"></div></section>';
+        '<button type="button" id="sw-go" class="s2-cta sw-go' + (isSell ? " is-sell" : "") + '"><span class="s2-cta-main">点击确认付款</span></button>' +
+        '<p class="note s2-st" id="sw-st"></p><div id="sw-rec"></div></section>';
     }
     function gasKeep(n) { return M.gas === "DAI" ? GAS_RESERVE + GAS_RESERVE / 10n * BigInt(n + 1) : 0n; } // Anubis 上 Gas 用 DAI 付：固定留 0.1，每张再留 0.01
     // 赚了多少：和同样数量在 DEX 买 / 卖比（已算 DEX 手续费、卖出税和本站 1% 手续费）。只在真的比 DEX 划算时显示，不划算就不显示（不能把亏的说成赚的）
@@ -4807,8 +4830,8 @@
     function bindSweep(sells, buys, mkt, reload) {
       var box = document.getElementById("otc-sweep");
       if (!box) return;
-      var side = sweepSide, r = document.getElementById("sw-r"), pv = document.getElementById("sw-pv"), out = document.getElementById("sw-out"), ladder = document.getElementById("sw-ladder"), go = document.getElementById("sw-go"), st = document.getElementById("sw-st");
-      function say(t, bad) { st.className = "note" + (bad ? " down" : ""); st.textContent = t; if (bad) errTip(t, st); }
+      var side = sweepSide, r = document.getElementById("sw-r"), pv = document.getElementById("sw-pv"), out = document.getElementById("sw-out"), ladder = document.getElementById("sw-ladder"), go = document.getElementById("sw-go"), st = document.getElementById("sw-st"), guardT = document.getElementById("sw-guard-t");
+      function say(t, bad) { st.className = "note s2-st" + (bad ? " down" : ""); st.textContent = t; if (bad) errTip(t, st); }
       /* 🛡 站长 2026-11-22 晚：「批量扫单也优化一下，差价在 -5% 到 5% 才能成交，超过部分不成交，防止客户损失太大」。
          差价 = 盘口每一行写的那个「对比最低卖价 / 最高买价 / DEX 市价」（otcRef，和盘口同一个基准）。只扫差价在 ±5% 以内的单：
          买入时不会一路扫到比最低卖价贵 5% 以上的卖单，卖出时不会扫到比它低 5% 以上的买单。超出的单不进扫单名单，进度条、合计、「最多扫 90%」都只按名单里的算。 */
@@ -4816,9 +4839,13 @@
       function inBand(o) { var rf = otcRef(mkt); if (!rf || !(rf.p > 0)) return true; var d = priceOf(o) / rf.p - 1; return d >= -SW_BAND - 1e-9 && d <= SW_BAND + 1e-9; }
       function pool() { return (side === "buy" ? sells : buys).filter(function (o) { return o.maker !== account && !o._far && !isTrap(o, MK); }); } // 自己的单不能吃；离谱价与坑单跳过
       function list() { return pool().filter(inBand); }
-      function bandNote() { var n = pool().length - list().length; return n > 0 ? '<p class="muted sw-bal">🛡 为了防止吃亏，只扫和盘口价相差 5% 以内的单；另有 <b>' + n + "</b> 张差得太多，不扫。</p>" : ""; }
+      function updateGuard(l) {
+        if (!guardT) return;
+        var n = pool().length - l.length;
+        guardT.textContent = n > 0 ? "±5% 保护 · 已滤 " + n + " 张" : "±5% 保护 · 优价先吃";
+      }
       function total(l) { return l.reduce(function (t, o) { return t + daiLeft(o, o.giveLeft); }, 0n); }
-      // 进度条 = 占全部挂单的比例（万分比，最细 0.01%）。连上钱包后，余额最多能扫到哪里就只能拖到哪里（右边那段灰掉）
+      // 进度条 = 占全部挂单的比例（万分比，最细 0.01%）。连上钱包后，余额最多能扫到哪里就只能拖到哪里（右边斜纹段锁定）
       var bal = { buy: null, sell: null };
       function full(l) { // 余额全用上能扫成什么样；没连钱包返回 null
         if (bal[side] === null) return null;
@@ -4836,7 +4863,9 @@
         if (bp >= m && m < SW_CAP && full(l)) return full(l); // 拖到头 = 余额全部用上（按币数精确算，不会差一点）
         return sweepPlan(l, total(l) * BigInt(bp) / 10000n);
       }
-      function pctText(bp) { return (bp >= 100 ? (bp / 100).toFixed(bp % 100 ? 1 : 0) : (bp / 100).toFixed(2)) + "%"; }
+      function pctNum(bp) { return bp >= 100 ? (bp / 100).toFixed(bp % 100 ? 1 : 0) : (bp / 100).toFixed(2); }
+      function pctText(bp) { return pctNum(bp) + "%"; }
+      function tokSpan(sym) { return sym === "AiLGNS" ? '<span class="s2-tk"><b>Ai</b>LGNS</span>' : '<span class="s2-tk"><b>' + sym + "</b></span>"; }
       function loadBal() {
         if (!account) return;
         if (bal.buy === null) { var bc = balCached(account); if (bc) { bal = { buy: bc.dai, sell: bc.ail }; r.value = maxBp(list()); draw(); } } // 先用上次的余额画出来，秒开
@@ -4846,35 +4875,102 @@
           draw();
         }).catch(function () {});
       }
-      function balLine(m) {
+      function walletLine(l, m) {
         var buy = side === "buy", b = bal[side];
-        if (b === null) return '<p class="muted sw-bal">' + (account ? "正在读取钱包余额…" : "连上钱包后，进度条最多只能拖到你余额扫得起的地方") + "</p>";
-        return '<p class="muted sw-bal">钱包里有 <b>' + (buy ? show(b, 2) + " DAI" : tShow(b) + " " + SYM) + "</b>" + (buy && M.gas === "DAI" ? "（留约 " + show(gasKeep(list().length), 2) + " DAI 付 Gas）" : "") +
-          (m >= SW_CAP ? " · 最多扫全部挂单的 90%（留 10%，防止别人同时成交导致扫单失败）" : " · 最多能扫全部挂单的 <b>" + pctText(m) + "</b>，再往右余额不够") + "</p>";
+        if (b === null) {
+          return '<p class="s2-wallet"><span>' + (account ? "正在读取钱包余额…" : "连上钱包按余额自动封顶") + "</span><span>最多扫 <b>90%</b></span></p>";
+        }
+        return '<p class="s2-wallet"><span>余额 <b>' + (buy ? show(b, 2) + " DAI" : tShow(b) + " " + SYM) + "</b>" +
+          (buy && M.gas === "DAI" ? " · 留 " + show(gasKeep(l.length), 2) + " 付 Gas" : "") +
+          "</span><span>最多扫 <b>" + pctText(m) + "</b></span></p>";
+      }
+      function billSaveHtml(buy, pnlObj) {
+        if (!pnlObj || !(pnlObj.d > 0) || !(pnlObj.dex > 0) || M.lp) return "";
+        var ref = buy && M.buyRef;
+        var who = ref ? "场外" : M.chain === "anubis" ? "官方 DEX" : "DEX";
+        var pct = pnlObj.pct.toFixed(1);
+        var ratio = buy ? (pnlObj.dai / pnlObj.dex * 100) : (pnlObj.dex / pnlObj.dai * 100);
+        ratio = Math.max(8, Math.min(94, ratio));
+        var howShort = ref ? " · 按 DEX 价 +" + Math.round((ref - 1) * 100) + "% 算" :
+          buy ? " · 含池子费" : M.liveTax ? " · 已扣 50% 卖税" : " · 含池子费";
+        var noteL = buy ? "本站" : who + "约 " + A.fmt(pnlObj.dex, 2) + " DAI";
+        var noteR = buy ? (who + "约 " + A.fmt(pnlObj.dex, 2) + " DAI" + howShort) : ("本站多拿 " + A.fmt(pnlObj.d, 2) + " DAI" + howShort);
+        return '<div class="s2-save" style="--sw-pay:' + ratio.toFixed(1) + '">' +
+          '<p class="s2-save-row"><span>比' + who + " <em>" + (buy ? "省 " : "多拿 ") + pct + "%</em></span>" +
+          "<strong>+" + A.fmt(pnlObj.d, 2) + " <small>DAI</small></strong></p>" +
+          '<div class="s2-bar" aria-hidden="true"></div>' +
+          '<p class="s2-save-note"><span>' + noteL + "</span><span>" + noteR + "</span></p></div>";
       }
       function draw() {
-        var l = list(), m = maxBp(l);
+        var l = list(), m = maxBp(l), isSell = side === "sell";
+        updateGuard(l);
+        box.classList.toggle("is-sell", isSell);
         if (Number(r.value) > m) r.value = m; // 余额不够：只能往左拖
         var bp = Number(r.value), p = plan(bp);
-        pv.textContent = pctText(bp);
-        r.style.setProperty("--p", bp / 100 + "%");
-        r.style.setProperty("--m", m / 100 + "%");
-        box.querySelectorAll(".sw-quick [data-swp]").forEach(function (q) { var v = q.getAttribute("data-swp"); q.disabled = v !== "max" && Number(v) > m; q.classList.toggle("on", (v === "max" ? m : Number(v)) === bp); });
-        go.classList.toggle("is-sell", side === "sell"); // 买入翡翠绿渐变、卖出联动珊瑚红渐变（站长 2026-12-04）
-        if (!l.length) { out.innerHTML = bandNote() + '<div class="empty">现在没有可以扫的' + (side === "buy" ? "卖单" : "买单") + "</div>"; ladder.innerHTML = ""; go.disabled = true; if (!sweeping) go.innerHTML = side === "buy" ? "<b>👉 点击确认付款</b>" : "<b>👉 点击确认卖出</b>"; return; }
+        pv.innerHTML = pctNum(bp) + "<small>%</small>";
+        var trackP = Math.max(0, Math.min(100, (bp - 1) / (SW_CAP - 1) * 100));
+        var trackCap = Math.max(0, Math.min(100, (m - 1) / (SW_CAP - 1) * 100));
+        box.style.setProperty("--sw-p", trackP.toFixed(2));
+        box.style.setProperty("--sw-cap", trackCap.toFixed(2));
+        r.setAttribute("aria-valuetext", pctText(bp));
+        box.querySelectorAll(".sw-quick [data-swp]").forEach(function (q) {
+          var v = q.getAttribute("data-swp");
+          var active = v === "max" ? (bp === m) : (Number(v) === bp && bp !== m);
+          q.disabled = v !== "max" && Number(v) > m;
+          q.classList.toggle("on", active);
+          q.classList.toggle("is-on", active);
+          q.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        go.classList.toggle("is-sell", isSell);
+        if (!l.length) {
+          out.innerHTML = walletLine(l, m) + '<div class="s2-bill"><div class="s2-empty">现在没有可以扫的' + (side === "buy" ? "卖单" : "买单") + "</div></div>";
+          ladder.innerHTML = "";
+          go.disabled = true;
+          if (!sweeping) go.innerHTML = '<span class="s2-cta-main">' + (side === "buy" ? "点击确认付款" : "点击确认卖出") + "</span>";
+          return;
+        }
         go.disabled = sweeping || !p.steps.length; // 正在扫单时别把按钮点亮，防止连点两次
-        if (!p.steps.length) { out.innerHTML = balLine(m) + '<div class="empty">' + (m === 0 ? "钱包里的" + (side === "buy" ? " DAI " : " " + SYM + " ") + "不够扫一张单" : "往右拖一点，至少要吃到一张单") + "</div>"; ladder.innerHTML = ""; if (!sweeping) go.innerHTML = side === "buy" ? "<b>👉 点击确认付款</b>" : "<b>👉 点击确认卖出</b>"; return; }
+        if (!p.steps.length) {
+          out.innerHTML = walletLine(l, m) + '<div class="s2-bill"><div class="s2-empty">' + (m === 0 ? "钱包里的" + (side === "buy" ? " DAI " : " " + SYM + " ") + "不够扫一张单" : "往右拖一点，至少要吃到一张单") + "</div></div>";
+          ladder.innerHTML = "";
+          if (!sweeping) go.innerHTML = '<span class="s2-cta-main">' + (side === "buy" ? "点击确认付款" : "点击确认卖出") + "</span>";
+          return;
+        }
         var buy = side === "buy", fee = buy ? p.tok / 100n : p.dai / 100n, net = buy ? p.tok - fee : p.dai - fee;
-        var pnl = pnlHtml(buy, buy ? net : p.tok, buy ? p.dai : net, mkt); lastPnl = pnlOf(buy, buy ? net : p.tok, buy ? p.dai : net, mkt);
-        var more = lastPnl ? " · 比" + (buy && M.buyRef ? "场外行情" : " DEX ") + (buy ? "省 " : "多拿 ") + A.fmt(lastPnl.d, 2) + " DAI" : ""; // 按钮上也写一遍多拿多少
-        if (!sweeping) go.innerHTML = buy ? "<b>👉 点击确认付款 " + show(p.dai, 2) + " DAI</b><small>买入 " + tShow(net) + " " + SYM + more + "</small>" : "<b>👉 点击确认卖出 " + tShow(p.tok) + " " + SYM + "</b><small>收到 " + show(net, 2) + " DAI" + more + "</small>"; // 分两行：付多少一行，得多少一行
-        out.innerHTML = balLine(m) + bandNote() + pnl + '<div class="sw-get"><span>你将收到</span><b class="num">' + (buy ? tShow(net) + "</b><em>" + SYM : show(net, 2) + "</b><em>DAI") + "</em><small>已扣 1% 手续费 · 你付 " + (buy ? show(p.dai, 2) + " DAI" : tShow(p.tok) + " " + SYM) + " · 吃掉 " + p.steps.length + " 张单</small></div>"; // 平均单价和明细表去掉了（站长要求）
-        ladder.innerHTML = ""; // 各档位对比表去掉了（站长要求），只看上面进度条选中的这一档
+        lastPnl = pnlOf(buy, buy ? net : p.tok, buy ? p.dai : net, mkt);
+        var saveSub = lastPnl ? " · " + (buy ? "省 " : "多拿 ") + A.fmt(lastPnl.d, 2) + " DAI" : "";
+        if (!sweeping) {
+          go.innerHTML = buy
+            ? '<span class="s2-cta-main">点击确认付款 ' + show(p.dai, 2) + ' DAI</span><span class="s2-cta-sub">买入 ' + tShow(net) + " " + SYM + saveSub + "</span>"
+            : '<span class="s2-cta-main">点击确认卖出 ' + tShow(p.tok) + " " + SYM + '</span><span class="s2-cta-sub">到手 ' + show(net, 2) + " DAI" + saveSub + "</span>";
+        }
+        var sumHtml = '<dl class="s2-sum">' +
+          "<dt>预计到手 · 已扣 1% 手续费</dt>" +
+          '<dd class="s2-get"><b>' + (buy ? tShow(net) : show(net, 2)) + "</b> " + tokSpan(buy ? SYM : "DAI") + "</dd>" +
+          "<dt>" + (buy ? "实付" : "卖出") + " · 吃 " + p.steps.length + " 张单</dt>" +
+          '<dd class="s2-pay"><b>' + (buy ? show(p.dai, 2) : tShow(p.tok)) + "</b> " + (buy ? "DAI" : SYM) + "</dd></dl>";
+        out.innerHTML = walletLine(l, m) + '<div class="s2-bill">' + sumHtml + billSaveHtml(buy, lastPnl) + "</div>";
+        ladder.innerHTML = "";
       }
       box.querySelectorAll("[data-sw]").forEach(function (b) {
-        b.onclick = function () { side = sweepSide = b.getAttribute("data-sw"); try { sessionStorage.setItem("otc:sw", side); } catch (e) { /* 忽略 */ } box.querySelectorAll("[data-sw]").forEach(function (x) { x.classList.toggle("on", x === b); }); say(""); r.value = maxBp(list()); draw(); };
+        b.onclick = function () {
+          side = sweepSide = b.getAttribute("data-sw");
+          try { sessionStorage.setItem("otc:sw", side); } catch (e) { /* 忽略 */ }
+          box.querySelectorAll("[data-sw]").forEach(function (x) {
+            var on = x === b;
+            x.classList.toggle("on", on);
+            x.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          say("");
+          r.value = maxBp(list());
+          draw();
+        };
       });
-      box.querySelectorAll("[data-sw]").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-sw") === side); });
+      box.querySelectorAll("[data-sw]").forEach(function (x) {
+        var on = x.getAttribute("data-sw") === side;
+        x.classList.toggle("on", on);
+        x.setAttribute("aria-pressed", on ? "true" : "false");
+      });
       box.querySelectorAll(".sw-quick [data-swp]").forEach(function (b) { b.onclick = function () { var v = b.getAttribute("data-swp"); r.value = v === "max" ? maxBp(list()) : v; draw(); }; });
       r.oninput = draw;
       draw();
@@ -4886,7 +4982,7 @@
         var buy = side === "buy", mk0 = MK, token = buy ? DAI : AILGNS, name = buy ? "DAI" : SYM, payDec = buy ? 18 : TD;
         go.disabled = true; sweeping = true;
         // 站长 2026-11-12：一点就要有反应。按钮马上变字，后面的核对一起做，钱包尽快弹出来
-        go.innerHTML = "<b>⏳ 正在打开钱包…</b><small>" + (account ? "正在核对最新挂单，马上弹出钱包确认" : "请在钱包里点「连接」") + "</small>";
+        go.innerHTML = '<span class="s2-cta-main">⏳ 正在打开钱包…</span><span class="s2-cta-sub">' + (account ? "正在核对最新挂单，马上弹出钱包确认" : "请在钱包里点「连接」") + "</span>";
         say(account ? "正在核对最新挂单和余额…" : "正在连接钱包…");
         var p, done = 0, skipped = 0, paid = 0n, got = 0n, recs = [], rec = document.getElementById("sw-rec");
         rec.innerHTML = "";
