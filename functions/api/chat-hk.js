@@ -7,5 +7,6 @@ const deny = () => new Response(JSON.stringify({ error: "forbidden" }), { status
 export async function onRequestGet(ctx) { return fromHK(ctx.request) ? chatGet(ctx) : deny(); }
 // 站长 2026-11-12「遵守 AI 服务商规则优先，求稳」：走中转的基本都是服务商不支持地区的客户，而中转机的 IPv4 被登记成美国，
 // 一半请求会碰巧通到 AI，等于替不支持地区转发。所以这条线不再调用 AI：直接回 502，网页客服自动改用人写的标准答案（chat.js 的 FAQ）。
+// 站长 2026-12-22：配了 OPENAI_API_KEY 时这条线先用 OpenAI gpt-6.3-astra（由 Cloudflare 机房发出），失败再走 DeepSeek。
 // 站长 2026-11-15：这条线改走 DeepSeek（它在大陆 / 香港合规可用，不是替不支持地区转发 Claude）；没配 DeepSeek 密钥就和以前一样回 502、网页用标准答案。Claude 在这条线上永远不调用。
-export async function onRequestPost(ctx) { return !fromHK(ctx.request) ? deny() : ctx.env.DEEPSEEK_API_KEY ? chatPost(ctx, true) : new Response("ai off on relay", { status: 502 }); }
+export async function onRequestPost(ctx) { return !fromHK(ctx.request) ? deny() : (ctx.env.OPENAI_API_KEY || ctx.env.DEEPSEEK_API_KEY) ? chatPost(ctx, true) : new Response("ai off on relay", { status: 502 }); }
