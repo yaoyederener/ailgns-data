@@ -76,7 +76,7 @@
     '<div class="dw-head"><div class="dw-top"><img class="hx-logo" src="icons/helix-logo.svg?v=1" alt="HELIX Protocol" width="119" height="40"><button type="button" class="dw-x" data-close aria-label="关闭菜单"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
     '<button type="button" class="dw-wallet" id="dw-wallet"><span class="dw-wi">' + svg("wallet") + '</span><b id="dw-wt">连接钱包</b>' + CHEV + "</button>" +
     '</div>' + // 站长 2026-11-08：头部到这里结束（以前没关上，列表被包进头部撑出屏幕，菜单滑不动）
-    '<div class="dw-body" id="dw-body"></div>' +
+    '<div class="dw-body" id="dw-body" data-nobrand data-noname></div>' +
     '<p class="dw-foot">AWAKE HELIX 官方认证 AiLGNS OTC 服务站</p></aside>';
   document.body.appendChild(dw);
   try { /* 🌐 右上角的小按钮（站长 2026-11-20：夜间模式和语言切换放在「更多」里太占地方，挪到上面做成一个小按钮）。
@@ -265,11 +265,22 @@
         })() + "</div></section>";
     }).join("") || '<p class="dw-none">没有找到相关功能</p>';
   }
+  var navSeq = 0, navTimer = 0;
+  function isLiteMode() { return document.documentElement.classList.contains("ap-lite"); }
+  function resetDrawerInline() {
+    try {
+      var panel = dw.querySelector(".dw-panel");
+      if (panel && panel.__apResetSwipe) { panel.__apResetSwipe(); return; }
+      if (panel) { panel.style.transition = ""; panel.style.transform = ""; }
+      var mask = dw.querySelector(".dw-mask");
+      if (mask) { mask.style.transition = ""; mask.style.opacity = ""; }
+    } catch (e) {}
+  }
   function navHash(to) {
     var oldUrl = location.href;
-    // 工单 #1247（荣耀 GT MagicOS + OKX 6.175.0 二次切菜单卡死）：
+    // 工单 #1247 / #1366（荣耀 GT MagicOS + OKX 6.175.0 切菜单与返回卡死）：
     // 禁止在同一同步事件里连续调 location.replace(to) + history.replaceState(null,"")，
-    // 否则安卓钱包 WebView 的导航钩子与历史栈会死锁。改为单次原子 history.replaceState(null, "", to) + 派发 hashchange
+    // 并在抽屉卸载让出一帧后再以单次原子 history.replaceState(null, "", to) + 派发 hashchange 切页
     try {
       if (history.replaceState) {
         history.replaceState(null, "", to);
@@ -290,25 +301,50 @@
     if (h) { var gi = h.getAttribute("data-g"); open[gi] = !open[gi]; draw(true); return; }
     var a = e.target.closest("a"); if (!a) return;
     var to = a.getAttribute("href") || "";
-    // 点菜单里的站内页面：立即无动画收起抽屉，再用单次原子 replaceState 顶掉菜单占位历史并切页
+    // 点菜单里的站内页面：先立即无动画收起抽屉，下一帧再原子 replaceState 顶掉菜单占位历史并切页（避免同帧卸载抽屉+重建整页抢主线程/合成器）
     if (/^#\/./.test(to)) {
-      if (to === location.hash) { e.preventDefault(); close(); return; }
-      if (dwOnTop()) { e.preventDefault(); close(true, true); navHash(to); return; }
-      close(false, true);
+      if (to === location.hash || (to === "#/otc" && !location.hash)) { e.preventDefault(); close(false, isLiteMode()); return; }
+      if (dwOnTop()) {
+        e.preventDefault();
+        var capTok = dwTok;
+        close(true, true);
+        var my = ++navSeq;
+        clearTimeout(navTimer);
+        var runNav = function () {
+          navTimer = 0;
+          if (my !== navSeq) return;
+          try { if (!history.state || history.state.ailDw !== capTok) return; } catch (e0) {}
+          navHash(to);
+        };
+        if (typeof requestAnimationFrame === "function" && !document.hidden) {
+          requestAnimationFrame(function () {
+            if (my !== navSeq) return;
+            navTimer = setTimeout(runNav, 0);
+          });
+        } else {
+          navTimer = setTimeout(runNav, 0);
+        }
+        return;
+      }
+      close(true, true);
       return;
     }
-    close();
+    // 非 hash 链接（如 /play/ 或外链）：严禁同步调用 history.back() 与页面跳转正面冲突（工单 #1366）
+    close(true, true);
   };
 
   var openRaf = 0, closeTimer = 0;
   function show() {
     // 打开时分组全部收起（站长要求）：每个分组标题下面用小字列出里面有什么，一屏看到全部功能，点标题再展开
     moreOpen = false; tradeOpen = false; supportOpen = false; open = {}; // 分组默认收起（站长 2026-11-05 定），标题下有小字列出里面有什么，点标题展开
+    navSeq++;
+    if (navTimer) { clearTimeout(navTimer); navTimer = 0; }
     if (openRaf) { cancelAnimationFrame(openRaf); openRaf = 0; }
     if (closeTimer) { clearTimeout(closeTimer); closeTimer = 0; }
+    resetDrawerInline();
     draw();
-    wallet();
     dw.hidden = false;
+    wallet();
     document.documentElement.classList.add("dw-lock");
     openRaf = requestAnimationFrame(function () { openRaf = 0; dw.classList.add("in"); });
     pushDw();
@@ -316,16 +352,17 @@
   // ⚠️ 2026-11-30（工单 #537、#267，荣耀 + Bitget「点开菜单就闪退」）：菜单以前不占浏览历史，开着时按安卓返回键 / 侧滑返回，
   //   钱包浏览器就后退网页历史；刚进网站没有上一页，钱包会把整个网页关掉，看起来就是闪退。
   //   现在打开菜单时占一格历史（网址不变），返回键只关菜单；点 ✕ / 灰色 / Esc 关菜单时把这一格退掉；
-  //   点菜单里的站内页面时用单次原子 history.replaceState 顶掉这一格（杜绝 location.replace + replaceState 并发死锁，工单 #1247）
+  //   点菜单里的站内页面时先隐藏抽屉再分帧单次原子 history.replaceState 顶掉这一格（杜绝安卓钱包 WebView 导航死锁，工单 #1247 / #1366）
   var dwHist = false, dwTok = 0;
   function dwOnTop() { try { return dwHist && !!(history.state && history.state.ailDw === dwTok); } catch (e) { return false; } }
   function pushDw() { try { if (!dwHist && history.pushState) { dwTok = Date.now() + Math.random(); history.pushState({ ailDw: dwTok }, ""); dwHist = true; } } catch (e) { dwHist = false; } }
-  function close(keep, instant) { // keep：占的那一格已经被返回键用掉了 / 马上要被目标页顶掉，不用再退；instant：切页时立即隐藏不抢合成层
+  function close(keep, instant) { // keep：占的那一格已经被返回键用掉了 / 马上要被目标页顶掉，不用再退；instant：切页或移动轻量端立即隐藏不抢合成层
     if (openRaf) { cancelAnimationFrame(openRaf); openRaf = 0; }
     if (closeTimer) { clearTimeout(closeTimer); closeTimer = 0; }
+    resetDrawerInline();
     dw.classList.remove("in");
     document.documentElement.classList.remove("dw-lock");
-    if (instant) {
+    if (instant || isLiteMode()) {
       dw.hidden = true;
     } else {
       closeTimer = setTimeout(function () { closeTimer = 0; if (!dw.classList.contains("in")) dw.hidden = true; }, 220);
@@ -333,12 +370,33 @@
     var mine = dwOnTop(); dwHist = false;
     if (keep !== true && mine) { try { history.back(); } catch (e) { /* 退不了就留着这一格，多按一次返回而已 */ } }
   }
-  window.addEventListener("popstate", function () { if (dwHist && !dwOnTop()) { dwHist = false; if (!dw.hidden) close(true); } });
+  window.addEventListener("popstate", function () {
+    navSeq++;
+    if (navTimer) { clearTimeout(navTimer); navTimer = 0; }
+    if (dwHist && !dwOnTop()) { dwHist = false; if (!dw.hidden) close(true, true); }
+  });
+  window.addEventListener("pageshow", function (e) {
+    if (!e || !e.persisted) return;
+    navSeq++;
+    if (navTimer) { clearTimeout(navTimer); navTimer = 0; }
+    if (!dw.hidden || document.documentElement.classList.contains("dw-lock")) close(true, true);
+    else if (dwHist && !dwOnTop()) dwHist = false;
+  });
   dw.querySelectorAll("[data-close]").forEach(function (b) { b.onclick = function () { close(); }; });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !dw.hidden) close(); });
-  window.addEventListener("hashchange", function () { if (!dw.hidden) close(true, true); });
+  window.addEventListener("hashchange", function () {
+    navSeq++;
+    if (navTimer) { clearTimeout(navTimer); navTimer = 0; }
+    if (!dw.hidden) close(true, true);
+  });
   var btn = document.getElementById("menu-btn");
   if (btn) btn.onclick = function () { seen(); show(); };
+  // 首次进站空闲期预构建菜单宫格 DOM：避免首次点击「☰ 更多」瞬间大量 innerHTML 解析与全局 Observer 并发抢主线程（工单 #1366）
+  setTimeout(function () {
+    try {
+      if (!gridBuilt && dw.hidden) draw();
+    } catch (e) {}
+  }, 1200);
   // ☰ 引导：以后新功能都先放菜单里。☰ 下面常驻「更多」两个字；没打开过菜单的客户，再弹一个气泡提示 + 呼吸光圈
   function seen() {
     try { localStorage.setItem("mnSeen", "1"); } catch (e) {}
@@ -354,10 +412,11 @@
     }
   }
 
-  // 钱包：已连接就显示地址，点一下去会员中心；没连接就连接
+  // 钱包：已连接就显示地址，点一下去会员中心；没连接就连接（按钮被 CSS 隐藏时跳过无用的 silent() 钱包桥 IPC，防安卓钱包打开菜单时阻塞，工单 #1366）
   var addr = null;
   function wallet() {
-    var t = document.getElementById("dw-wt");
+    var wb = document.getElementById("dw-wallet"), t = document.getElementById("dw-wt");
+    if (!wb || !t || wb.offsetParent === null) return;
     if (addr) { t.textContent = "已连接 " + A.short(addr); return; }
     t.textContent = "连接钱包";
     if (A.wallets) A.wallets.silent().then(function (a) { if (a) { addr = String(a).toLowerCase(); t.textContent = "已连接 " + A.short(addr); } }).catch(function () {});

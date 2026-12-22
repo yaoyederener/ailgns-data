@@ -2430,7 +2430,7 @@
   function swapAll() {
     timer = 0;
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, hits = [];
-    while ((n = w.nextNode())) if (n.nodeValue.indexOf("…") >= 0 && /0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4}/.test(n.nodeValue) && n.parentNode && !SKIP[n.parentNode.nodeName] && !(n.parentNode.closest && n.parentNode.closest("[data-noname]"))) hits.push(n); // data-noname：就要显示缩写（旁边已经写了名字或已渲染创世卡）
+    while ((n = w.nextNode())) if (n.nodeValue.indexOf("…") >= 0 && /0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4}/.test(n.nodeValue) && n.parentNode && !SKIP[n.parentNode.nodeName] && !(n.parentNode.closest && n.parentNode.closest("[data-noname], .dw"))) hits.push(n); // data-noname：就要显示缩写（旁边已经写了名字或已渲染创世卡）；.dw 为抽屉静态菜单跳过
     hits.forEach(function (node) {
       (node.nodeValue.match(SHORT_RE) || []).forEach(function (s) {
         var full = A.shorts && A.shorts[s];
@@ -2461,7 +2461,13 @@
       });
     });
   }
-  scanObs = new MutationObserver(function () { if (!timer) timer = setTimeout(swapAll, 300); });
+  scanObs = new MutationObserver(function (ms) {
+    if (timer) return;
+    for (var i = 0; i < ms.length; i++) {
+      var t = ms[i].target;
+      if (t && !(t.closest && t.closest(".dw"))) { timer = setTimeout(swapAll, 300); return; }
+    }
+  });
   scanObs.observe(document.body, { childList: true, subtree: true, characterData: true });
 
   // 给 OTC 等页面用：地址先显示短地址，查到主名字后换成名字

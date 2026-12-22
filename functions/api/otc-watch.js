@@ -1058,19 +1058,40 @@ async function bcLog(kv, row) {
 // 🛡️ 防骗提醒（站长 2026-11-22：「客户总是被骗」，每条播报都带）。口径和客服知识库【防骗】【安全】两条一致
 const SCAM = "⚠️ 防骗提醒：官方不会主动私聊你，不会索要助记词、私钥，也不会让你转账、授权。凡是私聊你的「客服」「管理员」都是骗子，请直接拉黑。";
 const BC_HOURS = [8, 12, 16, 20]; // 北京时间这几个整点各发一条（夜里不发）
-function bcText(fills, tot, names, newNames, pool, until, claim) {
+// 群播报方案 A（站长 2026-12-22 拍板）：全平台核心业务一句话全景导览 + 实时交易/域名/双奖池动态 + 催领奖与福利引导 + 防骗提醒
+function bcText(fills, tot, names, newNames, pool, until, claim, lucky) {
   const hm = (t) => { const d = new Date(t + 8 * 3600e3); return d.getUTCHours() + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
   const n0 = (v) => Math.round(v || 0).toLocaleString("en-US");
   // 站长 2026-11-10：不报累计成交（不想让人知道总量），只报近 1 小时；这一小时没有就报近 4 小时的
   const sumDai = (arr) => arr.reduce((s, f) => s + (f.nm ? Number(f.price) || 0 : (Number(f.qty) || 0) * (Number(f.price) || 0)), 0);
   const h1 = fills.filter((f) => f.t && f.t >= until - 3600e3), use = h1.length ? h1 : fills, span = h1.length ? "近 1 小时" : "近 4 小时";
-  return [`📊 AiLGNS OTC 平台播报 · ${hm(until)}`, "",
+  const lk = lucky || {};
+  const lkReg = Number(lk.registered || 0);
+  const lkDai = Number(lk.availDai || 0);
+  const lkSeg = lkReg > 0
+    ? `｜🎲 幸运随机空投已登记 ${n0(lkReg)} 人` + (lkDai >= 1 ? `（奖池约 ${n0(lkDai)} DAI）` : "")
+    : (lkDai >= 1 ? `｜🎲 幸运随机空投奖池约 ${n0(lkDai)} DAI` : "");
+  return [
+    `📊 AiLGNS 平台播报 · ${hm(until)}`,
+    "",
+    "🔥 一站式 Anubis 生态工具站，连钱包即用：",
+    "· 💱 OTC 担保交易：买卖 AiLGNS / LGNS / gLGNS，0 滑点、挂单 0 费，支持交易所模式",
+    "· 🤝 单币 LP 拼车：单币参与官方 LP 享 541 分账（AiLGNS 端 50%·0 抽成），另配非托管流动性助手",
+    "· 💴 合规出金人民币：持牌渠道直付大陆银行卡，隔离黑资不冻卡，¥1,500 起大额不限额",
+    "· 🌀 涡轮助手 & 抢算力：一键领排放/激活/复投，0 点 12 点抢算力，小白也能上手",
+    "· 🌉 0 费跨链桥：Pol / BSC / ETH ⇄ Anubis 0 平台费，急用走 20 秒秒到通道（支持波场）",
+    "· 🌐 .ailgns 链上域名：5 DAI 起注册专属链上名，解锁空投、预测、出金与中文账本全生态",
+    "",
+    "📈 实时动态：",
     `1️⃣ OTC ${span}成交 ${use.length} 笔 · ${n0(sumDai(use))} DAI` + (use.length ? "" : "，欢迎挂单"),
-    `2️⃣ 域名累计注册 ${n0(names)} 个` + (newNames > 0 ? `，近 4 小时新增 ${n0(newNames)} 个` : ""),
-    `3️⃣ 持有创世域名并设好主名字，免费参与预测，奖池已累计 ${pool.ail.toLocaleString("en-US", { maximumFractionDigits: 2 })} AiLGNS（约 ${n0(pool.dai)} DAI）`, "",
-    ...(claim && claim.length ? claim.concat("") : []), // 🎁 催领奖：有人没领才出这一段（lib/bcclaim.js）
-    SCAM, "",
-    "👉 网址：" + SITE].join("\n");
+    `2️⃣ 域名累计注册 ${n0(names)} 个` + (newNames > 0 ? `（近 4 小时新增 ${n0(newNames)} 个）` : ""),
+    `3️⃣ 🔮 预测大奖池累计 ${pool.ail.toLocaleString("en-US", { maximumFractionDigits: 2 })} AiLGNS（约 ${n0(pool.dai)} DAI）${lkSeg}`,
+    "",
+    ...(claim && claim.length ? claim.concat("") : []), // 🎁 福利与催领奖（lib/bcclaim.js）
+    SCAM,
+    "",
+    "👉 官方唯一入口：" + SITE,
+  ].join("\n");
 }
 // 现在比 DEX 划算的挂单（各市场合起来，按划算的比例各取前 3）：bids 求购单（卖给它比 DEX 多拿），asks 出售单（买它比 DEX 便宜）
 async function topDeals() {
@@ -1241,17 +1262,34 @@ export async function onRequestGet(ctx) {
   const until = Math.floor(now / 3600e3) * 3600e3;
   const first = HOURLY_ON && !(await kv.get("otcw:hr1")); // 2026-11-08 重新上线：第一次先发一条汇总，之后每小时一条
   const bcSnap = (await kv.get("bc:last", "json")) || null; // 上次播报时的域名总数
-  let bcNames = 0, bcPool = { ail: 0, dai: 0 }, bcOr = [], bcWk = [];
+  let bcNames = 0, bcPool = { ail: 0, dai: 0 }, bcOr = [], bcWk = [], bcLucky = { registered: 0, availDai: 0, draws: [] };
   const build = async (dry2) => {
-    try { const j = await fetch(url.origin + "/api/name-genesis").then((r) => r.json()); bcNames = j.total || j.n || 0; } catch (e) {} // total = 创世 + 普通域名（2026-11-22 前读的是 n，创世卖完后一直是 10,000）
-    try { // 和预测页大字一致：奖池钱包实际余额（AiLGNS + DAI 按 OTC 预言机价折成 AiLGNS），不是记账数
-      const j = await fetch(url.origin + "/api/oracle").then((r) => r.json()), f = j.funds || {}, px = (f.otc && f.otc.px) || f.px || 1;
-      bcOr = j.pays || [];
-      const ail = (f.ail || 0) + (f.dai || 0) / px; bcPool = { ail: Math.floor(ail * 100) / 100, dai: Math.floor(ail * px * 100) / 100 };
-    } catch (e) {}
-    try { bcWk = (await fetch(url.origin + "/api/weekly").then((r) => r.json())).pays || []; } catch (e) {} // 读不到就不催周榜，不影响播报
+    const fetchJson = (p) => fetch(url.origin + p, { signal: AbortSignal.timeout(6000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const [jNm, jOr, jWk, jLk] = await Promise.all([
+      fetchJson("/api/name-genesis"),
+      fetchJson("/api/oracle"),
+      fetchJson("/api/weekly"),
+      fetchJson("/api/lucky"),
+    ]);
+    if (jNm) bcNames = jNm.total || jNm.n || 0; // total = 创世 + 普通域名
+    if (jOr) { // 和预测页大字一致：奖池钱包实际余额（AiLGNS + DAI 按 OTC 预言机价折成 AiLGNS），不是记账数
+      const f = jOr.funds || {}, px = (f.otc && f.otc.px) || f.px || 1;
+      bcOr = jOr.pays || [];
+      const ail = (f.ail || 0) + (f.dai || 0) / px;
+      bcPool = { ail: Math.floor(ail * 100) / 100, dai: Math.floor(ail * px * 100) / 100 };
+    }
+    if (jWk) bcWk = jWk.pays || [];
+    if (jLk) {
+      const p = jLk.pool || {}, st = jLk.stats || {};
+      const avail = Number(p.avail != null ? p.avail : (p.bal != null ? p.bal : 0)) || 0;
+      bcLucky = {
+        registered: Number(st.registered || 0) || 0,
+        availDai: Math.max(0, Math.floor(avail)),
+        draws: Array.isArray(jLk.draws) ? jLk.draws : [],
+      };
+    }
     const newNames = bcSnap && bcSnap.all && bcNames ? Math.max(0, bcNames - (bcSnap.names || 0)) : 0; // 旧快照记的是创世数（没有 all 标记），不能拿来减，否则第一条会报「新增几千个」
-    return bcText(hr.fills, (await kv.get("st:tot", "json")) || {}, bcNames, newNames, bcPool, until, claimLines(bcOr, bcWk, now));
+    return bcText(hr.fills, (await kv.get("st:tot", "json")) || {}, bcNames, newNames, bcPool, until, claimLines(bcOr, bcWk, now, bcLucky.draws), bcLucky);
   };
   // bcdry=1：只看播报文字不发送；bc=1&key=口令：立刻发一条到群里（站长看效果用），不清空这段的成交
   if (url.searchParams.get("bcdry") === "1") return Response.json({ text: await build(true), due, quiet, gids, since: hr.since, log: (await kv.get("bc:log", "json")) || [] });
@@ -1335,7 +1373,7 @@ export async function onRequestGet(ctx) {
     const last = Number(await kv.get("dbx:greet")) || 0;
     if (GROUP_BROADCAST && Date.now() - last > 8 * 3600e3) {
       await kv.put("dbx:greet", String(Date.now()));
-      const text = "🤖 我是 AiLGNS 客服机器人，7×24 在线。\n\nOTC 买卖、LP 拼车、域名注册、借贷、预言家、会员……任何问题直接 @我 提问，秒回；我答不了的请打开 https://ailgns.dev 点顶部「工单」提交，按轻重缓急处理。\n\n网址：https://ailgns.dev";
+      const text = "🤖 我是 AiLGNS 客服机器人，7×24 在线。\n\nOTC 买卖、LP 拼车、合规出金、涡轮助手、跨链桥、域名注册、随机空投、预测、借贷、会员……任何问题直接 @我 提问，秒回；我答不了的请打开 https://ailgns.dev 点顶部「工单」提交，按轻重缓急处理。\n\n网址：https://ailgns.dev";
       for (const g of gids) { try { await sendDebox(ctx.env, g, text, "group"); greet++; } catch (e) {} }
     }
   } catch (e) {}

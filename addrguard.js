@@ -54,7 +54,7 @@
   }
   function skipped(el) {
     for (; el && el.nodeType === 1; el = el.parentNode) {
-      if (SKIP[el.tagName] || el.isContentEditable) return true;
+      if (SKIP[el.tagName] || el.isContentEditable || (el.classList && el.classList.contains("dw"))) return true;
       if (free(el)) { harvest(el); return true; }
     }
     return false;
@@ -83,7 +83,7 @@
     if (hide && !el.hasAttribute("data-addrguard")) { el.setAttribute("data-addrguard", el.style.display || "-"); el.style.display = "none"; }
     else if (!hide && el.hasAttribute("data-addrguard")) { var d = el.getAttribute("data-addrguard"); el.style.display = d === "-" ? "" : d; el.removeAttribute("data-addrguard"); }
   }
-  var FILTER = { acceptNode: function (x) { if (x.nodeType !== 1) return 1; if (SKIP[x.tagName]) return 2; if (free(x)) { harvest(x); return 2; } return 1; } }; // 2 = 整块跳过，1 = 要
+  var FILTER = { acceptNode: function (x) { if (x.nodeType !== 1) return 1; if (SKIP[x.tagName] || (x.classList && x.classList.contains("dw"))) return 2; if (free(x)) { harvest(x); return 2; } return 1; } }; // 2 = 整块跳过，1 = 要
   function walk(n) {
     if (!n || !n.isConnected) return;
     if (n.nodeType === 3) { if (!skipped(n.parentNode)) { text(n); if (n.parentNode && n.parentNode.tagName === "BUTTON") btn(n.parentNode); } return; }

@@ -13166,7 +13166,11 @@ html.night .ca-warn { background: rgba(245, 158, 11, .14); border-color: rgba(25
   --ease-morph: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-/* 1. 移动端原生底座（防灰度闪烁、手势响应、输入框 16px 防缩放、控件防长按误选） */
+/* 1. 移动端原生底座（防灰度闪烁、手势响应、原生禁双击缩放、输入框 16px 防缩放、控件防长按误选） */
+html,
+body {
+  touch-action: manipulation;
+}
 html.ap-ui {
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
@@ -13414,35 +13418,107 @@ html.ap-ui.night .of-tabs .ap-seg-thumb {
   background: var(--grad-dot);
 }
 
-/* 8. iOS 风格「☰ 更多」抽屉菜单 + App Library 圆角图标错峰入场（去掉双层嵌套模糊与常驻 will-change，防荣耀/OKX 等安卓钱包 WebView 合成器卡死，工单 #1247） */
+/* 8. iOS 风格「☰ 更多」抽屉菜单 + App Library 圆角图标错峰入场（全端去遮罩模糊防双层嵌套，手机/钱包端 ap-lite 零错峰零根滚动切换防卡死，工单 #1247 / #1366） */
 html.ap-ui .dw {
   height: 100dvh;
 }
 html.ap-ui .dw-mask {
-  background: rgba(20, 14, 42, .38);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: opacity 220ms var(--ease-ios-sheet);
+  background: rgba(20, 14, 42, .44);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  touch-action: none;
+  transition: opacity 200ms var(--ease-ios-sheet);
 }
 html.ap-ui .dw-panel {
   height: 100dvh;
-  background: rgba(247, 246, 253, .97);
+  background: rgba(247, 246, 253, .98);
   border-right: 1px solid rgba(255, 255, 255, .75);
   border-radius: 0 26px 26px 0;
   box-shadow: 24px 0 64px -16px rgba(25, 24, 57, .24);
   transform: translate3d(-104%, 0, 0);
   transition: transform 200ms var(--ease-apple);
 }
-@media (pointer: coarse) {
-  html.ap-ui .dw-mask {
-    background: rgba(20, 14, 42, .44);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
 html.ap-ui .dw.in .dw-panel {
   transform: translate3d(0, 0, 0);
   transition: transform 320ms var(--ease-ios-sheet);
+}
+/* 手机 / 触控 / 钱包内置 WebView 轻量高性能护航层（绕过安卓 WebView 误报 pointer: fine 漏判问题，保持顶部六色彩色导航原色不变，工单 #1366） */
+html.ap-lite.dw-lock,
+html.ap-lite.dw-lock body {
+  overflow: visible;
+}
+html.ap-lite header.top {
+  background: rgba(255, 255, 255, .96);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.ap-lite body.ap-scrolled header.top {
+  background: rgba(255, 255, 255, .98);
+}
+html.ap-lite.night header.top,
+html.ap-lite.night body.ap-scrolled header.top {
+  background: rgba(22, 20, 38, .96);
+}
+html.ap-lite .tset-pop,
+html.ap-lite .modal,
+html.ap-lite .grp-m,
+html.ap-lite .err-tip {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.ap-lite .tset-pop {
+  background: rgba(255, 255, 255, .98);
+}
+html.ap-lite.night .tset-pop {
+  background: rgba(30, 26, 52, .98);
+}
+html.ap-lite .dw,
+html.ap-lite .dw-panel {
+  height: auto;
+  top: 0;
+  bottom: 0;
+}
+html.ap-lite .dw-panel,
+html.ap-lite .dw.in .dw-panel {
+  transition: transform 160ms ease-out;
+}
+html.ap-lite .dw-mask {
+  transition: opacity 150ms ease-out;
+}
+html.ap-lite .dg,
+html.ap-lite .dw.in .dg {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+  transition-delay: 0ms !important;
+}
+html.ap-lite #app.ap-route-in,
+html.ap-lite #app.ap-route-in > .card {
+  animation: none !important;
+}
+@media (max-width: 900px), (hover: none), (pointer: coarse), (any-pointer: coarse) {
+  html.ap-ui header.top,
+  html.ap-ui .dw-mask,
+  html.ap-ui .tset-pop,
+  html.ap-ui .modal,
+  html.ap-ui .grp-m,
+  html.ap-ui .err-tip {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html.ap-ui header.top {
+    background: rgba(255, 255, 255, .96);
+  }
+  html.ap-ui.night header.top {
+    background: rgba(22, 20, 38, .96);
+  }
+  html.ap-ui .dg,
+  html.ap-ui .dw.in .dg {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    transition-delay: 0ms !important;
+  }
 }
 html.ap-ui.night .dw-panel {
   background: rgba(24, 21, 42, .97);

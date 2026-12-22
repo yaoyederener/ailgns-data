@@ -2894,6 +2894,7 @@
     if (!app.__dirtyHook) { app.__dirtyHook = 1; app.addEventListener("input", function (e) { var t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) t.setAttribute("data-dirty", "1"); }, true); }
     var formActiveFn = null, savedFormSide = "sell";
     function quiet() {
+      if (document.documentElement.classList.contains("dw-lock")) return false;
       var m = document.getElementById("otc-modal"); if (m && !m.hidden) return false;
       if (sweeping) return false;
       if (formActiveFn && formActiveFn()) return false;

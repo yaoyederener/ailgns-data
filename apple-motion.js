@@ -7,8 +7,21 @@
   var reduceMQ = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
   function reduced() { return !!(reduceMQ && reduceMQ.matches); }
 
-  // 立即启用 Apple 视觉与动效层，避免首屏闪烁
-  try { root.classList.add("ap-ui"); } catch (e) {}
+  // 立即启用 Apple 视觉与动效层；手机 / 触控 / 钱包内置 WebView 同步标记 ap-lite 轻量高性能模式，
+  // 彻底避免安卓 WebView（如荣耀 MagicOS + OKX）误报 pointer: fine 导致双层模糊与整页回流卡死（工单 #1366）
+  var UA = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+  var isMobileUA = /Android|iPhone|iPad|iPod|OpenHarmony|ArkWeb|OKApp|OKEx|TokenPocket|BitKeep|Bitget|imToken|MetaMaskMobile|Trust\/|TrustWallet|AstraCore|MicroMessenger|DeBox|; wv\)/i.test(UA);
+  var coarseMQ = window.matchMedia && window.matchMedia("(pointer: coarse), (any-pointer: coarse), (hover: none), (max-width: 900px)");
+  function isLite() {
+    return isMobileUA || !!(coarseMQ && coarseMQ.matches) || ((navigator.maxTouchPoints || 0) > 0 && window.innerWidth <= 1024);
+  }
+  function syncLiteClass() {
+    try { root.classList.toggle("ap-lite", isLite()); } catch (e) {}
+  }
+  try {
+    root.classList.add("ap-ui");
+    syncLiteClass();
+  } catch (e) {}
 
   // 1. 顶栏滚动 Liquid Glass 景深切换（passive 零主线程阻塞）
   var scrolled = false;
@@ -24,13 +37,11 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  // 2. 路由切换 Apple Push-Fade 动效（仅合成层，快速连点自动防抖；手机触控端跳过整页同步回流与 transform 动画防钱包 WebView 卡死）
+  // 2. 路由切换 Apple Push-Fade 动效（仅合成层，快速连点自动防抖；手机/钱包端跳过整页同步回流与 transform 动画防 WebView 卡死）
   var routeTimer = 0, routeRaf = 0, segT1 = 0, segT2 = 0;
-  var coarseMQ = window.matchMedia && window.matchMedia("(pointer: coarse)");
-  function isCoarse() { return !!(coarseMQ && coarseMQ.matches); }
   function playRouteIn() {
     try {
-      if (reduced() || isCoarse()) return;
+      if (reduced() || isLite()) return;
       var app = document.getElementById("app");
       if (!app) return;
       app.classList.remove("ap-route-in");
@@ -151,6 +162,7 @@
 
   var resizeT = 0;
   window.addEventListener("resize", function () {
+    syncLiteClass();
     clearTimeout(resizeT);
     resizeT = setTimeout(syncAllSegs, 80);
   }, { passive: true });
@@ -183,12 +195,28 @@
       if (!dw || !panel || panel.__apSwipe) return;
       panel.__apSwipe = true;
 
-      var startX = 0, startY = 0, startT = 0, dx = 0, tracking = false, lockedAxis = "";
+      var startX = 0, startY = 0, startT = 0, dx = 0, panelW = 320, tracking = false, lockedAxis = "";
+      function resetSwipe() {
+        tracking = false;
+        dx = 0;
+        lockedAxis = "";
+        panel.style.transition = "";
+        panel.style.transform = "";
+        if (mask) {
+          mask.style.transition = "";
+          mask.style.opacity = "";
+        }
+      }
+      panel.__apResetSwipe = resetSwipe;
+
       panel.addEventListener("touchstart", function (e) {
         if (!dw.classList.contains("in") || !e.touches || e.touches.length !== 1) return;
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
+        // 避开屏幕左右边缘 28px，不与荣耀 MagicOS / 安卓 / iOS 全面屏侧滑返回手势冲突（工单 #1366）
+        if (startX < 28 || startX > window.innerWidth - 28) return;
         startT = Date.now();
+        panelW = panel.offsetWidth || 320;
         dx = 0;
         tracking = true;
         lockedAxis = "";
@@ -206,28 +234,22 @@
         dx = cx < 0 ? cx : Math.min(16, cx * 0.16);
         panel.style.transition = "none";
         panel.style.transform = "translate3d(" + dx + "px,0,0)";
-        if (mask) {
+        if (mask && !isLite()) {
           mask.style.transition = "none";
-          var w = panel.offsetWidth || 320;
-          mask.style.opacity = String(Math.max(0, Math.min(1, 1 + dx / w)));
+          mask.style.opacity = String(Math.max(0, Math.min(1, 1 + dx / panelW)));
         }
       }, { passive: true });
 
       function endSwipe() {
         if (!tracking) return;
-        tracking = false;
         var elapsed = Math.max(1, Date.now() - startT);
         var velocity = dx / elapsed;
-        panel.style.transition = "";
-        if (mask) mask.style.transition = "";
-        panel.style.transform = "";
-        if (mask) mask.style.opacity = "";
-        if (lockedAxis === "x" && (dx < -72 || velocity < -0.45)) {
+        var shouldClose = lockedAxis === "x" && (dx < -72 || velocity < -0.45);
+        resetSwipe();
+        if (shouldClose) {
           var closeBtn = dw.querySelector(".dw-x");
           if (closeBtn) closeBtn.click();
         }
-        dx = 0;
-        lockedAxis = "";
       }
 
       panel.addEventListener("touchend", endSwipe, { passive: true });
@@ -235,22 +257,26 @@
     } catch (e) {}
   }
 
-  // 智能 DOM 监听：仅在新增元素节点时响应（跳过每秒倒计时文本更新，零多余开销）
+  // 智能 DOM 监听：仅在抽屉外部新增元素节点时响应（跳过每秒倒计时与抽屉宫格构建，零多余同步回流）
   var domObsTimer = 0;
-  function hasAddedElement(muts) {
+  function hasAddedExternalElement(muts) {
     for (var i = 0; i < muts.length; i++) {
+      var target = muts[i].target;
+      if (target && target.closest && target.closest(".dw")) continue;
       var nodes = muts[i].addedNodes;
       for (var j = 0; j < nodes.length; j++) {
-        if (nodes[j] && nodes[j].nodeType === 1) return true;
+        var nd = nodes[j];
+        if (nd && nd.nodeType === 1 && !(nd.classList && nd.classList.contains("dw"))) return true;
       }
     }
     return false;
   }
 
   var bodyObs = typeof MutationObserver === "function" ? new MutationObserver(function (muts) {
-    if (!hasAddedElement(muts)) return;
+    if (!hasAddedExternalElement(muts)) return;
     scanOverlays();
     bindDrawerSwipe();
+    if (root.classList.contains("dw-lock")) return;
     clearTimeout(domObsTimer);
     domObsTimer = setTimeout(syncAllSegs, 70);
   }) : null;

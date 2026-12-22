@@ -32,16 +32,21 @@
     })();
   } catch (e) {}
 
-  // 苹果 Safari 不认 user-scalable=no：这里拦住双指缩放和双击放大，页面固定不缩放（站长要求）
+  // 苹果 Safari 不认 user-scalable=no：仅在 iOS 拦住双指缩放和双击放大；
+  // 安卓/鸿蒙/手机钱包 WebView 靠 CSS touch-action: manipulation 原生防双击缩放，绝不在 document 挂全局非 passive touchmove/touchend 阻塞合成器或误吞 300ms 内的快速点击（工单 #1366）
+  var isIOSUa = /iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   document.addEventListener("gesturestart", function (e) { e.preventDefault(); }, { passive: false });
   document.addEventListener("gesturechange", function (e) { e.preventDefault(); }, { passive: false });
-  document.addEventListener("touchmove", function (e) { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
-  var lastTap = 0;
-  document.addEventListener("touchend", function (e) {
-    var now = Date.now();
-    if (now - lastTap < 300 && !e.target.closest("input, textarea, select")) e.preventDefault(); // 快速连点两下不放大（按钮照常能点）
-    lastTap = now;
-  }, { passive: false });
+  if (isIOSUa) {
+    document.addEventListener("touchmove", function (e) { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+    var lastTap = 0;
+    document.addEventListener("touchend", function (e) {
+      var now = Date.now();
+      var el = e.target && (e.target.nodeType === 1 ? e.target : e.target.parentElement);
+      if (now - lastTap < 300 && !(el && el.closest && el.closest("input, textarea, select, a, button, label, [role='button'], .dg-i"))) e.preventDefault();
+      lastTap = now;
+    }, { passive: false });
+  }
 
   var API = "https://awakehelix.io/api/v1";
   // 历史数据走本站的 /api/flows（Cloudflare 边缘缓存），国内不用直连 GitHub；失败时再直连
@@ -748,6 +753,7 @@
   var routeAt = 0, redrew = false;
   function softRedraw(ms) {
     if (redrew || Date.now() - routeAt > ms || window.scrollY > 80) return;
+    if (document.documentElement.classList.contains("dw-lock")) return; // 菜单正开着：绝不在菜单底下撕碎重建整页（工单 #1366）
     var ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
     if (modalOpen() || document.querySelector("dialog[open]")) return;
     redrew = true; route();
@@ -755,10 +761,15 @@
   window.addEventListener("ail:fresh", function (e) { if (e.detail && e.detail.changed) softRedraw(3000); });
   window.addEventListener("ail:neterr", function () { setTimeout(function () { softRedraw(25000); }, 3000); });
   window.addEventListener("hashchange", function () { redrew = false; });
-  var lastRouteHash = null, lastRouteAt = 0;
+  var lastRouteHash = null, lastRouteAt = 0, lastRouteDoneAt = 0, popHandledHash = null, popHandledAt = 0;
   function route() {
     var id = ++renderId; routeAt = Date.now();
     lastRouteHash = location.hash || ""; lastRouteAt = routeAt;
+    try {
+      var dwEl = document.querySelector(".dw");
+      if (dwEl && dwEl.hidden) document.documentElement.classList.remove("dw-lock");
+    } catch (e) {}
+    try {
     var parts = location.hash.replace(/^#\/?/, "").split("/");
     var extra = window.AIL.pages;
     var tab = parts[0] || "otc", a = (parts[1] || "").toLowerCase();
@@ -821,6 +832,9 @@
     else if (tab === "team") renderTeam(id, a);
     else if (tab === "custom") renderCustom();
     else renderFlows(id);
+    } finally {
+      lastRouteDoneAt = Date.now();
+    }
   }
 
   // 每个页面最上面一张「这页是干嘛的 + 编号步骤」引导卡：客户一进来就知道点哪里
@@ -1742,12 +1756,23 @@
       if (/[?&](v|from|utm_source|fx)=/.test(location.search)) { try { var sp = new URLSearchParams(location.search); sp.delete("v"); sp.delete("from"); sp.delete("utm_source"); sp.delete("fx"); var rest = sp.toString(); history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash); } catch (x) { /* 忽略 */ } } // 只抹掉 v/from/utm_source，别把 chat= / full= 一起抹了
       function onHashRoute() {
         var curH = location.hash || "";
-        if (curH === lastRouteHash && Date.now() - lastRouteAt < 80) return;
+        // 返回键触发 popstate 刚完成同 hash 渲染后，吞掉浏览器紧随其后补发的原生 hashchange（避免安卓手机渲染 >80ms 导致 route() 连跑两遍卡死，工单 #1366）
+        if (popHandledHash !== null && curH === popHandledHash && Date.now() - popHandledAt < 600) {
+          popHandledHash = null;
+          return;
+        }
+        if (curH === lastRouteHash && Date.now() - lastRouteDoneAt < 120) return;
         route();
       }
       window.addEventListener("hashchange", onHashRoute);
       window.addEventListener("popstate", function () {
-        if ((location.hash || "") !== lastRouteHash) route();
+        var curH = location.hash || "";
+        if (curH !== lastRouteHash) {
+          popHandledHash = curH;
+          popHandledAt = Date.now();
+          route();
+          popHandledAt = Date.now();
+        }
       });
       route();
       setTimeout(prefetchAll, 5000);
