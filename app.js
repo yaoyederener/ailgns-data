@@ -588,9 +588,9 @@
   var tracked = {};
   // 📈 每天哪个产品用的人最多（站长 2026-11-19：后台要看，好决定先优化哪个）：一台设备一天打开某个产品只记 1 次（u_<产品>）。
   // 只记次数，不记地址、不记是谁。OTC 按币种分开记（otc / otclgns / otcglgns / otcplgns / otcnft / otcswap）；只有站长自己看的内部页面不记
-  var PROD_SKIP = { admin: 1, ops: 1, partner: 1, orders: 1, todo: 1, labs: 1, funds: 1, arb: 1, notify: 1, med: 1, offramp: 1, teahouse: 1, party: 1, cnh: 1, rescue: 1 };
+  var PROD_SKIP = { admin: 1, ops: 1, partner: 1, orders: 1, todo: 1, labs: 1, funds: 1, arb: 1, notify: 1, med: 1, offramp: 1, teahouse: 1, party: 1, rescue: 1 };
   function prodHit(tab) {
-    if (PROD_SKIP[tab] || ((tab === "feedback" || tab === "lpmatch" || tab === "airdrop" || tab === "lucky" || tab === "videos" || tab === "posters") && /\/admin\b/.test(location.hash))) return;
+    if (PROD_SKIP[tab] || ((tab === "feedback" || tab === "lpmatch" || tab === "cnh" || tab === "airdrop" || tab === "lucky" || tab === "videos" || tab === "posters") && /\/admin\b/.test(location.hash))) return;
     var sub = tab === "otc" ? (location.hash.replace(/^#\/?/, "").split("/")[1] || "") : "";
     var k = (tab + (/^(lgns|glgns|plgns|nft|swap|lp|rm|flgns)$/.test(sub) ? sub : "")).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12);
     if (!k || tracked["u" + k]) return;
@@ -616,9 +616,10 @@
       helix: ["turbine", "power", "earn", "lpmatch"],
       bridge: ["usdt", "gale"],
       lucky: ["lucky"],
+      cnh: ["cnh"],
       promo: ["airdrop", "bonus", "posters", "videos", "weekly"],
       viptools: ["calc", "funds", "square", "fast", "cover", "chart", "rpc", "ainews"],
-      admin: ["admin", "trades", "arb", "updates", "orders", "med", "partner", "ops", "notify", "todo", "labs", "offramp", "teahouse", "party", "cnh", "rescue"] };
+      admin: ["admin", "trades", "arb", "updates", "orders", "med", "partner", "ops", "notify", "todo", "labs", "offramp", "teahouse", "party", "rescue"] };
     Object.keys(G).forEach(function (b) { G[b].forEach(function (r) { m[r] = [b]; }); });
     m.oracle = ["kchart", "oracle"]; m.trade = ["kchart", "trade"]; m.chart = ["kchart", "viptools"]; // K 线组件多页共用，单独一个小包
     return m;

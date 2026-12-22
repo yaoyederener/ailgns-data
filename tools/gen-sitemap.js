@@ -17,7 +17,7 @@ const TITLES = literal(app, "var PAGE_TITLES = ", "};\n");
 const GROUPS = literal(menu, "var GROUPS = ", "\n  ];");
 const strip = (s) => String(s).replace(/<[^>]+>/g, "").trim();
 const stepName = (s) => strip(s[0]);
-const TOP = { otc: "OTC", lpmatch: "LP拼车", turbine: "涡轮助手", usdt: "跨链桥", names: "域名", oracle: "预测" };
+const TOP = { otc: "OTC", lpmatch: "LP拼车", cnh: "出金", turbine: "涡轮助手", usdt: "跨链桥", names: "域名" };
 let out = "【网站地图（从网站代码自动生成，每次上线同步）】\n";
 out += "统一官网短网址：https://ailgns.dev（发给客户一律写 https://ailgns.dev，必须带 https:// 方便 DeBox 直接点击跳转，不要带 #/xxx 后缀，用栏目或菜单名指引）。\n";
 out += "顶部 6 个栏目：" + Object.keys(TOP).map((k) => "「" + TOP[k] + "」").join("、") + "。左上角 ☰「更多」菜单里是其余功能。\n";

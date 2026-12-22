@@ -2695,7 +2695,7 @@ body.has-guide .otc-acts { display: none; }
 @media (max-width: 640px) {
   header.top.hid { transform: translateY(-100%); }
   .tabs { grid-template-columns: repeat(6, 1fr) !important; gap: 4px !important; padding: 4px 0 8px !important; }
-  .tabs a, .tabs a.feat, .tabs a.vipt, .tabs a.lendt, .tabs a.namet, .tabs a.rankt, .tabs a.oraclet { flex-direction: column !important; padding: 6px 0 5px !important; font-size: 16px !important; /* 站长 2026-11-09：11.5 太小，14 还嫌小 → 16 */ gap: 2px !important; border-radius: 12px !important; line-height: 1.1; }
+  .tabs a, .tabs a.feat, .tabs a.vipt, .tabs a.lendt, .tabs a.cnht, .tabs a.namet, .tabs a.rankt, .tabs a.oraclet { flex-direction: column !important; padding: 6px 0 5px !important; font-size: 16px !important; /* 站长 2026-11-09：11.5 太小，14 还嫌小 → 16 */ gap: 2px !important; border-radius: 12px !important; line-height: 1.1; }
   .tabs a svg { width: 18px !important; height: 18px !important; }
   .tabs a i { transform: scale(.85); top: -6px !important; right: -3px !important; }
   .gd { margin-top: 8px; padding: 12px; }
@@ -6753,9 +6753,25 @@ html.night .gxl-c.hint { outline-color: #ffc83d; box-shadow: 0 0 12px rgba(255, 
 .cb-grp small.cb-need { margin-top: 6px; font-size: 12px; padding: 6px 9px; }
 
 /* 顶部导航：跨链桥沿用原会员位置的紫色按钮，图标改成画线（皇冠是实心的）；两个四字角标收小一点 */
-.tabs a.vipt.navb svg { fill: none; stroke: #fff; stroke-width: 1.8; }
-.tabs a.vipt.navb i, .tabs a.rankt i { white-space: nowrap; }
-@media (max-width: 600px) { .tabs a .tb-x { display: none; } .tabs a.vipt.navb i, .tabs a.rankt i { font-size: 8px; padding: 2px 3px; right: -2px; } } /* 手机一排六个：「涡轮助手」放不下，只显示「涡轮」；四字角标再小一号 */
+.tabs a.vipt.navb svg { fill: none; stroke: #fff; stroke-width: 1.65; }
+.tabs a.vipt.navb i, .tabs a.rankt i, .tabs a.cnht i { white-space: nowrap; }
+@media (max-width: 600px) { .tabs a .tb-x { display: none; } .tabs a.vipt.navb i, .tabs a.rankt i { font-size: 8px; padding: 2px 3px; right: -2px; } .tabs a.cnht i { font-size: 8.5px; padding: 2px 4px; right: -2px; } } /* 手机一排六个：「涡轮助手」放不下，只显示「涡轮」；四字角标再小一号 */
+
+/* 2026-12-22 站长拍板方案 A：顶栏第 3 位「出金（不冻卡）」翡翠绿渐变 + 全 6 格顶栏字体由 800 精修为清秀 400（细体） */
+body:not(.calc-page) .tabs a.cnht { background: linear-gradient(125deg, #059669, #10b981 55%, #14b8a6); box-shadow: 0 4px 14px rgba(5, 150, 105, .28); }
+body:not(.calc-page) .tabs a.cnht:hover { background: linear-gradient(125deg, #059669, #10b981 55%, #14b8a6); filter: brightness(1.07); }
+body:not(.calc-page) .tabs a.cnht i { background: linear-gradient(110deg, #f59e0b, #f97316); color: #fff; }
+body:not(.calc-page) .tabs a.cnht.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #6ee7b7, 0 4px 14px rgba(5, 150, 105, .32); }
+.tabs a, .tabs a.feat, .tabs a.feat:not(.on), .tabs a.feat.on, .tabs a.lendt, .tabs a.cnht, .tabs a.rankt, .tabs a.vipt, .tabs a.namet, .tabs a.oraclet { font-weight: 400 !important; letter-spacing: .01em; }
+.tabs a i, .tabs a.feat i, .tabs a.lendt i, .tabs a.cnht i, .tabs a.rankt i, .tabs a.vipt i, .tabs a.namet i, .tabs a.oraclet i { font-weight: 500 !important; }
+.tabs a svg { stroke-width: 1.55; }
+@media (max-width: 640px) {
+  .tabs a, .tabs a.feat, .tabs a.vipt, .tabs a.lendt, .tabs a.cnht, .tabs a.namet, .tabs a.rankt, .tabs a.oraclet { font-size: 14.5px !important; font-weight: 400 !important; }
+  html.lang-en .tabs a, html.lang-en .tabs a.feat, html.lang-en .tabs a.vipt, html.lang-en .tabs a.lendt, html.lang-en .tabs a.cnht, html.lang-en .tabs a.namet, html.lang-en .tabs a.rankt, html.lang-en .tabs a.oraclet { font-size: 10.5px !important; letter-spacing: -.3px; }
+  html.lang-ko .tabs a, html.lang-ko .tabs a.feat, html.lang-ko .tabs a.vipt, html.lang-ko .tabs a.lendt, html.lang-ko .tabs a.cnht, html.lang-ko .tabs a.namet, html.lang-ko .tabs a.rankt, html.lang-ko .tabs a.oraclet { font-size: 11.5px !important; letter-spacing: -.3px; }
+  html.lang-hi .tabs a, html.lang-hi .tabs a.feat, html.lang-hi .tabs a.vipt, html.lang-hi .tabs a.lendt, html.lang-hi .tabs a.cnht, html.lang-hi .tabs a.namet, html.lang-hi .tabs a.rankt, html.lang-hi .tabs a.oraclet { font-size: 11px !important; letter-spacing: -.2px; }
+}
+@media (max-width: 360px) { .tabs a { font-size: 10.5px !important; } }
 
 /* 签到页 · 作保卡片里的「手动填」折叠 */
 .bn-bind-x { margin-top: 8px; } .bn-bind-x summary { cursor: pointer; font-size: 13px; color: #8a80b5; } .bn-bind-x input { margin-top: 8px; }
@@ -12404,6 +12420,7 @@ body.calc-page header.top .tabs a.rankt { background: rgba(217, 119, 6, .10) !im
 body.calc-page header.top .tabs a.vipt { background: rgba(112, 39, 217, .10) !important; border-color: rgba(112, 39, 217, .22) !important; color: #4c1d95 !important; }
 body.calc-page header.top .tabs a.namet { background: rgba(59, 130, 246, .10) !important; border-color: rgba(59, 130, 246, .22) !important; color: #1d4ed8 !important; }
 body.calc-page header.top .tabs a.oraclet { background: rgba(168, 85, 247, .10) !important; border-color: rgba(168, 85, 247, .22) !important; color: #6b21a8 !important; }
+body.calc-page header.top .tabs a.cnht { background: rgba(5, 150, 105, .10) !important; border-color: rgba(5, 150, 105, .24) !important; color: #065f46 !important; }
 body.calc-page header.top .tabs a i { display: none !important; }
 body.calc-page header.top .tabs a.lendt i {
   display: inline-block !important; background: #059669 !important; color: #fff !important;
@@ -12415,6 +12432,7 @@ html.night body.calc-page header.top .tabs a.rankt { background: rgba(251, 191, 
 html.night body.calc-page header.top .tabs a.vipt { background: rgba(192, 132, 252, .16) !important; border-color: rgba(192, 132, 252, .32) !important; color: #e9d5ff !important; }
 html.night body.calc-page header.top .tabs a.namet { background: rgba(96, 165, 250, .15) !important; border-color: rgba(96, 165, 250, .30) !important; color: #bfdbfe !important; }
 html.night body.calc-page header.top .tabs a.oraclet { background: rgba(216, 180, 254, .15) !important; border-color: rgba(216, 180, 254, .30) !important; color: #f3e8ff !important; }
+html.night body.calc-page header.top .tabs a.cnht { background: rgba(52, 211, 153, .15) !important; border-color: rgba(52, 211, 153, .30) !important; color: #a7f3d0 !important; }
 
 body.calc-page #subnav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-top: 10px; gap: 5px; -webkit-overflow-scrolling: touch; }
 body.calc-page #subnav::-webkit-scrollbar { display: none; }
@@ -12467,6 +12485,7 @@ body.calc-page #subnav svg { width: 15px; height: 15px; }
   body.calc-page header.top .tabs a.vipt { background: rgba(112, 39, 217, .07) !important; }
   body.calc-page header.top .tabs a.namet { background: rgba(59, 130, 246, .07) !important; }
   body.calc-page header.top .tabs a.oraclet { background: rgba(168, 85, 247, .07) !important; }
+  body.calc-page header.top .tabs a.cnht { background: rgba(5, 150, 105, .07) !important; }
   body.calc-page:not(.ca-subnav-open) #subnav { display: none !important; }
   body.calc-page.ca-subnav-open #subnav { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 8px; }
 }
