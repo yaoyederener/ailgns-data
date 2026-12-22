@@ -1510,8 +1510,19 @@
   function paidRec(a, o, self) {
     var d = document.createElement("div"); d.className = "nm-mv nm-paid"; d.innerHTML = "<b>📜 付款注册记录</b><small>查询中…</small>"; o.appendChild(d);
     var sh = function (x) { return x ? x.slice(0, 6) + "…" + x.slice(-4) : "?"; };
-    fetch("/api/name-paid?a=" + a).then(function (r) { return r.json(); }).then(function (j) {
+    // 🚑 2026-12-22：以前接口一直不回，这里就永远停在「查询中…」。现在最多等 15 秒，超时 / 失败都给出提示和「重新查询」按钮
+    var fail = function (msg) {
       if (!document.body.contains(d)) return;
+      d.innerHTML = "<b>📜 付款注册记录</b><small>" + msg + '</small> <button type="button" class="nm-paid-retry">🔄 重新查询</button>';
+      var b = d.querySelector(".nm-paid-retry"); if (b) b.onclick = function () { d.innerHTML = "<b>📜 付款注册记录</b><small>查询中…</small>"; load(); };
+    };
+    var load = function () {
+    var ac = typeof AbortController !== "undefined" ? new AbortController() : null, timedOut = false;
+    var tm = setTimeout(function () { timedOut = true; if (ac) ac.abort(); else fail("查询超时，请点「重新查询」再试一次"); }, 15000);
+    fetch("/api/name-paid?a=" + a, ac ? { signal: ac.signal } : undefined).then(function (r) { return r.json(); }).then(function (j) {
+      clearTimeout(tm);
+      if (!document.body.contains(d)) return;
+      if (j.error || !Array.isArray(j.list)) { fail(esc(j.error || "查询失败，请稍后再试")); return; }
       var RN = (j.list || []).filter(function (x) { return x.kind === "renew" && x.owner !== a; }), L = (j.list || []).filter(function (x) { return x.kind === "reg"; });
       var rnHtml = RN.length ? '<div class="nm-pr"><em>⚠️ 这个钱包还付过 ' + RN.length + " 次「续费」，续的是别人的名字（钱付了，名字还是原主人的）：</em>" + RN.map(function (x) { return " " + esc(x.label + "." + x.t) + "（持有人 <code>" + sh(x.owner) + "</code>）"; }).join("，") + "</div>" : "";
       if (j.error) { d.innerHTML = "<b>📜 付款注册记录</b><small>" + esc(j.error) + "</small>"; return; }
@@ -1528,7 +1539,9 @@
         if (x.owner && !pri) { bad++; st += " · <em>⚠️ 未设主名字</em>"; }
         return '<div class="nm-pr"><a href="#/names/' + encodeURIComponent(full) + '">' + esc(full) + "</a> <span>" + st + "</span></div>";
       }).join("") + rnHtml + (bad ? "<small>⚠️ 标「未设主名字」的：用它<b>现在所在的钱包</b>连接本站，点进名字按「设为我的主名字」（不花钱，只付一点 Gas）。一个钱包只能有一个主名字。</small>" : "");
-    }, function () { if (document.body.contains(d)) d.innerHTML = "<b>📜 付款注册记录</b><small>查询失败，请稍后再试</small>"; });
+    }, function () { clearTimeout(tm); fail(timedOut ? "查询超时，请点「重新查询」再试一次" : "查询失败，请稍后再试"); });
+    };
+    load();
   }
   var movedOf = {}; // 曾经进过这个钱包、现在已经不在的名字（转走了 / 卖掉了）
   function ownedList(a) {
