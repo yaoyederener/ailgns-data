@@ -6,7 +6,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/"/>
@@ -29,7 +29,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/"/>
@@ -827,6 +827,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-otc-one-click-pricing-and-anti-mistake-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/en/bridge/</loc>
     <lastmod>2026-12-19</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bridge/"/>
@@ -1529,8 +1538,17 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-otc-one-click-pricing-and-anti-mistake-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/ko/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/"/>
@@ -2249,8 +2267,17 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-otc-one-click-pricing-and-anti-mistake-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/hi/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/"/>
@@ -2967,5 +2994,14 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-otc-one-click-pricing-and-anti-mistake-guide/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-otc-one-click-pricing-and-anti-mistake-guide/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-otc-one-click-pricing-and-anti-mistake-guide/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
   </url>
 </urlset>

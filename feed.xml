@@ -5,9 +5,65 @@
   <link href="https://ailgns.dev/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://ailgns.dev/" rel="alternate" type="text/html"/>
   <id>https://ailgns.dev/feed.xml</id>
-  <updated>2026-12-21T00:00:00Z</updated>
+  <updated>2026-12-22T00:00:00Z</updated>
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
+  <entry>
+    <title type="text">Anubis 合规出金人民币（#/cnh）操作指南：持牌结汇直付储蓄卡、自注册 .ailgns 域名与到账时效 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/</id>
+    <updated>2026-12-22T00:00:00Z</updated>
+    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/cnh （首页顶部「出金（不冻卡）」或 ☰ 更多 → 交易 → 合规出金），即可将 Anubis Chain（Chain ID 6714）上的可转账 DAI…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Compliant RMB Off-Ramp (#/cnh) Guide: Licensed Settlement, Self-Registered .ailgns Domain &amp; Payout Rules | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/</id>
+    <updated>2026-12-22T00:00:00Z</updated>
+    <summary type="text">Open the independent community tool site https://ailgns.dev/#/cnh (top bar RMB cash-out or More -&gt; Trade -&gt; Compliant RMB Off-Ramp) to convert transferable DAI on Anubis…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Anubis 합법 위안화 출금(#/cnh) 가이드: 라이선스 정산, .ailgns 도메인 바인딩 및 입금 시간 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/</id>
+    <updated>2026-12-22T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/cnh (상단 위안화 출금 또는 메뉴 -&gt; 거래 -&gt; 합법 출금)에서 Anubis Chain(Chain ID 6714)의 전송 가능 DAI를 정식…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Anubis कम्प्लायंट RMB (CNH) ऑफ-रैम्प गाइड (#/cnh): लाइसेंस्ड सेटलमेंट, .ailgns डोमेन और पेआउट नियम | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/</id>
+    <updated>2026-12-22T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/cnh (ऊपरी मेनू से RMB ऑफ-रैम्प या More -&gt; Trade -&gt; Compliant RMB) पर Anubis Chain (Chain ID 6714) के ट्रांसफरेबल DAI को…</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/"/>
+    <id>https://ailgns.dev/reference/ko/</id>
+    <updated>2026-12-22T00:00:00Z</updated>
+    <summary type="text">LGNS 매매, 브리지, Anubis 네트워크 설정, 에어드롭 수령 확인 방법을 정리한 한국어 가이드 모음입니다. 아래 목록에서 궁금한 질문을 골라 보세요.</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/"/>
+    <id>https://ailgns.dev/reference/hi/</id>
+    <updated>2026-12-22T00:00:00Z</updated>
+    <summary type="text">LGNS खरीद-बिक्री, ब्रिज, Anubis नेटवर्क सेटिंग और एयरड्रॉप प्राप्ति की जाँच पर हिंदी गाइड एक जगह। नीचे दी गई सूची से अपना सवाल चुनें।</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis 查询指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/"/>
+    <id>https://ailgns.dev/reference/zh/</id>
+    <updated>2026-12-22T00:00:00Z</updated>
+    <summary type="text">查看 LGNS 买卖、跨链、Anubis 网络和空投到账指南，也可查询余额与核对代币合约。</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis guides | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/"/>
+    <id>https://ailgns.dev/reference/en/</id>
+    <updated>2026-12-22T00:00:00Z</updated>
+    <summary type="text">Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.</summary>
+  </entry>
   <entry>
     <title type="text">AiLGNS OTC 一键挂单与经典自定价指南：8 位小数精准卡位与 5 重防挂错 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/"/>
@@ -177,34 +233,6 @@
     <summary type="text">ailgns.dev के ऊपर दाईं ओर घंटी पर टैप करें या https://ailgns.dev/#/inbox खोलें और वॉलेट से एक बार साइन करें, आपका इनबॉक्स खुल जाएगा।</summary>
   </entry>
   <entry>
-    <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/"/>
-    <id>https://ailgns.dev/reference/ko/</id>
-    <updated>2026-12-21T00:00:00Z</updated>
-    <summary type="text">LGNS 매매, 브리지, Anubis 네트워크 설정, 에어드롭 수령 확인 방법을 정리한 한국어 가이드 모음입니다. 아래 목록에서 궁금한 질문을 골라 보세요.</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/"/>
-    <id>https://ailgns.dev/reference/hi/</id>
-    <updated>2026-12-21T00:00:00Z</updated>
-    <summary type="text">LGNS खरीद-बिक्री, ब्रिज, Anubis नेटवर्क सेटिंग और एयरड्रॉप प्राप्ति की जाँच पर हिंदी गाइड एक जगह। नीचे दी गई सूची से अपना सवाल चुनें।</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 查询指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/"/>
-    <id>https://ailgns.dev/reference/zh/</id>
-    <updated>2026-12-21T00:00:00Z</updated>
-    <summary type="text">查看 LGNS 买卖、跨链、Anubis 网络和空投到账指南，也可查询余额与核对代币合约。</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis guides | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/"/>
-    <id>https://ailgns.dev/reference/en/</id>
-    <updated>2026-12-21T00:00:00Z</updated>
-    <summary type="text">Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.</summary>
-  </entry>
-  <entry>
     <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
     <id>https://ailgns.dev/reference/zh/faq/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/hi/ailgns-hotspot-topic-prediction-markets-guide/</id>
     <updated>2026-12-20T00:00:00Z</updated>
     <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/topics पर जाकर Anubis Chain (Chain ID 6714, गैस टोकन DAI) के नॉन-कस्टोडियल कॉन्ट्रैक्ट AilgnsTopicMarkets में तीन…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 的 DAI / USDT 怎么约 20 秒跨到 Polygon / BSC / Ethereum / TRON 波场？「秒到通道」费用、地址校验与风险 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">在独立社区工具站 https://ailgns.dev/#/usdt 的标题下面选「⚡ 秒到通道」，就能把 Anubis Chain（Chain ID 6714）上的 DAI 或 USDT 约 20 秒跨到…</summary>
-  </entry>
-  <entry>
-    <title type="text">Bridge Anubis DAI / USDT to Polygon, BSC, Ethereum &amp; TRON in ~20s: Instant Lane Fees &amp; Checks | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-gale-instant-bridge-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-gale-instant-bridge-guide/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">Open https://ailgns.dev/#/usdt on the independent community tool site AiLGNS and select the “⚡ Instant lane” tab to bridge DAI or USDT from Anubis Chain (Chain ID 6714)…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis DAI / USDT를 Polygon · BSC · Ethereum · TRON으로 약 20초 브리지: '즉시 통로' 수수료와 검증 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-gale-instant-bridge-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-gale-instant-bridge-guide/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/usdt 에서 '⚡ 즉시 통로'를 선택하면 Anubis Chain(Chain ID 6714)의 DAI 또는 USDT를 약 20초 만에…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis से Polygon, BSC, Ethereum और TRON (TRC20) में ~20 सेकंड में ब्रिज: इंस्टेंट लेन शुल्क और जाँच | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-gale-instant-bridge-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-gale-instant-bridge-guide/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/usdt खोलें और “⚡ इंस्टेंट लेन” चुनें: यह Anubis Chain (Chain ID 6714) के DAI या USDT को लगभग 20 सेकंड में Polygon…</summary>
   </entry>
 </feed>

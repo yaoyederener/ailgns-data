@@ -4,8 +4,8 @@
     "h": "a108e54b55efc68dfaffc0f2e22bf63e89d269182b728c9ef737eb5168f258aa"
   },
   "/reference/en/": {
-    "d": "2026-12-21",
-    "h": "652d8487f81dd291cd223a439f8aafa54d6e3bbdfcda16ab4c1d5cb52d60b7e6"
+    "d": "2026-12-22",
+    "h": "d8021ea743ebe931873a0fdc9d81fadbdf8fd5f44eabe2062edbe51c1f9b779f"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -26,6 +26,10 @@
   "/reference/en/ailgns-cashout-dai-usdt-and-lgns-price-guide/": {
     "d": "2026-12-19",
     "h": "4f3ab40d0a1c772e86f0ca34d391d4fbdf301f14cfacd253bf13f8f4eb8a7b91"
+  },
+  "/reference/en/ailgns-cnh-fiat-offramp-guide/": {
+    "d": "2026-12-22",
+    "h": "969f1491d561c5f0cb77fe556cfd8b3d2ee800be8a75696c8793daa7cd67578e"
   },
   "/reference/en/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -348,8 +352,8 @@
     "h": "5e160fa46814f83c9ce905a38f76b816bf604dbc1f69d0ce01f50b028db07277"
   },
   "/reference/hi/": {
-    "d": "2026-12-21",
-    "h": "4b5b59f7f9311cff501b1eb085afae35bf6ae26f23e8487c3942732937b74fd3"
+    "d": "2026-12-22",
+    "h": "8eb0ee7dfe6d0aaf6e0169cb3a91a6ca1d4a366757e49b71383f7540457d97f0"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -370,6 +374,10 @@
   "/reference/hi/ailgns-cashout-dai-usdt-and-lgns-price-guide/": {
     "d": "2026-12-19",
     "h": "ce162bd7907949581054676362025cf0a4d600076a255e279dda31df7f267913"
+  },
+  "/reference/hi/ailgns-cnh-fiat-offramp-guide/": {
+    "d": "2026-12-22",
+    "h": "0c57b0ec236cb491fa4cb82f4027810c029342bd00e0cd026f1ca594cfc9c7bb"
   },
   "/reference/hi/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -668,8 +676,8 @@
     "h": "715a780dab3391bca5ee58ddd78633fb25a7979e08e7ca58adcfed98e67fa636"
   },
   "/reference/ko/": {
-    "d": "2026-12-21",
-    "h": "3b8d85aca2a1c04819808dd25c5586ffe0589290b8c341db4dac5de6b361bb12"
+    "d": "2026-12-22",
+    "h": "d9f9b1287562615ac67094a773b9e4a3a3fa19cb1565118b36ce801452fe6282"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -690,6 +698,10 @@
   "/reference/ko/ailgns-cashout-dai-usdt-and-lgns-price-guide/": {
     "d": "2026-12-19",
     "h": "e73798122f809516e4b30ffbf8c98606113e6a659ef989d23da0e25e5e7fe4a6"
+  },
+  "/reference/ko/ailgns-cnh-fiat-offramp-guide/": {
+    "d": "2026-12-22",
+    "h": "9ab91b88b7e49ffee08f28dadfc968ecbd3b373a7bc3c514c837d9066d2b7989"
   },
   "/reference/ko/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -988,8 +1000,8 @@
     "h": "744decc16fde61d64197c43db8cbe93455e3408f1d5566646813abe91c9bb7ed"
   },
   "/reference/zh/": {
-    "d": "2026-12-21",
-    "h": "246b61446ab91d3d8b68feb15d0cd248f86f784c408829a1c29e67c6797dd48d"
+    "d": "2026-12-22",
+    "h": "3b26fb62875062926e4cefcf96a45e769abbc3a8b3adefdaefae97ae50e68aac"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -1010,6 +1022,10 @@
   "/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/": {
     "d": "2026-12-19",
     "h": "b10229a7183a8c11f8e464c83085d41089cdef3ddc82ad7274aacc0a546739fc"
+  },
+  "/reference/zh/ailgns-cnh-fiat-offramp-guide/": {
+    "d": "2026-12-22",
+    "h": "d98b80a5fc5e7b9b8c8c0e0fed9d16e4b993a3b0194591439760a82b80b32406"
   },
   "/reference/zh/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
