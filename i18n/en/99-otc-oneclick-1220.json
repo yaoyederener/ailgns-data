@@ -289,5 +289,7 @@
   "按自定价挂卖 LP": "Post Custom Sell LP",
   "按自定价挂买 LP": "Post Custom Buy LP",
   "提交前最新最快成交价已更新为 {0} DAI，已为您刷新价格，请核对后再次点击发布挂单": "Fastest live price updated to {0} DAI before submit. Refreshed — verify and click Post Order again.",
-  "当前盘口深度变薄，请手动核对并输入期望单价后再发布": "Order book depth thinned — please verify and enter your price manually before posting."
+  "当前盘口深度变薄，请手动核对并输入期望单价后再发布": "Order book depth thinned — please verify and enter your price manually before posting.",
+  "最新 {0} · 点更新": "Live {0} · Tap to update",
+  "⚡ 优化 OTC 挂单体验：彻底解决挂单页面反复跳动与 AiLGNS 挂卖频繁提示变价失败（入口：首页 OTC，网址 https://ailgns.dev）：① 客户滑到或点入挂单表单后，自动冻结 {0} 秒整页盘口重绘并缓存顶部提示条高度，后台行情每 {1} 秒仅静默更新参考成交/买一/卖一数字（不覆写已锁单价与总额、不抖动提示区），页面纹丝不动不再乱跳；② 放宽常规行情波动容差至 {2}% 并加入 {3}% 安全带缓冲（消除 {4} DAI 微小波动与顺向波动误拦，大额不利滑价超 {5} DAI 时仍弹一次确认保护，经典自定价手改单价后直接发单），同时完整保留 {6} 重防挂错红线（少打一位、±{7}% 穿盘、无风险套利带等仍强硬拦截）。": "⚡ Smoother OTC Order Posting: Fixed page jumping and frequent AiLGNS sell order price-change rejections (Home → OTC, https://ailgns.dev): ① Automatically freezes {0}s full-page order-book rebuilds once you scroll to or interact with the order form, caches the top banner height, and updates live reference prices silently every {1}s without overwriting your locked price/total or shifting layout; ② Widened normal market fluctuation tolerance to {2}% with a {3}% safe-band cushion (eliminating {4} DAI micro-tick and favorable-move rejections while still prompting once if large-order adverse drift exceeds {5} DAI; manual Classic price submits directly), while keeping all {6} anti-fat-finger hard guards (missing digits, ±{7}% cross-book, risk-free arb band)."
 }
