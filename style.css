@@ -24007,3 +24007,27 @@ html:not(.night) body.names-lux .nm-bs .nm-bs-l {
   border: 1px solid #e3d8ff !important;
 }
 html:not(.night) body.names-lux .nm-bs .nm-bs-tip { color: #514b68 !important; }
+
+
+/* 🧾 域名订单查询「成交记录」默认折叠（站长 2026-12-22） */
+.nm-ohist { margin-top: 4px; }
+.nm-ohist > summary.nm-ohist-s { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; padding: 12px 14px; border-radius: 14px; border: 1px solid #e6e1f2; background: #faf8ff; color: #1c1632; font-size: 15px; font-weight: 700; -webkit-tap-highlight-color: transparent; user-select: none; transition: background .18s ease, border-color .18s ease; }
+.nm-ohist > summary.nm-ohist-s::-webkit-details-marker { display: none; }
+.nm-ohist > summary.nm-ohist-s:hover { border-color: #cfc3f5; }
+.nm-ohist-t { min-width: 0; }
+.nm-ohist-n { margin-left: 4px; font-weight: 500; font-size: 13px; color: #7a7196; }
+.nm-ohist-tg { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #5a35d6; background: rgba(90, 53, 214, .08); }
+.nm-ohist-tg::after { content: "▾"; font-size: 11px; transition: transform .2s ease; display: inline-block; }
+.nm-ohist-c { display: none; }
+.nm-ohist[open] > summary .nm-ohist-x { display: none; }
+.nm-ohist[open] > summary .nm-ohist-c { display: inline; }
+.nm-ohist[open] > summary .nm-ohist-tg::after { transform: rotate(180deg); }
+.nm-ohist[open] > summary.nm-ohist-s { margin-bottom: 8px; }
+.nm-ohist-b { animation: nmOhistIn .22s ease; }
+@keyframes nmOhistIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+body.names-lux .nm-ohist > summary.nm-ohist-s { border-color: var(--nmx-border, rgba(255,255,255,.1)); background: rgba(255, 255, 255, .04); color: var(--nmx-text, #f6f5ff); }
+body.names-lux .nm-ohist-n { color: var(--nmx-muted, #a39cc4); }
+body.names-lux .nm-ohist-tg { color: #c4b5fd; background: rgba(139, 92, 246, .16); }
+html:not(.night) body.names-lux .nm-ohist > summary.nm-ohist-s { border-color: #e6e1f2; background: #faf8ff; color: #1c1632; }
+html:not(.night) body.names-lux .nm-ohist-n { color: #7a7196; }
+html:not(.night) body.names-lux .nm-ohist-tg { color: #5a35d6; background: rgba(90, 53, 214, .08); }
