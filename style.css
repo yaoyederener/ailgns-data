@@ -6757,21 +6757,11 @@ html.night .gxl-c.hint { outline-color: #ffc83d; box-shadow: 0 0 12px rgba(255, 
 .tabs a.vipt.navb i, .tabs a.rankt i, .tabs a.cnht i { white-space: nowrap; }
 @media (max-width: 600px) { .tabs a .tb-x { display: none; } .tabs a.vipt.navb i, .tabs a.rankt i { font-size: 8px; padding: 2px 3px; right: -2px; } .tabs a.cnht i { font-size: 8.5px; padding: 2px 4px; right: -2px; } } /* 手机一排六个：「涡轮助手」放不下，只显示「涡轮」；四字角标再小一号 */
 
-/* 2026-12-22 站长拍板方案 A：顶栏第 3 位「出金（不冻卡）」翡翠绿渐变 + 全 6 格顶栏字体由 800 精修为清秀 400（细体） */
+/* 2026-12-22 站长拍板方案 A：顶栏第 3 位「出金（不冻卡）」翡翠绿渐变（文字/质感精修见文末 Claude Opus 5.6 顶栏块） */
 body:not(.calc-page) .tabs a.cnht { background: linear-gradient(125deg, #059669, #10b981 55%, #14b8a6); box-shadow: 0 4px 14px rgba(5, 150, 105, .28); }
 body:not(.calc-page) .tabs a.cnht:hover { background: linear-gradient(125deg, #059669, #10b981 55%, #14b8a6); filter: brightness(1.07); }
 body:not(.calc-page) .tabs a.cnht i { background: linear-gradient(110deg, #f59e0b, #f97316); color: #fff; }
 body:not(.calc-page) .tabs a.cnht.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #6ee7b7, 0 4px 14px rgba(5, 150, 105, .32); }
-.tabs a, .tabs a.feat, .tabs a.feat:not(.on), .tabs a.feat.on, .tabs a.lendt, .tabs a.cnht, .tabs a.rankt, .tabs a.vipt, .tabs a.namet, .tabs a.oraclet { font-weight: 400 !important; letter-spacing: .01em; }
-.tabs a i, .tabs a.feat i, .tabs a.lendt i, .tabs a.cnht i, .tabs a.rankt i, .tabs a.vipt i, .tabs a.namet i, .tabs a.oraclet i { font-weight: 500 !important; }
-.tabs a svg { stroke-width: 1.55; }
-@media (max-width: 640px) {
-  .tabs a, .tabs a.feat, .tabs a.vipt, .tabs a.lendt, .tabs a.cnht, .tabs a.namet, .tabs a.rankt, .tabs a.oraclet { font-size: 14.5px !important; font-weight: 400 !important; }
-  html.lang-en .tabs a, html.lang-en .tabs a.feat, html.lang-en .tabs a.vipt, html.lang-en .tabs a.lendt, html.lang-en .tabs a.cnht, html.lang-en .tabs a.namet, html.lang-en .tabs a.rankt, html.lang-en .tabs a.oraclet { font-size: 10.5px !important; letter-spacing: -.3px; }
-  html.lang-ko .tabs a, html.lang-ko .tabs a.feat, html.lang-ko .tabs a.vipt, html.lang-ko .tabs a.lendt, html.lang-ko .tabs a.cnht, html.lang-ko .tabs a.namet, html.lang-ko .tabs a.rankt, html.lang-ko .tabs a.oraclet { font-size: 11.5px !important; letter-spacing: -.3px; }
-  html.lang-hi .tabs a, html.lang-hi .tabs a.feat, html.lang-hi .tabs a.vipt, html.lang-hi .tabs a.lendt, html.lang-hi .tabs a.cnht, html.lang-hi .tabs a.namet, html.lang-hi .tabs a.rankt, html.lang-hi .tabs a.oraclet { font-size: 11px !important; letter-spacing: -.2px; }
-}
-@media (max-width: 360px) { .tabs a { font-size: 10.5px !important; } }
 
 /* 签到页 · 作保卡片里的「手动填」折叠 */
 .bn-bind-x { margin-top: 8px; } .bn-bind-x summary { cursor: pointer; font-size: 13px; color: #8a80b5; } .bn-bind-x input { margin-top: 8px; }
@@ -23259,3 +23249,204 @@ html.night #otc-sweep.sw-v2 {
 }
 html.night #otc-sweep.sw-v2.is-sell { --sw-acc: #fb7185; --sw-acc-soft: #3c1d36; }
 html.night #otc-sweep.sw-v2 .s2-cta.sw-go:disabled { background: linear-gradient(180deg, #292631 0%, #332e3f 100%); border-color: rgba(174, 148, 252, 0.14); color: #958ac0; }
+
+/* ===== 2026-12-22 站长拍板 · Claude Opus 5.6 顶栏六格原色精修（100% 保留原有六色渐变，字重 650，玻璃微高光与同色细双环） ===== */
+body:not(.calc-page) nav.tabs { isolation: isolate; }
+
+body:not(.calc-page) nav.tabs a[data-tab] {
+  --nv-rgb: 112, 39, 217;
+  --nv-ring: #7027d9;
+  --nv-ink: rgba(38, 10, 92, .34);
+  --nv-gap: 2px;
+  --nv-out: 4px;
+  --nv-glass: inset 0 1px 0 rgba(255, 255, 255, .36), inset 0 0 0 .5px rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(0, 0, 0, .06);
+  --nv-drop: 0 1px 2px rgba(var(--nv-rgb), .22), 0 6px 14px -5px rgba(var(--nv-rgb), .45);
+  position: relative;
+  min-width: 0 !important;
+  gap: 6px !important;
+  border: 0 !important;
+  font-size: 15px !important;
+  font-weight: 650 !important;
+  letter-spacing: .03em !important;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px var(--nv-ink) !important;
+  box-shadow: var(--nv-glass), var(--nv-drop) !important;
+  filter: none !important;
+  transition: transform .18s cubic-bezier(.2, .8, .2, 1), box-shadow .18s ease;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+html.night body:not(.calc-page) nav.tabs a[data-tab] { color: #fff !important; -webkit-text-fill-color: #fff !important; }
+
+body:not(.calc-page) nav.tabs a.feat { --nv-rgb: 239, 68, 68; --nv-ring: #f97316; --nv-ink: rgba(127, 29, 8, .36); }
+body:not(.calc-page) nav.tabs a.lendt { --nv-rgb: 40, 101, 252; --nv-ring: #2865fc; --nv-ink: rgba(16, 24, 110, .32); }
+body:not(.calc-page) nav.tabs a.cnht { --nv-rgb: 5, 150, 105; --nv-ring: #10b981; --nv-ink: rgba(3, 72, 52, .38); }
+body:not(.calc-page) nav.tabs a.rankt { --nv-rgb: 240, 140, 0; --nv-ring: #f08c00; --nv-ink: rgba(122, 48, 0, .42); }
+body:not(.calc-page) nav.tabs a.vipt { --nv-rgb: 112, 39, 217; --nv-ring: #7027d9; --nv-ink: rgba(38, 10, 92, .34); }
+body:not(.calc-page) nav.tabs a.namet { --nv-rgb: 99, 102, 241; --nv-ring: #6366f1; --nv-ink: rgba(24, 40, 120, .32); }
+
+body:not(.calc-page) nav.tabs a[data-tab] svg {
+  width: 18px !important;
+  height: 18px !important;
+  flex: none;
+  stroke-width: 1.9 !important;
+  filter: drop-shadow(0 1px 1px var(--nv-ink));
+}
+
+body:not(.calc-page) nav.tabs a[data-tab] i {
+  position: absolute !important;
+  top: -7px !important;
+  right: 10px !important;
+  z-index: 2;
+  box-sizing: border-box;
+  max-width: calc(100% - 20px);
+  padding: 3px 6px !important;
+  overflow: hidden;
+  border-radius: 999px !important;
+  font-size: 10px !important;
+  font-style: normal !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: .02em !important;
+  text-overflow: ellipsis;
+  text-shadow: none !important;
+  white-space: nowrap !important;
+  -webkit-text-stroke: 0 !important;
+  transform: none !important;
+  box-shadow: 0 0 0 1.5px #fff, 0 2px 5px rgba(30, 20, 80, .16) !important;
+}
+
+body:not(.calc-page) nav.tabs a[data-tab].on {
+  --nv-drop: 0 6px 14px -4px rgba(var(--nv-rgb), .55);
+  z-index: 1;
+  box-shadow: var(--nv-glass), 0 0 0 var(--nv-gap) #fff, 0 0 0 var(--nv-out) var(--nv-ring), var(--nv-drop) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body:not(.calc-page) nav.tabs a[data-tab]::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(105deg, rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, .3) 50%, rgba(255, 255, 255, 0) 60%) 100% 0 / 260% 100% no-repeat;
+  }
+  body:not(.calc-page) nav.tabs a[data-tab]:hover {
+    --nv-drop: 0 2px 4px rgba(var(--nv-rgb), .22), 0 10px 20px -6px rgba(var(--nv-rgb), .58);
+    transform: translateY(-1px);
+  }
+  body:not(.calc-page) nav.tabs a[data-tab]:hover::after {
+    background-position: 0% 0;
+    transition: background-position .65s cubic-bezier(.2, .7, .2, 1);
+  }
+}
+
+body:not(.calc-page) nav.tabs a[data-tab]:active {
+  --nv-drop: 0 1px 3px rgba(var(--nv-rgb), .4);
+  transform: scale(.965);
+  transition-duration: .08s;
+}
+
+html.lang-en body:not(.calc-page) nav.tabs a[data-tab],
+html.lang-ko body:not(.calc-page) nav.tabs a[data-tab],
+html.lang-hi body:not(.calc-page) nav.tabs a[data-tab] {
+  letter-spacing: 0 !important;
+}
+
+@media (max-width: 640px) {
+  body:not(.calc-page) nav.tabs {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    align-items: stretch !important;
+    gap: 5px !important;
+  }
+  body:not(.calc-page) nav.tabs a[data-tab] {
+    --nv-gap: 1.5px;
+    --nv-out: 3px;
+    --nv-drop: 0 1px 2px rgba(var(--nv-rgb), .2), 0 5px 10px -4px rgba(var(--nv-rgb), .42);
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+    padding: 7px 0 6px !important;
+    border-radius: 14px !important;
+    font-size: clamp(11.5px, 3.85vw, 15px) !important;
+    line-height: 1.12 !important;
+    letter-spacing: .01em !important;
+  }
+  body:not(.calc-page) nav.tabs a[data-tab] i {
+    top: -6px !important;
+    right: -2px !important;
+    max-width: calc(100% + 2px);
+    padding: 2px 4px !important;
+    font-size: 8.5px !important;
+    letter-spacing: 0 !important;
+    box-shadow: 0 0 0 1px #fff, 0 1px 3px rgba(30, 20, 80, .16) !important;
+  }
+  body:not(.calc-page) nav.tabs a.cnht i { font-size: 8px !important; }
+  body:not(.calc-page) nav.tabs a.rankt i,
+  body:not(.calc-page) nav.tabs a.vipt i {
+    padding: 2px 3.5px !important;
+    font-size: 7.5px !important;
+  }
+
+  html.lang-en body:not(.calc-page) nav.tabs a[data-tab],
+  html.lang-ko body:not(.calc-page) nav.tabs a[data-tab],
+  html.lang-hi body:not(.calc-page) nav.tabs a[data-tab] {
+    padding-left: 1px !important;
+    padding-right: 1px !important;
+    font-weight: 600 !important;
+    text-align: center;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  html.lang-en body:not(.calc-page) nav.tabs a[data-tab] {
+    font-size: clamp(8.5px, 2.7vw, 10.5px) !important;
+    letter-spacing: -.03em !important;
+  }
+  html.lang-ko body:not(.calc-page) nav.tabs a[data-tab] {
+    font-size: clamp(9px, 2.95vw, 11.5px) !important;
+    letter-spacing: -.03em !important;
+    word-break: keep-all;
+  }
+  html.lang-hi body:not(.calc-page) nav.tabs a[data-tab] {
+    font-size: clamp(9px, 2.82vw, 11px) !important;
+    line-height: 1.25 !important;
+    letter-spacing: -.015em !important;
+  }
+}
+
+@media (max-width: 360px) {
+  body:not(.calc-page) nav.tabs { gap: 4px !important; }
+  body:not(.calc-page) nav.tabs a[data-tab] {
+    padding: 6px 0 5px !important;
+    border-radius: 12px !important;
+    letter-spacing: 0 !important;
+  }
+  body:not(.calc-page) nav.tabs a[data-tab] svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
+  body:not(.calc-page) nav.tabs a[data-tab] i {
+    right: -1px !important;
+    max-width: calc(100% + 1px);
+    padding: 2px 3px !important;
+    font-size: 7.5px !important;
+  }
+  body:not(.calc-page) nav.tabs a.rankt i,
+  body:not(.calc-page) nav.tabs a.vipt i { font-size: 7px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:not(.calc-page) nav.tabs a[data-tab],
+  body:not(.calc-page) nav.tabs a[data-tab]:hover,
+  body:not(.calc-page) nav.tabs a[data-tab]:active {
+    transform: none;
+    transition: none;
+  }
+  body:not(.calc-page) nav.tabs a[data-tab]:hover::after { transition: none; }
+}
