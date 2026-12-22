@@ -2173,6 +2173,15 @@ tr.nm-grow .nm-gb-g{background:linear-gradient(100deg,#ecd28a 0%,#fff8dc 45%,#d4
 .nm-wk button { background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: none; padding: 12px 6px; border-radius: 12px; font-size: 15px; min-height: 46px; touch-action: manipulation; }
 .nm-wk button.on { background: var(--grad-dot); color: #fff; border-color: transparent; font-weight: 700; }
 b.nm-wk-any { color: #b8860b; }
+.nm-w-kind { margin: 0 0 10px; font-size: 15px; }
+.nm-wq { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0 2px; }
+.nm-wq button { background: var(--panel); color: var(--text); border: 1px solid var(--line); box-shadow: none; border-radius: 999px; padding: 5px 14px; font-size: 13px; min-height: 32px; }
+.nm-wq button.on { background: var(--grad-dot); color: #fff; border-color: transparent; font-weight: 700; }
+.nm-w-sum { margin: 6px 0 0; }
+.nm-w-sum b { color: var(--purple-ink, inherit); }
+td.price small.nm-w-tot { display: block; font-size: 12px; font-weight: 400; opacity: .75; white-space: nowrap; }
+.nm-wbuys { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+td.act .nm-wbuys + button { margin-top: 2px; }
 #nm-w-nl[hidden] { display: none; }
 /* 求购列表：手机上按钮字多（「我有创世域名，按这个价卖」），放到卡片最下面占满一行，不挤在右边 82px 里被切掉 */
 @media (max-width: 640px) {

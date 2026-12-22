@@ -1,0 +1,12 @@
+{
+  "出价（DAI / 枚）": "Bid (DAI / name)",
+  "求购数量（枚）": "Quantity (names)",
+  "快捷数量": "Quick quantity",
+  "填单价和数量：谁手里有创世域名、愿意按这个价卖，就会挂单给你，你再点「买入」。": "Enter a unit price and quantity. Anyone holding a Genesis name who is willing to sell at that price lists it, then you tap \"Buy\". ",
+  "随时能撤；钱包里 DAI 要够「单价 × 数量 + 3% 手续费」。": " You can cancel anytime; your wallet needs enough DAI for \"unit price × quantity + 3% fee\".",
+  "求购数量要是 {0} 到 {1} 之间的整数": "Quantity must be a whole number from 1 to 50",
+  "批量求购只支持任意创世域名": "Bulk bids are only available for any Genesis name",
+  "任意创世域名 × {0} 枚": "Any Genesis name × {0}",
+  "需校验余额：单价 {0} × {1} 枚 + {2}% 手续费 = {3} DAI": "Required balance: unit price {0} × {1} + 3% fee = {2} DAI",
+  "× {0} 枚 = {1}": "× {0} = {1}"
+}

@@ -1628,50 +1628,47 @@
   // 📢 求购意向（不上链、不锁钱）：买家留「想要哪个名字、出多少」，出价高的排前面；名字主人按这个价挂单，买家再去买入
   function wantPanel() {
     var box = document.getElementById("nm-wp"); if (!box) return;
-    box.innerHTML = '<div class="nm-wk" id="nm-w-k"><button type="button" data-k="any"' + (wantAny ? ' class="on"' : "") + '>💎 任意一枚创世域名</button><button type="button" data-k="one"' + (wantAny ? "" : ' class="on"') + '>指定某个名字</button></div>' +
-      '<div class="form-grid"><label id="nm-w-nl"' + (wantAny ? " hidden" : "") + '>想要的域名<input id="nm-w-n" placeholder="例如 发财.ailgns" autocomplete="off" autocapitalize="none" spellcheck="false"></label>' +
-      '<label>出价（DAI）<input id="nm-w-p" inputmode="decimal" placeholder="例如 500"></label>' +
-      '</div><button id="nm-w-go" style="padding:12px 22px;margin-top:10px">📢 签名发布求购</button>' +
-      '<p class="note" id="nm-w-tip"></p><p class="note" id="nm-w-st"></p><div id="nm-w-list"><p class="muted">读取中…</p></div>';
-    var tip = document.getElementById("nm-w-tip");
-    function tipSet() { tip.innerHTML = "<span>" + (wantAny ? "只填一个价格：谁手里有创世域名、愿意按这个价卖，就会挂单给你，你再点「买入」。" : "名字主人看到会按你的价格挂单，你再点「买入」。") + "</span><b>签名不扣钱、不花 Gas</b>，随时能撤；钱包里 DAI 要够「出价 + 3% 手续费」。"; }
-    tipSet();
-    document.getElementById("nm-w-k").onclick = function (e) {
-      var b = e.target.closest("button[data-k]"); if (!b) return;
-      wantAny = b.getAttribute("data-k") === "any";
-      [].forEach.call(this.querySelectorAll("button"), function (x) { x.classList.toggle("on", x === b); });
-      document.getElementById("nm-w-nl").hidden = wantAny; tipSet();
-      if (!wantAny) document.getElementById("nm-w-n").focus();
-    };
-    var go = document.getElementById("nm-w-go"), wst = document.getElementById("nm-w-st");
+    // 批量求购（2026-12-22 站长拍板）：求购意向只收「任意创世域名」，可以一次求购 1～50 枚；「指定某个名字」入口去掉，老的指定名字求购在列表里照常显示
+    box.innerHTML = '<p class="nm-w-kind"><b class="nm-wk-any">💎 任意创世域名</b></p>' +
+      '<div class="form-grid"><label>出价（DAI / 枚）<input id="nm-w-p" inputmode="decimal" placeholder="例如 500"></label>' +
+      '<label>求购数量（枚）<input id="nm-w-q" inputmode="numeric" value="1" autocomplete="off"></label>' +
+      '</div><div class="nm-wq" id="nm-w-qp"><small class="muted">快捷数量</small>' + [1, 5, 10, 20].map(function (q) { return '<button type="button" data-q="' + q + '"' + (q === 1 ? ' class="on"' : "") + ">" + q + "</button>"; }).join("") + "</div>" +
+      '<p class="note nm-w-sum" id="nm-w-sum"></p>' +
+      '<button id="nm-w-go" style="padding:12px 22px;margin-top:10px">📢 签名发布求购</button>' +
+      '<p class="note" id="nm-w-tip"><span>填单价和数量：谁手里有创世域名、愿意按这个价卖，就会挂单给你，你再点「买入」。</span><b>签名不扣钱、不花 Gas</b>，随时能撤；钱包里 DAI 要够「单价 × 数量 + 3% 手续费」。</p><p class="note" id="nm-w-st"></p><div id="nm-w-list"><p class="muted">读取中…</p></div>';
+    var go = document.getElementById("nm-w-go"), wst = document.getElementById("nm-w-st"), pi = document.getElementById("nm-w-p"), qi = document.getElementById("nm-w-q"), qp = document.getElementById("nm-w-qp"), sum = document.getElementById("nm-w-sum");
+    function qtyNow() { var v = qi.value.trim(); return /^\d+$/.test(v) ? Number(v) : NaN; }
+    function sumSet() {
+      var p = Math.round(Number(pi.value.trim()) * 100) / 100, q = qtyNow();
+      qp.querySelectorAll("button[data-q]").forEach(function (b) { b.classList.toggle("on", Number(b.getAttribute("data-q")) === q); });
+      sum.innerHTML = p >= 1 && q >= 1 && q <= QMAX ? "需校验余额：单价 " + p + " × " + q + " 枚 + 3% 手续费 = <b>" + (Math.ceil(p * q * 1.03 * 100) / 100) + " DAI</b>" : "";
+    }
+    pi.oninput = sumSet; qi.oninput = sumSet;
+    qp.onclick = function (e) { var b = e.target.closest("button[data-q]"); if (!b) return; qi.value = b.getAttribute("data-q"); sumSet(); };
     go.onclick = function () {
-      var raw = document.getElementById("nm-w-n").value.trim().toLowerCase(), p = Math.round(Number(document.getElementById("nm-w-p").value.trim()) * 100) / 100, day = bjDay();
-      if (wantAny) raw = WANT_ANY;
-      else if (raw && !/\.(ailgns|lgns)$/.test(raw)) raw += ".ailgns";
-      var m = wantAny ? null : raw.match(/^(.+)\.(ailgns|lgns)$/);
-      if (!wantAny && !m) { A.errTip("请填想要的域名，例如 发财.ailgns", go); return; }
+      var raw = WANT_ANY, p = Math.round(Number(pi.value.trim()) * 100) / 100, q = qtyNow(), day = bjDay();
       if (!(p >= 1)) { A.errTip("出价至少 1 DAI", go); return; }
-      go.disabled = true; wst.textContent = wantAny ? "" : "检查这个名字…";
-      // 任意一枚创世域名：没有具体名字，不用查「有没有人注册」
-      (wantAny ? Promise.resolve("") : W.rpcOn("anubis", "eth_call", [{ to: CONTRACTS[m[2]], data: SEL.available + "0000000000000000000000000000000000000000000000000000000000000020" + str(m[1]) }, "latest"])).then(function (r) {
-        if (!wantAny && BigInt("0x" + word(r, 0)) === 1n) { go.disabled = false; wst.innerHTML = '🎉 <b>' + esc(raw) + '</b> 还没人注册，不用求购！<a href="#/names/' + encodeURIComponent(raw) + '">直接去注册 →</a>'; return; }
+      if (!(q >= 1 && q <= QMAX)) { A.errTip("求购数量要是 1 到 " + QMAX + " 之间的整数", go); return; }
+      go.disabled = true; wst.textContent = "";
+      // 任意创世域名：没有具体名字，不用查「有没有人注册」
+      Promise.resolve().then(function () {
         wst.textContent = "请在钱包确认连接…";
         return (eth ? Promise.resolve() : connect()).then(function () {
           wst.textContent = "检查钱包里的 DAI…";
           return W.rpcOn("anubis", "eth_call", [{ to: DAI, data: "0x70a08231" + account.slice(2).padStart(64, "0") }, "latest"]);
         }).then(function (r) {
-          var have = Number(BigInt(r) / 10n ** 14n) / 1e4, want = Math.ceil(p * 1.03 * 100) / 100;
-          if (have < want) throw new Error("钱包里 DAI 不够：出价 " + p + " + 3% 手续费 = " + want + " DAI，你现在只有 " + have + " DAI（活期/质押里的不算）");
+          var have = Number(BigInt(r) / 10n ** 14n) / 1e4, want = Math.ceil(p * q * 1.03 * 100) / 100;
+          if (have < want) throw new Error("钱包里 DAI 不够：" + (q > 1 ? "单价 " + p + " × " + q + " 枚" : "出价 " + p) + " + 3% 手续费 = " + want + " DAI，你现在只有 " + have + " DAI（活期/质押里的不算）");
           bigTip("签名");
           wst.textContent = "请在钱包里签名（只是签名，不扣钱、不花 Gas）…";
-          return A.wallets.ask(eth, { method: "personal_sign", params: [utf8hex(wantText(raw, p, account, day)), account] });
+          return A.wallets.ask(eth, { method: "personal_sign", params: [utf8hex(wantText(raw, p, account, day, q)), account] });
         }).then(function (sig) {
           bigTip(""); wst.textContent = "正在发布…";
-          return fetch("/api/name-want", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: raw, price: p, by: account, day: day, sig: sig }) }).then(function (x) { return x.json(); });
+          return fetch("/api/name-want", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: raw, price: p, qty: q, by: account, day: day, sig: sig }) }).then(function (x) { return x.json(); });
         }).then(function (j) {
           go.disabled = false;
           if (j.error) throw new Error(j.error);
-          wst.textContent = wantAny ? "✅ 已发布，有创世域名的人看到会按你的价格挂单。记得常回来看看" : "✅ 已发布，名字主人看到会按你的价格挂单。记得常回来看看";
+          wst.textContent = "✅ 已发布，有创世域名的人看到会按你的价格挂单。记得常回来看看";
           loadWants();
         });
       }).catch(function (e) { bigTip(""); go.disabled = false; wst.textContent = ""; A.errTip((e && e.message) || "发布失败，请稍后再试", go); });
@@ -1679,8 +1676,9 @@
     loadWants();
   }
   // 签名文字必须和 functions/api/name-want.js 里一字不差
-  var WANT_ANY = "任意一枚创世域名", wantAny = true; // 站长 2026-11-21：求购意向简单点，默认「求购任意一枚创世域名」，只填一个价格。WANT_ANY 和服务器的 ANY 一字不差
-  function wantText(name, price, by, day) { return "AiLGNS 域名求购\n我想用 " + price + " DAI 买 " + name + "\n出价地址：" + by + "\n日期：" + day; }
+  var WANT_ANY = "任意一枚创世域名", QMAX = 50; // 站长 2026-11-21：求购意向简单点，默认「求购任意一枚创世域名」，只填一个价格。WANT_ANY 和服务器的 ANY 一字不差
+  // 数量 1 枚沿用旧签名文字（老页面、老数据兼容）；批量（2 枚以上）多一行「数量：N 枚」
+  function wantText(name, price, by, day, qty) { return "AiLGNS 域名求购\n我想用 " + price + " DAI 买 " + name + (qty > 1 ? "\n数量：" + qty + " 枚" : "") + "\n出价地址：" + by + "\n日期：" + day; }
   function cancelText(id, by, day) { return "AiLGNS 域名求购撤单\n撤销求购 " + id + "\n出价地址：" + by + "\n日期：" + day; }
   function bjDay() { return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); }
   function utf8hex(str) { var b = unescape(encodeURIComponent(str)), h = "0x"; for (var i = 0; i < b.length; i++) h += b.charCodeAt(i).toString(16).padStart(2, "0"); return h; }
@@ -1695,14 +1693,31 @@
       var ls = r[0], gm = r[1];
       var sale = {}, gsale = []; ls.forEach(function (x) { if (x.expired) return; sale[x.label + "." + x.t] = x; if (x.t === "ailgns" && gm[x.tid] > 0) gsale.push(x); });
       gsale.sort(function (a, b) { return a.price < b.price ? -1 : a.price > b.price ? 1 : 0; });
+      function px(it) { return Number(it.price / 10n ** 12n) / 1e6; }
+      function qtyOf(w) { var q = Number(w.qty); return w.name === WANT_ANY && q >= 1 && q <= QMAX && q === Math.floor(q) ? q : 1; }
       // 「任意一枚创世域名」的求购：在卖的创世域名里最便宜、又不超过出价的那一个，算「已有人按这个价挂单」
-      function saleOf(w) { if (w.name !== WANT_ANY) return sale[w.name]; var c = gsale[0]; return c && Number(c.price / 10n ** 12n) / 1e6 <= w.price ? c : null; }
+      function saleOf(w) { if (w.name !== WANT_ANY) return sale[w.name]; var c = gsale[0]; return c && px(c) <= w.price ? c : null; }
+      // 批量求购：不超过单价的在卖创世域名，从便宜到贵，最多列到求购数量
+      var multi = {};
+      function salesFor(w) { return gsale.filter(function (c) { return px(c) <= w.price; }).slice(0, qtyOf(w)); }
       var now = Date.now();
       el.innerHTML = '<div class="tbl-wrap"><table class="cards book nm-wt"><thead><tr><th class="l">操作</th><th class="l">想要的域名</th><th>出价 DAI</th><th class="l">出价人</th><th>时间</th></tr></thead><tbody>' + list.map(function (w, i) {
-        var it = saleOf(w), any = w.name === WANT_ANY, act = account && w.by === account ? '<button type="button" class="act-btn" data-wc="' + i + '">撤单</button>'
-          : it ? '<button type="button" class="act-btn btn-buy" data-wb="' + i + '">' + (any ? esc(it.label + "." + it.t) + " " : "已挂单 ") + Number(it.price / 10n ** 12n) / 1e6 + " · 买入</button>"
-          : '<button type="button" class="act-btn btn-sell" data-ws="' + i + '">' + (any ? "我有创世域名，按这个价卖" : "我是主人，按这个价卖") + "</button>";
-        return '<tr' + (w.ok === false ? ' class="nm-wdim"' : "") + '><td class="act">' + act + '</td><td data-l="想要的域名" class="l"><b' + (any ? ' class="nm-wk-any"' : "") + ">" + (any ? "💎 " : "") + esc(w.name) + '</b></td><td data-l="出价 DAI" class="price"><b>' + w.price + '</b></td>' +
+        var it = saleOf(w), any = w.name === WANT_ANY, q = qtyOf(w), mine = account && w.by === account, act, priceCell = "<b>" + w.price + "</b>";
+        if (q > 1) {
+          var ms = salesFor(w); multi[i] = ms;
+          priceCell += '<small class="nm-w-tot">× ' + q + " 枚 = " + Math.round(w.price * q * 100) / 100 + "</small>";
+          act = mine ? '<button type="button" class="act-btn" data-wc="' + i + '">撤单</button>' : "";
+          if (ms.length && (!mine || ms.some(function (x) { return x.maker === account; }))) {
+            act += '<div class="nm-wbuys">' + ms.map(function (x, k) { return '<button type="button" class="act-btn btn-buy" data-wm="' + i + ":" + k + '">' + esc(x.label + "." + x.t) + " " + px(x) + " · 买入</button>"; }).join("") + "</div>";
+          }
+          if (!mine) act += '<button type="button" class="act-btn btn-sell" data-ws="' + i + '">我有创世域名，按这个价卖</button>';
+        } else {
+          act = mine ? '<button type="button" class="act-btn" data-wc="' + i + '">撤单</button>'
+            : it ? '<button type="button" class="act-btn btn-buy" data-wb="' + i + '">' + (any ? esc(it.label + "." + it.t) + " " : "已挂单 ") + px(it) + " · 买入</button>"
+            : '<button type="button" class="act-btn btn-sell" data-ws="' + i + '">' + (any ? "我有创世域名，按这个价卖" : "我是主人，按这个价卖") + "</button>";
+        }
+        var nm = any && q > 1 ? "任意创世域名 × " + q + " 枚" : w.name;
+        return '<tr' + (w.ok === false ? ' class="nm-wdim"' : "") + '><td class="act">' + act + '</td><td data-l="想要的域名" class="l"><b' + (any ? ' class="nm-wk-any"' : "") + ">" + (any ? "💎 " : "") + esc(nm) + '</b></td><td data-l="出价 DAI" class="price">' + priceCell + "</td>" +
           '<td data-l="出价人" class="l mono">' + (A.nameTag ? A.nameTag(w.by) : A.short(w.by)) + (w.ok === false ? ' <span class="nm-wbad">余额不足</span>' : ' <span class="nm-wok">✅ 余额已验证</span>') + '</td><td data-l="时间">' + ago((now - w.at) / 1000) + "</td></tr>";
       }).join("") + '</tbody></table></div><p class="muted nm-st" id="nm-w-st2"></p>';
       var st2 = document.getElementById("nm-w-st2");
@@ -1731,8 +1746,15 @@
           buyIt(it, b, function (t) { st2.textContent = t; }).then(function () { st2.textContent = "✅ 成功"; market(); wantPanel(); ordAfter(); }, function (e) { st2.textContent = ""; A.errTip(e.message || String(e), b); });
         };
       });
+      el.querySelectorAll("button[data-wm]").forEach(function (b) {
+        b.onclick = function () {
+          var a = b.getAttribute("data-wm").split(":"), it = (multi[Number(a[0])] || [])[Number(a[1])]; if (!it) return;
+          buyIt(it, b, function (t) { st2.textContent = t; }).then(function () { st2.textContent = "✅ 成功"; market(); wantPanel(); ordAfter(); }, function (e) { st2.textContent = ""; A.errTip(e.message || String(e), b); });
+        };
+      });
     });
   }
+
   var lsP = null, lsAt = 0;
   /* ⚠️ 被盗域名名单（站长 2026-11-24）：服务器给（/api/name-stolen，5 分钟内复用）。读不到就当没有，不挡正常客户；市场接口那头本来就滤过一遍 */
   var stolenSet = null, stolenAt = 0, STOLEN_MSG = "这个域名已被原主人报失（涉嫌被盗），本站不支持挂单出售。有疑问请提工单。";
