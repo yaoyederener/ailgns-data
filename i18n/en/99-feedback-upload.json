@@ -20,5 +20,12 @@
   "填好钱包地址后显示你的工单": "Your tickets appear after you enter your wallet address",
   "请点「添加照片或视频」重新选": "Please tap “Add photos or video” and pick again",
   "请用上面「添加照片或视频」": "Please use “Add photos or video” above",
-  "请用上面「添加照片或视频」，或者在电脑上按 Ctrl+V": "Please use “Add photos or video” above, or press Ctrl+V on a computer"
+  "请用上面「添加照片或视频」，或者在电脑上按 Ctrl+V": "Please use “Add photos or video” above, or press Ctrl+V on a computer",
+  "📷 选照片": "📷 Photos",
+  "🎬 选视频": "🎬 Video",
+  "请点「选照片」重新选": "Please tap “Photos” and pick again",
+  "请用上面「选照片」": "Please use “Photos” above",
+  "请用上面「选照片」，或者在电脑上按 Ctrl+V": "Please use “Photos” above, or press Ctrl+V on a computer",
+  "选照片": "Photos",
+  "选视频": "Video"
 }

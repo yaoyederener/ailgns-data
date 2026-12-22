@@ -23823,3 +23823,9 @@ html.lang-hi body:not(.calc-page) nav.tabs a[data-tab] {
 
 /* 📮 工单页 #/feedback：截图 / 录屏合成一个「添加照片或视频」虚线卡片（站长 2026-12-22） */
 .fb-zone .fb-picks.fb-pick1 .fb-pick { flex: 1 1 100%; width: 100%; min-height: 104px; }
+
+/* 📮 工单页 #/feedback：左右两个紧凑虚线按钮「📷 选照片」「🎬 选视频」（站长 2026-12-22 iPhone 反馈：不写 accept 的选择器只显示照片、选不到视频） */
+.fb-zone .fb-picks.fb-pick2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fb-zone .fb-picks.fb-pick2 .fb-pick { display: inline-flex; flex-direction: row; width: 100%; min-width: 0; min-height: 52px; padding: 12px 8px; gap: 6px; }
+.fb-zone .fb-pk-s { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15.5px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.fb-zone .fb-pk-s i { font-style: normal; font-size: 19px; line-height: 1; }
