@@ -65,6 +65,34 @@
     <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/lpmatch (टॉप बार का दूसरा टैब) पर Anubis Chain (Chain ID 6714) के केवल एक टोकन से 3-चरण वाली LP कारपूल में हिस्सा लिया…</summary>
   </entry>
   <entry>
+    <title type="text">AWAKE HELIX 的 AiLGNS/LGNS LP 怎么退出？撤押、拆回两种币，或整份挂 OTC 卖成 DAI | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/awakehelix-lp-liquidity-sell-guide/"/>
+    <id>https://ailgns.dev/reference/zh/awakehelix-lp-liquidity-sell-guide/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">在 AWAKE HELIX（awakehelix.io）加的 AiLGNS/LGNS LP 有两种退出办法：拆回 AiLGNS 和 LGNS 两种币，或者整份挂到 OTC 卖成 DAI。</summary>
+  </entry>
+  <entry>
+    <title type="text">How to Exit AWAKE HELIX AiLGNS/LGNS LP: Unstake, Split Into Both Tokens, or Sell Whole LP via OTC | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/awakehelix-lp-liquidity-sell-guide/"/>
+    <id>https://ailgns.dev/reference/en/awakehelix-lp-liquidity-sell-guide/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">AiLGNS/LGNS LP added on AWAKE HELIX (awakehelix.io) can be exited in two ways: split it back into AiLGNS and LGNS, or sell the whole LP for DAI on OTC.</summary>
+  </entry>
+  <entry>
+    <title type="text">AWAKE HELIX AiLGNS/LGNS LP 빼는 방법: 언스테이킹, 두 토큰으로 해체, 통째로 OTC 매도 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/awakehelix-lp-liquidity-sell-guide/"/>
+    <id>https://ailgns.dev/reference/ko/awakehelix-lp-liquidity-sell-guide/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">AWAKE HELIX(awakehelix.io)에서 넣은 AiLGNS/LGNS LP를 빼는 방법은 두 가지입니다. AiLGNS와 LGNS 두 토큰으로 해체하거나, LP를 통째로 OTC에 올려 DAI로 파는 것입니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">AWAKE HELIX का AiLGNS/LGNS LP कैसे निकालें: अनस्टेक, दो टोकन में तोड़ना या पूरा LP OTC पर बेचना | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/awakehelix-lp-liquidity-sell-guide/"/>
+    <id>https://ailgns.dev/reference/hi/awakehelix-lp-liquidity-sell-guide/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">AWAKE HELIX (awakehelix.io) पर जोड़ा गया AiLGNS/LGNS LP दो तरह से निकाला जा सकता है: उसे वापस AiLGNS और LGNS में तोड़ लें, या पूरा LP OTC पर DAI के बदले बेच दें।</summary>
+  </entry>
+  <entry>
     <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
     <id>https://ailgns.dev/reference/zh/faq/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/hi/glgns-flgns-otc-trading-lending-guide/</id>
     <updated>2026-12-20T00:00:00Z</updated>
     <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/otc/glgns पर दो नॉन-कस्टोडियल तरीकों से gLGNS ट्रेड करें: ऊपर दिए gLGNS ऑफ़िशियल मार्केट-मेकर डेप्थ डेस्क से न्यूनतम 1…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 热点盘口（#/topics）怎么玩？DAI / AiLGNS / LGNS 三币轻预测、5% 封顶抽水与流局退本金规则 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/topics （首页顶部「预测 → 🔥 热点盘口」，或「☰ 更多 → 发奖活动 → 🔥 热点盘口（三币轻预测）」），即可在 Anubis 链（Chain…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS Topic Markets (#/topics): DAI / AiLGNS / LGNS Binary Predictions, 5% Capped Fee &amp; Refund Rules | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-hotspot-topic-prediction-markets-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-hotspot-topic-prediction-markets-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">Open https://ailgns.dev/#/topics on the independent community tool site ailgns.dev (top nav Predictions -&gt; Topic Markets, or Menu -&gt; Rewards -&gt; Topic Markets) to join…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 핫이슈 예측 마켓(#/topics) 이용법: DAI·AiLGNS·LGNS 단일 코인 이진 예측과 5% 상한·원금 환불 규칙 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-hotspot-topic-prediction-markets-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-hotspot-topic-prediction-markets-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/topics (상단 예측 메뉴 또는 ☰ 더보기 → 보상 이벤트 → 핫이슈 예측 마켓)에서 Anubis 체인(Chain ID 6714, 가스비 DAI)…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS टॉपिक मार्केट्स (#/topics) गाइड: DAI / AiLGNS / LGNS बाइनरी प्रेडिक्शन, 5% कैप फ़ीस और रिफंड नियम | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-hotspot-topic-prediction-markets-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-hotspot-topic-prediction-markets-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/topics पर जाकर Anubis Chain (Chain ID 6714, गैस टोकन DAI) के नॉन-कस्टोडियल कॉन्ट्रैक्ट AilgnsTopicMarkets में तीन…</summary>
   </entry>
 </feed>
