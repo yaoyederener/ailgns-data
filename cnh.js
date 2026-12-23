@@ -40,6 +40,7 @@
   var rememberCard = true, rememberPrefTouched = false, userClearedDraft = false, delArmIdx = -1, delArmTimer = 0;
   var pollTimer = 0, clockTimer = 0, visBound = false, serverClockOffset = 0;
   var pasteSeq = 0, activeClipSeq = 0, clipTimer = 0, submitSeq = 0, activeRecFieldKey = "";
+  var DOMAIN_RENAME_MAX = 3, renameOpen = false, renameBusy = false, renameSelTid = "", renameDraft = "", renameOkMsg = "", renameBlockPendId = "";
   var refData = null, pendingRefLabel = "", refLoading = false, refBusy = false, refPopOpen = false, refLoadSeq = 0;
   var admRefSeq = 0, admRefBusy = false;
 
@@ -317,13 +318,13 @@
     var cfg = pubData && pubData.cfg;
     var tok = getCurAnubisTok();
     var canSub = !!(cfg && !cfg.paused && tok && tok.ready);
-    ["cnh-amt", "cnh-max", "cnh-fill-min", "cnh-smart-in", "cnh-name", "cnh-mob", "cnh-idcard", "cnh-bank", "cnh-card", "cnh-rem", "cnh-wal", "cnh-smart-paste", "cnh-pay-now", "cnh-save-chk", "cnh-save-now", "cnh-clear-rec"].forEach(function (eid) {
-      if (g(eid)) g(eid).disabled = !!locked;
+    ["cnh-amt", "cnh-max", "cnh-fill-min", "cnh-smart-in", "cnh-name", "cnh-mob", "cnh-idcard", "cnh-bank", "cnh-card", "cnh-rem", "cnh-wal", "cnh-smart-paste", "cnh-pay-now", "cnh-save-chk", "cnh-save-now", "cnh-clear-rec", "cnh-rename-toggle", "cnh-rename-in", "cnh-rename-go", "cnh-rename-cancel", "cnh-rename-cancel-pend"].forEach(function (eid) {
+      if (g(eid)) g(eid).disabled = !!locked || renameBusy;
     });
     if (g("cnh-go")) g("cnh-go").disabled = !!locked || !canSub;
     if (g("cnh-go-manual")) g("cnh-go-manual").disabled = !!locked || !canSub;
-    Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-paste], [data-cnh-bk], [data-cnh-amt], [data-cnh-card-idx], [data-cnh-del-idx]"), function (b) {
-      b.disabled = !!locked;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-paste], [data-cnh-bk], [data-cnh-amt], [data-cnh-card-idx], [data-cnh-del-idx], [data-cnh-rtid]"), function (b) {
+      b.disabled = !!locked || renameBusy;
     });
   }
 
@@ -2155,6 +2156,266 @@
     }
   }
 
+  function buildCnhDomainRenameSignTextLocal(wallet, tokenId, newName, renameNo, tsSec) {
+    return (
+      "AiLGNS 合规出金 · 修改域名绑定姓名（免费无 Gas）\n" +
+      "站点: ailgns.dev\n" +
+      "付款钱包: " + low(wallet) + "\n" +
+      "域名ID: " + low(tokenId) + "\n" +
+      "新绑定姓名: " + String(newName || "").trim() + "\n" +
+      "修改次数: 第 " + Math.floor(Number(renameNo) || 0) + " / " + DOMAIN_RENAME_MAX + " 次\n" +
+      "时间戳: " + Math.floor(Number(tsSec) || 0)
+    );
+  }
+
+  function getOwnedBoundDomains() {
+    var dg = pubData && pubData.domainGate;
+    if (!account || !dg || dg.wallet !== low(account) || !Array.isArray(dg.domains)) return [];
+    return dg.domains.filter(function (d) { return !!(d && d.bound && d.ownedBinding && d.tokenId); });
+  }
+
+  function getSelectedRenameDomain() {
+    var list = getOwnedBoundDomains();
+    if (!list.length) return null;
+    var hit = list.filter(function (d) { return low(d.tokenId) === low(renameSelTid); })[0];
+    if (hit) return hit;
+    var firstCan = list.filter(function (d) { return d.canRename; })[0];
+    hit = firstCan || list[0];
+    renameSelTid = hit.tokenId;
+    return hit;
+  }
+
+  function updateRenameWarnDom() {
+    var inEl = g("cnh-rename-in");
+    var warnEl = g("cnh-rename-warn");
+    if (!inEl || !warnEl) return;
+    var nm = cleanSingleField("name", inEl.value || "");
+    var gd = cnhGuard();
+    var trad = (gd && gd.detectTradName && nm) ? gd.detectTradName(nm) : null;
+    if (trad && trad.hasTrad) {
+      var nextKey = trad.tradChars.join(",") + "|" + trad.simplified;
+      if (warnEl.hidden || warnEl.dataset.tradKey !== nextKey) {
+        warnEl.dataset.tradKey = nextKey;
+        warnEl.className = "cnh-field-warn err";
+        warnEl.hidden = false;
+        warnEl.textContent = "";
+        var sp = document.createElement("span");
+        sp.appendChild(document.createTextNode("⚠️ 检测到繁体字（"));
+        var bChars = document.createElement("b");
+        bChars.setAttribute("data-nolang", "");
+        bChars.textContent = trad.tradChars.join("、");
+        sp.appendChild(bChars);
+        sp.appendChild(document.createTextNode("），须填大陆身份证简体中文"));
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cnh-mini pri cnh-trad-fix";
+        btn.appendChild(document.createTextNode("一键转为简体："));
+        var bSimp = document.createElement("span");
+        bSimp.setAttribute("data-nolang", "");
+        bSimp.textContent = trad.simplified;
+        btn.appendChild(bSimp);
+        btn.onmousedown = function (e) { if (e && e.preventDefault) e.preventDefault(); };
+        btn.onclick = function () {
+          if (busy || renameBusy) return;
+          var cur = g("cnh-rename-in");
+          if (!cur) return;
+          var curNm = cleanSingleField("name", cur.value || "");
+          var res = gd && gd.detectTradName ? gd.detectTradName(curNm) : trad;
+          var fixed = (res && res.simplified) ? res.simplified : trad.simplified;
+          cur.value = fixed;
+          renameDraft = fixed;
+          updateRenameWarnDom();
+        };
+        warnEl.appendChild(sp);
+        warnEl.appendChild(btn);
+      }
+      return;
+    }
+    delete warnEl.dataset.tradKey;
+    warnEl.className = "cnh-field-warn";
+    warnEl.hidden = true;
+    warnEl.textContent = "";
+  }
+
+  function buildCnhCancelPendingSignTextLocal(wallet, orderId, tsSec) {
+    return (
+      "AiLGNS 合规出金 · 作废未付款草稿单（免费无 Gas）\n" +
+      "站点: ailgns.dev\n" +
+      "付款钱包: " + low(wallet) + "\n" +
+      "订单号: " + String(orderId || "").trim().toUpperCase() + "\n" +
+      "声明: 确认尚未向本单转入任何 DAI，自愿作废该未付款订单\n" +
+      "时间戳: " + Math.floor(Number(tsSec) || 0)
+    );
+  }
+
+  function cancelPendingOrderSelf(orderId, btnEl) {
+    if (busy || renameBusy || !orderId) return;
+    var oid = String(orderId).trim().toUpperCase();
+    var po = getPendForOrder(oid);
+    if (po && (po.tx || po.status === "sending" || po.status === "verified")) {
+      A.errTip("本机检测到该订单已发起链上转账，严禁作废，请点「立即补验到账」", btnEl || A.app);
+      return;
+    }
+    var kit = K();
+    if (!kit || !kit.connect) {
+      A.errTip("请在您的钱包浏览器中打开本页完成 0 Gas 签名作废", btnEl || A.app);
+      return;
+    }
+    var myRid = rid;
+    var expectedWal = low(account);
+    renameBusy = true;
+    renderPublic();
+    Promise.resolve().then(function () {
+      return expectedWal ? expectedWal : kit.connect().then(function () { return low(kit.account() || ""); });
+    }).then(function (wal) {
+      if (!wal) throw new Error("请先连接付款钱包");
+      var curWal = low((kit.account && kit.account()) || wal);
+      if (expectedWal && curWal !== expectedWal) throw new Error("检测到钱包账户已切换，请切回原钱包后重试");
+      var tsSec = Math.floor(Date.now() / 1000);
+      var msg = buildCnhCancelPendingSignTextLocal(curWal, oid, tsSec);
+      return signPersonalText(curWal, msg).then(function (sig) {
+        return { wal: curWal, tsSec: tsSec, sig: sig };
+      });
+    }).then(function (s) {
+      return fetch("/api/cnh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel_pending_order", wallet: s.wal, orderId: oid, sigTs: s.tsSec, sig: s.sig })
+      }).then(function (r) { return r.json(); });
+    }).then(function (j) {
+      renameBusy = false;
+      if (!A.isCurrent(myRid)) return;
+      if (!j || !j.ok) throw new Error((j && j.error) || "作废未付款草稿单失败");
+      if (renameBlockPendId === oid) renameBlockPendId = "";
+      renameOkMsg = { type: "cancel", oid: oid };
+      return fetchPublic(oid).then(function () {
+        if (A.isCurrent(myRid)) renderPublic();
+      }, function () {
+        if (A.isCurrent(myRid)) renderPublic();
+      });
+    }).catch(function (e) {
+      renameBusy = false;
+      if (!A.isCurrent(myRid)) return;
+      renderPublic();
+      var kit2 = K();
+      A.errTip((kit2 && kit2.niceError) ? kit2.niceError(e) : String((e && e.message) || e), btnEl || g("cnh-step-1") || A.app);
+    });
+  }
+
+  function submitDomainRename(btnEl) {
+    if (busy || renameBusy) return;
+    var dom = getSelectedRenameDomain();
+    if (!dom || !dom.tokenId) {
+      A.errTip("未找到可修改的自注册域名绑定记录", btnEl || A.app);
+      return;
+    }
+    var rMax = Number(dom.renameMax || DOMAIN_RENAME_MAX);
+    var rCnt = Math.max(0, Number(dom.renameCount || 0));
+    var rRem = Math.max(0, rMax - rCnt);
+    if (rRem <= 0) {
+      A.errTip("该域名的 " + rMax + " 次修改姓名机会已全部用完，如需更换姓名请再新注册 1 枚 .ailgns 域名", btnEl || A.app);
+      return;
+    }
+    var rawIn = g("cnh-rename-in") ? g("cnh-rename-in").value : renameDraft;
+    var cleanName = cleanSingleField("name", rawIn);
+    if (!/^[\u4e00-\u9fa5·]{2,20}$/.test(cleanName)) {
+      A.errTip("请填写真实中文收款人姓名（2–20 个汉字，需与大陆身份证一致）", btnEl || g("cnh-rename-in"));
+      return;
+    }
+    var gd = cnhGuard();
+    if (gd && gd.detectTradName) {
+      var tr = gd.detectTradName(cleanName);
+      if (tr && tr.hasTrad) {
+        updateRenameWarnDom();
+        A.errTip("收款人姓名包含繁体字（" + tr.tradChars.join("、") + "），请先点上方「一键转为简体：" + tr.simplified + "」后再确认", btnEl || g("cnh-rename-in"));
+        return;
+      }
+    }
+    var kit = K();
+    if (!kit || !kit.connect) {
+      A.errTip("请在您的钱包浏览器中打开本页完成 0 Gas 签名修改", btnEl || A.app);
+      return;
+    }
+    var myRid = rid;
+    var expectedWal = low(account);
+    var targetTid = low(dom.tokenId);
+    var targetDomLabel = dom.domain || (targetTid.slice(0, 10) + "…");
+    var nextNo = rCnt + 1;
+    renameDraft = cleanName;
+    renameBusy = true;
+    renameOkMsg = "";
+    renameBlockPendId = "";
+    renderPublic();
+    Promise.resolve().then(function () {
+      return expectedWal ? expectedWal : kit.connect().then(function () { return low(kit.account() || ""); });
+    }).then(function (wal) {
+      if (!wal) throw new Error("请先连接付款钱包");
+      if (expectedWal && low(wal) !== expectedWal) {
+        throw new Error("当前连接钱包已切换，请刷新页面后重试");
+      }
+      var curWal = low((kit.account && kit.account()) || wal);
+      if (expectedWal && curWal !== expectedWal) {
+        throw new Error("检测到钱包账户已切换，请切回原钱包后重试");
+      }
+      var tsSec = Math.floor(Date.now() / 1000);
+      var msg = buildCnhDomainRenameSignTextLocal(curWal, targetTid, cleanName, nextNo, tsSec);
+      return signPersonalText(curWal, msg).then(function (sig) {
+        return { wal: curWal, tsSec: tsSec, sig: sig };
+      });
+    }).then(function (s) {
+      return fetch("/api/cnh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "rename_domain_binding",
+          wallet: s.wal,
+          tokenId: targetTid,
+          newName: cleanName,
+          renameNo: nextNo,
+          sigTs: s.tsSec,
+          sig: s.sig
+        })
+      }).then(function (r) { return r.json(); });
+    }).then(function (j) {
+      renameBusy = false;
+      if (!A.isCurrent(myRid)) return;
+      if (!j || !j.ok) {
+        if (j && j.blockingPendingOrderId) renameBlockPendId = String(j.blockingPendingOrderId);
+        throw new Error((j && j.error) || "修改绑定姓名失败");
+      }
+      renameBlockPendId = "";
+      if (j.domainGate && pubData) {
+        pubData.domainGate = j.domainGate;
+      } else if (pubData && pubData.domainGate && Array.isArray(pubData.domainGate.domains)) {
+        pubData.domainGate.domains = pubData.domainGate.domains.map(function (it) {
+          if (low(it.tokenId) !== targetTid) return it;
+          return Object.assign({}, it, {
+            bound: true,
+            ownedBinding: true,
+            boundNameMask: j.boundNameMask || it.boundNameMask,
+            renameCount: j.renameCount,
+            renameRemain: j.renameRemain,
+            canRename: Number(j.renameRemain || 0) > 0
+          });
+        });
+        pubData.domainGate.canRenameAny = pubData.domainGate.domains.some(function (x) { return x.canRename; });
+      }
+      renameOpen = false;
+      renameDraft = "";
+      renameOkMsg = { type: "rename", domain: j.domain || targetDomLabel, name: cleanName, rem: Number(j.renameRemain || 0), max: Number(j.renameMax || DOMAIN_RENAME_MAX) };
+      draft.name = cleanName;
+      userClearedDraft = false;
+      saveSessionDraft();
+      renderPublic();
+    }).catch(function (e) {
+      renameBusy = false;
+      if (!A.isCurrent(myRid)) return;
+      renderPublic();
+      var kit2 = K();
+      A.errTip((kit2 && kit2.niceError) ? kit2.niceError(e) : String((e && e.message) || e), g("cnh-rename-go") || g("cnh-step-1") || A.app);
+    });
+  }
+
   function buildCnhOrderSignTextLocal(wallet, tokenAmt, recipient, tsSec, depositAddr, refDomain) {
     var r = recipient || {};
     var card = String(r.cardNo || "");
@@ -2436,9 +2697,83 @@
     var dg = pubData && pubData.domainGate;
     var walLabel = account ? (accDomain ? (accDomain + " (" + shortAddr(account) + ")") : shortAddr(account)) : "";
     if (account && dg && dg.wallet === low(account) && dg.ok === true) {
+      var ownedBound = getOwnedBoundDomains();
+      var canRenameAny = ownedBound.some(function (d) { return d.canRename; });
       var listTxt = (dg.domains || []).slice(0, 3).map(function (d) {
-        return esc(d.domain || "已注册域名") + (d.bound ? (d.boundNameMask ? ("（已绑 " + esc(d.boundNameMask) + "）") : "（已绑定）") : "（可绑新姓名）");
+        var dn = esc(d.domain || "已注册域名");
+        if (!d.bound) return dn + "（可绑新姓名）";
+        if (d.ownedBinding) {
+          var rem = Number(d.renameRemain != null ? d.renameRemain : Math.max(0, DOMAIN_RENAME_MAX - Number(d.renameCount || 0)));
+          var rMax = Number(d.renameMax || DOMAIN_RENAME_MAX);
+          return dn + "（已绑 " + esc(d.boundNameMask || "*") + " · 可改 " + rem + "/" + rMax + " 次）";
+        }
+        return dn + "（已绑定）";
       }).join("、");
+
+      var renameBtnHtml = "";
+      if (ownedBound.length) {
+        if (canRenameAny) {
+          var singleRem = ownedBound.length === 1 ? Number(ownedBound[0].renameRemain || 0) : -1;
+          var singleMax = ownedBound.length === 1 ? Number(ownedBound[0].renameMax || DOMAIN_RENAME_MAX) : DOMAIN_RENAME_MAX;
+          renameBtnHtml = '<button type="button" class="cnh-opus-mini cnh-rename-btn' + (renameOpen ? " is-on" : "") + '" id="cnh-rename-toggle"' + (busy || renameBusy ? " disabled" : "") + '>' +
+            (renameOpen ? "收起改名" : (singleRem >= 0 ? ("✏️ 改绑定姓名（剩 " + singleRem + "/" + singleMax + "）") : "✏️ 修改绑定姓名")) +
+          '</button>';
+        } else {
+          renameBtnHtml = '<span class="cnh-rename-used">改名次数已用完（3/3）</span>';
+        }
+      }
+
+      var renamePanelHtml = "";
+      if (renameOkMsg) {
+        var okInner = "";
+        if (renameOkMsg && typeof renameOkMsg === "object" && renameOkMsg.type === "cancel") {
+          okInner = '<span>✅ 已作废未付款草稿单</span> <b class="mono" data-nolang>' + esc(renameOkMsg.oid) + '</b><span>，现在可以继续修改绑定姓名或重新下单。</span>';
+        } else if (renameOkMsg && typeof renameOkMsg === "object" && renameOkMsg.type === "rename") {
+          okInner = '<span>✅ 已将</span> <b data-nolang>' + esc(renameOkMsg.domain) + '</b> <span>绑定姓名修改为</span>「<b data-nolang>' + esc(renameOkMsg.name) + '</b>」<span>（剩余 ' + Number(renameOkMsg.rem || 0) + '/' + Number(renameOkMsg.max || DOMAIN_RENAME_MAX) + ' 次修改机会）</span>';
+        } else {
+          okInner = esc(renameOkMsg);
+        }
+        renamePanelHtml += '<div class="cnh-rename-ok" id="cnh-rename-ok">' + okInner + '</div>';
+      }
+      if (renameOpen && ownedBound.length) {
+        var selDom = getSelectedRenameDomain();
+        var sMax = Number((selDom && selDom.renameMax) || DOMAIN_RENAME_MAX);
+        var sCnt = Math.max(0, Number((selDom && selDom.renameCount) || 0));
+        var sRem = Math.max(0, sMax - sCnt);
+        var nextRem = Math.max(0, sRem - 1);
+        renamePanelHtml +=
+          '<div class="cnh-rename-panel" id="cnh-rename-panel">' +
+            '<div class="cnh-rename-hd">' +
+              '<b>✏️ 修改域名绑定收款人姓名（0 Gas 签名立即生效）</b>' +
+              '<span class="cnh-rename-pill' + (sRem <= 0 ? " is-zero" : "") + '">剩余修改机会：' + sRem + ' / ' + sMax + ' 次</span>' +
+            '</div>' +
+            (ownedBound.length > 1
+              ? ('<div class="cnh-rename-chips">' + ownedBound.map(function (d) {
+                  var on = selDom && low(d.tokenId) === low(selDom.tokenId);
+                  var dRem = Math.max(0, Number(d.renameRemain != null ? d.renameRemain : (DOMAIN_RENAME_MAX - Number(d.renameCount || 0))));
+                  return '<button type="button" class="cnh-rename-chip' + (on ? " on" : "") + '" data-cnh-rtid="' + esc(d.tokenId) + '"' + (busy || renameBusy ? " disabled" : "") + '>' +
+                    '<span data-nolang>' + esc(d.domain || shortAddr(d.tokenId)) + '</span>' +
+                    '<small><span>已绑</span> <span data-nolang>' + esc(d.boundNameMask || "*") + '</span> <span>· 剩 ' + dRem + '/' + Number(d.renameMax || DOMAIN_RENAME_MAX) + '</span></small>' +
+                  '</button>';
+                }).join("") + '</div>')
+              : ('<p class="cnh-rename-cur"><span>当前域名：</span><b data-nolang>' + esc((selDom && selDom.domain) || "自注册域名") + '</b><span> · 当前已绑：</span><b data-nolang>' + esc((selDom && selDom.boundNameMask) || "*") + '</b></p>')) +
+            (sRem > 0
+              ? ('<div class="cnh-rename-form">' +
+                  '<input id="cnh-rename-in" type="text" spellcheck="false" value="' + esc(renameDraft) + '" placeholder="输入新的收款人简体中文姓名（须与大陆身份证一致）"' + (busy || renameBusy ? " disabled" : "") + '>' +
+                  '<button type="button" class="cnh-rename-go" id="cnh-rename-go"' + (busy || renameBusy ? " disabled" : "") + '>' +
+                    (renameBusy ? "⏳ 签名修改中…" : ("✍️ 0 Gas 签名修改（剩 " + sRem + "→" + nextRem + " 次）")) +
+                  '</button>' +
+                  '<button type="button" class="cnh-opus-mini muted" id="cnh-rename-cancel"' + (busy || renameBusy ? " disabled" : "") + '>取消</button>' +
+                '</div>' +
+                '<div class="cnh-field-warn" id="cnh-rename-warn" hidden></div>' +
+                (renameBlockPendId
+                  ? ('<div class="cnh-rename-pend"><span>⚠️ 该域名名下有待付款草稿单 <b class="mono" data-nolang>' + esc(renameBlockPendId) + '</b>；若尚未转出 DAI，可先免费作废后再改名：</span><button type="button" class="cnh-opus-mini" id="cnh-rename-cancel-pend"' + (busy || renameBusy ? " disabled" : "") + '>🗑️ 作废草稿单（0 Gas）</button></div>')
+                  : "") +
+                '<p class="cnh-rename-note">🛡️ 每枚自注册域名累计可修改绑定姓名 3 次，不支持繁体字；请确保该域名名下无待付款或处理中订单（若尚未转出 DAI 可先作废未付款草稿单）。</p>')
+              : ('<p class="cnh-rename-note is-err">该域名的 3 次修改机会已用完；如需为新姓名出金，请前往「域名」页用当前钱包再新注册 1 枚 .ailgns 域名。<a href="#/names">去注册域名 →</a></p>')) +
+          '</div>';
+      }
+
       return '<section class="cnh-opus-card cnh-opus-step is-done is-folded" id="cnh-step-1">' +
         '<header id="cnh-domgate">' +
           '<div class="cnh-opus-folded-l">' +
@@ -2447,16 +2782,18 @@
           '</div>' +
           '<div class="cnh-opus-domacts">' +
             '<span class="cnh-opus-walchip" id="cnh-wal-who" data-nolang>' + esc(walLabel) + '</span>' +
+            renameBtnHtml +
             (dg.unboundCount === 0 && !dg.hasMore ? '<a class="cnh-opus-mini" href="#/names">再注册 1 枚</a>' : "") +
             '<button type="button" class="cnh-opus-mini" id="cnh-conn">刷新余额</button>' +
           '</div>' +
         '</header>' +
+        renamePanelHtml +
       '</section>';
     }
 
     var rowCls = "cnh-opus-domrow";
     var titleTxt = "需连接钱包并核验自注册 .ailgns 域名";
-    var subTxt = "付款钱包须亲手新注册并持续持有至少 1 枚 .ailgns 域名（买来或转赠均不算），1 个域名永久只绑定 1 个收款人姓名。";
+    var subTxt = "付款钱包须亲手新注册并持续持有至少 1 枚 .ailgns 域名（买来或转赠均不算），1 枚域名默认绑定 1 个收款人姓名，支持自助修改最多 3 次。";
     var actsHtml = '<button type="button" class="cnh-mini pri" id="cnh-conn">' + (account ? "刷新余额" : "连接钱包") + '</button><a class="cnh-opus-mini" href="#/names">去注册域名 →</a>';
 
     if (account && (!dg || dg.wallet !== low(account))) {
@@ -2466,7 +2803,7 @@
     } else if (account && dg && dg.ok === false) {
       rowCls += " is-warn";
       titleTxt = dg.hasNonSelfDomain ? "检测到当前钱包仅持有买来或转赠的域名（不可用于出金）" : "当前钱包尚未亲手注册 .ailgns 域名";
-      subTxt = "须由当前付款钱包亲手新注册至少 1 枚 .ailgns 域名并持续持有（5 DAI/年起），1 枚域名永久只绑定 1 个姓名。";
+      subTxt = "须由当前付款钱包亲手新注册至少 1 枚 .ailgns 域名并持续持有（5 DAI/年起），1 枚域名默认绑定 1 个姓名，支持自助修改最多 3 次。";
       actsHtml = '<a class="cnh-mini pri" href="#/names">去注册域名（5 DAI 起）→</a><button type="button" class="cnh-opus-mini" id="cnh-dom-recheck">重新核验</button><button type="button" class="cnh-opus-mini" id="cnh-conn">刷新余额</button>';
     } else if (account && dg) {
       titleTxt = "链上域名资格核验繁忙";
@@ -2746,7 +3083,7 @@
             '<ol class="cnh-opus-rules">' +
               '<li><b>正规持牌合规结汇：</b>资金经持牌合规通道直付本人大陆个人储蓄卡，远离散户黑资冻卡风险；单笔最低实到 <b>¥' + num(minCnh, 0) + '</b>，大额不限额。</li>' +
               '<li><b>实名与储蓄卡要求：</b>收款人姓名须填写与大陆身份证一致的<b>简体中文</b>，收款卡须为本人<b>中国大陆银联 62 开头个人一类储蓄卡</b>（不支持信用卡及万事达/Visa 等外币卡）。</li>' +
-              '<li><b>自注册域名安全防线：</b>付款钱包须亲手新注册并持续持有至少 1 枚 <b>.ailgns</b> 域名（买来或转赠均不算），且 1 枚自注册域名永久只绑定 1 个收款人中文姓名。</li>' +
+              '<li><b>自注册域名安全防线：</b>付款钱包须亲手新注册并持续持有至少 1 枚 <b>.ailgns</b> 域名（买来或转赠均不算），1 枚自注册域名默认绑定 1 个收款人简体中文姓名，支持 0 Gas 签名自助修改最多 3 次；超出后可再新注册 1 枚域名。</li>' +
             '</ol>' +
           '</div>' +
         '</section>' +
@@ -2794,7 +3131,15 @@
         if (!kit || !kit.connect) { A.errTip("未检测到钱包，请在钱包内置浏览器打开", connBtn); return; }
         connBtn.disabled = true;
         kit.connect().then(function () {
-          account = kit.account() || "";
+          var nextAcc = kit.account() || "";
+          if (low(nextAcc) !== low(account)) {
+            renameOpen = false;
+            renameSelTid = "";
+            renameDraft = "";
+            renameOkMsg = "";
+            renameBlockPendId = "";
+          }
+          account = nextAcc;
           if (kit.M && kit.M().chain !== "anubis" && kit.useMarket) kit.useMarket("ailgns");
           if (account && !draft.wallet) draft.wallet = account;
           return fetchPublic("").then(refreshWalletBalances);
@@ -2823,6 +3168,60 @@
           domRecheck.disabled = false;
         });
       };
+    }
+
+    // 自助修改自注册域名绑定姓名（每枚域名最多 3 次，0 Gas 签名立即生效）
+    var renToggle = g("cnh-rename-toggle");
+    if (renToggle) {
+      renToggle.onclick = function () {
+        if (busy || renameBusy) return;
+        syncDraftFromDom();
+        renameOpen = !renameOpen;
+        if (renameOpen) {
+          renameOkMsg = "";
+          if (!renameDraft && draft.name) renameDraft = cleanSingleField("name", draft.name);
+        }
+        renderPublic();
+        if (renameOpen && g("cnh-rename-in")) g("cnh-rename-in").focus();
+      };
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-rtid]"), function (b) {
+      b.onclick = function () {
+        if (busy || renameBusy) return;
+        syncDraftFromDom();
+        renameSelTid = b.getAttribute("data-cnh-rtid") || "";
+        renderPublic();
+      };
+    });
+    var renIn = g("cnh-rename-in");
+    if (renIn) {
+      renIn.oninput = function () {
+        renameDraft = renIn.value;
+        updateRenameWarnDom();
+      };
+      renIn.onkeydown = function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submitDomainRename(g("cnh-rename-go"));
+        }
+      };
+      updateRenameWarnDom();
+    }
+    var renGo = g("cnh-rename-go");
+    if (renGo) renGo.onclick = function () { submitDomainRename(renGo); };
+    var renCancel = g("cnh-rename-cancel");
+    if (renCancel) {
+      renCancel.onclick = function () {
+        if (busy || renameBusy) return;
+        syncDraftFromDom();
+        renameOpen = false;
+        renameBlockPendId = "";
+        renderPublic();
+      };
+    }
+    var renCancelPend = g("cnh-rename-cancel-pend");
+    if (renCancelPend && renameBlockPendId) {
+      renCancelPend.onclick = function () { cancelPendingOrderSelf(renameBlockPendId, renCancelPend); };
     }
 
     // 金额输入 & 快捷按钮 & 全部按钮
@@ -4869,6 +5268,12 @@
     refPopOpen = false;
     admShowArchived = false;
     activeRecFieldKey = "";
+    renameOpen = false;
+    renameBusy = false;
+    renameSelTid = "";
+    renameDraft = "";
+    renameOkMsg = "";
+    renameBlockPendId = "";
     busy = false;
   }
 
@@ -4897,7 +5302,7 @@
         }
         pollTimer = setInterval(function () {
           if (!A.isCurrent(id)) { cleanup(); return; }
-          if (document.hidden || busy) return;
+          if (document.hidden || busy || renameOpen || renameBusy) return;
           var el = document.activeElement;
           if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
           if (!activeId) return;

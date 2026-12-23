@@ -15325,6 +15325,31 @@ html.night .cnh-opus-span > .cnh-queue-strip:not(.is-susp), html.night .cnh-opus
 .cnh-opus-domacts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cnh-opus-mini { min-height: 36px; padding: 5px 12px; border-radius: 10px; border: 1px solid var(--co-hair); background: #fff; color: #5b21b6; font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
 .cnh-opus-mini.muted { background: #f3f4f6; border-color: #e5e7eb; color: #6b7280; }
+.cnh-rename-btn { border-color: rgba(124, 58, 237, .35); background: #f5f3ff; color: #5b21b6; }
+.cnh-rename-btn.is-on { background: #5b21b6; border-color: #5b21b6; color: #fff; }
+.cnh-rename-used { font-size: 12px; font-weight: 700; color: var(--co-mute); padding: 4px 10px; border-radius: 999px; background: rgba(107, 114, 128, .1); }
+.cnh-rename-ok { grid-column: 1 / -1; margin-top: 2px; padding: 10px 14px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 13px; font-weight: 700; line-height: 1.5; }
+.cnh-rename-panel { grid-column: 1 / -1; display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1.5px solid rgba(124, 58, 237, .24); box-shadow: 0 8px 22px -16px rgba(91, 33, 182, .35); }
+.cnh-rename-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.cnh-rename-hd b { font-size: 14px; color: var(--co-ink); }
+.cnh-rename-pill { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: #f5f3ff; color: #6d28d9; border: 1px solid rgba(124, 58, 237, .24); }
+.cnh-rename-pill.is-zero { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.cnh-rename-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.cnh-rename-chip { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--co-hair); background: var(--co-well); color: var(--co-ink); font-size: 13px; font-weight: 700; cursor: pointer; }
+.cnh-rename-chip small { font-size: 11.5px; font-weight: 600; color: var(--co-mute); }
+.cnh-rename-chip.on { border-color: #7c3aed; background: #f5f3ff; color: #5b21b6; }
+.cnh-rename-cur { margin: 0; font-size: 13px; color: var(--co-mute); }
+.cnh-rename-cur b { color: var(--co-ink); }
+.cnh-rename-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.cnh-rename-form input { flex: 1 1 220px; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--co-hair); background: var(--co-well); color: var(--co-ink); font-size: 16px; }
+.cnh-rename-form input:focus { outline: none; border-color: #7c3aed; background: #fff; box-shadow: 0 0 0 3px rgba(124, 58, 237, .14); }
+.cnh-rename-go { min-height: 44px; padding: 0 16px; border-radius: 10px; border: none; background: linear-gradient(115deg, #7842e8 0%, #5924c4 100%); color: #fff; font-size: 13.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.cnh-rename-go:active:not(:disabled) { transform: scale(.985); }
+.cnh-rename-go:disabled { opacity: .55; cursor: not-allowed; }
+.cnh-rename-note { margin: 0; font-size: 12.5px; color: var(--co-mute); line-height: 1.55; }
+.cnh-rename-pend { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 12.5px; font-weight: 600; line-height: 1.5; }
+.cnh-rename-note.is-err { color: #b91c1c; font-weight: 600; }
+.cnh-rename-note a { color: #5b21b6; font-weight: 700; margin-left: 6px; }
 
 /* 第 2 步：暖金一盏灯顺序高亮输入框 */
 .cnh-opus-meter { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: var(--co-mute); }
@@ -15420,6 +15445,18 @@ html.night .cnh-opus-manual { border-color: rgba(167, 139, 250, .42); color: #dd
 html.night .cnh-opus-mini, html.night .cnh-opus-pin, html.night .cnh-opus-lk button { background: rgba(36, 31, 61, .9); color: #ddd6fe; border-color: var(--co-hair); }
 html.night .cnh-opus-smart-body textarea, html.night .cnh-opus-opt-grid input { background: rgba(18, 14, 38, .9); border-color: var(--co-hair); color: var(--co-ink); }
 html.night .cnh-opus-walchip { background: rgba(18, 14, 38, .72); border-color: rgba(79, 214, 162, .25); }
+html.night .cnh-rename-btn { background: rgba(109, 40, 217, .24); border-color: rgba(167, 139, 250, .42); color: #ddd6fe; }
+html.night .cnh-rename-btn.is-on { background: #7c3aed; border-color: #a78bfa; color: #fff; }
+html.night .cnh-rename-ok { background: rgba(6, 78, 59, .38); border-color: rgba(52, 211, 153, .42); color: #a7f3d0; }
+html.night .cnh-rename-panel { background: rgba(24, 19, 48, .94); border-color: rgba(167, 139, 250, .38); }
+html.night .cnh-rename-pill { background: rgba(109, 40, 217, .28); color: #ddd6fe; border-color: rgba(167, 139, 250, .38); }
+html.night .cnh-rename-pill.is-zero { background: rgba(153, 27, 27, .35); color: #fecaca; border-color: rgba(248, 113, 113, .45); }
+html.night .cnh-rename-chip.on { background: rgba(109, 40, 217, .3); border-color: #a78bfa; color: #ede9fe; }
+html.night .cnh-rename-form input { background: rgba(15, 12, 32, .88); border-color: var(--co-hair); color: var(--co-ink); }
+html.night .cnh-rename-form input:focus { background: rgba(18, 14, 38, .96); border-color: #a78bfa; }
+html.night .cnh-rename-pend { background: rgba(120, 53, 15, .34); border-color: rgba(251, 191, 36, .42); color: #fde68a; }
+html.night .cnh-rename-note.is-err { color: #fca5a5; }
+html.night .cnh-rename-note a { color: #c4b5fd; }
 html.night .cnh-opus-domrow.is-warn, html.night .cnh-opus-eta.queue { background: rgba(120, 53, 15, .32); border-color: rgba(251, 191, 36, .42); }
 html.night .cnh-opus-domrow.is-warn .cnh-opus-domtxt b, html.night .cnh-opus-eta.queue strong { color: #fde68a; }
 html.night .cnh-opus-act { background: linear-gradient(180deg, rgba(6, 78, 59, .26) 0%, rgba(24, 19, 48, .92) 70%); border-color: rgba(52, 211, 153, .38); }
@@ -15457,6 +15494,8 @@ html.night .cnh-opus-refund { color: #a7f3d0; border-color: rgba(79, 214, 162, .
   .cnh-opus-field > .cnh-field-warn { grid-column: 2 / -1; }
   .cnh-opus-banks { grid-column: 2 / -1; padding: 4px 0 8px; }
   .cnh-opus-banks .cnh-bk, .cnh-opus-pin, .cnh-opus-mini, .cnh-opus-lk button { min-height: 40px; }
+  .cnh-rename-form { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .cnh-rename-go, #cnh-rename-cancel { width: 100%; min-height: 44px; }
   .cnh-opus-eta { padding: 14px 16px; gap: 4px; }
   .cnh-opus-eta strong { font-size: 28px; grid-row: auto; }
   .cnh-opus-cta { font-size: 16px; min-height: 54px; }

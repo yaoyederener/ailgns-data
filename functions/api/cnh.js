@@ -32,6 +32,7 @@ import {
   CNH_NETS,
   CNH_BANKS,
   CNH_STATUS_META,
+  DOMAIN_RENAME_MAX,
   normalizeCfg,
   normalizeAsset,
   isValidAnubisAsset,
@@ -41,12 +42,15 @@ import {
   isValidDepositAddr,
   isValidChainTx,
   normalizeChainTx,
+  validateRecipientName,
   validateRecipient,
   maskName,
   maskOrderPublic,
   sanitizePublicCnhText,
   makeOrderId,
   buildCnhOrderSignText,
+  buildCnhDomainRenameSignText,
+  buildCnhCancelPendingSignText,
   round2,
   round6
 } from "../../lib/cnh.js";
@@ -85,6 +89,7 @@ const LEGACY_TEST_ARCHIVE_IDS = new Set([
 const RE_ORDER_ID = /^CNH-\d{8}-[A-Z0-9]{4,8}$/;
 const RE_FO_REF = /^FO[A-Z0-9]{8,24}$/;
 const RE_PAID_STATUS = /^(Bank Paid Out|Completed|Paid Out)$/i;
+const RE_RENAME_ALLOW_BANK_REJECTED = /^(?:rejected|transfer\s*rejected|bank\s*rejected|returned)$/i;
 
 const low = (s) => String(s || "").toLowerCase();
 const isAddr = (s) => /^0x[0-9a-f]{40}$/.test(low(s));
@@ -671,28 +676,83 @@ async function listSelfRegisteredDomains(kv, wallet, opts) {
   return { ok: true, domains: valid, heldActive, hadRpcErr, hasNonSelfDomain, truncated, nextCursor };
 }
 
+// D1 自注册域名绑定与改名审计表惰性迁移（先用 PRAGMA table_info 只读探测避免重复写锁，非 duplicate column 异常一律 fail-closed 上抛）
+const domainRenameSchemaReady = new WeakSet();
+async function ensureDomainRenameSchema(db) {
+  if (!db) return false;
+  if (domainRenameSchemaReady.has(db)) return true;
+  const colsRes = await db.prepare("PRAGMA table_info(cnh_domain_name_bindings)").all();
+  const cols = (colsRes && colsRes.results) || [];
+  const hasBindings = cols.length > 0;
+  const hasRenameCount = cols.some((c) => String((c && c.name) || "").toLowerCase() === "rename_count");
+  const stmts = [];
+  if (!hasBindings) {
+    stmts.push(
+      db.prepare(
+        "CREATE TABLE IF NOT EXISTS cnh_domain_name_bindings (" +
+        "token_id TEXT PRIMARY KEY, " +
+        "bound_name TEXT NOT NULL, " +
+        "wallet TEXT NOT NULL, " +
+        "domain_name TEXT NOT NULL DEFAULT '', " +
+        "first_order_id TEXT NOT NULL DEFAULT '', " +
+        "rename_count INTEGER NOT NULL DEFAULT 0, " +
+        "created_at INTEGER NOT NULL, " +
+        "updated_at INTEGER NOT NULL)"
+      )
+    );
+  }
+  stmts.push(
+    db.prepare(
+      "CREATE TABLE IF NOT EXISTS cnh_domain_name_renames (" +
+      "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+      "token_id TEXT NOT NULL, " +
+      "wallet TEXT NOT NULL, " +
+      "domain_name TEXT NOT NULL DEFAULT '', " +
+      "old_name TEXT NOT NULL, " +
+      "new_name TEXT NOT NULL, " +
+      "rename_no INTEGER NOT NULL, " +
+      "sig_ts INTEGER NOT NULL, " +
+      "created_at INTEGER NOT NULL)"
+    ),
+    db.prepare("CREATE INDEX IF NOT EXISTS idx_cnh_dom_renames_tid ON cnh_domain_name_renames(token_id, created_at)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS idx_cnh_dom_renames_wal ON cnh_domain_name_renames(wallet, created_at)")
+  );
+  await db.batch(stmts);
+  if (hasBindings && !hasRenameCount) {
+    try {
+      await db.prepare("ALTER TABLE cnh_domain_name_bindings ADD COLUMN rename_count INTEGER NOT NULL DEFAULT 0").run();
+    } catch (e) {
+      if (!/duplicate\s+column/i.test(String((e && e.message) || e))) throw e;
+    }
+  }
+  domainRenameSchemaReady.add(db);
+  return true;
+}
+
 async function queryDomainBindings(db, tokenIds) {
   const map = Object.create(null);
   if (!db || !tokenIds || !tokenIds.length) return map;
+  await ensureDomainRenameSchema(db);
   const uniq = Array.from(new Set(tokenIds.map(low).filter(isTokenId)));
   for (let i = 0; i < uniq.length; i += 40) {
     const ids = uniq.slice(i, i + 40);
     const ph = ids.map(() => "?").join(",");
     const rows = await db.prepare(
-      "SELECT token_id, bound_name, wallet, domain_name FROM cnh_domain_name_bindings WHERE token_id IN (" + ph + ")"
+      "SELECT token_id, bound_name, wallet, domain_name, COALESCE(rename_count, 0) AS rename_count FROM cnh_domain_name_bindings WHERE token_id IN (" + ph + ")"
     ).bind(...ids).all();
     for (const r of (rows && rows.results) || []) {
       map[low(r.token_id)] = {
         boundName: String(r.bound_name || ""),
         wallet: low(r.wallet || ""),
-        domainName: cleanDomainLabel(String(r.domain_name || "").replace(/\.ailgns$/i, "")) ? (cleanDomainLabel(String(r.domain_name || "").replace(/\.ailgns$/i, "")) + ".ailgns") : ""
+        domainName: cleanDomainLabel(String(r.domain_name || "").replace(/\.ailgns$/i, "")) ? (cleanDomainLabel(String(r.domain_name || "").replace(/\.ailgns$/i, "")) + ".ailgns") : "",
+        renameCount: Math.max(0, Number(r.rename_count || 0))
       };
     }
   }
   return map;
 }
 
-// 为出金单原子选择并永久绑定「1 枚自注册域名 ↔ 1 个收款人姓名」（同名历史复用与新域名分页续扫彻底分离，杜绝任何 N 枚上限永久停滞）
+// 为出金单原子选择并绑定「1 枚自注册域名 ↔ 1 个收款人姓名」（默认 1 绑 1，支持 0 Gas 签名自助修改最多 3 次；同名历史复用与新域名分页续扫彻底分离）
 async function bindSelfRegDomainForOrder(kv, db, wallet, recipientName, orderId) {
   const me = low(wallet);
   const name = String(recipientName || "").trim();
@@ -701,8 +761,9 @@ async function bindSelfRegDomainForOrder(kv, db, wallet, recipientName, orderId)
 
   let walletRows = [];
   try {
+    await ensureDomainRenameSchema(db);
     const qr = await db.prepare(
-      "SELECT token_id, bound_name, domain_name FROM cnh_domain_name_bindings WHERE wallet = ?"
+      "SELECT token_id, bound_name, domain_name, COALESCE(rename_count, 0) AS rename_count FROM cnh_domain_name_bindings WHERE wallet = ?"
     ).bind(me).all();
     walletRows = (qr && qr.results) || [];
   } catch (e) {
@@ -755,10 +816,13 @@ async function bindSelfRegDomainForOrder(kv, db, wallet, recipientName, orderId)
         const dn = String(r.domain_name || "") || (low(r.token_id).slice(0, 10) + "…");
         return r.bound_name ? (dn + "→" + maskName(r.bound_name)) : dn;
       }).slice(0, 3).join("、");
+      const canRenameAny = otherBoundRows.some((r) => Number(r.rename_count || 0) < DOMAIN_RENAME_MAX);
       return {
         ok: false,
         status: 403,
-        error: "您当前钱包的自注册域名（" + ownSample + "）均已绑定其他收款人姓名。规则限制 1 个自注册域名只能绑定 1 个姓名，如需为新姓名出金，请用当前钱包再新注册 1 枚 .ailgns 域名后再下单。"
+        error: canRenameAny
+          ? ("您当前钱包的自注册域名（" + ownSample + "）已绑定其他收款人姓名。每个自注册域名支持免费修改绑定姓名最多 " + DOMAIN_RENAME_MAX + " 次，请先在第 1 步「核验域名」点击「修改绑定姓名」后再下单，或用当前钱包再新注册 1 枚 .ailgns 域名。")
+          : ("您当前钱包的自注册域名（" + ownSample + "）均已绑定其他收款人姓名，且 " + DOMAIN_RENAME_MAX + " 次修改机会已用完。如需为新姓名出金，请用当前钱包再新注册 1 枚 .ailgns 域名后再下单。")
       };
     }
     return {
@@ -837,20 +901,25 @@ async function bindSelfRegDomainForOrder(kv, db, wallet, recipientName, orderId)
 
   // 仅回显归属当前钱包的历史绑定脱敏姓名（绝不泄露前任持有者绑定的姓名！）
   const ownSamples = [];
+  let canRenameAny = false;
   for (const d of boundOwned) {
     const b = bindMap[d.tokenId];
     const dn = d.domain || (b && b.wallet === me && b.domainName) || (d.tokenId.slice(0, 10) + "…");
+    if (b && b.wallet === me && Number(b.renameCount || 0) < DOMAIN_RENAME_MAX) canRenameAny = true;
     ownSamples.push(b && b.wallet === me && b.boundName ? (dn + "→" + maskName(b.boundName)) : dn);
   }
   for (const r of otherBoundRows) {
-    if (ownSamples.length >= 3) break;
+    if (Number(r.rename_count || 0) < DOMAIN_RENAME_MAX) canRenameAny = true;
+    if (ownSamples.length >= 3) continue;
     const dn = String(r.domain_name || "") || (low(r.token_id).slice(0, 10) + "…");
     ownSamples.push(r.bound_name ? (dn + "→" + maskName(r.bound_name)) : dn);
   }
   return {
     ok: false,
     status: 403,
-    error: "您当前钱包的自注册域名（" + ownSamples.slice(0, 3).join("、") + "）均已绑定其他收款人姓名。规则限制 1 个自注册域名只能绑定 1 个姓名，如需为新姓名出金，请用当前钱包再新注册 1 枚 .ailgns 域名后再下单。"
+    error: canRenameAny
+      ? ("您当前钱包的自注册域名（" + ownSamples.slice(0, 3).join("、") + "）已绑定其他收款人姓名。每个自注册域名支持免费修改绑定姓名最多 " + DOMAIN_RENAME_MAX + " 次，请先在第 1 步「核验域名」点击「修改绑定姓名」后再下单，或用当前钱包再新注册 1 枚 .ailgns 域名。")
+      : ("您当前钱包的自注册域名（" + ownSamples.slice(0, 3).join("、") + "）均已绑定其他收款人姓名，且 " + DOMAIN_RENAME_MAX + " 次修改机会已用完。如需为新姓名出金，请用当前钱包再新注册 1 枚 .ailgns 域名后再下单。")
   };
 }
 
@@ -969,8 +1038,9 @@ async function getWalletDomainGateSummary(kv, db, wallet, bypassCache) {
   }
   let walletRows = [];
   try {
+    await ensureDomainRenameSchema(db);
     const qr = await db.prepare(
-      "SELECT token_id, bound_name, domain_name FROM cnh_domain_name_bindings WHERE wallet = ?"
+      "SELECT token_id, bound_name, domain_name, COALESCE(rename_count, 0) AS rename_count FROM cnh_domain_name_bindings WHERE wallet = ?"
     ).bind(me).all();
     walletRows = (qr && qr.results) || [];
   } catch (e) {
@@ -993,10 +1063,19 @@ async function getWalletDomainGateSummary(kv, db, wallet, bypassCache) {
   }
   const items = listed.domains.map((d) => {
     const b = bindMap[d.tokenId];
+    const ownedBinding = !!(b && b.wallet === me && b.boundName);
+    const renameCount = ownedBinding ? Math.max(0, Number(b.renameCount || 0)) : 0;
+    const renameRemain = ownedBinding ? Math.max(0, DOMAIN_RENAME_MAX - renameCount) : 0;
     return {
+      tokenId: d.tokenId,
       domain: d.domain || (b && b.wallet === me && b.domainName) || "",
       bound: !!(b && b.boundName),
-      boundNameMask: b && b.wallet === me && b.boundName ? maskName(b.boundName) : ""
+      ownedBinding,
+      boundNameMask: ownedBinding ? maskName(b.boundName) : "",
+      renameCount,
+      renameRemain,
+      renameMax: DOMAIN_RENAME_MAX,
+      canRename: ownedBinding && renameRemain > 0
     };
   });
   const unboundCount = items.filter((x) => !x.bound).length;
@@ -1006,8 +1085,9 @@ async function getWalletDomainGateSummary(kv, db, wallet, bypassCache) {
   const reason = ok === false
     ? (listed.hasNonSelfDomain
       ? "检测到当前钱包仅持有购买或转赠的域名，出金需本钱包亲手新注册至少 1 枚 .ailgns 域名"
-      : "当前钱包尚未注册 .ailgns 域名，出金需亲手注册至少 1 枚（购买/转赠不算，1 个域名仅绑 1 个姓名）")
+      : "当前钱包尚未注册 .ailgns 域名，出金需亲手注册至少 1 枚（购买/转赠不算，1 枚域名默认绑 1 个姓名，支持修改最多 3 次）")
     : (ok === null ? "链上域名核验繁忙，请稍后刷新" : "");
+  const exposedDomains = items.slice(0, 10);
   const out = {
     wallet: me,
     ok,
@@ -1015,11 +1095,162 @@ async function getWalletDomainGateSummary(kv, db, wallet, bypassCache) {
     selfCount: items.length,
     unboundCount,
     hasMore: incomplete,
-    domains: items.slice(0, 10),
+    domains: exposedDomains,
+    renameMax: DOMAIN_RENAME_MAX,
+    canRenameAny: exposedDomains.some((x) => x.canRename),
     hasNonSelfDomain: !!listed.hasNonSelfDomain,
     reason
   };
   return setSummaryCache(out, out.checked ? DOMAIN_SUMMARY_TTL_MS : DOMAIN_REFRESH_COOLDOWN_MS);
+}
+
+// 改名前实时拦截该域名下全部非终态出金单（含待付款 pending_usdt、已付/核验中/认领中/非退单打款中及全部未结清 cnh_tx_claims），
+// 并以单次 D1 db.batch 同事务快照捕获三表 OCC 计数与最大时间戳，彻底杜绝并发 TOCTOU 与已转 DAI 旧草稿单被锁死！
+async function findInFlightOrderForDomain(kv, db, wallet, tokenId, boundName, now) {
+  const me = low(wallet);
+  const tid = low(tokenId);
+  const curName = String(boundName || "").trim();
+  let batchRes;
+  try {
+    batchRes = await db.batch([
+      db.prepare("SELECT COUNT(*) AS cnt, COALESCE(MAX(updated_at), 0) AS max_u FROM cnh_active_orders WHERE status IN ('pending_usdt', 'paid_usdt', 'usdt_received', 'baxs_processing')"),
+      db.prepare("SELECT order_id, status FROM cnh_active_orders WHERE status IN ('pending_usdt', 'paid_usdt', 'usdt_received', 'baxs_processing') ORDER BY updated_at DESC LIMIT 201"),
+      db.prepare("SELECT COUNT(*) AS cnt, COALESCE(MAX(updated_at), 0) AS max_u FROM cnh_locks WHERE state = 'submitting' OR (state = 'claimed' AND expires_at > ?)").bind(now),
+      db.prepare("SELECT order_id, state, baxs_ref, baxs_status, expires_at FROM cnh_locks WHERE state = 'submitting' OR (state = 'claimed' AND expires_at > ?) LIMIT 101").bind(now),
+      db.prepare("SELECT COUNT(*) AS cnt, COALESCE(MAX(claimed_at), 0) AS max_c FROM cnh_tx_claims"),
+      db.prepare(
+        "SELECT tc.order_id FROM cnh_tx_claims tc " +
+        "LEFT JOIN cnh_locks lk ON lk.order_id = tc.order_id " +
+        "WHERE lk.order_id IS NULL OR lk.state NOT IN ('done', 'refunded', 'cancelled') LIMIT 101"
+      )
+    ]);
+  } catch (e) {
+    return { ok: false, status: 503, error: "在途订单状态核验异常，已安全暂停改名，请稍后重试" };
+  }
+
+  const actSnap = (batchRes[0] && batchRes[0].results && batchRes[0].results[0]) || null;
+  const actRows = (batchRes[1] && batchRes[1].results) || [];
+  const lockSnap = (batchRes[2] && batchRes[2].results && batchRes[2].results[0]) || null;
+  const lockRows = (batchRes[3] && batchRes[3].results) || [];
+  const claimSnap = (batchRes[4] && batchRes[4].results && batchRes[4].results[0]) || null;
+  const unsettledClaims = (batchRes[5] && batchRes[5].results) || [];
+
+  if (actRows.length > 200 || lockRows.length > 100 || unsettledClaims.length > 100) {
+    return { ok: false, status: 503, error: "当前在途出金单较多，请稍后再试修改绑定姓名" };
+  }
+
+  const actMap = Object.create(null);
+  const lockMap = Object.create(null);
+  const claimSet = new Set();
+  const candSet = new Set();
+  for (const r of actRows) {
+    const oid = String(r.order_id || "");
+    if (oid) { actMap[oid] = String(r.status || ""); candSet.add(oid); }
+  }
+  for (const r of lockRows) {
+    const oid = String(r.order_id || "");
+    if (oid) { lockMap[oid] = r; candSet.add(oid); }
+  }
+  for (const r of unsettledClaims) {
+    const oid = String(r.order_id || "");
+    if (oid) { claimSet.add(oid); candSet.add(oid); }
+  }
+
+  const candIds = Array.from(candSet);
+  const kvOrders = [];
+  try {
+    for (let i = 0; i < candIds.length; i += 20) {
+      const slice = candIds.slice(i, i + 20);
+      const loaded = await Promise.all(slice.map((oid) => kv.get(K_ORD(oid), "json")));
+      for (let j = 0; j < slice.length; j++) {
+        const oid = slice[j];
+        const ord = loaded[j];
+        if (!ord || !ord.id) {
+          // 凡在活跃队列、活跃锁或未结清链上认领中的订单，KV 缺失一律 fail-closed 503，绝不静默放行
+          return { ok: false, status: 503, error: "在途订单镜像读取不完整，已安全暂停改名，请稍后重试" };
+        }
+        kvOrders.push(ord);
+      }
+    }
+  } catch (e) {
+    return { ok: false, status: 503, error: "订单存储读取异常，已安全暂停改名，请稍后重试" };
+  }
+
+  // 批量预读尚未在 lockMap 中的候选锁状态（单次查询防 N+1）
+  const extraLockIds = kvOrders.map((o) => o.id).filter((oid) => oid && !lockMap[oid]);
+  try {
+    for (let i = 0; i < extraLockIds.length; i += 80) {
+      const chunk = extraLockIds.slice(i, i + 80);
+      const ph = chunk.map(() => "?").join(",");
+      const lr = await db.prepare("SELECT order_id, state, baxs_ref, baxs_status, expires_at FROM cnh_locks WHERE order_id IN (" + ph + ")").bind(...chunk).all();
+      for (const row of (lr && lr.results) || []) lockMap[String(row.order_id)] = row;
+    }
+  } catch (e) {
+    return { ok: false, status: 503, error: "订单锁状态读取异常，已安全暂停改名，请稍后重试" };
+  }
+
+  let pendingBlocker = null;
+  for (const o of kvOrders) {
+    if (low(o.wallet) !== me && low(o.fromAddr) !== me) continue;
+    const matchesDom = (isTokenId(o.selfRegTokenId) && low(o.selfRegTokenId) === tid) ||
+      (!isTokenId(o.selfRegTokenId) && String((o.recipient && o.recipient.name) || "").trim() === curName);
+    if (!matchesDom) continue;
+
+    const lk = lockMap[o.id] || null;
+    if (lk && (lk.state === "done" || lk.state === "refunded" || lk.state === "cancelled")) continue;
+    if (!lk && (o.status === "done" || o.status === "refunded" || o.status === "cancelled")) continue;
+
+    // 严格仅放行已拿正式 FO 回执号且被收款行明确退单（Rejected / Returned）的单据（机器人已置 bank_failed 绝不会自动重试）
+    const isBankRej = !!(
+      lk &&
+      lk.state === "submitting" &&
+      String(lk.baxs_ref || o.baxsRef || "").trim() !== "" &&
+      RE_RENAME_ALLOW_BANK_REJECTED.test(String(lk.baxs_status || o.baxsStatus || "").trim())
+    );
+    if (isBankRej) continue;
+
+    const actSt = actMap[o.id] || "";
+    const isPaidOrProc =
+      actSt === "paid_usdt" || actSt === "usdt_received" || actSt === "baxs_processing" ||
+      o.status === "paid_usdt" || o.status === "usdt_received" || o.status === "baxs_processing" ||
+      claimSet.has(o.id) ||
+      !!(lk && (lk.state === "submitting" || (lk.state === "claimed" && Number(lk.expires_at) > now)));
+    if (isPaidOrProc) {
+      return {
+        ok: false,
+        status: 409,
+        blockingOrderId: o.id,
+        error: "该域名名下存在进行中的出金单 " + o.id + "，请等待本笔到账完成后再修改绑定姓名"
+      };
+    }
+
+    // 未付款草稿单（pending_usdt）同样拦截改名，防止客户已链上转出 DAI 尚未点核验就被改名锁死；返回 blockingPendingOrderId 引导核验或先自助作废草稿
+    if ((actSt === "pending_usdt" || o.status === "pending_usdt") && !pendingBlocker) {
+      pendingBlocker = o.id;
+    }
+  }
+
+  if (pendingBlocker) {
+    return {
+      ok: false,
+      status: 409,
+      blockingOrderId: pendingBlocker,
+      blockingPendingOrderId: pendingBlocker,
+      error: "该域名名下存在待付款出金单 " + pendingBlocker + "。若您已转出 DAI 请先完成核验到账；若尚未转出 DAI，请先作废该未付款草稿单后再修改绑定姓名。"
+    };
+  }
+
+  return {
+    ok: true,
+    occ: {
+      actCnt: Number((actSnap && actSnap.cnt) || 0),
+      actMaxU: Number((actSnap && actSnap.max_u) || 0),
+      lockCnt: Number((lockSnap && lockSnap.cnt) || 0),
+      lockMaxU: Number((lockSnap && lockSnap.max_u) || 0),
+      claimCnt: Number((claimSnap && claimSnap.cnt) || 0),
+      claimMaxC: Number((claimSnap && claimSnap.max_c) || 0)
+    }
+  };
 }
 
 async function rpc(method, params) {
@@ -1672,18 +1903,19 @@ async function verifyAnubisOrderTx(kv, db, env, cfg, order, rawTx, prices) {
   let claimMode = "fresh";
   try {
     const lockBlockSql = "NOT EXISTS (SELECT 1 FROM cnh_locks WHERE order_id = ? AND (state IN ('done', 'refunded', 'cancelled', 'submitting') OR (state = 'claimed' AND expires_at > ?)))";
+    const domMatchSql = "EXISTS (SELECT 1 FROM cnh_domain_name_bindings WHERE token_id = ? AND wallet = ? AND bound_name = ?)";
     const insRes = await db.prepare(
       "INSERT INTO cnh_tx_claims (net, tx_hash, order_id, claimed_at) " +
-      "SELECT 'ANUBIS', ?, ?, ? WHERE " + lockBlockSql + " " +
+      "SELECT 'ANUBIS', ?, ?, ? WHERE " + lockBlockSql + " AND " + domMatchSql + " " +
       "ON CONFLICT(net, tx_hash) DO NOTHING"
-    ).bind(txHash, order.id, now, order.id, now).run();
+    ).bind(txHash, order.id, now, order.id, now, domVer.tokenId, boundWallet, domVer.boundName).run();
     if (!insRes || !insRes.meta || insRes.meta.changes !== 1) {
       const existing = await db.prepare("SELECT order_id, claimed_at FROM cnh_tx_claims WHERE net = 'ANUBIS' AND tx_hash = ?").bind(txHash).first();
       if (existing && existing.order_id && existing.order_id !== order.id) {
         return { ok: false, status: 409, error: "该笔交易哈希已绑定过订单 " + existing.order_id + "，不能重复使用" };
       }
       if (!existing || existing.order_id !== order.id) {
-        return { ok: false, status: 409, error: "该订单已被认领、确认到账或进入打款/终态，无法登记该交易哈希" };
+        return { ok: false, status: 409, error: "该订单已被认领、确认到账、绑定姓名已变更或进入打款/终态，无法登记该交易哈希" };
       }
       // 同单同哈希已存在：检查最新 KV 与 D1 锁，避免并发请求覆盖已推进状态
       const [freshOrd, curLock] = await Promise.all([
@@ -1702,22 +1934,22 @@ async function verifyAnubisOrderTx(kv, db, env, cfg, order, rawTx, prices) {
       }
       // 超过 5 秒的 KV 失败恢复：通过 claimed_at CAS 原子租约确保同一时刻仅 1 个恢复请求可写 K_ORD
       const casRes = await db.prepare(
-        "UPDATE cnh_tx_claims SET claimed_at = ? WHERE net = 'ANUBIS' AND tx_hash = ? AND order_id = ? AND claimed_at = ? AND " + lockBlockSql
-      ).bind(now, txHash, order.id, prevClaimedAt, order.id, now).run();
+        "UPDATE cnh_tx_claims SET claimed_at = ? WHERE net = 'ANUBIS' AND tx_hash = ? AND order_id = ? AND claimed_at = ? AND " + lockBlockSql + " AND " + domMatchSql
+      ).bind(now, txHash, order.id, prevClaimedAt, order.id, now, domVer.tokenId, boundWallet, domVer.boundName).run();
       if (!casRes || !casRes.meta || casRes.meta.changes !== 1) {
-        return { ok: false, status: 409, recoverableOrderId: order.id, error: "订单核验状态正在并发同步，请稍后刷新核对" };
+        return { ok: false, status: 409, recoverableOrderId: order.id, error: "订单核验状态正在并发同步或绑定姓名已变更，请稍后刷新核对" };
       }
       claimMode = "cas_repair";
     }
     const qRes = await db.prepare(
       "INSERT INTO cnh_active_orders (order_id, status, created_at, updated_at) " +
       "SELECT ?, 'usdt_received', ?, ? WHERE EXISTS (SELECT 1 FROM cnh_tx_claims WHERE net = 'ANUBIS' AND tx_hash = ? AND order_id = ? AND claimed_at = ?) " +
-      "AND " + lockBlockSql + " " +
+      "AND " + lockBlockSql + " AND " + domMatchSql + " " +
       "ON CONFLICT(order_id) DO UPDATE SET status = 'usdt_received', updated_at = excluded.updated_at " +
       "WHERE cnh_active_orders.status IN ('pending_usdt', 'paid_usdt', 'usdt_received')"
-    ).bind(order.id, createdAtMs, now, txHash, order.id, now, order.id, now).run();
+    ).bind(order.id, createdAtMs, now, txHash, order.id, now, order.id, now, domVer.tokenId, boundWallet, domVer.boundName).run();
     if (!qRes || !qRes.meta || qRes.meta.changes !== 1) {
-      return { ok: false, status: 409, error: "该订单在入队瞬间已被认领或进入打款/终态，已安全阻止覆盖" };
+      return { ok: false, status: 409, error: "该订单在入队瞬间已被认领、绑定姓名已变更或进入打款/终态，已安全阻止覆盖" };
     }
   } catch (e) {
     if (/UNIQUE/i.test(String(e))) {
@@ -2589,6 +2821,264 @@ export async function onRequestPost({ request, env }) {
       await alertOwner(env, kv, "cnh:tx:" + order.id, 300, msg, "#/cnh/admin", true);
     } catch (e) {}
 
+    return J({ ok: true, order: maskOrderPublic(order) });
+  }
+
+  // 3.1) 客户自助修改自注册 .ailgns 域名绑定的收款人姓名（每枚域名累计最多 3 次；0 Gas EIP-191 单调序号防重放签名 + 链上所有权复核 + 在途非退单出金单互斥 + 原子 D1 审计落盘）
+  if (action === "rename_domain_binding") {
+    if (!db) return J({ ok: false, error: "CNH_DB 未绑定，暂停修改域名绑定姓名（fail-closed）" }, 503);
+    try {
+      await ensureDomainRenameSchema(db);
+    } catch (e) {
+      return J({ ok: false, error: "域名绑定表初始化异常，已安全暂停，请稍后重试" }, 503);
+    }
+
+    const wallet = isAddr(b.wallet) ? low(b.wallet) : "";
+    const tokenId = isTokenId(b.tokenId) ? low(b.tokenId) : "";
+    const renameNo = Math.floor(Number(b.renameNo || 0));
+    const sigTs = Math.floor(Number(b.sigTs || 0));
+    const sig = String(b.sig || "").trim();
+    const now = Date.now();
+
+    if (!wallet) return J({ ok: false, error: "请先连接您的 Anubis 付款钱包后再修改" }, 400);
+    if (!tokenId) return J({ ok: false, error: "域名 ID 格式无效，请刷新页面后重试" }, 400);
+    if (!Number.isSafeInteger(renameNo) || renameNo < 1 || renameNo > DOMAIN_RENAME_MAX) {
+      return J({ ok: false, error: "修改序号无效，请刷新页面后重试" }, 400);
+    }
+    if (!Number.isFinite(sigTs) || Math.abs(Math.floor(now / 1000) - sigTs) > 300) {
+      return J({ ok: false, error: "钱包签名时间戳已过期或无效，请重新确认签名" }, 400);
+    }
+
+    const vn = validateRecipientName(b.newName);
+    if (!vn.ok) return J({ ok: false, error: vn.error }, 400);
+    const newName = vn.name;
+
+    // 黑名单严格 fail-closed 校验
+    let bl;
+    try {
+      bl = await loadBlacklist(kv, true);
+    } catch (e) {
+      return J({ ok: false, error: "风控黑名单读取异常，已安全暂停，请稍后重试" }, 503);
+    }
+    if (getRefundBlockInfo(wallet, bl)) {
+      return J({ ok: false, error: "该钱包已列入安全冻结/黑客黑名单，禁止修改域名绑定姓名。" }, 403);
+    }
+
+    // 先做纯 CPU 的 EIP-191 签名验真（杜绝未鉴权请求触发上游 RPC / Explorer 放大攻击）
+    const expectedSignText = buildCnhDomainRenameSignText(wallet, tokenId, newName, renameNo, sigTs);
+    let recovered = null;
+    try { recovered = recoverAddress(expectedSignText, sig); } catch (e) { recovered = null; }
+    if (!recovered || low(recovered) !== wallet) {
+      return J({ ok: false, error: "付款钱包签名校验失败，请使用本人付款钱包重新签名确认" }, 403);
+    }
+
+    let row = null;
+    try {
+      row = await db.prepare(
+        "SELECT token_id, bound_name, wallet, domain_name, COALESCE(rename_count, 0) AS rename_count FROM cnh_domain_name_bindings WHERE token_id = ?"
+      ).bind(tokenId).first();
+    } catch (e) {
+      return J({ ok: false, error: "域名绑定记录读取异常，请稍后重试" }, 503);
+    }
+    if (!row || low(row.wallet) !== wallet) {
+      return J({ ok: false, error: "未找到当前钱包对该域名的姓名绑定记录（未绑定过的域名直接下单即可自动绑定）" }, 404);
+    }
+    const curCount = Number(row.rename_count || 0);
+    if (!Number.isSafeInteger(curCount) || curCount < 0 || curCount >= DOMAIN_RENAME_MAX) {
+      return J({ ok: false, error: "该自注册域名的 " + DOMAIN_RENAME_MAX + " 次修改姓名机会已全部用完，如需为新姓名出金，请用当前钱包再新注册 1 枚 .ailgns 域名。" }, 403);
+    }
+    if (renameNo !== curCount + 1) {
+      return J({ ok: false, error: "当前已修改次数与页面显示不一致（已改 " + curCount + "/" + DOMAIN_RENAME_MAX + " 次），请刷新页面后重新签名" }, 409);
+    }
+    const oldName = String(row.bound_name || "").trim();
+    if (!oldName) {
+      return J({ ok: false, error: "当前域名绑定记录异常，请联系客服处理" }, 409);
+    }
+    if (oldName === newName) {
+      return J({ ok: false, error: "新姓名与当前已绑定姓名一致，无需修改（不消耗次数）" }, 400);
+    }
+
+    // 贴心保护：若本钱包已有另一枚仍有效持有的自注册域名绑定了目标姓名，提示直接复用，避免浪费 1 次改名机会
+    try {
+      const dupRows = await db.prepare(
+        "SELECT token_id, domain_name FROM cnh_domain_name_bindings WHERE wallet = ? AND bound_name = ? AND token_id != ? LIMIT 3"
+      ).bind(wallet, newName, tokenId).all();
+      for (const dr of (dupRows && dupRows.results) || []) {
+        if (!isTokenId(dr.token_id)) continue;
+        const dChk = await verifySingleSelfRegToken(kv, wallet, dr.token_id);
+        if (dChk.status === "ok") {
+          const dn = dChk.domain || String(dr.domain_name || "") || (low(dr.token_id).slice(0, 10) + "…");
+          return J({ ok: false, error: "您当前钱包的另一枚有效自注册域名（" + dn + "）已绑定该姓名，直接下单即可自动使用，无需消耗修改次数" }, 400);
+        }
+      }
+    } catch (e) {}
+
+    // 链上实时复核：当前钱包仍有效持有该自注册域名、未过期、非被盗，且最近一次注册归属本钱包
+    const ownChk = await verifySingleSelfRegToken(kv, wallet, tokenId);
+    if (ownChk.status === "error") {
+      return J({ ok: false, error: "链上域名所有权核验繁忙，已安全暂停修改，请稍后重试" }, 503);
+    }
+    if (ownChk.status !== "ok") {
+      return J({ ok: false, error: "检测到当前钱包已不再有效持有该自注册 .ailgns 域名（已转出、过期或非本人注册），无法修改绑定姓名" }, 403);
+    }
+
+    // 在途订单互斥检查（覆盖 pending_usdt / paid_usdt / usdt_received / baxs_processing / 活跃锁 / 全部未结清 cnh_tx_claims）+ 三表同事务 OCC 快照
+    const flightChk = await findInFlightOrderForDomain(kv, db, wallet, tokenId, oldName, now);
+    if (!flightChk.ok) {
+      const errOut = { ok: false, error: flightChk.error };
+      if (flightChk.blockingOrderId) errOut.blockingOrderId = flightChk.blockingOrderId;
+      if (flightChk.blockingPendingOrderId) errOut.blockingPendingOrderId = flightChk.blockingPendingOrderId;
+      return J(errOut, flightChk.status || 409);
+    }
+    const occ = flightChk.occ;
+    const domLabel = ownChk.domain || String(row.domain_name || "");
+
+    const occWhere =
+      "token_id = ? AND wallet = ? AND bound_name = ? AND COALESCE(rename_count, 0) = ? AND COALESCE(rename_count, 0) < ? " +
+      "AND (SELECT COUNT(*) FROM cnh_active_orders WHERE status IN ('pending_usdt', 'paid_usdt', 'usdt_received', 'baxs_processing')) = ? " +
+      "AND COALESCE((SELECT MAX(updated_at) FROM cnh_active_orders WHERE status IN ('pending_usdt', 'paid_usdt', 'usdt_received', 'baxs_processing')), 0) = ? " +
+      "AND (SELECT COUNT(*) FROM cnh_locks WHERE state = 'submitting' OR (state = 'claimed' AND expires_at > ?)) = ? " +
+      "AND COALESCE((SELECT MAX(updated_at) FROM cnh_locks WHERE state = 'submitting' OR (state = 'claimed' AND expires_at > ?)), 0) = ? " +
+      "AND (SELECT COUNT(*) FROM cnh_tx_claims) = ? " +
+      "AND COALESCE((SELECT MAX(claimed_at) FROM cnh_tx_claims), 0) = ?";
+    const occArgs = [
+      tokenId, wallet, oldName, curCount, DOMAIN_RENAME_MAX,
+      occ.actCnt, occ.actMaxU,
+      now, occ.lockCnt, now, occ.lockMaxU,
+      occ.claimCnt, occ.claimMaxC
+    ];
+
+    try {
+      const [insAudit, updBind] = await db.batch([
+        db.prepare(
+          "INSERT INTO cnh_domain_name_renames (token_id, wallet, domain_name, old_name, new_name, rename_no, sig_ts, created_at) " +
+          "SELECT token_id, wallet, CASE WHEN ? != '' THEN ? ELSE domain_name END, bound_name, ?, COALESCE(rename_count, 0) + 1, ?, ? " +
+          "FROM cnh_domain_name_bindings WHERE " + occWhere
+        ).bind(domLabel, domLabel, newName, sigTs, now, ...occArgs),
+        db.prepare(
+          "UPDATE cnh_domain_name_bindings " +
+          "SET bound_name = ?, domain_name = CASE WHEN ? != '' THEN ? ELSE domain_name END, rename_count = COALESCE(rename_count, 0) + 1, updated_at = ? " +
+          "WHERE " + occWhere
+        ).bind(newName, domLabel, domLabel, now, ...occArgs)
+      ]);
+      if (!insAudit || !insAudit.meta || insAudit.meta.changes !== 1 || !updBind || !updBind.meta || updBind.meta.changes !== 1) {
+        return J({ ok: false, error: "期间域名绑定状态或出金订单发生变化，请刷新页面核对后重试" }, 409);
+      }
+    } catch (e) {
+      return J({ ok: false, error: "D1 修改绑定姓名写入异常，已安全回滚，请稍后重试" }, 503);
+    }
+
+    DOMAIN_SUMMARY_CACHE.delete(wallet);
+    try { await kv.delete("cnh:domscan:" + wallet); } catch (e) {}
+    const freshGate = await getWalletDomainGateSummary(kv, db, wallet, true).catch(() => null);
+    const nextCount = curCount + 1;
+    const nextRemain = Math.max(0, DOMAIN_RENAME_MAX - nextCount);
+
+    return J({
+      ok: true,
+      tokenId,
+      domain: domLabel,
+      boundNameMask: maskName(newName),
+      renameCount: nextCount,
+      renameRemain: nextRemain,
+      renameMax: DOMAIN_RENAME_MAX,
+      domainGate: freshGate
+    });
+  }
+
+  // 3.2) 客户自助作废未付款草稿单（0 Gas EIP-191 签名；严格仅允许无链上认领、无活跃锁的 pending_usdt 本人草稿单原子置 cancelled）
+  if (action === "cancel_pending_order") {
+    if (!db) return J({ ok: false, error: "CNH_DB 未绑定，暂停作废草稿单（fail-closed）" }, 503);
+    const wallet = isAddr(b.wallet) ? low(b.wallet) : "";
+    const id = String(b.orderId || "").trim().toUpperCase();
+    const sigTs = Math.floor(Number(b.sigTs || 0));
+    const sig = String(b.sig || "").trim();
+    const now = Date.now();
+
+    if (!wallet) return J({ ok: false, error: "请先连接您的 Anubis 付款钱包" }, 400);
+    if (!RE_ORDER_ID.test(id)) return J({ ok: false, error: "订单号格式不对" }, 400);
+    if (!Number.isFinite(sigTs) || Math.abs(Math.floor(now / 1000) - sigTs) > 300) {
+      return J({ ok: false, error: "钱包签名时间戳已过期或无效，请重新确认签名" }, 400);
+    }
+
+    let bl;
+    try {
+      bl = await loadBlacklist(kv, true);
+    } catch (e) {
+      return J({ ok: false, error: "风控黑名单读取异常，已安全暂停，请稍后重试" }, 503);
+    }
+    if (getRefundBlockInfo(wallet, bl)) {
+      return J({ ok: false, error: "该钱包已列入安全冻结/黑客黑名单，禁止操作订单。" }, 403);
+    }
+
+    const expectedCancelText = buildCnhCancelPendingSignText(wallet, id, sigTs);
+    let recovered = null;
+    try { recovered = recoverAddress(expectedCancelText, sig); } catch (e) { recovered = null; }
+    if (!recovered || low(recovered) !== wallet) {
+      return J({ ok: false, error: "付款钱包签名校验失败，请使用下单本人钱包签名确认" }, 403);
+    }
+
+    let order;
+    try {
+      order = await kv.get(K_ORD(id), "json");
+    } catch (e) {
+      return J({ ok: false, error: "订单存储读取异常，请稍后重试" }, 503);
+    }
+    if (!order || !order.id) return J({ ok: false, error: "找不到该订单" }, 404);
+    if (order.net !== "ANUBIS" || order.walletVerified !== true || low(order.wallet) !== wallet) {
+      return J({ ok: false, error: "仅允许下单本人钱包作废自己的 Anubis 未付款草稿单" }, 403);
+    }
+    if (order.status === "cancelled") {
+      return J({ ok: true, idempotent: true, order: maskOrderPublic(order) });
+    }
+    if (order.status !== "pending_usdt" || order.chainVerified === true || String(order.txHash || "").trim() !== "") {
+      return J({ ok: false, error: "该订单已有链上交易记录或不再处于待付款状态，禁止作废" }, 409);
+    }
+
+    const opVer = crypto.randomUUID();
+    const quoteFen = Math.max(0, toFen(order.quote && order.quote.cnhNet));
+    try {
+      const [insLock] = await db.batch([
+        db.prepare(
+          "INSERT INTO cnh_locks (order_id, state, worker_id, nonce, claimed_at, expires_at, submitting_at, submitting_by, baxs_ref, baxs_status, prev_status, op_ver, quote_cnh_fen, actual_cnh_fen, done_at, updated_at) " +
+          "SELECT ?, 'cancelled', 'user', '', ?, 0, 0, '', '', 'User Cancelled Draft', 'pending_usdt', ?, ?, 0, 0, ? " +
+          "WHERE NOT EXISTS (SELECT 1 FROM cnh_tx_claims WHERE order_id = ?) " +
+          "AND NOT EXISTS (SELECT 1 FROM cnh_locks WHERE order_id = ?) " +
+          "AND NOT EXISTS (SELECT 1 FROM cnh_active_orders WHERE order_id = ? AND status != 'pending_usdt')"
+        ).bind(id, now, opVer, quoteFen, now, id, id, id),
+        db.prepare(
+          "DELETE FROM cnh_active_orders " +
+          "WHERE order_id = ? AND status = 'pending_usdt' " +
+          "AND EXISTS (SELECT 1 FROM cnh_locks WHERE order_id = ? AND state = 'cancelled' AND op_ver = ?)"
+        ).bind(id, id, opVer)
+      ]);
+      if (!insLock || !insLock.meta || insLock.meta.changes !== 1) {
+        const curLk = await db.prepare("SELECT state, worker_id, prev_status, op_ver FROM cnh_locks WHERE order_id = ?").bind(id).first().catch(() => null);
+        const curCl = await db.prepare("SELECT 1 AS hit FROM cnh_tx_claims WHERE order_id = ? LIMIT 1").bind(id).first().catch(() => null);
+        if (curLk && curLk.state === "cancelled" && curLk.worker_id === "user" && curLk.prev_status === "pending_usdt" && !curCl) {
+          await db.prepare("DELETE FROM cnh_active_orders WHERE order_id = ? AND status = 'pending_usdt'").bind(id).run().catch(() => null);
+          order.status = "cancelled";
+          order.adminNote = "客户自助作废未付款草稿单";
+          order.updatedAt = now;
+          await kv.put(K_ORD(id), JSON.stringify(order));
+          try { await upsertCnhRevOrder(db, order, { forceStatus: true }); } catch (e) {}
+          return J({ ok: true, idempotent: true, order: maskOrderPublic(order) });
+        }
+        return J({ ok: false, error: "该订单已有链上认领记录、已被锁定或状态已变化，无法作废" }, 409);
+      }
+    } catch (e) {
+      return J({ ok: false, error: "D1 作废草稿单写入异常，请稍后重试" }, 503);
+    }
+
+    order.status = "cancelled";
+    order.adminNote = "客户自助作废未付款草稿单";
+    order.updatedAt = now;
+    try {
+      await kv.put(K_ORD(id), JSON.stringify(order));
+    } catch (e) {
+      return J({ ok: false, error: "订单已在 D1 原子作废，但镜像同步临时失败，请刷新页面核对" }, 503);
+    }
+    try { await upsertCnhRevOrder(db, order, { forceStatus: true }); } catch (e) {}
     return J({ ok: true, order: maskOrderPublic(order) });
   }
 
