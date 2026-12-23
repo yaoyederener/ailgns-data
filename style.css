@@ -24660,10 +24660,10 @@ html.night .vdm-cw:has(.vdm-card.on) { border-color: #7c5cff; }
 
 @media (max-width: 640px) {
   .cnh-rcpt-ov { padding: 8px; }
-  .cnh-rcpt-modal { border-radius: 16px; max-height: 94vh; }
+  .cnh-rcpt-modal { border-radius: 16px; max-height: 94vh; max-width: 100%; overflow: hidden; }
   .cnh-rcpt-top { padding: 12px 14px; }
-  .cnh-rcpt-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 14px; }
-  .cnh-rcpt-btn { width: 100%; font-size: 12.5px; padding: 8px 8px; }
+  .cnh-rcpt-acts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 10px 14px; }
+  .cnh-rcpt-btn { width: 100%; min-width: 0; font-size: 12.5px; padding: 8px 6px; white-space: normal; line-height: 1.25; box-sizing: border-box; }
   .cnh-rcpt-btn.pri { grid-column: 1 / -1; font-size: 13.5px; }
   .cnh-rcpt-scroll { padding: 12px; }
   .cnh-rcpt-sheet { padding: 16px 14px; }
