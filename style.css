@@ -24061,3 +24061,24 @@ body.names-lux .nm-ohist-tg { color: #c4b5fd; background: rgba(139, 92, 246, .16
 html:not(.night) body.names-lux .nm-ohist > summary.nm-ohist-s { border-color: #e6e1f2; background: #faf8ff; color: #1c1632; }
 html:not(.night) body.names-lux .nm-ohist-n { color: #7a7196; }
 html:not(.night) body.names-lux .nm-ohist-tg { color: #5a35d6; background: rgba(90, 53, 214, .08); }
+
+/* 📐 分享按钮不再压住标题（站长 2026-12-22「分享按钮挡住了视频的标题」）：
+   会议回放卡片：分享按钮从卡片右下角的绝对定位，改到卡片底部单独一行（标题、日期恢复整行宽度）。
+   教程视频：手机上（≤680px）分享按钮放到该行下方单独一行靠右；电脑上仍在行右侧。 */
+.vdm-cw { flex-direction: column; border-radius: 14px; overflow: hidden; background: #fff; border: 1.5px solid #e7deff; transition: transform .16s, box-shadow .16s, border-color .16s; }
+.vdm-cw:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(96, 68, 200, .14); border-color: #9e82ff; }
+.vdm-cw:has(.vdm-card.on) { border-color: #7c5cff; box-shadow: 0 0 0 3px rgba(124, 92, 255, .24); }
+.vdm-cw .vdm-card, .vdm-cw .vdm-card:hover, .vdm-cw .vdm-card.on { flex: 1 1 auto; border: 0; border-radius: 0; background: transparent; box-shadow: none; transform: none; }
+.vdm-cw .vdm-cinfo { padding-right: 10px; }
+.vdm-cfoot { display: flex; justify-content: flex-end; padding: 0 8px 8px; }
+.vdm-cshare { position: static; right: auto; bottom: auto; padding: 3px 10px; font-size: 11.5px; min-height: 24px; box-shadow: none; }
+.vdg-rsharebar { display: none; }
+@media (max-width: 680px) {
+  .vdg-rline > .vdg-rshare { display: none; }
+  .vdg-rline .vdg-rbtn { width: 100%; }
+  .vdg-rsharebar { display: flex; justify-content: flex-end; padding: 0 12px 8px; margin-top: -4px; }
+  .vdg-rshare2 { padding: 3px 10px; font-size: 12px; min-height: 26px; }
+}
+html.night .vdm-cw { background: rgba(24, 18, 48, .8); border-color: rgba(167, 139, 250, .25); }
+html.night .vdm-cw:hover { border-color: #9e82ff; }
+html.night .vdm-cw:has(.vdm-card.on) { border-color: #7c5cff; }
