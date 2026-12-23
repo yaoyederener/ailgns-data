@@ -23,7 +23,7 @@ import { SUPPORT_USER } from "../../lib/support.js";
 import { reviewerOf } from "../../lib/reviewers.js";
 import { clientIp } from "../../lib/clientip.js";
 import { maskSensitivePiiText, maskTicketRecord } from "../../lib/pii.js";
-import { resolveOpenAIModel, openaiHeaders, openaiUrl } from "../../lib/openai.js";
+import { resolveOpenAIModel, openaiHeaders, openaiUrl, isOpenAIReasoningModel, openaiReasoningEffort } from "../../lib/openai.js";
 const OWNER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 站长站内信（谷歌社交账号钱包）
 
 // 后台口令：FEEDBACK_KEY（站长自己设的，专给工单后台）、BACKUP_KEY（keeper 用的随机长串）或 TICKET_BOT_KEY（站长本机全自动工单机器人专用）都认
@@ -300,7 +300,7 @@ export async function onRequestPost(ctx) {
   try { b = await ctx.request.json(); } catch (e) { return json({ error: "格式不对（截图太大的话请少传几张）" }, 400); }
   if (b.action === "ai_draft") {
     if (!keyOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
-    return handleAiDraft(ctx.env, b);
+    return handleAiDraft(ctx.env, b, ctx.request.headers.get("cf-ipcountry") || "");
   }
   if (b.action === "del") { // 🗑 删除 / 恢复自己提交的工单（见 canDel）：放进回收站，不是真删；undo: 1 = 从回收站拿回来，回到删除前那一栏
     const t = await kv.get("tk:" + (Number(b.id) || 0), "json");
@@ -505,13 +505,12 @@ export async function onRequestPost(ctx) {
 }
 
 // 🤖 云端工单助手专用只读 AI 推理代理（仅持有效后台口令调用，严禁改动任何 KV / 业务数据，绝不回传密钥）
-// 2026-12-23 费用紧急修复：默认不再走 GPT-6.3 Astra。有截图时 Gemini → Claude → DeepSeek，纯文本 DeepSeek → Gemini → Claude。
-// 只有显式设置 TICKET_OPENAI_MODEL / OPENAI_MODEL，或请求 prefer=openai 时才调用 OpenAI；系统提示上限收回 24k，避免巨大 cache writes。
-async function handleAiDraft(env, b) {
-  const sys = String(b.sys || "").slice(0, 24000).trim();
+// 2026-12-23 全旗舰 + 控本升级：全面采用最先进旗舰模型（GPT-6.3 Astra [medium 推理 + prompt_cache_key] → Claude Opus 5.6 [ephemeral 缓存] → Gemini 4 Carbon → DeepSeek V4 Pro），绝不降级至轻量小模型。
+async function handleAiDraft(env, b, reqCc) {
+  const sys = String(b.sys || "").slice(0, 28000).trim();
   const user = maskSensitivePiiText(String(b.user || "")).slice(0, 12000).trim();
   if (!user) return json({ ok: false, error: "empty prompt" }, 400);
-  const maxTokens = Math.max(128, Math.min(1600, Number(b.maxTokens) || 900));
+  const maxTokens = Math.max(128, Math.min(2400, Number(b.maxTokens) || 1400));
   const rawImgs = Array.isArray(b.imgs) ? b.imgs.slice(0, 4) : [];
   const imgs = [];
   for (const x of rawImgs) {
@@ -521,11 +520,17 @@ async function handleAiDraft(env, b) {
   }
   const hasImgs = imgs.length > 0;
   const prefer = String(b.prefer || "").toLowerCase();
-  const openaiModel = resolveOpenAIModel(env, true) || (prefer === "openai" && env.OPENAI_API_KEY ? "gpt-4o-mini" : "");
-  const cheapOrder = hasImgs
-    ? (prefer === "claude" ? ["claude", "gemini", "deepseek"] : ["gemini", "claude", "deepseek"])
-    : (prefer === "gemini" ? ["gemini", "deepseek", "claude"] : prefer === "claude" ? ["claude", "deepseek", "gemini"] : ["deepseek", "gemini", "claude"]);
-  const order = prefer === "openai" && openaiModel ? ["openai", ...cheapOrder] : cheapOrder.concat(openaiModel && prefer !== "openai" ? ["openai"] : []);
+  const openaiModel = resolveOpenAIModel(env, true);
+  const bodyCc = String(b.cc || "").toUpperCase();
+  const hdrCc = String(reqCc || "").toUpperCase();
+  // 任一地区来源为 CN/HK 或显式 isCnHk=true 时，严格跳过 Anthropic（防请求体覆盖请求头绕过）
+  const isCnHk = !!(b.isCnHk || bodyCc === "CN" || bodyCc === "HK" || hdrCc === "CN" || hdrCc === "HK");
+  const avail = [];
+  if (openaiModel) avail.push("openai");
+  if (!isCnHk && env.ANTHROPIC_API_KEY) avail.push("claude");
+  if (env.GEMINI_API_KEY) avail.push("gemini");
+  if (env.DEEPSEEK_API_KEY) avail.push("deepseek");
+  const order = avail.includes(prefer) ? [prefer, ...avail.filter((x) => x !== prefer)] : avail;
   const errs = [];
   for (const eng of order) {
     try {
@@ -534,15 +539,18 @@ async function handleAiDraft(env, b) {
         const uContent = hasImgs
           ? [{ type: "text", text: user }, ...imgs.map((im) => ({ type: "image_url", image_url: { url: "data:" + im.mime + ";base64," + im.data } }))]
           : user;
+        const oaBody = {
+          model,
+          max_completion_tokens: maxTokens,
+          stream: false,
+          prompt_cache_key: "ailgns-draft-v3",
+          messages: [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: uContent }],
+        };
+        if (isOpenAIReasoningModel(model)) oaBody.reasoning_effort = openaiReasoningEffort("ticket_draft", env);
         const r = await fetch(openaiUrl(env), {
           method: "POST",
           headers: openaiHeaders(env),
-          body: JSON.stringify({
-            model,
-            max_completion_tokens: maxTokens,
-            stream: false,
-            messages: [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: uContent }],
-          }),
+          body: JSON.stringify(oaBody),
           signal: AbortSignal.timeout(55000),
         });
         if (r.ok) {
@@ -557,10 +565,11 @@ async function handleAiDraft(env, b) {
         for (const im of imgs) content.push({ type: "image", source: { type: "base64", media_type: im.mime, data: im.data } });
         content.push({ type: "text", text: user });
         const model = env.TICKET_CLAUDE_MODEL || env.CLAUDE_MODEL || "claude-opus-5-6";
+        const clSys = sys ? (sys.length >= 1000 ? [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }] : sys) : undefined;
         const r = await fetch("https://api.anthropic.com/v1/messages", {
           method: "POST",
           headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-          body: JSON.stringify({ model, max_tokens: maxTokens, ...(sys ? { system: sys } : {}), messages: [{ role: "user", content }] }),
+          body: JSON.stringify({ model, max_tokens: maxTokens, ...(clSys ? { system: clSys } : {}), messages: [{ role: "user", content }] }),
           signal: AbortSignal.timeout(55000),
         });
         if (r.ok) {

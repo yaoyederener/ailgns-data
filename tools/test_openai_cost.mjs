@@ -1,4 +1,11 @@
-import { resolveOpenAIModel, resolveChatOpenAIModel, openaiTimeoutMs, envFlag } from "../lib/openai.js";
+import {
+  resolveOpenAIModel,
+  resolveChatOpenAIModel,
+  openaiTimeoutMs,
+  openaiReasoningEffort,
+  isOpenAIReasoningModel,
+  envFlag,
+} from "../lib/openai.js";
 
 let failed = 0;
 function eq(name, got, want) {
@@ -11,17 +18,21 @@ function eq(name, got, want) {
 }
 
 eq("no key", resolveOpenAIModel({}), "");
-eq("key alone does not default astra", resolveOpenAIModel({ OPENAI_API_KEY: "sk-test" }), "");
-eq("ticket key alone does not default astra", resolveOpenAIModel({ OPENAI_API_KEY: "sk-test" }, true), "");
-eq("explicit cheap chat model", resolveOpenAIModel({ OPENAI_API_KEY: "sk-test", OPENAI_MODEL: "gpt-4o-mini" }), "gpt-4o-mini");
-eq("explicit ticket model", resolveOpenAIModel({ OPENAI_API_KEY: "sk-test", TICKET_OPENAI_MODEL: "gpt-4o-mini" }, true), "gpt-4o-mini");
-eq("astra blocked without allow flag", resolveOpenAIModel({ OPENAI_API_KEY: "sk-test", OPENAI_MODEL: "gpt-6.3-astra" }), "");
-eq("astra allowed with flag", resolveOpenAIModel({ OPENAI_API_KEY: "sk-test", OPENAI_MODEL: "gpt-6.3-astra", OPENAI_ALLOW_ASTRA: "1" }), "gpt-6.3-astra");
-eq("chat last resort only when openai is the only key", resolveChatOpenAIModel({ OPENAI_API_KEY: "sk-test" }), "gpt-4o-mini");
-eq("chat skips openai when deepseek exists", resolveChatOpenAIModel({ OPENAI_API_KEY: "sk-test", DEEPSEEK_API_KEY: "ds" }), "");
-eq("chat skips openai when claude exists", resolveChatOpenAIModel({ OPENAI_API_KEY: "sk-test", ANTHROPIC_API_KEY: "cl" }), "");
-eq("timeout floor ignores 10s abort", openaiTimeoutMs({ OPENAI_TIMEOUT_MS: "10000" }, 25000), 25000);
-eq("timeout override", openaiTimeoutMs({ OPENAI_TIMEOUT_MS: "30000" }, 25000), 30000);
+eq("default chat flagship astra", resolveOpenAIModel({ OPENAI_API_KEY: "sk-test" }), "gpt-6.3-astra");
+eq("default ticket flagship astra", resolveOpenAIModel({ OPENAI_API_KEY: "sk-test" }, true), "gpt-6.3-astra");
+eq("emergency kill switch disables openai", resolveOpenAIModel({ OPENAI_API_KEY: "sk-test", OPENAI_DISABLE: "1" }), "");
+eq("explicit chat model override", resolveOpenAIModel({ OPENAI_API_KEY: "sk-test", OPENAI_MODEL: "gpt-6.3-astra-pro" }), "gpt-6.3-astra-pro");
+eq("explicit ticket model override", resolveOpenAIModel({ OPENAI_API_KEY: "sk-test", TICKET_OPENAI_MODEL: "gpt-6.3-astra-pro" }, true), "gpt-6.3-astra-pro");
+eq("chat helper returns flagship", resolveChatOpenAIModel({ OPENAI_API_KEY: "sk-test", DEEPSEEK_API_KEY: "ds" }), "gpt-6.3-astra");
+eq("reasoning model detection astra", isOpenAIReasoningModel("gpt-6.3-astra"), true);
+eq("reasoning model detection non-reasoning", isOpenAIReasoningModel("gpt-4o-mini"), false);
+eq("chat reasoning effort low", openaiReasoningEffort("chat"), "low");
+eq("triage reasoning effort low", openaiReasoningEffort("triage"), "low");
+eq("ticket draft reasoning effort medium", openaiReasoningEffort("ticket_draft"), "medium");
+eq("timeout floor ignores 10s abort", openaiTimeoutMs({ OPENAI_TIMEOUT_MS: "10000" }, 22000), 22000);
+eq("timeout override respected", openaiTimeoutMs({ OPENAI_TIMEOUT_MS: "30000" }, 22000), 30000);
+eq("timeout cap aligns debox race", openaiTimeoutMs({ OPENAI_TIMEOUT_MS: "30000" }, 15000, 15000), 15000);
+eq("timeout cap strictly honors low remaining budget", openaiTimeoutMs({ OPENAI_TIMEOUT_MS: "30000" }, 5000, 5000), 5000);
 eq("flag", envFlag("1"), true);
 
 if (failed) {

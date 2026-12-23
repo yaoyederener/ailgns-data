@@ -24,7 +24,7 @@ const RE_BIZ_TOPIC = /(?:出金|结汇|人民币|cnh|拼车|发车|排队|分红
 const RE_PAIN_WORD = /(?:打不开|进不去|连不上|点不动|卡住|卡了|卡死|失败|报错|异常|没到账|没到帐|不到账|没收到|没显示|看不到|找不到|退单|退回|退款|退币|被盗|冻结|冻卡|限制|不够|不了|不行|没反应|不能|规则|流程|入口|地址|收费|手续费|教程|步骤|意思|怎么|多久|在哪|帮我|麻烦|问下|咨询|查下|看看|到哪了|安全吗|真的吗|假的)/i;
 const RE_BOT_SELF_NAME = /(?:ailgns\s*(?:客服|机器人|官方|通知|助手)|服务站通知机器人|小助手机器人|系统通知|\bbot\b)/i;
 const RE_BOT_MENTION_TEXT = /@[^\s@]*(?:ailgns|客服|机器人|服务站|助手|bot)/i;
-const RE_BOT_SELF_TEXT = /(?:AiLGNS OTC 平台播报|有其他问题随时 @我|有其他问题直接发群里或 @我|官方不会主动私聊你，不会索要助记词|请打开 https:\/\/ailgns\.dev 点顶部「工单」)/;
+const RE_BOT_SELF_TEXT = /(?:AiLGNS OTC 平台播报|我是 AiLGNS 客服机器人|有其他问题随时 @我|有其他问题直接发群里或 @我|官方不会主动私聊你，不会索要助记词|请打开 https:\/\/ailgns\.dev 点顶部「工单」)/;
 const RE_FAST_DOMAIN = /^(?:网址|新网址|备用网址|最新网址|网站打不开|打不开|官网|网站地址)\s*[?？!！。]*$/;
 const RE_FAST_INVITE = /^(?:注册|怎么注册|邀请链接|注册链接|推荐链接|邀请码|社区注册|加入社区)\s*[?？!！。]*$/;
 const RE_SUSPICIOUS_NICK = /(?:https?:\/\/|www\.|\.(?:com|cn|net|org|io|dev|xyz|pro|cc|me|app)\b|0x[0-9a-f]{6,}|官方|客服|管理员|系统|通知|公告|转账|汇款|收款|助记词|私钥|\badmin\b|\bofficial\b|\bsupport\b)/i;
@@ -462,13 +462,31 @@ export async function onRequestPost(ctx) {
               const safeQ = maskSensitivePiiText(q0);
               const msgs = hist.concat([{ role: "user", content: safeQ }]);
               const groupStyle = mention
-                ? "【现在的场合】你在 DeBox 的 AiLGNS 交流群里回答群友（对方主动 @了你）。纯文本、严禁 Markdown 星号或标题符号、2-4 句大白话直击核心；只答和本站有关的问题，无关的话题一句话礼貌带过；需要人工核单就引导去 https://ailgns.dev 提交工单。"
-                : "【现在的场合 · 免 @ 群监听模式（严禁乱插嘴）】你在 DeBox 的 AiLGNS 交流群旁听。首先判断这句话是不是在咨询或求助 AiLGNS 平台的功能、操作、规则、出金、拼车、域名、OTC、故障或查单：如果只是群友日常闲聊、夸赞、情绪吐槽、喊单、或者明显是在回复群里某个人的私聊话题，请**只输出精确的 4 个英文字母 SKIP**，不要多打任何标点或解释！只有确定是在咨询或求助平台业务时，才用纯文本（严禁 Markdown 星号或井号）、2-4 句大白话直接给出准确解答并附短网址 https://ailgns.dev。";
+                ? "【现在的场合】你在 DeBox 的 AiLGNS 交流群里回答群友。纯文本、严禁 Markdown 星号或标题符号、2-4 句大白话直击核心；只答和本站有关的问题，无关的话题一句话礼貌带过；需要核单就引导去 https://ailgns.dev 提交工单；答完直接结束，严禁加任何客套结束语，也不要让用户 @客服 或 @我。"
+                : "【现在的场合 · 免 @ 群监听模式（严禁乱插嘴）】你在 DeBox 的 AiLGNS 交流群旁听。首先判断这句话是不是在咨询或求助 AiLGNS 平台的功能、操作、规则、出金、拼车、域名、OTC、故障或查单：如果只是群友日常闲聊、夸赞、情绪吐槽、喊单、或者明显是在回复群里某个人的私聊话题，请**只输出精确的 4 个英文字母 SKIP**，不要多打任何标点或解释！只有确定是在咨询或求助平台业务时，才用纯文本（严禁 Markdown 星号或井号）、2-4 句大白话直接给出准确解答并附短网址 https://ailgns.dev；答完直接结束，严禁加任何客套结束语，也不要让用户 @客服 或 @我。";
 
+              // 共享 AbortController + 绝对截止预算：内层 answer() 15s 截止且缓存写入交 ctx.waitUntil 后台执行，外层 19s 触发 abort 立即中断一切在途模型调用
+              const groupCtl = typeof AbortController !== "undefined" ? new AbortController() : null;
+              let raceTimer = null;
               const r = await Promise.race([
-                answer(ctx.env, msgs, { style: groupStyle }),
-                sleep(18000).then(() => ({ error: "timeout" }))
-              ]).catch((e) => ({ error: String(e && e.message || e) }));
+                answer(ctx.env, msgs, {
+                  style: groupStyle,
+                  isCnHk: true,
+                  timeoutMs: 15000,
+                  signal: groupCtl ? groupCtl.signal : undefined,
+                  waitUntil: (p) => ctx.waitUntil(p),
+                  maxTokens: 700,
+                  cacheNs: mention ? "grpm" : "grpa",
+                  lang: "zh",
+                }),
+                new Promise((res) => {
+                  raceTimer = setTimeout(() => {
+                    if (groupCtl) groupCtl.abort();
+                    res({ error: "timeout" });
+                  }, 19000);
+                })
+              ]).catch((e) => ({ error: String(e && e.message || e) }))
+                .finally(() => { if (raceTimer) clearTimeout(raceTimer); });
 
               tries = (r && r.tries) || 0;
               const ok = !!(r && r.answer);
@@ -516,11 +534,9 @@ export async function onRequestPost(ctx) {
           }
         }
 
-        const suffix = (isFastDirect || mode === "fallback")
+        const suffix = (isFastDirect || mode === "fallback" || !humanNeed)
           ? ""
-          : humanNeed
-            ? "\n\n📮 这个问题需要人工核实，请打开 https://ailgns.dev 点顶部「工单」（填钱包地址 + 截图），工作人员会尽快处理。"
-            : "\n\n有其他问题直接发群里或 @我 就能答，OTC / 出金 / LP 拼车 / 域名都能解答。";
+          : "\n\n📮 这个问题需要核实处理，请打开 https://ailgns.dev 点顶部「工单」（填钱包地址 + 截图），工作人员会尽快处理。";
         const out = who + finalAns + suffix;
 
         // 5) 发送至 DeBox 官方 Bot API（遇 429 退避重试最多 3 次，等待真实结果绝不静默吞错）
@@ -692,9 +708,14 @@ export async function onRequestPost(ctx) {
       }
       const safeTxt = maskSensitivePiiText(text);
       const hist = (await kv.get("dbx:h:" + user, "json")) || [], msgs = hist.concat([{ role: "user", content: safeTxt }]);
-      const r = await answer(ctx.env, msgs, { style: "【现在的场合】你在 DeBox 私聊里回答一位客户。纯文本、不要 Markdown，3-5 句说完。" });
+      const r = await answer(ctx.env, msgs, {
+        style: "【现在的场合】你在 DeBox 私聊里回答一位客户。纯文本、不要 Markdown，3-5 句说完；答完直接结束，不要加任何客套结束语，也不要让用户 @客服 或 @我。",
+        isCnHk: true,
+        timeoutMs: 18000,
+        maxTokens: 800,
+      });
       const ansPlain = r && r.answer ? cleanPlainForGroup(r.answer) : "";
-      const t = ansPlain ? ansPlain + (r.human ? "\n\n📮 请提交工单（打开 https://ailgns.dev 点顶部「工单」，填钱包地址 + 截图）" : "\n\n（把钱包地址发给我，可以绑定成交/借贷通知）") : HELP;
+      const t = ansPlain ? ansPlain + (r.human ? "\n\n📮 请提交工单（打开 https://ailgns.dev 点顶部「工单」，填钱包地址 + 截图）" : "") : HELP;
       try {
         await sendDebox(ctx.env, chatId, t, "private");
       } catch (e) {

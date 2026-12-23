@@ -1367,13 +1367,13 @@ export async function onRequestGet(ctx) {
     }
   }
   stage.dm = Date.now() - tDm;
-  // 🤖 客服机器人自我介绍：每 8 小时在群里说一句「有问题 @我」，引导群友直接问（站长 2026-11-05 定）
+  // 🤖 客服机器人自我介绍：每 8 小时在群里提醒一次「直接发消息提问，无需 @客服」（2026-12-23 更新）
   let greet = 0;
   try {
     const last = Number(await kv.get("dbx:greet")) || 0;
     if (GROUP_BROADCAST && Date.now() - last > 8 * 3600e3) {
       await kv.put("dbx:greet", String(Date.now()));
-      const text = "🤖 我是 AiLGNS 客服机器人，7×24 在线。\n\nOTC 买卖、LP 拼车、合规出金、涡轮助手、跨链桥、域名注册、随机空投、预测、借贷、会员……任何问题直接 @我 提问，秒回；我答不了的请打开 https://ailgns.dev 点顶部「工单」提交，按轻重缓急处理。\n\n网址：https://ailgns.dev";
+      const text = "🤖 我是 AiLGNS 客服机器人，7×24 在线。\n\nOTC 买卖、LP 拼车、合规出金、涡轮助手、跨链桥、域名注册、随机空投、预测、借贷、会员……任何问题直接在群里发消息提问，无需 @客服，秒回；需要核单的请打开 https://ailgns.dev 点顶部「工单」提交。\n\n网址：https://ailgns.dev";
       for (const g of gids) { try { await sendDebox(ctx.env, g, text, "group"); greet++; } catch (e) {} }
     }
   } catch (e) {}
