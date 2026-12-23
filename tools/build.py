@@ -49,6 +49,7 @@ GROUPS = {
     # 2026-12-08（10x 扩容秒开优化）：原 misc.js 632 KB 巨包按业务域拆分为 5 个独立小包，点哪个功能只下几十 KB
     "helix":    ["turbine.js", "power.js", "earn.js", "lpmatch.js"],
     "bridge":   ["usdt.js", "gale.js"],
+    "checkin":  ["checkin.js"],
     "lucky":    ["lucky.js"],
     "cnh":      ["cnh-guard.js", "cnh.js"],
     "promo":    ["airdrop.js", "bonus.js", "posters.js", "tutorial.js", "weekly.js"],
