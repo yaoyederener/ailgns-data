@@ -15545,7 +15545,7 @@
       "lang": "zh",
       "slug": "faq",
       "question": "有没有操作视频教程？",
-      "direct_answer": "有。打开 ☰ 更多 → 会员与服务 → 🎬 视频教程（https://ailgns.dev），里面是客服录的操作视频，点开就能看、跟着做。看完还不会，点右上角「工单」找客服。",
+      "direct_answer": "有。打开 ☰ 更多 → 会员与服务 → 🎬 视频教程（https://ailgns.dev），里面是客服录的操作视频，点开就能看、跟着做。看完还不会，点右上角「工单」找客服。「🏪 本站操作」和「🌀 官网操作」里，每一条教程行右侧，以及点开播放后的播放器下方操作栏，都有「↗ 分享」按钮。手机上会优先调起系统分享面板；不支持或失败时会自动复制该条教程的直达链接（打开 https://ailgns.dev 进入视频教程页，地址后面带 #/videos/t- 和这条教程编号），并短暂显示「✓ 已复制」。好友打开该直达链接会自动展开并播放该条教程视频，并滚动定位到该条教程。",
       "source_url": "https://ailgns.dev/reference/zh/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
