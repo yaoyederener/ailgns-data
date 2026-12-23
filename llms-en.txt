@@ -1461,7 +1461,7 @@ Steps:
 - **Q: Where is my money after a trade? Why don't I see the DAI balance?**
   A: Look up the fill transaction hash in the ledger. Check its status, token transfers and recipient. In your wallet, check the market’s network and the matching DAI token. If you only see an approval or a posted order, check whether a fill has occurred. Include the transaction hash in a support ticket if the balance still differs.
 - **Q: What if a trade failed / didn't arrive?**
-  A: First check the transaction status in your wallet. If it says “Failed”, your coins are not deducted (only a little Gas was spent). If it stays “Pending”, it's usually not enough Gas or network congestion; wait a bit or speed it up. If it still isn't solved, send the transaction hash to human support to check.
+  A: First check the transaction status in your wallet. If it says “Failed”, your coins are not deducted (only a little Gas was spent). If it stays “Pending”, it's usually not enough Gas or network congestion; wait a bit or speed it up. If it still isn't solved, tap Tickets at the top to submit your wallet address and transaction hash for review.
 - **Q: Do I need VIP / a registered name to trade?**
   A: No. To post orders and trade on OTC you only need to connect a wallet; no VIP and no name registration needed. VIP is an extra feature (team structure chart, team performance, etc.); a name is an on-chain name, and once set as your primary name your name shows across the site, and it's needed to play the Oracle. Neither affects normal trading.
 ### Supported tokens and prices

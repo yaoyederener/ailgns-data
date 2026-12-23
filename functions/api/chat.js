@@ -11,10 +11,23 @@ let chatRlSchemaReady = false;
 function normalizeRateLimitIp(ip) {
   const s = String(ip || "").trim().toLowerCase();
   if (!s) return "";
-  // IPv6 按 /64 前缀归并，防止攻击者轮换同网段低 64 位地址绕过单 IP 限额
+  // IPv4-mapped IPv6（::ffff:a.b.c.d）直接提取 IPv4 独立计桶，避免共桶误伤
+  const v4m = s.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (v4m) return v4m[1];
+  // 纯 IPv6 先完整展开 '::' 零压缩再按 /64 前缀归并，防止单 /64 内轮换主机位绕过单 IP 限额
   if (s.includes(":")) {
-    const parts = s.split(":").slice(0, 4);
-    return parts.join(":") + "::/64";
+    const clean = s.split("%")[0];
+    const halves = clean.split("::");
+    if (halves.length <= 2) {
+      const left = halves[0] ? halves[0].split(":").filter(Boolean) : [];
+      const right = halves[1] ? halves[1].split(":").filter(Boolean) : [];
+      const fill = Math.max(0, 8 - left.length - right.length);
+      const full = left.concat(new Array(fill).fill("0"), right).slice(0, 8);
+      if (full.length >= 4) {
+        return full.slice(0, 4).map((seg) => seg.padStart(4, "0")).join(":") + "::/64";
+      }
+    }
+    return clean.split(":").slice(0, 4).join(":") + "::/64";
   }
   return s;
 }

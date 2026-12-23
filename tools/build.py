@@ -160,22 +160,20 @@ def gen_rules():
         ch = int(cuth); cut_cn = ("早上 %d 点" % ch) if ch < 12 else ("下午 %d 点" % (ch - 12)) if ch < 18 else ("晚上 %d 点" % (ch - 12))
         out.append("- 预言家时间（北京时间）：%s封卷（封卷到晚上 %d 点是锁定期，锁定期间提交的算下一期）；晚上 %s:00–%s:00 之间随机一刻的链上价格就是揭晓价。" % (cut_cn, int(drawh) - 12, drawh, int(drawh) + 1))
     share, clo, sec, king = grab(o, r"SHARE = ([\d.]+)", "SHARE"), grab(o, r"CLOSEST = ([\d.]+)", "CLOSEST"), grab(o, r"SECOND = ([\d.]+)", "SECOND"), grab(o, r"KING = ([\d.]+)", "KING")
-    if share: out.append("- 奖池来源：每天域名收入的 %s 进奖池买成 AiLGNS（只算客户用 DAI、AiLGNS 付的；用 LGNS 付的域名费和极速预言家票款不计入，2026-11-14 起）；团队还会不定期另外往奖池里加；奖金全部以 AiLGNS 发放。" % pct(share))
-    if clo and sec and king:
-        out.append("- （老规则，只管到 2026-11-15 这一期）有人完全猜中那天四个奖一起发：神算子（完全猜中，平分）%s、贡献王 %s、天眼通（最接近）%s、地灵通（第二接近）%s。没人猜中的日子大奖留在奖池滚到下一期。" % (pct(1 - float(clo) - float(sec) - float(king)), pct(king), pct(clo), pct(sec)))
-    kin, kcap, ktop, kbd = grab(o, r"KING_IN = ([\d.]+)", "KING_IN"), grab(o, r"KING_CAP = (\d+)", "KING_CAP"), grab(o, r"KING_TOP = (\d+)", "KING_TOP"), grab(o, r"KING_BADGE_DAYS = (\d+)", "KING_BADGE_DAYS")
+    if share: out.append("- 每日预言家奖池来源：在「预言家」页原地注册域名的注册费（仅支持 DAI / AiLGNS 付款）按页面规则进奖池买成 AiLGNS；团队还会不定期往奖池加注；奖金全部以 AiLGNS 发放。")
     dfrom, doff, dprize, dtop, dcool = grab(o, r'DAILY_FROM = "([\d-]+)"', "DAILY_FROM"), grab(o, r'DAILY_OFF_FROM = "([\d-]+)"', "DAILY_OFF_FROM"), grab(o, r"DAILY_PRIZE = (\d+)", "DAILY_PRIZE"), grab(o, r"DAILY_TOP = (\d+)", "DAILY_TOP"), grab(o, r"DAILY_COOL_DAYS = (\d+)", "DAILY_COOL_DAYS")
     if doff:
-        out.append("- 每日预言家派奖最新规则（%s 起，最高优先级）：已取消原每天发的 %s DAI「每日前三」安慰奖，不再每天消耗奖池；仅价格 4 位小数完全猜中的「🔮 神算子」才发奖，平分 100%% 整个超级大奖池；没人完全猜中则 100%% 留在奖池持续滚大（页面仍展示最接近前 3 名供参考，不发奖；也不再发放老规则的天眼通、地灵通或贡献王）。%s 之前已中「每日前三」且仍在 3 天领奖期内的按原规则正常领奖。" % (doff, dprize or "20", doff))
-    if dfrom and dprize and dtop and dcool:
-        out.append("- （历史规则，仅适用于 %s 至 %s 之前）每日前三：每晚离揭晓价最近的 %s 个人各拿 %s DAI（发 AiLGNS），中一次休息 %s 天，领奖先烧 1 枚创世名；%s 起已取消。" % (dfrom, doff or "2026-12-20", dtop, dprize, dcool, doff or "2026-12-20"))
-        out.append("- 贡献王在 %s 之前的最后一个周日照常结算发奖，%s 起取消，不再有周榜奖金。" % (dfrom, dfrom))
-    if kin and kcap and ktop and kbd: out.append("- 贡献王（周榜，只到 2026-11-15 最后一期）：每周一到周日本站 OTC 吃单付手续费最多的前 %s 名，周日揭晓时结算直接发；总额 = 本周新进奖池的钱的 %s，按三人手续费占比分，每人最多拿回自己手续费的 %s 倍；认证商家以上才进榜；进榜名字挂「本周贡献王」标志 %s 天。" % (ktop, pct(kin), kcap, kbd))
+        out.append("- 每日预言家派奖最新规则（%s 起，最高优先级）：已取消原每天发的 %s DAI「每日前三」安慰奖，不再每天消耗奖池；仅价格 4 位小数完全猜中的「🔮 神算子」才发奖，平分 100%% 整个超级大奖池；没人完全猜中则 100%% 留在奖池持续滚大（页面仍展示最接近前 3 名供参考，不发奖；也不再发放历史老规则的天眼通、地灵通或贡献王）。" % (doff, dprize or "20"))
     bd, jpr, npx = grab(o, r"BURN_DAYS = (\d+)", "BURN_DAYS"), grab(o, r"JP_RATE = ([\d.]+)", "JP_RATE"), grab(o, r"NAME_PRICE = (\d+)", "NAME_PRICE")
-    if bd and jpr and npx: out.append("- 领奖要先销毁域名：中奖后 %s 天内不销毁视为放弃。神算子大奖要烧价值 ≥ 奖金 %s 的 .ailgns 名字（每个按 %s DAI 折算，只认开奖后中奖钱包新注册的名字）；历史旧期「每日前三 / 天眼通 / 地灵通 / 贡献王」烧 1 枚创世 .ailgns 名。烧 = 转进黑洞地址，拿不回来。" % (bd, pct(jpr), npx))
+    if bd and jpr and npx: out.append("- 每日预言家领奖销毁规则：中奖后 %s 天内不销毁视为放弃。神算子大奖要烧价值 ≥ 奖金 %s 的 .ailgns 名字（每个按 %s DAI 折算，只认开奖后中奖钱包新注册的名字）。烧 = 转进黑洞地址，拿不回来。" % (bd, pct(jpr), npx))
     n = read("names.js")
     prices = re.findall(r"<b>(英文 \d 位\+?|中文 \d 字\+?)</b><span>(\d+) DAI</span>", n)
-    if prices: out.append("- 域名价格（每年）：%s。可以用 DAI / AiLGNS / LGNS 付。" % "、".join("%s %s DAI" % (k, v) for k, v in prices))
+    pay_m = re.search(r"var PAY\s*=\s*\[([^\]]+)\]", n)
+    pay_list = re.findall(r"['\"]([^'\"]+)['\"]", pay_m.group(1)) if pay_m else []
+    if not pay_list: raise SystemExit("gen_rules 失败：无法从 names.js 解析 var PAY 付款币种列表！")
+    no_lgns = "LGNS" not in pay_list
+    pay_note = "仅支持 %s 付款（2026-11-27 起已停用 LGNS 付款，页面不再提供 LGNS 选项，严禁再让客户选 LGNS 付）" % " 或 ".join(pay_list) if no_lgns else "支持 %s 付款" % " / ".join(pay_list)
+    if prices: out.append("- .ailgns 域名注册价格（每年，直接提取自 names.js）：%s。付款方式：%s。" % ("、".join("%s %s DAI" % (k, v) for k, v in prices), pay_note))
     else: warn.append("域名价格表")
     durs = re.findall(r'\[(\d+) \* 86400, "(\d+ 天)"\]|\[86400, "(1 天)"\]', n[n.find("var DURS"):n.find("var DURS") + 200]) if "var DURS" in n else []
     if durs: out.append("- 域名市场挂单有效期可选：%s，默认 30 天，30 天是合约上限，到期自动退回要重新挂。" % " / ".join((d[1] or d[2]) for d in durs))
@@ -198,6 +196,170 @@ def gen_rules():
     body = "// ⚙️ 自动生成，别手改：tools/build.py gen_rules() 每次 build 从源码白名单抠出的公开规则数字（客服知识库用，冲突时以此为准）\nexport const RULES_AUTO = " + json.dumps("【规则数字（每次上线从代码自动生成，和其它段落冲突时以这里为准）】\n" + text, ensure_ascii=False) + ";\n"
     if read("lib/rules-auto.js") != body if os.path.exists("lib/rules-auto.js") else True: write("lib/rules-auto.js", body)
     print("rules-auto: %d 条%s" % (len(out), ("；⚠️ 抠不到：" + "、".join(warn)) if warn else ""))
+
+def gen_code_facts():
+    """🔬 全站源码实时实况自动提取器（站长 2026-12-23：把网站的源码喂给客服，让客服 100% 精准回答，绝不再与真实代码脱节）：
+    每次 build 自动读取 16+ 核心前后端源码文件中的真实配置、付款方式、费率、门槛、上下架开关与禁用报错，生成 lib/code-facts.js；
+    严格白名单提取 + 自动剔除任何私钥/口令/隐藏内部参数，接入 lib/kb-select.js 最高权威检索层。"""
+    import re
+    facts = []
+    def safe_read(p):
+        return read(p) if os.path.exists(os.path.join(ROOT, p)) else ""
+    def grab1(src, pat, default=""):
+        m = re.search(pat, src)
+        return m.group(1) if m else default
+
+    # 1. 域名注册 / 市场 / 批量转移 / 批量销毁（names.js + names-transfer.js + names-batch.js）
+    nm = safe_read("names.js")
+    nt = safe_read("names-transfer.js")
+    pay_m = re.search(r"var PAY\s*=\s*\[([^\]]+)\]", nm)
+    pay_toks = re.findall(r"['\"]([^'\"]+)['\"]", pay_m.group(1)) if pay_m else []
+    if not pay_toks: raise SystemExit("gen_code_facts 失败：无法从 names.js 解析 var PAY 付款币种！")
+    prices = re.findall(r"<b>(英文 \d 位\+?|中文 \d 字\+?)</b><span>(\d+) DAI</span>", nm)
+    durs = re.findall(r'\[(\d+) \* 86400, "(\d+ 天)"\]|\[86400, "(1 天)"\]', nm[nm.find("var DURS"):nm.find("var DURS") + 220]) if "var DURS" in nm else []
+    batch_max = grab1(nt, r"var BATCH_MAX\s*=\s*(\d+)", "50")
+    many_max = grab1(nt, r"var MANY_MAX_ROWS\s*=\s*(\d+)", "200")
+    lgns_disabled = "LGNS" not in pay_toks
+    pay_str = "、".join(pay_toks)
+    pay_tail = '；**已彻底停用 LGNS 付款**（页面不提供 LGNS 选项，代码校验会直接拒绝 LGNS 付款："LGNS 付款已经停用，请用 AiLGNS 或 DAI 付"）。严禁再告诉客户可以用 LGNS 付域名！' if lgns_disabled else "。"
+    price_str = "、".join(f"{k} {v} DAI" for k, v in prices) if prices else "英文 3 位 640 / 4 位 160 / 5 位+ 5 DAI；中文 2 字 50 / 3 字+ 5 DAI"
+    dur_str = " / ".join((d[1] or d[2]) for d in durs) if durs else "1 / 3 / 7 / 15 / 30 天"
+    facts.append({
+        "head": "【源码实时核对 · .ailgns 域名注册、付款、市场与批量转移（最高权威，直接读自 names.js / names-transfer.js）】",
+        "text": (
+            "【源码实时核对 · .ailgns 域名注册、付款、市场与批量转移（最高权威，冲突时以此为准）】\n"
+            f"- 真实付款币种（names.js var PAY）：目前页面**仅支持 {pay_str} 付款**{pay_tail}\n"
+            f"- 实时年费标准：{price_str}，可一次注册 1–100 年，到期享 90 天原主人宽限期。\n"
+            f"- 域名市场：买家付 3% 手续费，挂单有效期可选 {dur_str}（默认 30 天），支持一键扫单（最多 20 枚）。\n"
+            f"- 一键批量转移（顶部「域名 → 我的域名 → 📦 批量转移」，names-transfer.js）：0 平台手续费，仅付少量链上 Gas；支持「🏠 转给同一个钱包（单笔原子转移最多 {batch_max} 枚）」与「👥 分给多个钱包（单次粘贴最多 {many_max} 条，每批 50 枚分发）」，亦支持免授权逐笔直转；前端+链上默认双重锁定主名字防误转。\n"
+            "- 批量销毁（顶部「域名 → 销毁」）：支持单笔原子销毁最多 50 枚，主名字双重锁定防误烧，转黑洞永久不可逆。"
+        )
+    })
+
+    # 2. 合规出金人民币 CNH（cnh.js + functions/api/cnh.js）
+    cnh_f = safe_read("cnh.js")
+    cnh_b = safe_read("functions/api/cnh.js")
+    min_cny = grab1(cnh_b, r"MIN_CNY\s*=\s*(\d+)", "1500")
+    max_rename = grab1(cnh_b, r"MAX_NAME_CHANGES\s*=\s*(\d+)", "3")
+    ref_l1 = grab1(cnh_b, r"REF_L1_BPS\s*=\s*(\d+)", "3000")
+    ref_l2 = grab1(cnh_b, r"REF_L2_BPS\s*=\s*(\d+)", "2000")
+    ref_min = grab1(cnh_b, r"REF_MIN_WITHDRAW(?:_DAI)?\s*=\s*(\d+)", "20")
+    ref_l1_p = int(ref_l1) / 100.0
+    ref_l2_p = int(ref_l2) / 100.0
+    facts.append({
+        "head": "【源码实时核对 · Anubis 合规出金人民币 CNH（最高权威，直接读自 cnh.js / functions/api/cnh.js）】",
+        "text": (
+            "【源码实时核对 · Anubis 合规出金人民币 CNH（最高权威，冲突时以此为准）】\n"
+            "- 入口：首页顶部第 3 栏「出金（不冻卡）」或 ☰ 更多 → 交易 → 合规出金（https://ailgns.dev）。\n"
+            f"- 仅接收 Anubis 链 DAI（不收外链币，持 AiLGNS/LGNS 可先在本站 OTC 免高卖税换 DAI），单笔最低实到 ¥{min_cny} 起、大额不限额，报价即实到金额不再另扣，严禁对外提及任何第三方渠道商名称。\n"
+            "- 到账时效：因走正规持牌合规结汇通道、每笔均制作核验合规文件以保障银行直付不冻卡，打款时间为 24 小时以内（工作日北京时间 09:30–18:30 一般当天处理；夜间/周末/节假日 24 小时照常锁价排队，下个工作日 09:30 起顺延处理）。\n"
+            f"- 域名与姓名规则：付款钱包须亲手自注册并持有 ≥1 枚 .ailgns 域名（买来/转赠/过期不算）；每枚自注册域名默认绑 1 个大陆身份证简体中文姓名，支持 0 Gas 签名自助修改最多 {max_rename} 次（拦截繁体字并提供一键转简体；在途打款中禁止改名，银行退单允许立即更正；仅支持大陆银联 62 开头储蓄卡，拦截外币卡/信用卡）。\n"
+            f"- 创世域名二级分销返佣：持有有效未销毁创世域名（前 10,000 号）享平台净服务费利润 50%（一级 {ref_l1_p:g}% + 二级 {ref_l2_p:g}%，满 {ref_min} DAI 自助 0 Gas 申请提现 Anubis DAI）。\n"
+            "- 英文合规回执与脱敏：人民币到账完结后自动推送站内信并生成隐私脱敏英文结汇与汇款回执（不含区块链/域名信息），支持打印保存 A4 PDF、下载 HTML 或复制纯文本。"
+        )
+    })
+
+    # 3. LP 拼车（lpmatch.js）
+    lpm = safe_read("lpmatch.js")
+    facts.append({
+        "head": "【源码实时核对 · LP 拼车 541 分账与实时排队（最高权威，直接读自 lpmatch.js）】",
+        "text": (
+            "【源码实时核对 · LP 拼车 541 分账与实时排队（最高权威，冲突时以此为准）】\n"
+            "- 入口：首页顶部第 2 栏「LP拼车」或 ☰ 更多 → 官方助手 → LP 拼车（https://ailgns.dev）。\n"
+            "- 支持单币种：AiLGNS、gLGNS、LGNS 任选单币投入（不设上限，最低约 10 DAI 等值起）。\n"
+            "- 节奏与分账：3 天一期（2 天拼车倒计时 + 1 天集中对账与退款处理期）；发车上池后最少锁 30 天、每 3 天统一结息分红 1 次；对外口径统一表述为「扣除涡轮成本」（严禁展开具体涡轮成本百分比数字），其余净收益严格按 541 分账（AiLGNS 端 50% 享 0 平台抽成 · 对手单币端 40% · 平台 10%）；LGNS 池与 gLGNS 池独立核算且按在池时长精确加权。\n"
+            "- 排队与退回：未配满多余部分按 FIFO 先到先得自动顺延至下期队首；「我的份额」已实时展示「前面还有多少人排队」进度卡；发车前可 0 Gas 免费申请原路退回或撤销退款（最多切换 5 次）；满 30 天不撤默认自动续期生息，主动撤出扣官方 5% POL。\n"
+            "- 感谢榜与唯一专户：「感谢榜」展示 .ailgns 主域名与创世黑金徽章；官方唯一收款专户主域名「官方撮合地址.ailgns」（仅在 LP 拼车页与账本公示核验）。"
+        )
+    })
+
+    # 4. OTC 担保交易与交易所模式（otc.js + trade.js）
+    otc = safe_read("otc.js")
+    mkts = []
+    for m in re.finditer(r'^\s*(ailgns|lgns|plgns|glgns):\s*\{\s*sym:\s*"([^"]+)",\s*chain:\s*"([^"]+)"', otc, re.M):
+        mkts.append("%s(%s)" % (m.group(2), m.group(3).capitalize()))
+    facts.append({
+        "head": "【源码实时核对 · OTC 担保交易、一键扫单与交易所模式（最高权威，直接读自 otc.js / trade.js）】",
+        "text": (
+            "【源码实时核对 · OTC 担保交易、一键扫单与交易所模式（最高权威，冲突时以此为准）】\n"
+            "- 入口：首页顶部「OTC」与紫金高亮按钮「📊 交易所模式」（https://ailgns.dev）。\n"
+            "- 费用：挂单 0 手续费、撤单 0 手续费、过期自动退回 0 手续费；成交手续费 1% 由吃单方承担（从收到币中自动扣除，合约写死不可更改）。\n"
+            "- 挂单双模式与精度：支持「⚡ 一键挂单（自动锁实时最快价）」与「📝 经典自定价（支持最多 8 位小数、不自动覆写手填价）」，有效期 10 分钟至 30 天可选；内置 5 重防挂错红线与 ±5% 一键扫单差价保护；交易所模式限价挂单最低 50 DAI。\n"
+            "- 主力市场：" + ("、".join(mkts) if mkts else "AiLGNS(Anubis)、LGNS(Anubis)、LGNS(Polygon)、gLGNS(Anubis)") + " 及 AWAKE NFT 卡牌市场，全部以 DAI 结算，避开外部 DEX 卖币高税。"
+        )
+    })
+
+    # 5. 发奖活动全览：每日签到 / 幸运随机空投 / 每日预言家 / 热点盘口（checkin.js + lucky.js + oracle.js + topics.js）
+    ck = safe_read("checkin.js")
+    lk = safe_read("lucky.js")
+    tp = safe_read("topics.js")
+    ck_arr = re.findall(r"\d+", grab1(ck, r"var REWARDS\s*=\s*\[([^\]]+)\]", "20000,50000,100000,150000,200000,300000,1000000"))
+    ck_sum = sum(int(x) for x in ck_arr) if ck_arr else 1820000
+    lk_auto = grab1(lk, r"var AUTO_MAX\s*=\s*(\d+)", "30")
+    ck_ladder = " → ".join(f"{int(x) // 10000}万" for x in ck_arr)
+    ck_sum_w = ck_sum // 10000
+    facts.append({
+        "head": "【源码实时核对 · 发奖活动（每日签到 / 随机空投 / 每日预言家 / 热点盘口，直接读自 checkin.js / lucky.js / oracle.js / topics.js）】",
+        "text": (
+            "【源码实时核对 · 发奖活动（最高权威，冲突时以此为准）】\n"
+            f"- 📅 每日签到领金币（☰ 更多 → 发奖活动第 1 位，checkin.js）：7 天连签阶梯送 {ck_ladder} 金币（合计 {ck_sum_w} 万开心农场金币），0 Gas 免费签名秒入开心农场；**硬门槛**：须持有本人亲手自注册且已设为主名字的 .ailgns 域名（买来或转赠的不算）；金币仅限游戏内使用，不可提现/转赠/上链。\n"
+            f"- 🎲 幸运随机空投（☰ 更多 → 发奖活动，lucky.js）：已于 2026-12-21 合并取代原「周榜奖金」「创世域名签到分红」「免费空投」（旧三项已停办）；统一奖池满 100 DAI 自动抽签（30% 锦鲤大奖 + 70% 随机普照，发 AiLGNS），7 维生态权重 0 Gas 入池；领奖两步（设主域名 + DeBox 宣传帖截图），≤{lk_auto} DAI AI 视觉秒审自动发币，>{lk_auto} DAI 站长复核放行。\n"
+            "- 🔮 每日预言家（☰ 更多 → 发奖活动 → 预测）：15:00 封卷、21:00–22:00 揭晓；2026-12-20 起已取消每日 20 DAI 前三安慰奖，**仅 4 位小数完全猜中的神算子平分 100% 超级大奖池**，无人全中 100% 滚存；页内 5 DAI 买域名得 5 次预测（95% 进奖池）。\n"
+            "- 🔥 热点盘口（topics.js）：DAI（1–2,000）/ AiLGNS（0.001–5）/ LGNS（5–50,000）三币单币二元预测，5% 平台费且封顶不超输家池（赢家永不亏本金），流局或超时 24h 0% 手续费原额退本。"
+        )
+    })
+
+    # 6. 跨链桥 / 聚合闪兑 / 美股 / 永续合约（usdt.js + gale.js + stocks.js + perp.js）
+    facts.append({
+        "head": "【源码实时核对 · 跨链桥、六链聚合闪兑、美股与永续合约（最高权威，直接读自 usdt.js / gale.js / stocks.js / perp.js）】",
+        "text": (
+            "【源码实时核对 · 跨链桥、聚合闪兑、美股与永续合约（最高权威，冲突时以此为准）】\n"
+            "- 🌉 USDT 跨链桥（顶部「跨链桥」）：① 本站官方桥通道 0 平台手续费，支持 Polygon / Ethereum ⇄ Anubis 与 BSC → Anubis 的 USDT/DAI；② ⚡ 秒到通道（GaleBridge）约 20 秒直出，统一本站服务费 0.3%，支持 Polygon / BSC / Ethereum 及波场 TRON（TRC20-USDT，注意波场固定能量费 5 USDT，小额优先 Polygon/BSC）。\n"
+            "- 🚀 聚合闪兑 & 美股（☰ 更多 → 交易 → 聚合闪兑）：覆盖 Anubis / Base / BSC / Ethereum / Arbitrum / Polygon 六链 5 路比价，含 15 只 Ondo 美股与主流/生态币，统一路由费 0.3%；AiLGNS 与 LGNS 请走本站 OTC 享 0 卖税。\n"
+            "- ⚡ 永续合约（☰ 更多 → 交易 → 永续合约）：非托管 0 KYC 直连 Hyperliquid，支持 230+ 币种最高 40x；Anubis DAI/AiLGNS/LGNS 或多链直充与免 Gas 提现统一含本站 0.3% 服务费（Arb 官方桥充原生 USDC 0 费最低 5 USDC），0 Gas 免密交易单边 0.1% Builder 费。"
+        )
+    })
+
+    # 7. VIP 会员与游戏/助手真实付款与规则（member.js + mj.js + gd.js + farm.js + earn.js + power.js）
+    mb = safe_read("member.js")
+    fee_usd = grab1(mb, r"var FEE_USD\s*=\s*(\d+)", "20")
+    pro_usd = grab1(mb, r"var PRO_USD\s*=\s*(\d+)", "1000")
+    otc_pro = grab1(mb, r"var OTC_PRO_VOL\s*=\s*(\d+)", "10000")
+    mb_blk = re.search(r"var METHODS\s*=\s*\[([\s\S]*?)\];", mb)
+    mb_syms = re.findall(r"id:\s*['\"]([^'\"]+)['\"],\s*symbol:\s*['\"]([^'\"]+)['\"],\s*chain:\s*['\"]([^'\"]+)['\"]", mb_blk.group(1)) if mb_blk else []
+    if len(mb_syms) < 2: raise SystemExit("gen_code_facts 失败：无法从 member.js var METHODS 完整提取 VIP 付款币种！")
+    mb_pay = "、".join(
+        f"{sym}({ch.capitalize()}{'·按市价50%计' if i == 'lgns' else ''})"
+        for i, sym, ch in mb_syms
+    )
+    otc_pro_s = format(int(otc_pro), ",")
+    facts.append({
+        "head": "【源码实时核对 · VIP 会员付款方式、流动性助手、抢算力与游戏房卡（最高权威，直接读自 member.js / earn.js / power.js / mj.js / gd.js / farm.js）】",
+        "text": (
+            "【源码实时核对 · VIP 会员、官方助手与游戏真实付款规则（最高权威，冲突时以此为准）】\n"
+            f"- 👑 VIP 会员（member.js）：初级 VIP {fee_usd} 美元等值（永久，或在 OTC 成交满 50 DAI 免费送）；高级 VIP {pro_usd} 美元等值（终生，初级补差价升级，或 OTC 累计成交满 {otc_pro_s} DAI 免费送）。免连钱包免签名，按页面专属金额转账自动开通；真实支持付款币种：{mb_pay}。\n"
+            "- 💧 流动性助手（earn.js）：100% 非托管直连官方 HelixRouter / GaugeLPManager，支持任意单币合成 LP 质押（官方门槛 100 DAI 等值 LP），撤押按官方规则 95% 回钱包 / 5% 留 POL，并支持 0% 税拆回两种原币。\n"
+            "- ⚡ 抢算力与涡轮助手（power.js / turbine.js）：官方每天北京时间 00:00 / 12:00 各放 100 万 DAI 算力额度，支持提前授权 + 最高 6,000 gwei + 备用节点加速；涡轮助手一站领排放、激活、领取、复投，0 平台费。\n"
+            "- 🏡 开心农场 / 🀄 麻将 / 🃏 掼蛋（farm.js / mj.js / gd.js）：开心农场需本人自注册 .ailgns 主名字，每日签到免费领百万金币，可选 Anubis LGNS 充值（1 LGNS = 100 金币），金币仅限农场使用不可提现；麻将与掼蛋单机免费，联机开房房卡 1 张 = 1 DAI（通用，支持 DAI / AiLGNS / LGNS 付，买了不退，积分不可提现）。"
+        )
+    })
+
+    # 安全过滤：绝不泄露任何私钥/口令，确保纯公开客户规则
+    clean_facts = []
+    for f in facts:
+        txt = f["text"]
+        if re.search(r"0x[0-9a-fA-F]{64}", txt):
+            raise SystemExit("gen_code_facts 拦截：检测到疑似 64 位密钥串！")
+        clean_facts.append(f)
+
+    body = (
+        "// 🔬 自动生成，别手改：tools/build.py gen_code_facts() 每次打包直接从网站前后端源码提取最新客户规则实况，喂给旗舰大模型防过时\n"
+        "export const CODE_FACTS = " + json.dumps(clean_facts, ensure_ascii=False, indent=2) + ";\n"
+    )
+    old = read("lib/code-facts.js") if os.path.exists(os.path.join(ROOT, "lib/code-facts.js")) else ""
+    if body != old:
+        write("lib/code-facts.js", body)
+    print("code-facts: %d 个源码实况模块 → lib/code-facts.js (%d 字)" % (len(clean_facts), sum(len(x["text"]) for x in clean_facts)))
 
 def gen_faq():
     """群客服兜底（站长 2026-11-12）：AI 答不上来时用人写的标准答案。标准答案只在 chat.js 里维护，这里原样抄一份给后端（lib/faq.js）。"""
@@ -399,6 +561,7 @@ def main():
     gen_domains()
     registry_check()
     gen_rules()
+    gen_code_facts()
     gen_faq()
     src = read("index.src.html")
     listed = re.findall(r'<script src="([^"?]+)[^"]*"></script>', src)

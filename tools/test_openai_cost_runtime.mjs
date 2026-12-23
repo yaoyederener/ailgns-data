@@ -1,6 +1,7 @@
 import fs from "fs";
 import { answer, CORE_PREFIX, KNOWLEDGE, selectKbForQuery, selectUpdatesForQuery, kbExtraReset } from "../lib/chatbot.js";
 import { triage } from "../lib/triage.js";
+import { classifyGroupMessage, matchesRecentBotEcho } from "../functions/api/debox-hook.js";
 
 const calls = [];
 const origFetch = globalThis.fetch;
@@ -349,6 +350,24 @@ const rEmptyImg = await answer(
   { isCnHk: false, image: "data:image/png;base64,iVBORw0KGgo=" }
 );
 assert("blank user text with image auto-fills fallback prompt", Boolean(rEmptyImg.answer), rEmptyImg);
+
+// 场景 F：全站源码实时核对优先注入（域名明确仅支持 AiLGNS/DAI、停用 LGNS，VIP 完整保留全部 4 种付款币种）
+const domainSel = selectKbForQuery("域名怎么注册？能用LGNS付吗？", 7500);
+assert("domain retrieval puts live code-facts first with LGNS disabled", /源码实时核对.*域名/.test(domainSel.slice(0, 120)) && /已彻底停用 LGNS 付款/.test(domainSel) && !/可以用 DAI \/ AiLGNS \/ LGNS 付/.test(CORE_PREFIX), { head: domainSel.slice(0, 160) });
+const vipSel = selectKbForQuery("VIP 会员支持哪些币付款？", 7500);
+assert("VIP code-facts includes all 4 real payment methods from member.js", /AiLGNS\(Anubis\)/.test(vipSel) && /LGNS\(Polygon\)/.test(vipSel) && /DAI\(Polygon\)/.test(vipSel), { head: vipSel.slice(0, 260) });
+
+// 场景 G：群聊自然互动识别 + 3 分钟活跃追问 + 通知栏 URL 拆分回声拦截 + 零 ReDoS 校验
+assert("bot_talk recognizes model/compliment interaction", classifyGroupMessage("你怎么变聪明了，用的什么大模型", false, false).kind === "bot_talk");
+assert("bot_talk recognizes correction interaction", classifyGroupMessage("回答错了，我都取消LGNS付款了", false, false).kind === "bot_talk");
+assert("casual peer talk not hijacked as bot_talk", classifyGroupMessage("你怎么看今晚球赛", false, false).kind === "not_question" && classifyGroupMessage("你怎么看今天行情", false, false).kind !== "bot_talk");
+assert("followup activates within 3m group window", classifyGroupMessage("不对吧，怎么找不到这个选项？", false, true).kind === "followup");
+assert("followup still ignores pure chitchat even when active", classifyGroupMessage("哈哈666", false, true).kind === "chitchat");
+const tRedos0 = Date.now();
+classifyGroupMessage("赞".repeat(498) + "X", false, true);
+assert("chitchat check runs in O(N) with zero ReDoS (<20ms)", Date.now() - tRedos0 < 20);
+assert("non-active casual talk still ignored", classifyGroupMessage("晚上吃火锅去吧", false, false).kind === "not_question");
+assert("echo matcher catches Android colon-split URL from bot reply", matchesRecentBotEcho(["打开 https://ailgns.dev → 点顶部「域名」→ 连接钱包 → 点「注册新域名」。"], "//ailgns.dev → 点顶部「域名」→ 连接钱包 → 点「注册新", "打开 https") === true);
 
 globalThis.fetch = origFetch;
 if (process.exitCode) {

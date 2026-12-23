@@ -2852,8 +2852,8 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "先看钱包里这笔交易的状态：如果是「失败」，币不会被扣（只花了少量 Gas）；如果一直「等待中」，通常是 Gas 不够或网络拥堵，稍等或加速。还解决不了的话，请把交易哈希发给人工客服核对。",
-        "en": "First check the transaction status in your wallet. If it says “Failed”, your coins are not deducted (only a little Gas was spent). If it stays “Pending”, it's usually not enough Gas or network congestion; wait a bit or speed it up. If it still isn't solved, send the transaction hash to human support to check."
+        "zh": "先看钱包里这笔交易的状态：如果是「失败」，币不会被扣（只花了少量 Gas）；如果一直「等待中」，通常是 Gas 不够或网络拥堵，稍等或加速。还解决不了的话，请点顶部「工单」提交钱包地址与交易哈希，工作人员会核对处理。",
+        "en": "First check the transaction status in your wallet. If it says “Failed”, your coins are not deducted (only a little Gas was spent). If it stays “Pending”, it's usually not enough Gas or network congestion; wait a bit or speed it up. If it still isn't solved, tap Tickets at the top to submit your wallet address and transaction hash for review."
       }
     },
     {

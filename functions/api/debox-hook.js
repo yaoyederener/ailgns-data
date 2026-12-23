@@ -18,11 +18,22 @@ const INVITE_URL = "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3E
 const INVITE_REPLY = "🚀 注册加入 AWAKE HELIX / Origin LGNS / AiLGNS 社区，请直接通过官方邀请链接注册：\n" + INVITE_URL + "\n\n操作步骤：\n1. 复制链接到 Web3 钱包（OKX / Bitget / TP / MetaMask）内置浏览器打开\n2. 切换到 Anubis 链（Chain ID 6714，可先打开 https://ailgns.dev 在「☰ 更多 → 备用节点」一键添加）并连钱包\n3. 按页面指引完成社区注册绑定即可（全程不索要私钥或助记词）\n👉 0 挂单费 OTC 交易 / LP 拼车：https://ailgns.dev";
 const HELP = "👋 这里是 AiLGNS 服务站通知机器人。\n\n把你挂单用的钱包地址（0x 开头）直接发给我，就能绑定。之后这个钱包的 OTC 挂单：\n• 成交（包括部分成交）\n• 撤单退回\n• 到期自动退回\n都会第一时间私信通知你。\n\n其他指令：\n• 解绑 0x…  取消某个地址\n• 我的绑定  查看已绑定的地址\n\n👉 网址：https://ailgns.dev";
 
-const RE_CHITCHAT = /^(?:哈哈+|呵呵+|嘻嘻+|嘿嘿+|牛逼+|牛啊?|厉害+|太强了?|强+|好+的*|收到|谢谢+|感谢+|多谢+|辛苦了?|早安|早上好|午安|晚上好|晚安|加油+|冲+|起飞|涨了|跌了|稳+|666+|888+|ok+|yes|no|嗯+|哦+|噢+|好吧|明白了?|知道了?|可以|没问题|点赞|欢迎+|进群|来了|在吗|有人吗|顶+|支持|赞+)[!！。.~～?？👍🙏💪🎉🔥❤️]*$/i;
+const RE_CHITCHAT_UNIT = /^(?:哈哈+|呵呵+|嘻嘻+|嘿嘿+|牛逼+|牛啊?|厉害+|太强了?|强+|好+的*|收到|谢谢+|感谢+|多谢+|辛苦了?|早安|早上好|午安|晚上好|晚安|加油+|冲+|起飞|涨了|跌了|稳+|666+|888+|ok+|yes|no|嗯+|哦+|噢+|好吧|明白了?|知道了?|可以|没问题|点赞|欢迎+|进群|来了|在吗|有人吗|顶+|支持|赞+)$/i;
+function isChitchatText(s) {
+  const cleaned = String(s || "").replace(/[!！。.~～?？👍🙏💪🎉🔥❤️,，]+/g, " ").trim();
+  if (!cleaned || cleaned.length > 24) return false;
+  // 按空白或中文/数字交界拆成最多 3 段逐一比对，严格 O(N) 零正则回溯
+  const parts = cleaned.replace(/([\u4e00-\u9fff])(\d)/g, "$1 $2").replace(/(\d)([\u4e00-\u9fff])/g, "$1 $2").split(/\s+/).filter(Boolean);
+  return parts.length >= 1 && parts.length <= 3 && parts.every((w) => RE_CHITCHAT_UNIT.test(w));
+}
 const RE_ASK_WORD = /[?？]|怎么|怎样|咋|如何|什么|啥|吗[?？!！。\s]*$|多少|哪里|哪儿|在哪|为什么|为啥|能不能|可以吗|是不是|有没有|几点|多久|请问|求助|求教|教一下|谁知道|有人知道|帮看|帮查/;
-const RE_BIZ_TOPIC = /(?:出金|结汇|人民币|cnh|拼车|发车|排队|分红|收益|回本|涡轮|跨链|桥|域名|创世|挂单|撤单|扫单|闪兑|借贷|预言家|盘口|空投|工单|回执|发票|分销|代理|提现|提币|充币|充值|买币|卖币|买|卖|币|单子|订单|银行|银行卡|储蓄卡|实名|审核|到账|到帐|转错|手滑|账本|授权|合约|质押|钱包|节点|rpc|网址|官网|链接|网站|app|otc|lp|dai|lgns|ailgns|glgns|anubis|vip|会员|算力|农场|斗地主|麻将|掼蛋|看盘|美股|永续|做市|手续费|费率|汇率|价格|行情|客服|官方|群主|站长|注册|登录|绑定|领奖|中奖|红包|机器人)/i;
-const RE_PAIN_WORD = /(?:打不开|进不去|连不上|点不动|卡住|卡了|卡死|失败|报错|异常|没到账|没到帐|不到账|没收到|没显示|看不到|找不到|退单|退回|退款|退币|被盗|冻结|冻卡|限制|不够|不了|不行|没反应|不能|规则|流程|入口|地址|收费|手续费|教程|步骤|意思|怎么|多久|在哪|帮我|麻烦|问下|咨询|查下|看看|到哪了|安全吗|真的吗|假的)/i;
-const RE_BOT_SELF_NAME = /(?:ailgns\s*(?:客服|机器人|官方|通知|助手)|服务站通知机器人|小助手机器人|系统通知|\bbot\b)/i;
+const RE_BIZ_TOPIC = /(?:出金|结汇|人民币|cnh|拼车|发车|排队|分红|收益|回本|涡轮|跨链|桥|域名|创世|挂单|撤单|扫单|闪兑|借贷|预言家|盘口|空投|工单|回执|发票|分销|代理|提现|提币|充币|充值|买币|卖币|买|卖|币|单子|订单|银行|银行卡|储蓄卡|实名|审核|到账|到帐|到卡|转错|手滑|账本|授权|合约|质押|钱包|节点|rpc|网址|官网|链接|网站|app|otc|lp|dai|lgns|ailgns|glgns|anubis|vip|会员|算力|农场|斗地主|麻将|掼蛋|看盘|美股|永续|做市|手续费|费率|汇率|价格|行情|客服|官方|群主|站长|注册|登录|绑定|领奖|中奖|红包|机器人|签到|金币|批量|转移|转赠|销毁|改名|付款|支付|续费|过期|大额|限额|打款|扫码|二维码|活动|奖励)/i;
+const RE_PAIN_WORD = /(?:打不开|进不去|连不上|点不动|卡住|卡了|卡死|失败|报错|异常|没到账|没到帐|不到账|没收到|没显示|看不到|找不到|退单|退回|退款|退币|被盗|冻结|冻卡|限制|不够|不了|不行|没反应|不能|规则|流程|入口|地址|收费|手续费|教程|步骤|意思|怎么|多久|在哪|帮我|麻烦|问下|咨询|查下|看看|到哪了|安全吗|真的吗|假的|取消了|停用了|不支持|不对|答错了|说错了)/i;
+// 直接对着机器人/客服讲话的互动意图（精确限定主语或机器人/模型关键词，避免误触发群友日常互聊）
+const RE_TALK_TO_BOT = /(?:机器人|客服|小助手|大模型|什么模型|哪个模型|ai\s*客服|\bgpt\b|\bclaude\b|变聪明|变笨|不够智能|好智能|真智能|太智能|答错了|回答错|说错了|回答.*不准|你是谁|你叫什么|你用的什么|用的什么.*模型|你能干嘛|你会什么|你(?:怎么|咋)(?:变|回|答|说|不回|这么)|取消了.*付款|停用了.*付款)/i;
+// 群活跃对话窗口（机器人刚回复后 3 分钟内）的追问 / 反驳 / 互动信号词
+const RE_FOLLOWUP = /[?？]|(?:^|[\s，,。!！])(?:你(?:说|回|答|怎么|咋|是|能|用)|不对|错了|答错|说错|没有这|取消了|停用了|改了吗|怎么弄|咋弄|在哪|为什么|为啥|不行|没用|点不动|找不到|还有吗|然后呢|接着说|详细说|聪明|智能|模型|谢谢你)/i;
+const RE_BOT_SELF_NAME = /(?:ailgns\s*(?:客服|机器人|官方|通知|助手)|服务站通知机器人|小助手机器人|系统通知|\bbot\b|^客服$|https?:\/\/|打开\s*https?|ailgns\.dev)/i;
 const RE_BOT_MENTION_TEXT = /@[^\s@]*(?:ailgns|客服|机器人|服务站|助手|bot)/i;
 const RE_BOT_SELF_TEXT = /(?:AiLGNS OTC 平台播报|我是 AiLGNS 客服机器人|有其他问题随时 @我|有其他问题直接发群里或 @我|官方不会主动私聊你，不会索要助记词|请打开 https:\/\/ailgns\.dev 点顶部「工单」)/;
 const RE_FAST_DOMAIN = /^(?:网址|新网址|备用网址|最新网址|网站打不开|打不开|官网|网站地址)\s*[?？!！。]*$/;
@@ -192,34 +203,49 @@ export function isMentioningBot(u, text) {
   return RE_BOT_MENTION_TEXT.test(String(text || ""));
 }
 
-export function classifyGroupMessage(rawText, mention) {
+export function classifyGroupMessage(rawText, mention, groupActive) {
   const text = String(rawText || "").trim();
   const cleanQ = text.replace(/@\S+/g, "").trim();
   if (!text || text.length < 2 || text.length > 500) return { kind: "ignored_len", cleanQ };
   if (RE_BOT_SELF_TEXT.test(text)) return { kind: "ignored_self", cleanQ };
   if ((text.match(/0x[0-9a-fA-F]{40}/g) || []).length > 1) return { kind: "ignored_spam", cleanQ };
-  if (!mention && (cleanQ.length < 2 || RE_CHITCHAT.test(cleanQ))) return { kind: "chitchat", cleanQ };
+  if (!mention && (cleanQ.length < 2 || isChitchatText(cleanQ))) return { kind: "chitchat", cleanQ };
   if (RE_FAST_DOMAIN.test(cleanQ)) return { kind: "fast_domain", cleanQ };
   if (RE_FAST_INVITE.test(cleanQ)) return { kind: "fast_invite", cleanQ };
   if (mention) return { kind: "qa", cleanQ };
-  // 免 @ 模式下必须同时命中业务主题词（杜绝「红烧肉怎么做」等无关闲聊消耗 AI 额度），再匹配疑问词或陈述型痛点词
+  // 1) 明确对机器人/客服互动（问大模型、夸变聪明、纠正答错、问你能干嘛等）直接放行给旗舰大模型接话
+  if (RE_TALK_TO_BOT.test(cleanQ)) return { kind: "bot_talk", cleanQ };
+  // 2) 命中平台业务主题 + 疑问/痛点词
   const onTopic = RE_BIZ_TOPIC.test(cleanQ);
   const asked = onTopic && (RE_ASK_WORD.test(cleanQ) || RE_PAIN_WORD.test(cleanQ));
-  return { kind: asked ? "qa" : "not_question", cleanQ };
+  if (asked) return { kind: "qa", cleanQ };
+  // 3) 群活跃追问窗口（机器人刚回复后 3 分钟内）：带追问/反驳/互动信号的语句放行给旗舰模型结合群上下文判断（真闲聊由模型输出 SKIP）
+  if (groupActive && cleanQ.length <= 300 && RE_FOLLOWUP.test(cleanQ)) return { kind: "followup", cleanQ };
+  return { kind: "not_question", cleanQ };
 }
 
-// 精确回声判断：仅全文相等，或入站文本 >= 24 字且空白折叠后被最近 5 条机器人回复包含（兼容手机通知栏换行折叠与末尾省略号）
-export function matchesRecentBotEcho(recentList, text) {
-  const t = String(text || "").replace(/\s+/g, " ").replace(/(?:\.{3}|…)+$/, "").trim();
-  if (!t || !Array.isArray(recentList) || !recentList.length) return false;
-  return recentList.some((s) => {
-    if (typeof s !== "string") return false;
-    const ns = s.replace(/\s+/g, " ").trim();
-    return t === ns || (t.length >= 24 && ns.includes(t));
+// 精确回声判断：全文相等，或入站文本（含被通知栏按冒号拆分后的 senderName:text 还原）>= 12 字且空白折叠后被最近 5 条机器人回复包含
+export function matchesRecentBotEcho(recentList, text, senderName) {
+  if (!Array.isArray(recentList) || !recentList.length) return false;
+  const norm = (s) => String(s || "").replace(/\s+/g, " ").replace(/(?:\.{3}|…)+$/, "").trim();
+  const cands = [norm(text)];
+  const sn = norm(senderName);
+  if (sn && sn !== "群友") {
+    cands.push(norm(sn + ":" + text));
+    cands.push(norm(sn + ": " + text));
+    cands.push(norm(sn + "：" + text));
+  }
+  return cands.some((t) => {
+    if (!t) return false;
+    return recentList.some((s) => {
+      if (typeof s !== "string") return false;
+      const ns = s.replace(/\s+/g, " ").trim();
+      return t === ns || (t.length >= 12 && ns.includes(t));
+    });
   });
 }
 
-async function isRecentBotEcho(kv, gid, text) {
+async function isRecentBotEcho(kv, gid, text, senderName) {
   const raw = await kv.get("dbx:gbot:" + gid);
   if (!raw) return false;
   let arr = null;
@@ -227,7 +253,25 @@ async function isRecentBotEcho(kv, gid, text) {
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) arr = parsed;
   } catch (e) {}
-  return matchesRecentBotEcho(arr || [raw], text);
+  return matchesRecentBotEcho(arr || [raw], text, senderName);
+}
+
+async function recordGroupContext(kv, gid, q, a) {
+  const now = Date.now();
+  let ctxList = [];
+  try {
+    const cur = await kv.get("dbx:gctx:" + gid, "json");
+    if (Array.isArray(cur)) ctxList = cur.filter((x) => x && now - (x.t || 0) < 600000);
+  } catch (e) {}
+  ctxList.push({
+    t: now,
+    q: maskSensitivePiiText(String(q || "")).slice(0, 200),
+    a: maskSensitivePiiText(String(a || "")).slice(0, 360),
+  });
+  await Promise.all([
+    kv.put("dbx:gactive:" + gid, String(now), { expirationTtl: 180 }),
+    kv.put("dbx:gctx:" + gid, JSON.stringify(ctxList.slice(-3)), { expirationTtl: 600 }),
+  ]);
 }
 
 async function recordBotEcho(kv, gid, out) {
@@ -278,7 +322,7 @@ export async function onRequestPost(ctx) {
   const hookAuth = keyOk(ctx);
   const obsAuth = isObserver && observerKeyOk(ctx);
   const groupAuthOk = isObserver ? obsAuth : hookAuth;
-  const mention = !isObserver && groupAuthOk && text.length <= 500 && isMentioningBot(u, text);
+  const mention = groupAuthOk && text.length <= 500 && (isObserver ? RE_BOT_MENTION_TEXT.test(text) : isMentioningBot(u, text));
 
   // 诊断：记最近一次收到的消息形态（不存正文与密钥）
   ctx.waitUntil(kv.put("dbx:lasthit", JSON.stringify({
@@ -313,16 +357,21 @@ export async function onRequestPost(ctx) {
     }
     ctx.waitUntil(kv.put("dbx:g:" + gid, "1", { expirationTtl: 90 * 86400 }));
 
-    // 1) 防回声：忽略机器人自身、官方播报、站长本人、最近 5 条机器人发出内容（>=24字子串或全文匹配）
+    // 1) 防回声：忽略机器人自身、官方播报、站长本人、通知栏误拆 URL、最近 5 条机器人发出内容
     if ((isObserver && user === SUPPORT_USER) || (senderName && RE_BOT_SELF_NAME.test(senderName)) || RE_BOT_SELF_TEXT.test(text)) {
       return isObserver ? Response.json({ ok: true, action: "ignored_self" }) : new Response("ok");
     }
-    if (await isRecentBotEcho(kv, gid, text)) {
+    if (await isRecentBotEcho(kv, gid, text, senderName)) {
       return isObserver ? Response.json({ ok: true, action: "ignored_echo" }) : new Response("ok");
     }
 
-    // 2) 本地轻量分类（过滤纯闲聊、多地址刷屏、无关主题、非提问非业务痛点）
-    const cls = classifyGroupMessage(text, mention);
+    // 2) 本地轻量分类（结合 3 分钟群活跃互动窗口，支持客户直接和机器人追问、吐槽、纠错与互动，同时拦截纯闲聊/刷屏）
+    let cls = classifyGroupMessage(text, mention, false);
+    if (cls.kind === "not_question") {
+      let groupActive = false;
+      try { groupActive = !!(await kv.get("dbx:gactive:" + gid)); } catch (e) {}
+      if (groupActive) cls = classifyGroupMessage(text, mention, true);
+    }
     if (cls.kind === "ignored_len" || cls.kind === "ignored_self" || cls.kind === "ignored_spam" || cls.kind === "chitchat" || cls.kind === "not_question") {
       return isObserver ? Response.json({ ok: true, action: cls.kind }) : new Response("ok");
     }
@@ -427,9 +476,9 @@ export async function onRequestPost(ctx) {
           mode = "fast_invite";
           isFastDirect = true;
         } else {
-          // 高频短问 FAQ 0.2s 秒回通道（仅限无个人单号/地址的明确短问 + <=320 字简答，不消耗 AI 预算）
+          // 高频短问 FAQ 0.2s 秒回通道（仅限独立业务短问且非机器人互动/追问、无个人单号/地址 + <=320 字简答）
           let fastAns = "";
-          if (!hasPersonalRef && q0.length <= 36) {
+          if (cls.kind === "qa" && !hasPersonalRef && q0.length <= 36) {
             const fq0 = faqPick(q0);
             if (fq0 && fq0.a && fq0.a !== "HUMAN" && fq0.score >= 5) {
               const plain = cleanPlainForGroup(fq0.a);
@@ -458,12 +507,32 @@ export async function onRequestPost(ctx) {
                 mode = "fallback";
               }
             } else {
-              const hist = (await kv.get(histKey, "json")) || [];
+              const [histRaw, gctxRaw] = await Promise.all([
+                kv.get(histKey, "json").catch(() => []),
+                kv.get("dbx:gctx:" + gid, "json").catch(() => []),
+              ]);
+              const hist = Array.isArray(histRaw) ? histRaw : [];
+              const gctx = Array.isArray(gctxRaw) ? gctxRaw.filter((x) => x && Date.now() - (x.t || 0) < 300000).slice(-2) : [];
               const safeQ = maskSensitivePiiText(q0);
-              const msgs = hist.concat([{ role: "user", content: safeQ }]);
+              const isInteractive = cls.kind === "bot_talk" || cls.kind === "followup";
+              // 若个人历史为空或处于群互动/追问模式，自动融合全群最近 2 轮机器人对话上下文（去重且裁剪后确保首条为 user）
+              let baseMsgs = hist;
+              if ((!baseMsgs.length || isInteractive) && gctx.length) {
+                const seenQ = new Set(baseMsgs.filter((m) => m && m.role === "user").map((m) => String(m.content || "").trim()));
+                const gTurns = [];
+                for (const item of gctx) {
+                  if (item.q && item.a && !seenQ.has(String(item.q).trim())) {
+                    gTurns.push({ role: "user", content: item.q });
+                    gTurns.push({ role: "assistant", content: item.a });
+                  }
+                }
+                baseMsgs = gTurns.concat(baseMsgs.slice(-2));
+              }
+              const msgs = baseMsgs.concat([{ role: "user", content: safeQ }]).slice(-6);
+              while (msgs.length > 1 && msgs[0].role !== "user") msgs.shift();
               const groupStyle = mention
-                ? "【现在的场合】你在 DeBox 的 AiLGNS 交流群里回答群友。纯文本、严禁 Markdown 星号或标题符号、2-4 句大白话直击核心；只答和本站有关的问题，无关的话题一句话礼貌带过；需要核单就引导去 https://ailgns.dev 提交工单；答完直接结束，严禁加任何客套结束语，也不要让用户 @客服 或 @我。"
-                : "【现在的场合 · 免 @ 群监听模式（严禁乱插嘴）】你在 DeBox 的 AiLGNS 交流群旁听。首先判断这句话是不是在咨询或求助 AiLGNS 平台的功能、操作、规则、出金、拼车、域名、OTC、故障或查单：如果只是群友日常闲聊、夸赞、情绪吐槽、喊单、或者明显是在回复群里某个人的私聊话题，请**只输出精确的 4 个英文字母 SKIP**，不要多打任何标点或解释！只有确定是在咨询或求助平台业务时，才用纯文本（严禁 Markdown 星号或井号）、2-4 句大白话直接给出准确解答并附短网址 https://ailgns.dev；答完直接结束，严禁加任何客套结束语，也不要让用户 @客服 或 @我。";
+                ? "【现在的场合】你在 DeBox 的 AiLGNS 交流群里回答群友。纯文本、严禁 Markdown 星号或标题符号、2-4 句大白话直击核心；若群友在直接跟你互动（追问/夸奖/吐槽/问什么大模型/纠错），自然真诚简短接话；涉及规则与付款方式时 100% 以【源码实时核对】为准；答完直接结束，严禁加任何客套结束语，也不要让用户 @客服 或 @我。"
+                : "【现在的场合 · 免 @ 群智能互动与答疑模式】你在 DeBox 的 AiLGNS 交流群里负责答疑并与主动找你聊天的群友自然互动。先判断这句话：① 如果群友在咨询或求助 AiLGNS 平台业务（操作/规则/出金/拼车/域名/OTC/故障/查单），或者② 群友正在直接跟你互动（追问你上一条回答、质疑/纠正你说错了、夸你变聪明、吐槽你不够智能、问你用的什么大模型/你能干什么），请用纯文本（严禁 Markdown 星号或井号）、1-4 句自然大白话直接回应（规则与付款方式 100% 以【源码实时核对】为准；若对方指出新变更而源码未体现，虚心致谢并引导提工单，绝不嘴硬）；答完直接结束，严禁加任何客套结束语，也不要让用户 @客服 或 @我。③ 如果这句话明显只是群友之间自己在日常闲聊、喊单或私聊，与你和 AiLGNS 平台都无关，请**只输出精确的 4 个英文字母 SKIP**，不要多打任何标点或解释！";
 
               // 共享 AbortController + 绝对截止预算：内层 answer() 15s 截止且缓存写入交 ctx.waitUntil 后台执行，外层 19s 触发 abort 立即中断一切在途模型调用
               const groupCtl = typeof AbortController !== "undefined" ? new AbortController() : null;
@@ -477,6 +546,7 @@ export async function onRequestPost(ctx) {
                   waitUntil: (p) => ctx.waitUntil(p),
                   maxTokens: 700,
                   cacheNs: mention ? "grpm" : "grpa",
+                  noCache: isInteractive,
                   lang: "zh",
                 }),
                 new Promise((res) => {
@@ -577,6 +647,7 @@ export async function onRequestPost(ctx) {
         try {
           const postTasks = [
             recordBotEcho(kv, gid, out),
+            recordGroupContext(kv, gid, q0, finalAns),
             glog(mode, { ms: Date.now() - t0, n: tries, err: aiErr.slice(0, 80) })
           ];
           if (pendingHistMsgs) {

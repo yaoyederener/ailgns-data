@@ -14,7 +14,7 @@ CJK = re.compile(r"[\u4e00-\u9fff]")
 SKIP = {"lang.js", "lang-hant.js", "sw.js", "ops.js", "orders.js", "arb.js"}
 CLIENT = [f for f in sorted(glob.glob("*.js")) if f not in SKIP]
 # 服务器那头只取「会原样显示在客户页面上」的：内部文档、给群 / 站长的通知、给 AI 的提示词、敏感词表都不要
-NO_LIB = {"chatbot.js", "alert.js", "opsdoc.js", "todo.js", "sitemap.js", "rules-auto.js", "ornotify.js", "triage.js", "ban.js", "adminstats.js", "reviewers.js"}
+NO_LIB = {"chatbot.js", "code-facts.js", "kb-select.js", "openai.js", "alert.js", "opsdoc.js", "todo.js", "sitemap.js", "rules-auto.js", "ornotify.js", "triage.js", "ban.js", "adminstats.js", "reviewers.js"}
 NO_API = {"chat.js", "debox-hook.js", "otc-watch.js", "ops-watch.js", "daily-stats.js", "name-ideas.js", "name-ai.js", "loan-watch.js", "chat-log.js", "notify-owner.js", "err.js"}
 SERVER = [f for f in sorted(glob.glob("lib/*.js")) if os.path.basename(f) not in NO_LIB] + \
          [f for f in sorted(glob.glob("functions/api/*.js")) if os.path.basename(f) not in NO_API]
