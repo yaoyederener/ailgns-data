@@ -9,6 +9,34 @@
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
   <entry>
+    <title type="text">Anubis 合规出金人民币（#/cnh）操作指南：持牌结汇直付储蓄卡、自注册 .ailgns 域名与到账时效 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/cnh （首页顶部「出金（不冻卡）」或 ☰ 更多 → 交易 → 合规出金），即可将 Anubis Chain（Chain ID 6714）上的可转账 DAI…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Compliant RMB Off-Ramp (#/cnh) Guide: Licensed Settlement, Self-Registered .ailgns Domain &amp; Payout Rules | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">Open the independent community tool site https://ailgns.dev/#/cnh (top bar RMB cash-out or More -&gt; Trade -&gt; Compliant RMB Off-Ramp) to convert transferable DAI on Anubis…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Anubis 합법 위안화 출금(#/cnh) 가이드: 라이선스 정산, .ailgns 도메인 바인딩 및 입금 시간 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/cnh (상단 위안화 출금 또는 메뉴 -&gt; 거래 -&gt; 합법 출금)에서 Anubis Chain(Chain ID 6714)의 전송 가능 DAI를 정식…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Anubis कम्प्लायंट RMB (CNH) ऑफ-रैम्प गाइड (#/cnh): लाइसेंस्ड सेटलमेंट, .ailgns डोमेन और पेआउट नियम | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/cnh (ऊपरी मेनू से RMB ऑफ-रैम्प या More -&gt; Trade -&gt; Compliant RMB) पर Anubis Chain (Chain ID 6714) के ट्रांसफरेबल DAI को…</summary>
+  </entry>
+  <entry>
     <title type="text">AiLGNS LP 拼车（541 分账）怎么玩？专收 AiLGNS、单池毫秒加权结算与发车前退款 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/</id>
@@ -35,34 +63,6 @@
     <id>https://ailgns.dev/reference/hi/ailgns-lp-match-single-token-carpool-guide/</id>
     <updated>2026-12-23T00:00:00Z</updated>
     <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/lpmatch (टॉप बार का दूसरा टैब) पर Anubis Chain (Chain ID 6714) के केवल एक टोकन से 3-चरण वाली LP कारपूल में हिस्सा लिया…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 合规出金人民币（#/cnh）操作指南：持牌结汇直付储蓄卡、自注册 .ailgns 域名与到账时效 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/</id>
-    <updated>2026-12-22T00:00:00Z</updated>
-    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/cnh （首页顶部「出金（不冻卡）」或 ☰ 更多 → 交易 → 合规出金），即可将 Anubis Chain（Chain ID 6714）上的可转账 DAI…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS Compliant RMB Off-Ramp (#/cnh) Guide: Licensed Settlement, Self-Registered .ailgns Domain &amp; Payout Rules | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/</id>
-    <updated>2026-12-22T00:00:00Z</updated>
-    <summary type="text">Open the independent community tool site https://ailgns.dev/#/cnh (top bar RMB cash-out or More -&gt; Trade -&gt; Compliant RMB Off-Ramp) to convert transferable DAI on Anubis…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS Anubis 합법 위안화 출금(#/cnh) 가이드: 라이선스 정산, .ailgns 도메인 바인딩 및 입금 시간 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/</id>
-    <updated>2026-12-22T00:00:00Z</updated>
-    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/cnh (상단 위안화 출금 또는 메뉴 -&gt; 거래 -&gt; 합법 출금)에서 Anubis Chain(Chain ID 6714)의 전송 가능 DAI를 정식…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS Anubis कम्प्लायंट RMB (CNH) ऑफ-रैम्प गाइड (#/cnh): लाइसेंस्ड सेटलमेंट, .ailgns डोमेन और पेआउट नियम | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/</id>
-    <updated>2026-12-22T00:00:00Z</updated>
-    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/cnh (ऊपरी मेनू से RMB ऑफ-रैम्प या More -&gt; Trade -&gt; Compliant RMB) पर Anubis Chain (Chain ID 6714) के ट्रांसफरेबल DAI को…</summary>
   </entry>
   <entry>
     <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>

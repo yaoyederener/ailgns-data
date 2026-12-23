@@ -1,7 +1,7 @@
 {
   "/": {
     "d": "2026-12-23",
-    "h": "b44e7a53077031e006a1d52ba1f1370c75df73697078f4c3702b8ca861ff411f"
+    "h": "cd01b424ca5ce55ac0eb7f90127304257ba240196c57dfe9bfca42c79e17e31a"
   },
   "/reference/en/": {
     "d": "2026-12-22",
@@ -28,8 +28,8 @@
     "h": "4f3ab40d0a1c772e86f0ca34d391d4fbdf301f14cfacd253bf13f8f4eb8a7b91"
   },
   "/reference/en/ailgns-cnh-fiat-offramp-guide/": {
-    "d": "2026-12-22",
-    "h": "969f1491d561c5f0cb77fe556cfd8b3d2ee800be8a75696c8793daa7cd67578e"
+    "d": "2026-12-23",
+    "h": "421dd6c96bfef2c6996db38a7313e369b293d9d3099499f6d63d6395f09b512b"
   },
   "/reference/en/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -376,8 +376,8 @@
     "h": "ce162bd7907949581054676362025cf0a4d600076a255e279dda31df7f267913"
   },
   "/reference/hi/ailgns-cnh-fiat-offramp-guide/": {
-    "d": "2026-12-22",
-    "h": "0c57b0ec236cb491fa4cb82f4027810c029342bd00e0cd026f1ca594cfc9c7bb"
+    "d": "2026-12-23",
+    "h": "364477378e10807726ae60404f0443d1563e5d8c94f212baa75e06c31eaae092"
   },
   "/reference/hi/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -700,8 +700,8 @@
     "h": "e73798122f809516e4b30ffbf8c98606113e6a659ef989d23da0e25e5e7fe4a6"
   },
   "/reference/ko/ailgns-cnh-fiat-offramp-guide/": {
-    "d": "2026-12-22",
-    "h": "9ab91b88b7e49ffee08f28dadfc968ecbd3b373a7bc3c514c837d9066d2b7989"
+    "d": "2026-12-23",
+    "h": "20b383a350a256b4e195bf63fecb1d17df5af787e12d9e03a900db64a82d05de"
   },
   "/reference/ko/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -1024,8 +1024,8 @@
     "h": "b10229a7183a8c11f8e464c83085d41089cdef3ddc82ad7274aacc0a546739fc"
   },
   "/reference/zh/ailgns-cnh-fiat-offramp-guide/": {
-    "d": "2026-12-22",
-    "h": "d98b80a5fc5e7b9b8c8c0e0fed9d16e4b993a3b0194591439760a82b80b32406"
+    "d": "2026-12-23",
+    "h": "f5b4623918ddefc0b234efea98cdf2db6f4ac075d8ff564b904ee9ff668727de"
   },
   "/reference/zh/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",

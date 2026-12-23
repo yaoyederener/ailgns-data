@@ -19091,7 +19091,7 @@
             ],
             [
               "3. 第 3 步确认到账时段与工作日 / 节假日排队规则是什么？",
-              "第 3 步核对预计到账时间并点击确认出金，在钱包签署 0 Gas 归属确认与转入交易。工作日（周一至周五北京时间 09:30–18:30）一般 1–3 小时合规直付到卡，最快约 30 分钟；夜间、周末及节假日 24 小时照常锁价接单并排入优先队列，下个工作日北京时间 09:30 起按顺序批量出款。公式节假日安排（北京时间）：12 月 24 日平安夜与 12 月 31 日年终结算日 16:00 提前截单，12 月 25 日圣诞节与 1 月 1 日元旦全天暂停出款（期间照常锁价排队）。"
+              "第 3 步核对预计到账时间并点击确认出金，在钱包签署 0 Gas 归属确认与转入交易。接正规持牌渠道方通知，因采用合规结汇通道、每笔订单均正在制作并核验对应合规文件以保障银行直付不冻卡，工作日（周一至周五北京时间 09:30–18:30）打款一般当天处理、24 小时以内合规直付到卡；夜间、周末及节假日 24 小时照常锁价接单并排入优先队列，下个工作日北京时间 09:30 起按顺序制作合规文件并处理出款。官方节假日安排（北京时间）：12 月 24 日平安夜与 12 月 31 日年终结算日 16:00 提前截单，12 月 25 日圣诞节与 1 月 1 日元旦全天暂停出款（期间照常锁价排队）。"
             ],
             [
               "4. 第 4 步如何追踪进度？遇到银行退单或链上核验怎么办？",
@@ -19145,7 +19145,7 @@
             ],
             [
               "3. What are the payout hours, queue rules, and holiday cutoff schedules?",
-              "Step 3 shows the estimated arrival window before you sign the 0-gas ownership confirmation and send DAI. During weekdays (Mon–Fri, 09:30–18:30 Beijing Time), payouts typically settle in 1–3 hours (as fast as ~30 minutes). Nights, weekends, and holidays stay open 24/7 for rate-locked queuing and settle in order from 09:30 Beijing Time on the next business day. Official holiday rules (Beijing Time): Dec 24 and Dec 31 cut off early at 16:00; Dec 25 and Jan 1 suspend payouts all day while accepting queued orders."
+              "Step 3 shows the estimated arrival window before you sign the 0-gas ownership confirmation and send DAI. Per notice from our licensed settlement channel, because each compliant payout requires preparing and verifying formal compliance documentation to ensure freeze-free bank settlement, weekday orders (Mon–Fri, 09:30–18:30 Beijing Time) are generally processed the same day and arrive within 24 hours. Nights, weekends, and holidays stay open 24/7 for rate-locked queuing and process in order starting 09:30 Beijing Time on the next business day. Official holiday rules (Beijing Time): Dec 24 and Dec 31 cut off early at 16:00; Dec 25 and Jan 1 suspend payouts all day while accepting queued orders."
             ],
             [
               "4. How do I track settlement, handle bank rejections, and stay safe?",
@@ -19199,7 +19199,7 @@
             ],
             [
               "3. 정산 시간대, 대기열 규칙 및 공휴일 마감 기준은 무엇인가요?",
-              "3단계에서 예상 입금 시간을 확인한 뒤 0 Gas 소유권 서명 및 DAI 전송을 승인합니다. 평일(월–금 베이징 시간 09:30–18:30)에는 보통 1–3시간 내(최단 약 30분) 직불카드로 입금되며, 야간·주말·공휴일에도 24시간 시세 고정 접수가 가능하고 다음 영업일 베이징 시간 09:30부터 순차 일괄 송금됩니다. 공휴일 기준(베이징 시간): 12월 24일과 12월 31일은 16:00 조기 마감, 12월 25일과 1월 1일은 종일 출금 중단(접수·대기는 정상 진행)됩니다."
+              "3단계에서 예상 입금 시간을 확인한 뒤 0 Gas 소유권 서명 및 DAI 전송을 승인합니다. 정식 라이선스 정산 채널 안내에 따라 계좌 동결 없는 합법 직불 송금을 위해 매 주문마다 규정 준수 서류를 작성·검토하므로, 평일(월–금 베이징 시간 09:30–18:30)에는 일반적으로 당일 처리되어 24시간 이내에 입금됩니다. 야간·주말·공휴일에도 24시간 시세 고정 접수가 가능하고 다음 영업일 베이징 시간 09:30부터 순차 처리됩니다. 공휴일 기준(베이징 시간): 12월 24일과 12월 31일은 16:00 조기 마감, 12월 25일과 1월 1일은 종일 출금 중단(접수·대기는 정상 진행)됩니다."
             ],
             [
               "4. 진행 상황 추적과 은행 반송 시 대처 및 보안 수칙은 무엇인가요?",
@@ -19253,7 +19253,7 @@
             ],
             [
               "3. पेआउट समय, क्यू नियम और छुट्टियों की कटऑफ टाइमिंग क्या है?",
-              "स्टेप 3 में अनुमानित आगमन समय जांचकर 0-गैस स्वामित्व हस्ताक्षर और DAI ट्रांसफर कन्फर्म करें। कार्यदिवस (सोम–शुक्र बीजिंग समय 09:30–18:30) में आमतौर पर 1–3 घंटे (तेज होने पर ~30 मिनट) में कार्ड में पैसे आते हैं। रात, सप्ताहांत और छुट्टियों में 24/7 लॉक्ड रेट पर ऑर्डर क्यू में लगते हैं और अगले कार्यदिवस 09:30 बीजिंग समय से क्रमशः प्रोसेस होते हैं। आधिकारिक छुट्टी शेड्यूल (बीजिंग समय): 24 दिसंबर और 31 दिसंबर को 16:00 बजे जल्दी कटऑफ; 25 दिसंबर और 1 जनवरी को पूरे दिन पेआउट बंद रहता है जबकि क्यू ऑर्डर जारी रहते हैं।"
+              "स्टेप 3 में अनुमानित आगमन समय जांचकर 0-गैस स्वामित्व हस्ताक्षर और DAI ट्रांसफर कन्फर्म करें। लाइसेंस प्राप्त सेटलमेंट चैनल के नोटिस के अनुसार, बिना कार्ड फ्रीज सीधे बैंक भुगतान के लिए हर ऑर्डर के अनुपालन दस्तावेज़ तैयार व सत्यापित किए जाते हैं; इसलिए कार्यदिवस (सोम–शुक्र बीजिंग समय 09:30–18:30) में आमतौर पर उसी दिन प्रोसेस होकर 24 घंटे के भीतर बैंक कार्ड में पैसे आ जाते हैं। रात, सप्ताहांत और छुट्टियों में 24/7 लॉक्ड रेट पर ऑर्डर क्यू में लगते हैं और अगले कार्यदिवस 09:30 बीजिंग समय से क्रमशः प्रोसेस होते हैं। आधिकारिक छुट्टी शेड्यूल (बीजिंग समय): 24 दिसंबर और 31 दिसंबर को 16:00 बजे जल्दी कटऑफ; 25 दिसंबर और 1 जनवरी को पूरे दिन पेआउट बंद रहता है जबकि क्यू ऑर्डर जारी रहते हैं।"
             ],
             [
               "4. प्रगति कैसे ट्रैक करें, बैंक रिटर्न आने पर क्या करें और सुरक्षा नियम क्या हैं?",
