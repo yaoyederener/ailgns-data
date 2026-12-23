@@ -66,19 +66,22 @@
       "仅用于确认本人每日签到领取农场金币，不转账、不授权、0 Gas。"
     );
   }
-  function buildShareText(me, todayAmt, checked) {
+  function buildShareLines(me, todayAmt, checked) {
     if (checked && me) {
       var dom = me.primary ? ("（主域名 " + me.primary + "）") : "";
       var st = Number(me.streak || 1);
-      return (
-        "📅 我刚在 AiLGNS 每日签到" + dom + "完成连签第 " + st + " 天，0 Gas 免费领了 " + n0(todayAmt) + " 开心农场金币（满 7 天直接送 100 万）！\n" +
+      return [
+        "📅 我刚在 AiLGNS 每日签到" + dom + "完成连签第 " + st + " 天，0 Gas 免费领了 " + n0(todayAmt) + " 开心农场金币（满 7 天直接送 100 万）！",
         "种摇钱树、养金鸡奶牛、偷菜超解压，有本人自注册 .ailgns 主域名的朋友每天都能免费白领 👉 https://ailgns.dev"
-      );
+      ];
     }
-    return (
-      "📅 AiLGNS 每日签到领百万开心农场金币来啦！只要有本人亲手自注册的 .ailgns 主域名，每天 0 Gas 免费领 2 万～100 万金币（满 7 天共 182 万）！\n" +
+    return [
+      "📅 AiLGNS 每日签到领百万开心农场金币来啦！只要有本人亲手自注册的 .ailgns 主域名，每天 0 Gas 免费领 2 万～100 万金币（满 7 天共 182 万）！",
       "种摇钱树、养金鸡奶牛、偷菜超解压，一起来免费领金币玩农场 👉 https://ailgns.dev"
-    );
+    ];
+  }
+  function buildShareText(me, todayAmt, checked) {
+    return buildShareLines(me, todayAmt, checked).join("\n");
   }
   function copyText(txt, btn) {
     var done = function () {
@@ -331,14 +334,14 @@
     }
 
     function renderShare(me, todayAmt, checked) {
-      var txt = buildShareText(me, todayAmt, checked);
+      var lines = buildShareLines(me, todayAmt, checked);
       return (
         '<section class="chk-card chk-share">' +
           '<div class="chk-sec-hd">' +
             '<h2>📣 顺手发条 DeBox 朋友圈晒一晒</h2>' +
             '<span class="chk-sub-pill opt">自愿分享 · 不强制</span>' +
           "</div>" +
-          '<p class="chk-share-txt" id="chk-share-txt" data-nobrand>' + esc(txt) + "</p>" +
+          '<p class="chk-share-txt" id="chk-share-txt" data-nobrand><span>' + esc(lines[0]) + "</span>\n<span>" + esc(lines[1]) + "</span></p>" +
           '<div class="chk-share-acts">' +
             '<button type="button" class="chk-share-btn" id="chk-btn-share">📋 一键复制文案去发 DeBox 朋友圈</button>' +
             '<span class="chk-share-note">不晒单照样秒领金币，欢迎顺手拉好友一起玩农场偷菜</span>' +
@@ -416,7 +419,7 @@
             return (
               '<li class="chk-feed-row">' +
                 '<b class="chk-f-dom" title="' + esc(r.domain) + '">' + esc(midEllipsis(r.domain, 20)) + "</b>" +
-                '<span class="chk-f-st">连签 ' + Number(r.streak || 1) + " 天 · " + esc(fmtAgo(r.at)) + "</span>" +
+                '<span class="chk-f-st"><span>连签 ' + Number(r.streak || 1) + " 天</span> · <span>" + esc(fmtAgo(r.at)) + "</span></span>" +
                 '<em class="chk-f-amt">+' + fmtShortCoins(r.reward) + " 金币</em>" +
               "</li>"
             );
