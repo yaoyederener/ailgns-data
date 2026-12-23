@@ -966,10 +966,10 @@
       ctaMeta.className = "cnh-opus-eta " + (fxNow.open ? "open" : "queue");
       if (fxNow.open) {
         ctaMeta.innerHTML = fxNow.holidayAlert === "early_cutoff_open"
-          ? ('<strong>1–3 小时</strong><p>今日 <b>' + esc(fxNow.closeTimeText) + '</b> 前完成转入，一般 1–3 小时内合规直付到卡，最快约 30 分钟。</p><p class="cnh-opus-eta-sub">超时后订单自动锁价排队，顺延至下个工作日 09:30（北京时间）起按顺序出款。</p>')
-          : '<strong>1–3 小时</strong><p>工作日实时出金时段，一般 1–3 小时内合规直付到卡，最快约 30 分钟。</p><p class="cnh-opus-eta-sub">夜间、周末及法定节假日照常锁价接单，下个工作日 09:30（北京时间）按顺序出款。</p>';
+          ? ('<strong>约 3 小时</strong><p>今日 <b>' + esc(fxNow.closeTimeText) + '</b> 前完成转入，一般 3 小时左右合规直付到卡；繁忙时段会稍慢，请耐心等待。</p><p class="cnh-opus-eta-sub">超时后订单自动锁价排队，顺延至下个工作日 09:30（北京时间）起按顺序出款。</p>')
+          : '<strong>约 3 小时</strong><p>工作日实时出金时段，一般 3 小时左右合规直付到卡；繁忙时段会稍慢，请耐心等待。</p><p class="cnh-opus-eta-sub">夜间、周末及法定节假日照常锁价接单，下个工作日 09:30（北京时间）按顺序出款。</p>';
       } else {
-        ctaMeta.innerHTML = '<strong>锁价排队</strong><p><span>' + esc(fxNow.queueReason || "当前非实时出金时段") + '</span><span>，现在下单自动锁价，将于</span><span>' + esc(fxNow.nextOpenText || "下个工作日 09:30（北京时间）按顺序批量出金") + '</span><span>。</span></p><p class="cnh-opus-eta-sub">工作日实时出金时段为周一至周五 09:30–18:30（北京时间），一般 1–3 小时到账。</p>';
+        ctaMeta.innerHTML = '<strong>锁价排队</strong><p><span>' + esc(fxNow.queueReason || "当前非实时出金时段") + '</span><span>，现在下单自动锁价，将于</span><span>' + esc(fxNow.nextOpenText || "下个工作日 09:30（北京时间）按顺序批量出金") + '</span><span>。</span></p><p class="cnh-opus-eta-sub">工作日实时出金时段为周一至周五 09:30–18:30（北京时间），一般 3 小时左右到账，繁忙时段会稍慢。</p>';
       }
     }
     if (goBtn && !busy && payMode === "anubis" && cfg.anubisReady && !cfg.paused) {
@@ -2353,7 +2353,7 @@
     var stepDefs = [
       { title: "转入 " + assetSym, sub: isAnubis ? "Anubis 链直付" : (o.net + " 转账") },
       { title: "链上验真", sub: isAnubis ? "约 2 秒自动核验" : "链上核验" },
-      { title: "持牌结汇", sub: "一般 1–3 小时" },
+      { title: "持牌结汇", sub: "约 3 小时（忙时稍慢）" },
       { title: "人民币到卡", sub: "直付储蓄卡" }
     ];
     var canSubmitTx = (o.status === "pending_usdt" || o.status === "paid_usdt");
@@ -2720,7 +2720,7 @@
               : ('<ol class="cnh-opus-track">' +
                   '<li class="is-todo" data-n="1"><b>转入 DAI</b><span class="cnh-opus-tsub">Anubis 链直付</span></li>' +
                   '<li class="is-todo" data-n="2"><b>链上验真</b><span class="cnh-opus-tsub">约 2 秒自动核验</span></li>' +
-                  '<li class="is-todo" data-n="3"><b>持牌结汇</b><span class="cnh-opus-tsub">一般 1–3 小时</span></li>' +
+                  '<li class="is-todo" data-n="3"><b>持牌结汇</b><span class="cnh-opus-tsub">约 3 小时（忙时稍慢）</span></li>' +
                   '<li class="is-todo" data-n="4"><b>人民币到卡</b><span class="cnh-opus-tsub">直付个人储蓄卡</span></li>' +
                 '</ol>' +
                 '<p class="cnh-opus-refund">🛡️ <b>资金安全承诺：</b>如因姓名或银行卡原因导致通道行退单，您的资金 100% 安全，不会丢失，提交工单更换本人一类储蓄卡即可免费重付。</p>')) +
