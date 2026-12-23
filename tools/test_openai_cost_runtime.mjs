@@ -369,6 +369,20 @@ assert("chitchat check runs in O(N) with zero ReDoS (<20ms)", Date.now() - tRedo
 assert("non-active casual talk still ignored", classifyGroupMessage("晚上吃火锅去吧", false, false).kind === "not_question");
 assert("echo matcher catches Android colon-split URL from bot reply", matchesRecentBotEcho(["打开 https://ailgns.dev → 点顶部「域名」→ 连接钱包 → 点「注册新域名」。"], "//ailgns.dev → 点顶部「域名」→ 连接钱包 → 点「注册新", "打开 https") === true);
 
+// 场景 H：群友口语简称「谁有AI地址？」「aligns合约地址发一下」秒识别且 5 个核心代币合约常驻 CORE_PREFIX
+assert(
+  "CORE_PREFIX always carries all 5 live contracts from otc.js",
+  CORE_PREFIX.includes("0x256EdB652db43E721EC6A12B6b51b6967D3bb8cB") &&
+  CORE_PREFIX.includes("0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14") &&
+  CORE_PREFIX.includes("0x4D1D808a081FdAc440703b3765FC61f8028C06B8") &&
+  CORE_PREFIX.includes("0xeB51D9A39AD5EEF215dC0Bf39a8821ff804A0F01") &&
+  CORE_PREFIX.includes("0xf140a92c156e76f5a1d3d6f96284b250330f8f4c")
+);
+assert("group recognizes '谁有AI地址？' as qa", classifyGroupMessage("谁有AI地址？", false, false).kind === "qa");
+assert("group recognizes typo 'aligns合约地址发一下' as qa", classifyGroupMessage("aligns合约地址发一下", false, false).kind === "qa");
+assert("shipping address casual talk not misclassified", classifyGroupMessage("收货地址发一下", false, false).kind === "not_question");
+assert("ai shorthand does not false-match English word 'wait'", classifyGroupMessage("wait a minute?", false, false).kind === "not_question");
+
 globalThis.fetch = origFetch;
 if (process.exitCode) {
   console.error("runtime tests failed");

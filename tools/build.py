@@ -344,6 +344,25 @@ def gen_code_facts():
         )
     })
 
+    # 8. 核心公开 ERC-20 代币合约地址（直接读自 otc.js 源码，常驻静态缓存前缀，确保问「谁有AI地址/合约地址」一步准确直出）
+    ail_tok = grab1(otc, r'ANUBIS_AILGNS\s*=\s*"(0x[0-9a-fA-F]{40})"')
+    dai_tok = grab1(otc, r'ANUBIS_DAI\s*=\s*"(0x[0-9a-fA-F]{40})"')
+    an_lgns = grab1(otc, r'(?<![A-Za-z0-9_])lgns:\s*\{[^\n]*token:\s*"(0x[0-9a-fA-F]{40})"')
+    pl_lgns = grab1(otc, r'(?<![A-Za-z0-9_])plgns:\s*\{[^\n]*token:\s*"(0x[0-9a-fA-F]{40})"')
+    gl_tok = grab1(otc, r'(?<![A-Za-z0-9_])glgns:\s*\{[^\n]*token:\s*"(0x[0-9a-fA-F]{40})"')
+    tok_set = {x.lower() for x in (ail_tok, dai_tok, an_lgns, pl_lgns, gl_tok) if x}
+    if len(tok_set) != 5:
+        raise SystemExit("gen_code_facts 失败：无法从 otc.js 完整提取 5 个互不重复的核心代币合约地址！")
+    core_tokens = (
+        "【核心代币合约地址（地址直接读自 otc.js 源码，群友常把 AiLGNS 简称为「AI」或误拼为「aligns」）】\n"
+        f"- AiLGNS（Anubis 链 6714，18 位小数）：{ail_tok}\n"
+        f"- DAI（Anubis 链代币合约，钱包转账需添加，18 位小数）：{dai_tok}\n"
+        f"- LGNS（Anubis 链 Awake 生态，9 位小数）：{an_lgns}\n"
+        f"- LGNS（Polygon 链，9 位小数）：{pl_lgns}\n"
+        f"- gLGNS（Anubis 链，18 位小数）：{gl_tok}\n"
+        "注意：群友问「谁有 AI 地址 / AI 合约 / aligns 地址 / AiLGNS 合约地址」时（仅限代币合约查询，不含充币/收款地址），直接一步给出上面 AiLGNS 合约地址（若问 LGNS 合约则同时列出 Anubis 与 Polygon 两条链），且给出任何代币合约地址时都必须提醒「切勿直接往合约地址转币」（若对方在找 AI 聊天工具可顺带附 https://autoask.dev）。"
+    )
+
     # 安全过滤：绝不泄露任何私钥/口令，确保纯公开客户规则
     clean_facts = []
     for f in facts:
@@ -354,6 +373,7 @@ def gen_code_facts():
 
     body = (
         "// 🔬 自动生成，别手改：tools/build.py gen_code_facts() 每次打包直接从网站前后端源码提取最新客户规则实况，喂给旗舰大模型防过时\n"
+        "export const CORE_TOKEN_CONTRACTS = " + json.dumps(core_tokens, ensure_ascii=False) + ";\n"
         "export const CODE_FACTS = " + json.dumps(clean_facts, ensure_ascii=False, indent=2) + ";\n"
     )
     old = read("lib/code-facts.js") if os.path.exists(os.path.join(ROOT, "lib/code-facts.js")) else ""
