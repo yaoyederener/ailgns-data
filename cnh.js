@@ -1808,7 +1808,7 @@
     if (bind && bind.l1Domain) {
       return '<div class="cnh-ref-pop is-bound">' +
         '<div class="cnh-ref-pop-txt"><b>✅ 已永久绑定推荐上级：<span data-nolang>' + esc(bind.l1Domain) + '</span></b>' +
-        '<small>不影响您本人出金实到人民币金额；您也可以在下方生成自己的 .ailgns 推广链接赚取团队佣金。</small></div>' +
+        '<small>不影响您本人出金实到人民币金额；持有创世 .ailgns 域名也可在下方生成专属推广链接赚取团队佣金。</small></div>' +
         '<button type="button" class="cnh-opus-mini muted" id="cnh-ref-pop-close">收起</button>' +
       '</div>';
     }
@@ -1832,7 +1832,7 @@
     var map = {
       credited: ["已入账", "ok"],
       blocked_self: ["自推拦截", "warn"],
-      blocked_no_domain: ["未持域名", "warn"],
+      blocked_no_domain: ["未持创世域名", "warn"],
       blocked_risk: ["风控拦截", "warn"],
       blocked_frozen: ["账户冻结", "warn"],
       reversed: ["已冲正", "muted"],
@@ -1864,18 +1864,22 @@
     var bodyHtml = "";
     if (!account) {
       bodyHtml =
-        '<div class="cnh-ref-gate">' +
-          '<button type="button" class="cnh-ref-btn-pri" id="cnh-ref-conn">🔗 连接钱包查看代理资格与收益</button>' +
-          '<a href="#/names" class="cnh-ref-btn-sec">🌐 去注册 .ailgns 域名（5 DAI 起）→</a>' +
+        '<div class="cnh-ref-unqual is-guest">' +
+          '<p>🌟 代理分销仅限持有有效创世 .ailgns 域名（前 10,000 号）的钱包参与；还没有创世域名？可直接前往域名市场购买或发布求购。</p>' +
+          '<div class="cnh-ref-gate">' +
+            '<button type="button" class="cnh-ref-btn-pri" id="cnh-ref-conn">🔗 连接钱包查看代理资格与收益</button>' +
+            '<a href="#/names/otc" class="cnh-ref-btn-sec">🛒 去市场购买创世域名 →</a>' +
+            '<a href="#/names/want" class="cnh-ref-btn-gold">📝 去求购创世域名 →</a>' +
+          '</div>' +
         '</div>';
     } else if (refLoading && !refData) {
-      bodyHtml = '<p class="cnh-ref-note">⏳ 正在链上核验您的 .ailgns 域名代理资格与分销账本…</p>';
+      bodyHtml = '<p class="cnh-ref-note">⏳ 正在链上核验您的创世 .ailgns 域名代理资格与分销账本…</p>';
     } else {
       if (qualified) {
         bodyHtml +=
           '<div class="cnh-ref-share">' +
             '<div class="cnh-ref-share-hd">' +
-              '<span>专属推广链接（已认证代理域名 <b data-nolang>' + esc(ag.domain) + '</b>）</span>' +
+              '<span class="cnh-ref-share-l"><span>专属推广链接 · </span><b data-nolang>' + esc(ag.domain) + '</b>' + (ag.genesisNo ? (' <i class="cnh-ref-gen-tag">🌟 创世 #' + esc(ag.genesisNo) + '</i>') : '') + '</span>' +
               (bind && bind.l1Domain ? ('<em data-nolang>上级：' + esc(bind.l1Domain) + '</em>') : "") +
             '</div>' +
             '<div class="cnh-ref-linkbox" data-nolang id="cnh-ref-url-txt">' + esc(shareUrl) + '</div>' +
@@ -1885,12 +1889,23 @@
             '</div>' +
           '</div>';
       } else {
-        var whyTxt = (ag && ag.error) || (ag && ag.hint) || "当前钱包暂未检测到有效 .ailgns 域名；任意钱包持有任意 1 枚未过期 .ailgns 域名即自动成为代理（无需本人出金）。";
+        var rsn = (ag && ag.reason) || "";
+        var whyTxt = "";
+        if (ag && ag.error) whyTxt = ag.error;
+        else if (ag && ag.hint) whyTxt = ag.hint;
+        else if (rsn === "no_genesis_domain") whyTxt = "检测到您的钱包当前仅持有普通 .ailgns 域名，暂未持有创世域名；代理分销资格仅限持有至少 1 枚有效创世 .ailgns 域名（前 10,000 号，无需本人出金）。您可以前往域名市场直接购买或发布求购。";
+        else if (rsn === "stolen_only") whyTxt = "当前钱包内的创世域名处于被盗拦截名单，暂不可用于代理分销；请更换持有正常有效创世域名的钱包，或前往域名市场重新购买/求购。";
+        else if (rsn === "expired_or_invalid") whyTxt = "检测到钱包内的创世 .ailgns 域名已过期或暂不可用，请先续费，或前往域名市场购买/求购有效创世域名。";
+        else whyTxt = "当前钱包暂未持有创世 .ailgns 域名；只要持有任意 1 枚有效创世域名（前 10,000 号）即自动获得代理资格并享 50% 分润（无需本人出金）。您可以前往域名市场直接购买或发布求购。";
+        var showBuyCta = (rsn !== "blacklisted" && rsn !== "frozen");
         bodyHtml +=
           '<div class="cnh-ref-unqual">' +
             '<p>' + esc(whyTxt) + '</p>' +
             '<div class="cnh-ref-gate">' +
-              '<a href="#/names" class="cnh-ref-btn-pri">🌐 去注册 .ailgns 域名（5 DAI 起）→</a>' +
+              (showBuyCta
+                ? ('<a href="#/names/otc" class="cnh-ref-btn-pri">🛒 去市场购买创世域名 →</a>' +
+                   '<a href="#/names/want" class="cnh-ref-btn-gold">📝 去求购创世域名 →</a>')
+                : "") +
               '<button type="button" class="cnh-ref-btn-sec" id="cnh-ref-recheck">🔄 重新核验资格</button>' +
             '</div>' +
           '</div>';
@@ -1957,7 +1972,7 @@
     return '<section class="cnh-ref-card" id="cnh-ref-card">' +
       '<div class="cnh-ref-hd">' +
         '<h2>🤝 代理分销 · 享 <em>50%</em> 利润 <span class="cnh-ref-tier">一级 30% + 二级 20%</span></h2>' +
-        '<p>任意钱包持有效 .ailgns 域名即可参与，无需本人出金。每笔合规出金完成后按平台净服务费实时结算 Anubis DAI，满 ' + num(minWd, 0) + ' DAI 自助签名提现。</p>' +
+        '<p>仅限持有创世 .ailgns 域名（前 10,000 号）的钱包参与，无需本人出金。每笔合规出金完成后按平台净服务费实时结算 Anubis DAI，满 ' + num(minWd, 0) + ' DAI 自助签名提现。</p>' +
       '</div>' +
       bodyHtml +
     '</section>';

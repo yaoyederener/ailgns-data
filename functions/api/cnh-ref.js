@@ -131,12 +131,13 @@ export async function onRequestGet({ request, env }) {
       tasks.push(
         resolveAilgnsRef(cleanRef, kv, db, { strictRisk: false }).then((r) => {
           if (!r || !r.ok) {
-            refPreview = { ok: false, error: (r && r.error) || "推荐人域名当前无效或已过期" };
+            refPreview = { ok: false, code: (r && r.code) || "", error: (r && r.error) || "推荐人创世域名当前无效或已过期" };
           } else {
             refPreview = {
               ok: true,
               label: r.label,
               domain: r.domain,
+              genesisNo: r.genesisNo || 0,
               isSelf: !!(acct && r.wallet && r.wallet === acct)
             };
           }

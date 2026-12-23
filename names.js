@@ -461,7 +461,7 @@
     // 路由只保留 0x 地址参数，名字自己从网址里取
     var wantBatch = /^#\/names\/batch$/.test(location.hash); /* ailgns.dev/#/names/batch = 直接打开批量注册（极速预言家「去买票」、客服给客户的网址都用它；不靠浏览器记标记，新标签页打开也行） */
     var q = wantBatch ? "" : decodeURIComponent((location.hash.split("/")[2] || "").split("?")[0]).toLowerCase(), m = q.match(/\.(ailgns|lgns)$/); // ?pri=1 是预言家页跳过来设主名字的标记
-    if (q === "otc" || q === "mine" || q === "burn") q = ""; // #/names/otc、#/names/mine、#/names/burn 是子栏目，不是搜索域名
+    if (q === "otc" || q === "want" || q === "mine" || q === "burn") q = ""; // #/names/otc、#/names/want、#/names/mine、#/names/burn 是子栏目，不是搜索域名
     // 每日预言家入口：#/names/~daily 进来 → 记住「这次是从每日预言家来注册的」，之后在域名页里搜名字、付款都带记号；回到光秃秃的 #/names（点顶部「域名」）就退出
     try {
       if (wantBatch) sessionStorage.removeItem("nm:src"); // 批量注册是极速预言家通道：不带每日预言家的记号
@@ -1124,8 +1124,13 @@
     ordInit();
     livePrices();
     genCard();
-    // 菜单「域名 OTC」（#/names/otc）：直接切到市场标签
-    if (/^#\/names\/otc/.test(location.hash)) switchTab("market", true);
+    // 菜单「域名 OTC」（#/names/otc）：直接切到市场标签；「求购创世域名」（#/names/want）：直达市场 → 求购意向
+    if (/^#\/names\/otc(?:$|[/?#])/i.test(location.hash)) switchTab("market", true);
+    if (/^#\/names\/want(?:$|[/?#])/i.test(location.hash)) {
+      switchTab("market", true);
+      var wantBtn = document.querySelector('#nm-side button[data-side="want"]');
+      if (wantBtn) wantBtn.click();
+    }
   }
 
   // 读某个合约的某种事件：从部署区块开始，每次 5000 块；读过的存在本机，下次只读新增的
