@@ -6702,6 +6702,13 @@ a.mkt-more.mkt-all.on > span:last-child { font-weight: 600; color: #6d28d9; whit
 .vdg-act { flex: none; padding: 3px 9px; border-radius: 999px; background: #f5f1ff; color: #6d28d9; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .vdg-it.compact.open .vdg-act { background: #7c5cff; color: #fff; }
 .vdg-playbox { padding: 0 12px 12px; }
+/* 📤 教程视频（本站操作 / 官网操作）「↗ 分享」：每行右侧 + 展开后的播放器下方操作栏 */
+.vdg-rline { display: flex; align-items: center; }
+.vdg-rline .vdg-rbtn { flex: 1 1 auto; min-width: 0; width: auto; }
+.vdg-rshare { flex: none; margin-right: 10px; padding: 4px 9px; font-size: 12px; min-height: 26px; }
+.vdg-fsrow { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vdg-fsrow .vdg-pshare { padding: 6px 12px; font-size: 13px; min-height: 30px; }
+@media (max-width: 420px) { .vdg-rshare { margin-right: 8px; padding: 3px 7px; font-size: 11.5px; } }
 .vdm-below { margin-top: 18px; padding-top: 12px; border-top: 1px dashed #e5dcff; }
 html.night .vdg-catbox { background: rgba(24, 18, 48, .8); border-color: rgba(167, 139, 250, .2); }
 html.night .vdg-it.compact { border-bottom-color: rgba(167, 139, 250, .14); }

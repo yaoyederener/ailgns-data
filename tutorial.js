@@ -232,8 +232,13 @@
   // 链接用本站已有的直达地址 #/videos/m-<id>：别人打开会自动切到「会议回放」、打开这一集并滚到播放器。
   // 手机上优先调系统分享面板；不支持或调用失败就复制链接，按钮短暂变成「✓ 已复制」。用户自己关掉分享面板（AbortError）不算失败。
   function meetShareUrl(mid) { return "https://ailgns.dev/#/videos/m-" + encodeURIComponent(mid); }
+  function tutShareUrl(tid) { return "https://ailgns.dev/#/videos/t-" + encodeURIComponent(tid); }
   function shareBtnHtml(it, cls) {
     return '<button type="button" class="vdm-share ' + cls + '" data-share="' + esc(it.id) + '" data-title="' + esc(it.title || "") + '" aria-label="分享" title="分享">↗ 分享</button>';
+  }
+  // 教程视频（本站操作 / 官网操作）的分享按钮：直达地址 #/videos/t-<id>
+  function tutShareBtnHtml(it, cls) {
+    return '<button type="button" class="vdm-share ' + cls + '" data-tshare="' + esc(it.id) + '" data-title="' + esc(it.title || "") + '" aria-label="分享" title="分享">↗ 分享</button>';
   }
   function flashCopied(b) {
     if (!b) return;
@@ -243,9 +248,10 @@
     b._shT = setTimeout(function () { b.innerHTML = b._shOld; b._shOld = null; b.classList.remove("ok"); }, 2000);
   }
   function shareMeeting(b) {
-    var mid = b.getAttribute("data-share") || ""; if (!mid) return;
-    var title = b.getAttribute("data-title") || "AiLGNS 会议回放";
-    var url = meetShareUrl(mid);
+    var tid = b.getAttribute("data-tshare") || "";
+    var mid = b.getAttribute("data-share") || ""; if (!mid && !tid) return;
+    var title = b.getAttribute("data-title") || (tid ? "AiLGNS 视频教程" : "AiLGNS 会议回放");
+    var url = tid ? tutShareUrl(tid) : meetShareUrl(mid);
     var copy = function () { copyText(url).then(function () { flashCopied(b); }, function () { flashCopied(b); }); };
     if (navigator.share) {
       try {
@@ -257,7 +263,7 @@
     copy();
   }
   function bindShare(root) {
-    Array.prototype.forEach.call(root.querySelectorAll("[data-share]"), function (b) {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-share], [data-tshare]"), function (b) {
       b.onclick = function (e) { if (e) { e.preventDefault(); e.stopPropagation(); } shareMeeting(b); };
     });
   }
@@ -288,10 +294,11 @@
       if (!el) return;
       if (!meetList.length && !list.length) { el.innerHTML = '<p class="muted">教程视频正在录制，过几天再来看。着急的话点「📮 问题反馈」，客服教你。</p>'; return; }
 
-      var cur = "", activeKey = -1, openVidId = "", activePlayId = "", activeMeetId = "", activePlay = null, playLoading = false, playErr = "", meetQuery = "", meetKind = "all", meetLimit = 24, refreshing = false;
+      var cur = "", activeKey = -1, openVidId = "", activePlayId = "", activeMeetId = "", activePlay = null, playLoading = false, playErr = "", meetQuery = "", meetKind = "all", meetLimit = 24, refreshing = false, deepTut = "";
       void activePlayId;
       if (initSeg === "meetings" || initSeg === "meet") cur = "meet";
       else if (/^m-(?:a-)?\d+$/.test(initSeg)) { cur = "meet"; activeMeetId = initSeg.slice(2); }
+      else if (/^t-[A-Za-z0-9_-]+$/.test(initSeg)) { openVidId = initSeg.slice(2); deepTut = openVidId; }
 
       function pauseOthers(except) {
         Array.prototype.forEach.call(el.querySelectorAll("video, audio"), function (v) {
@@ -501,12 +508,12 @@
               n++;
               var vid = String(x.id), isOpen = openVidId === vid, bid = "vdg-box-" + esc(x.id);
               return '<div class="vdg-it compact' + (isOpen ? ' open' : '') + '" id="vd-' + esc(x.id) + '">' +
-                '<button type="button" class="vdg-rbtn" data-vidopen="' + esc(vid) + '">' +
+                '<div class="vdg-rline"><button type="button" class="vdg-rbtn" data-vidopen="' + esc(vid) + '">' +
                   '<span class="vdg-num">' + n + '</span>' +
                   '<span class="vdg-ttl" data-nobrand="1">' + esc(x.title) + '</span>' +
                   '<span class="vdg-act">' + (isOpen ? '收起 ▴' : '▶ 播放') + '</span>' +
-                '</button>' +
-                (isOpen ? '<div class="vdg-playbox"><div class="vdg-vbox" id="' + bid + '"><video controls autoplay playsinline preload="metadata" ' + vidAttrs(x.id) + '></video>' + FULL_X + '</div><div class="vdg-fsrow">' + fullBtn(bid) + '</div></div>' : '') +
+                '</button>' + tutShareBtnHtml(x, "vdg-rshare") + '</div>' +
+                (isOpen ? '<div class="vdg-playbox"><div class="vdg-vbox" id="' + bid + '"><video controls autoplay playsinline preload="metadata" ' + vidAttrs(x.id) + '></video>' + FULL_X + '</div><div class="vdg-fsrow">' + tutShareBtnHtml(x, "vdg-pshare") + fullBtn(bid) + '</div></div>' : '') +
               '</div>';
             }).join("") + "</div>";
           });
@@ -608,6 +615,11 @@
       }
       draw();
       if (activeMeetId) openMeeting(activeMeetId);
+      if (deepTut) { // 分享链接 #/videos/t-<id>：展开这一条教程并滚过去（视频带 autoplay）
+        var dn = document.getElementById("vd-" + deepTut);
+        if (dn) { scrollToNode(dn); dn.classList.add("vdc-hit"); setTimeout(function () { dn.classList.remove("vdc-hit"); }, 1600); }
+        deepTut = "";
+      }
     }).catch(function () { var el = document.getElementById("vdg-list"); if (el) el.innerHTML = '<p class="muted">没读出来，请刷新再试。</p>'; });
   }
 
