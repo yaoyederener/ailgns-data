@@ -3054,21 +3054,6 @@
     {
       "slug": "faq",
       "queries": [
-        "域名怎么转给别人？",
-        "How do I transfer a name to someone else?"
-      ],
-      "sources": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "域名页「🔍 查询域名」查你自己的域名，点「🎁 转赠」填对方地址即可，免费，只付一点 Gas。想卖的话可以挂到域名市场（买家另付 3% 手续费）。",
-        "en": "On the Names page, use “🔍 Search names” to find your own name, tap “🎁 Gift” and enter the other person's address. It's free, and you only pay a little Gas. If you want to sell it, you can list it on the name market (the buyer pays a separate 3% fee)."
-      }
-    },
-    {
-      "slug": "faq",
-      "queries": [
         "什么是创世域名？",
         "What is a Genesis name?"
       ],

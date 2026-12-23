@@ -12,11 +12,11 @@
   ],
   "counts_by_lang": {
     "zh": 447,
-    "en": 429,
+    "en": 428,
     "ko": 367,
     "hi": 367
   },
-  "total_answers": 1610,
+  "total_answers": 1609,
   "query_index": [
     {
       "slug": "official-links",
@@ -2870,21 +2870,6 @@
       "answers": {
         "zh": "域名注册是链上交易，注册成功后页面和合约里都没有「注销退款」的功能，名字是 NFT，一直在你自己的钱包里。不想要了有三个办法：① 转赠：域名页「🔍 查询域名」查到自己的名字，点「🎁 转赠」填对方地址，免费，只付一点 Gas；② 卖掉：挂到域名市场，自己定价，买家另付 3% 手续费；③ 放着不管：到期不续费就行，不会再扣任何钱。情况特殊（比如没看清价格点错了）请提交工单说明：https://ailgns.dev ，技术人员核实后答复。",
         "en": "Name registration is an on-chain transaction. Once registered, neither the page nor the contract has a \"cancel and refund\" function; the name is an NFT and stays in your own wallet. If you no longer want it, there are three options: ① Gift it: on the names page, use \"🔍 Search names\" to find your name, tap \"🎁 Gift\", and enter the recipient's address; it's free apart from a little gas. ② Sell it: list it on the name market at your own price; the buyer pays a separate 3% fee. ③ Leave it: just don't renew when it expires, and nothing more will be charged. For special cases (for example, you misread the price and tapped by mistake), please submit a ticket explaining: https://ailgns.dev , and the team will verify and reply."
-      }
-    },
-    {
-      "slug": "faq",
-      "queries": [
-        "域名怎么转给别人？",
-        "How do I transfer a name to someone else?"
-      ],
-      "sources": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "域名页「🔍 查询域名」查你自己的域名，点「🎁 转赠」填对方地址即可，免费，只付一点 Gas。想卖的话可以挂到域名市场（买家另付 3% 手续费）。",
-        "en": "On the Names page, use “🔍 Search names” to find your own name, tap “🎁 Gift” and enter the other person's address. It's free, and you only pay a little Gas. If you want to sell it, you can list it on the name market (the buyer pays a separate 3% fee)."
       }
     },
     {
@@ -15489,7 +15474,7 @@
       "lang": "zh",
       "slug": "faq",
       "question": "域名怎么转给别人？",
-      "direct_answer": "域名页「🔍 查询域名」查你自己的域名，点「🎁 转赠」填对方地址即可，免费，只付一点 Gas。想卖的话可以挂到域名市场（买家另付 3% 手续费）。",
+      "direct_answer": "📦 **支持单个转赠与全新「一键批量转移」**（0 平台手续费，仅付极少量链上 Gas）：\n1️⃣ **单个转赠**：打开 https://ailgns.dev → 顶部「域名」→「我的域名」查到自己的域名，点「🎁 转赠」填对方地址即可。\n2️⃣ **一键批量转移（2026-12-23 新上线）**：打开 https://ailgns.dev → 顶部「域名」→「我的域名」→ 点顶部的「📦 批量转移」即可进入工作台：\n   • **🏠 转给同一个钱包（1 对 1 搬家/归集）**：勾选多枚 .ailgns 域名，输入目标 0x 地址或对方 .ailgns 域名，一笔交易原子转移最多 **50 枚**；\n   • **👥 分给多个钱包（1 对多团队分发）**：一次粘贴最多 200 行「域名, 收款地址或域名」，自动去重验真并按每批 50 枚一键分发；\n   • **双模式 + 四重安全保护**：推荐走官方零托管无管理员批量合约（`0x1352…59e5`，首次授权 1 次、随时可收回），也支持「🔁 逐笔直转模式（免合约授权）」；默认前端 + 链上双重锁定保护主名字防误转（全钱包搬家可手动解锁），全程使用安全转移自动拦截黑洞、自身及不兼容 NFT 合约防锁死。\n（想卖掉换 DAI 则请挂到域名市场，买家另付 3% 手续费。）",
       "source_url": "https://ailgns.dev/reference/zh/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -15786,14 +15771,6 @@
       "slug": "faq",
       "question": "Can I cancel a name / get a refund?",
       "direct_answer": "Name registration is an on-chain transaction. Once registered, neither the page nor the contract has a \"cancel and refund\" function; the name is an NFT and stays in your own wallet. If you no longer want it, there are three options: ① Gift it: on the names page, use \"🔍 Search names\" to find your name, tap \"🎁 Gift\", and enter the recipient's address; it's free apart from a little gas. ② Sell it: list it on the name market at your own price; the buyer pays a separate 3% fee. ③ Leave it: just don't renew when it expires, and nothing more will be charged. For special cases (for example, you misread the price and tapped by mistake), please submit a ticket explaining: https://ailgns.dev , and the team will verify and reply.",
-      "source_url": "https://ailgns.dev/reference/en/faq/",
-      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
-    },
-    {
-      "lang": "en",
-      "slug": "faq",
-      "question": "How do I transfer a name to someone else?",
-      "direct_answer": "On the Names page, use “🔍 Search names” to find your own name, tap “🎁 Gift” and enter the other person's address. It's free, and you only pay a little Gas. If you want to sell it, you can list it on the name market (the buyer pays a separate 3% fee).",
       "source_url": "https://ailgns.dev/reference/en/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },

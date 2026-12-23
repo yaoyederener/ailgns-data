@@ -15,23 +15,23 @@
     "sitemap_xml": "https://ailgns.dev/sitemap.xml"
   },
   "counts": {
-    "total_keywords": 2260,
-    "with_answers": 2260,
+    "total_keywords": 2259,
+    "with_answers": 2259,
     "by_category": {
       "brand": 19,
       "long_tail": 114,
       "topic": 517,
-      "faq": 82,
+      "faq": 81,
       "guide_title": 330,
       "guide_faq": 1198
     },
     "by_lang_hint": {
       "zh": 711,
-      "en": 731,
+      "en": 730,
       "ko": 438,
       "hi": 380
     },
-    "query_index_groups": 139
+    "query_index_groups": 138
   },
   "keywords": [
     {
@@ -13161,36 +13161,6 @@
     },
     {
       "keyword": "Can I cancel a name / get a refund?",
-      "lang_hint": "en",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "",
-        "en": ""
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "域名怎么转给别人？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "",
-        "en": ""
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "How do I transfer a name to someone else?",
       "lang_hint": "en",
       "category": "faq",
       "slug": "faq",
@@ -33315,6 +33285,19 @@
       },
       "answers": {
         "zh": "顶部「域名」栏目可以注册 xxx.ailgns 链上名字（NFT，归你钱包）。设为主名字后，你的地址全站显示成这个名字。价格每年：英文 5 位以上 5 DAI、4 位 160、3 位 640；中文 3 字以上 5 DAI、2 字 50。可买 1–100 年，用 DAI 或 AiLGNS 付（2026-11-27 起不再支持 LGNS 付款）。前 1 万个是🌟创世域名，永久编号。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "域名怎么转给别人？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "📦 **支持单个转赠与全新「一键批量转移」**（0 平台手续费，仅付极少量链上 Gas）：\n1️⃣ **单个转赠**：打开 https://ailgns.dev → 顶部「域名」→「我的域名」查到自己的域名，点「🎁 转赠」填对方地址即可。\n2️⃣ **一键批量转移（2026-12-23 新上线）**：打开 https://ailgns.dev → 顶部「域名」→「我的域名」→ 点顶部的「📦 批量转移」即可进入工作台：\n   • **🏠 转给同一个钱包（1 对 1 搬家/归集）**：勾选多枚 .ailgns 域名，输入目标 0x 地址或对方 .ailgns 域名，一笔交易原子转移最多 **50 枚**；\n   • **👥 分给多个钱包（1 对多团队分发）**：一次粘贴最多 200 行「域名, 收款地址或域名」，自动去重验真并按每批 50 枚一键分发；\n   • **双模式 + 四重安全保护**：推荐走官方零托管无管理员批量合约（`0x1352…59e5`，首次授权 1 次、随时可收回），也支持「🔁 逐笔直转模式（免合约授权）」；默认前端 + 链上双重锁定保护主名字防误转（全钱包搬家可手动解锁），全程使用安全转移自动拦截黑洞、自身及不兼容 NFT 合约防锁死。\n（想卖掉换 DAI 则请挂到域名市场，买家另付 3% 手续费。）"
       },
       "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
     },

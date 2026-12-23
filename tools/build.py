@@ -30,7 +30,7 @@ GROUPS = {
     "core":     ["night.js", "net.js", "lang.js", "brand.js", "app.js", "addrguard.js", "livek.js", "wallets.js", "treemap.js", "member.js", "chat.js",
                  "scan.js", "rank.js", "inbox.js", "otc.js", "menu.js", "apple-motion.js"],
     "nft":      ["nft.js"],
-    "names":    ["names.js", "names-batch.js", "genesis.js"],
+    "names":    ["names.js", "names-batch.js", "names-transfer.js", "genesis.js"],
     "kchart":   ["kchart.js"],
     "oracle":   ["oracle.js"],
     "topics":   ["topics.js"],

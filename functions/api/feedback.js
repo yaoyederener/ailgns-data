@@ -504,11 +504,13 @@ export async function onRequestPost(ctx) {
 }
 
 // 🤖 云端工单助手专用只读 AI 推理代理（仅持有效后台口令调用，严禁改动任何 KV / 业务数据，绝不回传密钥）
+// 2026-12-23 旗舰满血升级（站长明确要求不计成本升级全球最强模型）：
+// 默认首位走 GPT-6.3 Astra（经新加坡中转原生多模态识图 + 高思考档）与 Claude Opus 5.6（原生识图），兜底 Gemini 4 Carbon (high) 与 DeepSeek V4 Pro。
 async function handleAiDraft(env, b) {
-  const sys = String(b.sys || "").slice(0, 24000).trim();
-  const user = maskSensitivePiiText(String(b.user || "")).slice(0, 12000).trim();
+  const sys = String(b.sys || "").slice(0, 64000).trim();
+  const user = maskSensitivePiiText(String(b.user || "")).slice(0, 32000).trim();
   if (!user) return json({ ok: false, error: "empty prompt" }, 400);
-  const maxTokens = Math.max(128, Math.min(1600, Number(b.maxTokens) || 900));
+  const maxTokens = Math.max(256, Math.min(4096, Number(b.maxTokens) || 2400));
   const rawImgs = Array.isArray(b.imgs) ? b.imgs.slice(0, 4) : [];
   const imgs = [];
   for (const x of rawImgs) {
@@ -518,25 +520,71 @@ async function handleAiDraft(env, b) {
   }
   const hasImgs = imgs.length > 0;
   const prefer = String(b.prefer || "").toLowerCase();
-  const order = hasImgs
-    ? (prefer === "claude" ? ["claude", "gemini", "deepseek"] : ["gemini", "claude", "deepseek"])
-    : (prefer === "gemini" ? ["gemini", "deepseek", "claude"] : prefer === "claude" ? ["claude", "deepseek", "gemini"] : ["deepseek", "gemini", "claude"]);
+  const baseOrder = ["openai", "claude", "gemini", "deepseek"];
+  const order = baseOrder.includes(prefer) ? [prefer, ...baseOrder.filter((x) => x !== prefer)] : baseOrder;
   const errs = [];
   for (const eng of order) {
     try {
-      if (eng === "gemini" && env.GEMINI_API_KEY) {
+      if (eng === "openai" && env.OPENAI_API_KEY) {
+        const model = env.TICKET_OPENAI_MODEL || env.OPENAI_MODEL || "gpt-6.3-astra";
+        const uContent = hasImgs
+          ? [{ type: "text", text: user }, ...imgs.map((im) => ({ type: "image_url", image_url: { url: "data:" + im.mime + ";base64," + im.data } }))]
+          : user;
+        const headers = Object.assign(
+          { authorization: "Bearer " + env.OPENAI_API_KEY, "content-type": "application/json" },
+          env.OPENAI_RELAY_URL && env.OPENAI_RELAY_SECRET ? { "x-relay-secret": env.OPENAI_RELAY_SECRET } : {}
+        );
+        const r = await fetch(env.OPENAI_RELAY_URL || "https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            model,
+            max_completion_tokens: maxTokens,
+            reasoning_effort: "high",
+            stream: false,
+            messages: [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: uContent }],
+          }),
+          signal: AbortSignal.timeout(55000),
+        });
+        if (r.ok) {
+          const j = await r.json();
+          const msg = (((j.choices || [])[0] || {}).message) || {};
+          const text = String(msg.content || "").trim();
+          if (text && !msg.refusal) return json({ ok: true, text, engine: "openai:" + model, vision: hasImgs });
+          errs.push(msg.refusal ? "openai:refusal" : "openai:empty");
+        } else errs.push("openai:" + r.status);
+      } else if (eng === "claude" && env.ANTHROPIC_API_KEY) {
+        const content = [];
+        for (const im of imgs) content.push({ type: "image", source: { type: "base64", media_type: im.mime, data: im.data } });
+        content.push({ type: "text", text: user });
+        const model = env.TICKET_CLAUDE_MODEL || env.CLAUDE_MODEL || "claude-opus-5-6";
+        const r = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+          body: JSON.stringify({ model, max_tokens: maxTokens, ...(sys ? { system: sys } : {}), messages: [{ role: "user", content }] }),
+          signal: AbortSignal.timeout(55000),
+        });
+        if (r.ok) {
+          const j = await r.json();
+          const text = (j.content || []).map((c) => c.text || "").join("").trim();
+          if (text) return json({ ok: true, text, engine: "claude:" + model, vision: hasImgs });
+          errs.push("claude:empty");
+        } else errs.push("claude:" + r.status);
+      } else if (eng === "gemini" && env.GEMINI_API_KEY) {
         const parts = [{ text: user }];
         for (const im of imgs) parts.push({ inlineData: { mimeType: im.mime, data: im.data } });
-        const model = env.GEMINI_MODEL || "gemini-4-carbon";
+        const model = env.TICKET_GEMINI_MODEL || env.GEMINI_MODEL || "gemini-4-carbon";
+        const genCfg = { maxOutputTokens: maxTokens, temperature: 0.2 };
+        if (/^gemini-[34]/i.test(model)) genCfg.thinkingConfig = { thinkingLevel: "high" };
         const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
           method: "POST",
           headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
           body: JSON.stringify({
             ...(sys ? { systemInstruction: { parts: [{ text: sys }] } } : {}),
             contents: [{ role: "user", parts }],
-            generationConfig: { maxOutputTokens: maxTokens, temperature: 0.2 },
+            generationConfig: genCfg,
           }),
-          signal: AbortSignal.timeout(25000),
+          signal: AbortSignal.timeout(50000),
         });
         if (r.ok) {
           const j = await r.json();
@@ -545,31 +593,14 @@ async function handleAiDraft(env, b) {
           if (text) return json({ ok: true, text, engine: "gemini:" + model, vision: hasImgs });
           errs.push("gemini:empty");
         } else errs.push("gemini:" + r.status);
-      } else if (eng === "claude" && env.ANTHROPIC_API_KEY) {
-        const content = [];
-        for (const im of imgs) content.push({ type: "image", source: { type: "base64", media_type: im.mime, data: im.data } });
-        content.push({ type: "text", text: user });
-        const model = env.CLAUDE_MODEL || "claude-sonnet-5-5";
-        const r = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-          body: JSON.stringify({ model, max_tokens: maxTokens, ...(sys ? { system: sys } : {}), messages: [{ role: "user", content }] }),
-          signal: AbortSignal.timeout(25000),
-        });
-        if (r.ok) {
-          const j = await r.json();
-          const text = (j.content || []).map((c) => c.text || "").join("").trim();
-          if (text) return json({ ok: true, text, engine: "claude:" + model, vision: hasImgs });
-          errs.push("claude:empty");
-        } else errs.push("claude:" + r.status);
       } else if (eng === "deepseek" && env.DEEPSEEK_API_KEY) {
-        const model = env.DEEPSEEK_MODEL || "deepseek-flash";
+        const model = env.TICKET_DEEPSEEK_MODEL || "deepseek-v4-pro";
         const promptUser = hasImgs ? user + "\n\n（注：客户附带 " + imgs.length + " 张截图，当前降级文本通道无法看图；如必须看图才能判断，请直接归类为 T1/T3 标记 doing 并通知站长人工查看截图。）" : user;
         const r = await fetch("https://api.deepseek.com/chat/completions", {
           method: "POST",
           headers: { authorization: "Bearer " + env.DEEPSEEK_API_KEY, "content-type": "application/json" },
-          body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0.2, stream: false, thinking: { type: "disabled" }, messages: [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: promptUser }] }),
-          signal: AbortSignal.timeout(25000),
+          body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0.2, stream: false, messages: [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: promptUser }] }),
+          signal: AbortSignal.timeout(50000),
         });
         if (r.ok) {
           const j = await r.json();

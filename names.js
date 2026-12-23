@@ -327,7 +327,7 @@
     tipAt = Date.now(); tipN++;
     var t = String(msg), kind = /消费上限/.test(t)
       ? '<b class="nm-warn">⚠️ 钱包里如果有「消费上限 / 金额」数字，千万不要改！</b><br>那是名字的编号，不是价格，直接点确定'
-      : /域名市场首次授权|批量销毁合约/.test(t)
+      : /域名市场首次授权|批量销毁合约|批量转移合约/.test(t)
         ? '<div class="nm-big-safe"><b>🛡️ 看到钱包黄色「允许转移所有未知 NFT 合集」提醒请放心！</b><span>这是本站官方无管理员合约的标准授权，<b>完全安全、不扣钱</b>，仅操作你主动选中的域名，绝不动其它域名和资金，只需确认这一次。</span></div>'
       : /首次授权/.test(t)
         ? '这一步是<b class="nm-free">首次授权，不扣钱</b>，只需一次，以后每次扫单只要确认 1 次'
@@ -406,23 +406,35 @@
     }, function () { return false; });
   }
   A.nm = { yearPrice: yearPrice, valid: valid, connect: connect, prepay: prepay, register: register, regData: regData, sendCalls: sendCalls, srcDaily: function () { return SRC_DAILY; }, setDaily: function (v) { SRC_DAILY = !!v; }, account: function () { return account; }, NAMES: function () { return NAMES; }, AILGNS_NFT: CONTRACTS.ailgns,
-    tx: tx, DAI: DAI, owned: ownedList, u256: u256, // 销毁页（genesis.js）用：列出钱包里的创世名与批量销毁编码
+    CONTRACTS: CONTRACTS, OTC: OTC, SEL: SEL, str: str, word: word, addrOf: addrOf, decStr: decStr,
+    tx: tx, DAI: DAI, owned: ownedList, ownedAll: ownedListAll, u256: u256, // 销毁页（genesis.js）与批量转移（names-transfer.js）共用
     primaryOf: function (addr) { return call2(CONTRACTS.ailgns, SEL.nameOf + A.pad(addr)).then(function (r) { try { return decStr(r); } catch (e) { return ""; } }, function () { return ""; }); },
-    primaryOfStrict: function (addr) {
-      if (!/^0x[0-9a-f]{40}$/i.test(String(addr || ""))) return Promise.reject(new Error("地址格式无效"));
-      return call2(CONTRACTS.ailgns, SEL.nameOf + A.pad(addr)).then(function (r) {
-        if (typeof r !== "string" || !/^0x[0-9a-f]{128,}$/i.test(r)) throw new Error("主名字链上返回格式异常");
-        var off = parseInt(r.slice(2, 66), 16), byteLen = parseInt(r.slice(66, 130), 16);
-        if (off !== 32 || !isFinite(byteLen) || byteLen < 0 || byteLen > 256 || r.length < 130 + byteLen * 2) {
-          throw new Error("主名字 ABI 载荷异常");
-        }
-        return String(decStr(r) || "").trim().toLowerCase().replace(/\.ailgns$/, "");
-      });
-    },
+    primaryOfStrict: function (addr) { return primaryOfStrictFor("ailgns", addr); },
+    primaryOfStrictFor: primaryOfStrictFor,
     idOf: function (label) { return call(SEL.idOf + u256(0x20) + str(label)).then(function (r) { return word(r, 0); }); }, // 大奖一键注册并销毁：名字 → tokenId（64 位 hex）
+    idOfFor: function (tld, label) {
+      var C = CONTRACTS[tld] || CONTRACTS.ailgns;
+      return call2(C, SEL.idOf + u256(0x20) + str(label)).then(function (r) { return word(r, 0); });
+    },
+    resolveName: function (tld, label) {
+      var C = CONTRACTS[tld] || CONTRACTS.ailgns;
+      return call2(C, SEL.resolve + u256(0x20) + str(label)).then(addrOf);
+    },
     allowance: function (token, spender) { return call2(token, SEL.allowance + A.pad(account) + A.pad(spender)).then(BigInt); },
     balance: function (token) { return call2(token, "0x70a08231" + A.pad(account)).then(BigInt); },
     sign: function (text) { return connect().then(function () { bigTip("签名"); return A.wallets.ask(eth, { method: "personal_sign", params: [utf8hex(text), account] }); }).then(function (r) { bigTip(""); return r; }, function (e) { bigTip(""); throw e; }); } };
+  function primaryOfStrictFor(tld, addr) {
+    var C = CONTRACTS[tld] || CONTRACTS.ailgns;
+    if (!/^0x[0-9a-f]{40}$/i.test(String(addr || ""))) return Promise.reject(new Error("地址格式无效"));
+    return call2(C, SEL.nameOf + A.pad(addr)).then(function (r) {
+      if (typeof r !== "string" || !/^0x[0-9a-f]{128,}$/i.test(r)) throw new Error("主名字链上返回格式异常");
+      var off = parseInt(r.slice(2, 66), 16), byteLen = parseInt(r.slice(66, 130), 16);
+      if (off !== 32 || !isFinite(byteLen) || byteLen < 0 || byteLen > 256 || r.length < 130 + byteLen * 2) {
+        throw new Error("主名字 ABI 载荷异常");
+      }
+      return String(decStr(r) || "").trim().toLowerCase().replace(/\.(ailgns|lgns)$/, "");
+    });
+  }
   // 注册进度条：按提示文字往前走，只进不退；等链上确认时慢慢爬
   function progSay(st) {
     var bar = document.createElement("div"), p = 0, tm; bar.className = "nm-prog"; bar.innerHTML = "<i></i>"; st.before(bar);
@@ -461,7 +473,7 @@
     // 路由只保留 0x 地址参数，名字自己从网址里取
     var wantBatch = /^#\/names\/batch$/.test(location.hash); /* ailgns.dev/#/names/batch = 直接打开批量注册（极速预言家「去买票」、客服给客户的网址都用它；不靠浏览器记标记，新标签页打开也行） */
     var q = wantBatch ? "" : decodeURIComponent((location.hash.split("/")[2] || "").split("?")[0]).toLowerCase(), m = q.match(/\.(ailgns|lgns)$/); // ?pri=1 是预言家页跳过来设主名字的标记
-    if (q === "otc" || q === "want" || q === "mine" || q === "burn") q = ""; // #/names/otc、#/names/want、#/names/mine、#/names/burn 是子栏目，不是搜索域名
+    if (q === "otc" || q === "want" || q === "mine" || q === "burn" || q === "transfer") q = ""; // #/names/otc、#/names/want、#/names/mine、#/names/burn、#/names/transfer 是子栏目，不是搜索域名
     // 每日预言家入口：#/names/~daily 进来 → 记住「这次是从每日预言家来注册的」，之后在域名页里搜名字、付款都带记号；回到光秃秃的 #/names（点顶部「域名」）就退出
     try {
       if (wantBatch) sessionStorage.removeItem("nm:src"); // 批量注册是极速预言家通道：不带每日预言家的记号
@@ -540,18 +552,47 @@
         '<section class="card nmx-card"><div class="card-head"><h2>成交排行</h2><span class="muted">链上真实成交数据</span></div><div id="nm-rank"></div></section>' +
       '</div>' +
       '<div class="nmx-pane" id="nmx-p-mine" hidden>' +
-        '<section class="card nmx-card" id="nm-mycard"><div class="card-head"><h2>域名查询</h2><button type="button" class="nm-myw nmx-walbtn" id="nm-myw">👛 查我的钱包</button></div>' +
-          '<form class="nm-search nmx-qsearch" id="nm-myf"><input id="nm-mya" placeholder="输入 0x 地址或域名" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="submit">查询</button></form>' +
-          '<div id="nm-myr"></div></section>' +
-        '<section class="card nmx-card" id="nm-ord"><div class="card-head"><h2>域名订单查询</h2><span class="muted">在挂的单 + 买入 / 卖出记录，链上可查</span></div>' +
-          '<div class="nm-rk nmx-rk"><input id="nm-oa" placeholder="输入钱包地址 0x… 查挂单与成交" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" id="nm-ob">查询</button></div><div id="nm-olo"></div><div id="nm-ol"></div></section>' +
+        '<div class="nmt-subbar" id="nmt-subbar" role="tablist" aria-label="我的域名功能切换">' +
+          '<button type="button" role="tab" aria-selected="true" data-mview="list" class="on nmt-hit">📋 域名列表</button>' +
+          '<button type="button" role="tab" aria-selected="false" data-mview="transfer" class="nmt-hit">📦 批量转移</button>' +
+        '</div>' +
+        '<div id="nmt-view-list">' +
+          '<section class="card nmx-card" id="nm-mycard"><div class="card-head"><h2>域名查询</h2><button type="button" class="nm-myw nmx-walbtn" id="nm-myw">👛 查我的钱包</button></div>' +
+            '<form class="nm-search nmx-qsearch" id="nm-myf"><input id="nm-mya" placeholder="输入 0x 地址或域名" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="submit">查询</button></form>' +
+            '<div id="nm-myr"></div></section>' +
+          '<section class="card nmx-card" id="nm-ord"><div class="card-head"><h2>域名订单查询</h2><span class="muted">在挂的单 + 买入 / 卖出记录，链上可查</span></div>' +
+            '<div class="nm-rk nmx-rk"><input id="nm-oa" placeholder="输入钱包地址 0x… 查挂单与成交" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" id="nm-ob">查询</button></div><div id="nm-olo"></div><div id="nm-ol"></div></section>' +
+        '</div>' +
+        '<div id="nmt-view-transfer" hidden></div>' +
       '</div>' +
       '<div class="nmx-pane" id="nmx-p-burn" hidden></div>' +
       '</div>';
     document.getElementById("nm-t").value = TLD;
 
     // 5 分区标签切换（注册 / 市场 / 排行榜 / 我的域名 / 销毁）
-    var curTab = "reg", burnMounted = false;
+    var curTab = "reg", burnMounted = false, mineView = "list", transferMounted = false;
+    function switchMineView(view) {
+      if (view !== "transfer") view = "list";
+      mineView = view;
+      var sb = document.getElementById("nmt-subbar");
+      if (sb) sb.querySelectorAll("button[data-mview]").forEach(function (b) {
+        var on = b.getAttribute("data-mview") === view;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      var vl = document.getElementById("nmt-view-list"), vt = document.getElementById("nmt-view-transfer");
+      if (vl) vl.hidden = view !== "list";
+      if (vt) vt.hidden = view !== "transfer";
+      if (view === "transfer" && vt && A.namesTransfer && A.namesTransfer.mount) {
+        if (!transferMounted) { transferMounted = true; A.namesTransfer.mount(vt); }
+        else if (A.namesTransfer.refresh) A.namesTransfer.refresh();
+      }
+    }
+    var nmtSubbar = document.getElementById("nmt-subbar");
+    if (nmtSubbar) nmtSubbar.onclick = function (e) {
+      var b = e.target.closest("button[data-mview]"); if (!b) return;
+      switchMineView(b.getAttribute("data-mview"));
+    };
     function switchTab(tab, noScroll) {
       if (["reg", "market", "rank", "mine", "burn"].indexOf(tab) < 0) tab = "reg";
       curTab = tab;
@@ -565,10 +606,13 @@
         var p = document.getElementById("nmx-p-" + k);
         if (p) p.hidden = k !== tab;
       });
-      if (tab === "mine" && account) {
-        var oi = document.getElementById("nm-oa"), ol = document.getElementById("nm-ol");
-        if (oi && !oi.value) oi.value = account;
-        if (ol && !ol.innerHTML) orders(account);
+      if (tab === "mine") {
+        if (account) {
+          var oi = document.getElementById("nm-oa"), ol = document.getElementById("nm-ol");
+          if (oi && !oi.value) oi.value = account;
+          if (ol && !ol.innerHTML) orders(account);
+        }
+        if (mineView === "transfer" && A.namesTransfer && A.namesTransfer.refresh) A.namesTransfer.refresh();
       }
       if (tab === "burn" && A.genesisBurn && A.genesisBurn.tab) {
         var bp = document.getElementById("nmx-p-burn");
@@ -676,7 +720,7 @@
           }).join("") + '<small>说明域名已经转到别的钱包（或卖掉了）。用上面显示的那个钱包登录/查询，就能看到它。</small></div>'
             : onMk.length ? "" : '<p class="muted">这个地址钱包里没有域名（刚注册的等 10 秒再查）。</p><p class="muted">💡 如果你确定注册过：可能是用<b>另一个钱包</b>注册的。换成注册时付款的那个钱包地址再查一次。</p>') + '<div id="nm-myo"></div>'; paidRec(a, o, self); myOpen(a, document.getElementById("nm-myo")); return; }
         var g = list.filter(function (x) { return x.no; }).length;
-        o.innerHTML = '<p class="nm-my-sum" id="nm-mysum">共 <b>' + list.length + "</b> 个域名" + (g ? "，其中 <b>" + g + "</b> 个是🌟创世域名" : "") + "</p>" + list.map(function (x) {
+        o.innerHTML = '<div class="nmt-sum-bar"><p class="nm-my-sum" id="nm-mysum">共 <b>' + list.length + "</b> 个域名" + (g ? "，其中 <b>" + g + "</b> 个是🌟创世域名" : "") + "</p>" + (self && list.length >= 2 ? '<button type="button" class="nmt-quick-btn" id="nmt-quick-open">📦 批量转移 →</button>' : "") + "</div>" + list.map(function (x) {
           var full = '<span class="nm-my-l">' + esc(x.label) + '</span><span class="nm-my-tld">.' + x.t + "</span>";
           var href = "#/names/" + encodeURIComponent(x.label + "." + x.t);
           var pl = !x.no && x.gk && x.t === "ailgns"; // 普通域名：创世表读到了、这个名字不在里面
@@ -725,6 +769,7 @@
       }
     };
     document.getElementById("nm-myr").onclick = function (e) {
+      var qb = e.target.closest("#nmt-quick-open"); if (qb) { switchMineView("transfer"); return; }
       var gv = e.target.closest(".nm-my-give"); if (gv) { giveForm(gv); return; }
       var b = e.target.closest(".nm-my-sell"); if (!b) return;
       try { sessionStorage.setItem("nm:sellpick", b.getAttribute("data-full")); } catch (x) { /* 忽略 */ }
@@ -742,7 +787,15 @@
       connect().then(function () { var mya = document.getElementById("nm-mya"); if (!mya) return; /* 连钱包时客户可能已离开域名页 */ mya.value = account; myNames(account); }, function (e) { A.errTip(e.message || String(e), document.getElementById("nm-myw")); });
     };
     if (/^#\/names\/mine(?:$|[/?#])/i.test(location.hash)) switchTab("mine", true);
+    if (/^#\/names\/transfer(?:$|[/?#])/i.test(location.hash)) { switchTab("mine", true); switchMineView("transfer"); }
     if (/^#\/names\/burn(?:$|[/?#])/i.test(location.hash)) switchTab("burn", true);
+    A.nm.refreshMyNames = function (a) {
+      var mya = document.getElementById("nm-mya");
+      if (mya && String(mya.value || "").trim().toLowerCase() === String(a || "").toLowerCase()) {
+        genCache = {};
+        myNames(a);
+      }
+    };
     // 🎁 转赠：主人把名字转给别的地址（比如小号转大号）。不扣钱，只花一点 Gas；对方可以填 0x 地址或域名
     function giveBtn(t, id, full) { return '<button type="button" class="nm-my-give" data-t="' + t + '" data-id="' + id + '" data-full="' + esc(full) + '">🎁 转赠</button>'; }
     function giveForm(b) {
@@ -1556,6 +1609,39 @@
       movedOf[a] = (j.moved || []).map(function (x) { return { t: "ailgns", label: x.label, to: x.to }; });
       return j.list.map(function (x) { return { t: "ailgns", id: x.id, label: x.label, exp: x.exp || 0, no: x.no || 0, gk: j.gk ? 1 : 0 }; });
     }).catch(function () { return ownedListChain(a); });
+  }
+  function ownedSingleTldChain(t, a) {
+    var C = CONTRACTS[t];
+    if (!C) return Promise.resolve([]);
+    var pad = "0x" + A.pad(a);
+    function on(d) { return A.bcall(C, d); }
+    return logs(C, T_XFER, START[t]).then(function (l) {
+      var ids = {}; l.forEach(function (x) { if (x[1][2] === pad) ids[x[1][3]] = 1; });
+      return Promise.all(Object.keys(ids).map(function (id) {
+        var h = id.slice(2);
+        return on(SEL.ownerOf + h).then(function (w) {
+          var cur = addrOf(w);
+          if (cur !== a) return null;
+          return Promise.all([on(SEL.labelOf + h), on(SEL.expires + h), genesis(t).catch(function () { return {}; })]).then(function (x) {
+            return { t: t, id: h, label: decStr(x[0]), exp: Number(BigInt("0x" + word(x[1], 0))), no: x[2][h] || 0, gk: 0 };
+          });
+        }, function () { return null; });
+      }));
+    }).then(function (xs) { return xs.filter(function (x) { return x && x.label; }); }, function () { return []; });
+  }
+  function ownedListAll(a) {
+    var ailP = ownedList(a);
+    var lgnsP = W.rpcOn("anubis", "eth_call", [{ to: CONTRACTS.lgns, data: "0x70a08231" + A.pad(a) }, "latest"])
+      .then(function (r) { return BigInt(r || "0x0") > 0n ? ownedSingleTldChain("lgns", a) : []; }, function () { return []; });
+    return Promise.all([ailP, lgnsP]).then(function (res) {
+      var seen = {}, out = [];
+      (res[0] || []).concat(res[1] || []).forEach(function (x) {
+        if (!x || !x.id) return;
+        var k = x.t + ":" + String(x.id).toLowerCase();
+        if (!seen[k]) { seen[k] = 1; out.push(x); }
+      });
+      return out;
+    });
   }
   function ownedListChain(a) {
     movedOf[a] = [];

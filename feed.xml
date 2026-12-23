@@ -65,6 +65,20 @@
     <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/lpmatch (टॉप बार का दूसरा टैब) पर Anubis Chain (Chain ID 6714) के केवल एक टोकन से 3-चरण वाली LP कारपूल में हिस्सा लिया…</summary>
   </entry>
   <entry>
+    <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
+    <id>https://ailgns.dev/reference/zh/faq/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。</summary>
+  </entry>
+  <entry>
+    <title type="text">Common questions: trading AiLGNS and LGNS OTC, fees, wallets and names | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/faq/"/>
+    <id>https://ailgns.dev/reference/en/faq/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">Common questions about trading AiLGNS and LGNS OTC, trading fees, expiry refunds, approval risks, wallets, the bridge and names.</summary>
+  </entry>
+  <entry>
     <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/"/>
     <id>https://ailgns.dev/reference/ko/</id>
@@ -231,20 +245,6 @@
     <id>https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/</id>
     <updated>2026-12-21T00:00:00Z</updated>
     <summary type="text">ailgns.dev के ऊपर दाईं ओर घंटी पर टैप करें या https://ailgns.dev/#/inbox खोलें और वॉलेट से एक बार साइन करें, आपका इनबॉक्स खुल जाएगा।</summary>
-  </entry>
-  <entry>
-    <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
-    <id>https://ailgns.dev/reference/zh/faq/</id>
-    <updated>2026-12-21T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。</summary>
-  </entry>
-  <entry>
-    <title type="text">Common questions: trading AiLGNS and LGNS OTC, fees, wallets and names | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/faq/"/>
-    <id>https://ailgns.dev/reference/en/faq/</id>
-    <updated>2026-12-21T00:00:00Z</updated>
-    <summary type="text">Common questions about trading AiLGNS and LGNS OTC, trading fees, expiry refunds, approval risks, wallets, the bridge and names.</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS 点对点抵押借贷（#/lend）全解：押 AiLGNS / LGNS / gLGNS 借 DAI、1% 手续费与不清算规则 | AiLGNS OTC</title>

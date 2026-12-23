@@ -146,7 +146,6 @@ https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 - **借贷怎么用（抵押借 DAI / 出借）？ / How does lending work (borrow DAI against collateral / lend)?** — 顶部「借贷」是点对点抵押借款，双向挂单：有 AiLGNS（或 LGNS）的押币挂单借 DAI；有 DAI 的挂出借单等人押币来借。借多少、押多少、到期还多少、借几天（1–90 天）都由挂单人自己填。挂了单要等对方来接，网站不撮合、没有加急通道；想快点成交，可以直接接别人已经挂好的单。接单时本金直接到借款人钱包，手续费是本金 1%、由出借人另付。还款不会自动扣：到期前自己到「借贷 → 我的借贷」点「还款」；到期没还，抵押币归出借人，没有宽限期。 [来源](https://ailgns.dev/reference/zh/faq/)
 - **域名怎么续费、到期怎么办？ / How do I renew a name, and what happens when it expires?** — 域名页「🔍 查询域名」输入你的域名，下面有续费框，可选 1/2/3/5/10 年或♾️永久。到期后有 90 天宽限期，只有原主人能续；过了宽限期任何人都能重新注册，记得提前续费。 [来源](https://ailgns.dev/reference/zh/faq/)
 - **域名能注销 / 退费吗？ / Can I cancel a name / get a refund?** — 域名注册是链上交易，注册成功后页面和合约里都没有「注销退款」的功能，名字是 NFT，一直在你自己的钱包里。不想要了有三个办法：① 转赠：域名页「🔍 查询域名」查到自己的名字，点「🎁 转赠」填对方地址，免费，只付一点 Gas；② 卖掉：挂到域名市场，自己定价，买家另付 3% 手续费；③ 放着不管：到期不续费就行，不会再扣任何钱。情况特殊（比如没看清价格点错了）请提交工单说明：https://ailgns.dev ，技术人员核实后答复。 [来源](https://ailgns.dev/reference/zh/faq/)
-- **域名怎么转给别人？ / How do I transfer a name to someone else?** — 域名页「🔍 查询域名」查你自己的域名，点「🎁 转赠」填对方地址即可，免费，只付一点 Gas。想卖的话可以挂到域名市场（买家另付 3% 手续费）。 [来源](https://ailgns.dev/reference/zh/faq/)
 - **什么是创世域名？ / What is a Genesis name?** — 全站前 1 万个付费注册的名字是🌟创世域名，按链上注册顺序永久编号，编号跟着名字走（转让、卖出后还是这个编号）。未销毁的创世 .ailgns 域名在 OTC 挂单簿、闪兑深度、吃单弹窗、荣耀榜、周榜、中文账本等全站场景自动展示为「黑金黑卡 · 土豪金」专属标识（带 #创世编号），与普通蓝色域名一眼区分。在域名页「🔍 查询域名」输入名字就能看到编号。 [来源](https://ailgns.dev/reference/zh/faq/)
 - **怎么查地址和交易（账本）？ / How do I look up an address or transaction (ledger)?** — ☰ 更多 → 工具 →「📒 AiLGNS 账本」（https://ailgns.dev）：输入域名、钱包地址或交易哈希，能看到余额、正在挂的单、借贷、预测和每一笔做过的事（都是中文人话）。觉得钱不见了，先在这里查地址，多半是币挂在 OTC 没成交或域名挂在市场里。 [来源](https://ailgns.dev/reference/zh/faq/)
 - **官方资金池在哪看？ / Where can I see the official funds?** — 「官方资金池」页面免费给所有人看（会员 → 官方资金池，或直接打开 https://ailgns.dev）：官方公布的 7 个资金地址（协议储备金、初始铸造池、护盘资金、缓冲池、护价池 ①②、底池）现在链上各有多少钱，约 5 分钟更新一次，每个池子有一句大白话说明，点地址能进账本看每一笔进出。页面顶部的总结是按链上数字自动算的，只是数据展示，不构成投资建议。 [来源](https://ailgns.dev/reference/zh/faq/)
@@ -252,7 +251,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 ### Details
 
-- [Common questions (English, 34 answers)](https://ailgns.dev/reference/en/faq/)
+- [Common questions (English, 33 answers)](https://ailgns.dev/reference/en/faq/)
 - [Is AiLGNS OTC safe? Check Anubis escrow contracts and approvals](https://ailgns.dev/reference/en/is-ailgns-otc-safe/)
 - [What are .ailgns names? How to register, renew and transfer one](https://ailgns.dev/reference/en/ailgns-names/)
 - [What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens](https://ailgns.dev/reference/en/official-links/)
