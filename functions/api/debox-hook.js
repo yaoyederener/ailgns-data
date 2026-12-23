@@ -1,6 +1,6 @@
 // DeBox 机器人的 Webhook + 双群免 @ 智能秒回引擎（支持官方 Webhook 与 macmini 只读监听安全中继）
 // 私聊：强制官方 Webhook 密钥鉴权（fail-closed）+ D1 频控与私聊 AI 日上限 + 绑定钱包 / 查绑定 / 解绑 / AI 客服
-// 群聊：双群白名单 + D1 SQLite ACID 原子去重/限流/发送配额与不可退还 AI 预算 + 昵称防伪消毒 + 高频短问秒回 + 陈述型痛点捕获 + gpt-6.3-astra 智能 SKIP 防插嘴 + 全链路脱敏
+// 群聊：双群白名单 + D1 SQLite ACID 原子去重/限流/发送配额与不可退还 AI 预算 + 昵称防伪消毒 + 高频短问秒回 + 陈述型痛点捕获 + 智能 SKIP 防插嘴 + 全链路脱敏
 import { sendDebox } from "../../lib/debox.js";
 import { SUPPORT_USER } from "../../lib/support.js";
 import { domainsText, pushDomains } from "../../lib/domains.js";

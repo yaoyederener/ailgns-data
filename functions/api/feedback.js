@@ -23,6 +23,7 @@ import { SUPPORT_USER } from "../../lib/support.js";
 import { reviewerOf } from "../../lib/reviewers.js";
 import { clientIp } from "../../lib/clientip.js";
 import { maskSensitivePiiText, maskTicketRecord } from "../../lib/pii.js";
+import { resolveOpenAIModel, openaiHeaders, openaiUrl } from "../../lib/openai.js";
 const OWNER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 站长站内信（谷歌社交账号钱包）
 
 // 后台口令：FEEDBACK_KEY（站长自己设的，专给工单后台）、BACKUP_KEY（keeper 用的随机长串）或 TICKET_BOT_KEY（站长本机全自动工单机器人专用）都认
@@ -504,13 +505,13 @@ export async function onRequestPost(ctx) {
 }
 
 // 🤖 云端工单助手专用只读 AI 推理代理（仅持有效后台口令调用，严禁改动任何 KV / 业务数据，绝不回传密钥）
-// 2026-12-23 旗舰满血升级（站长明确要求不计成本升级全球最强模型）：
-// 默认首位走 GPT-6.3 Astra（经新加坡中转原生多模态识图 + 高思考档）与 Claude Opus 5.6（原生识图），兜底 Gemini 4 Carbon (high) 与 DeepSeek V4 Pro。
+// 2026-12-23 费用紧急修复：默认不再走 GPT-6.3 Astra。有截图时 Gemini → Claude → DeepSeek，纯文本 DeepSeek → Gemini → Claude。
+// 只有显式设置 TICKET_OPENAI_MODEL / OPENAI_MODEL，或请求 prefer=openai 时才调用 OpenAI；系统提示上限收回 24k，避免巨大 cache writes。
 async function handleAiDraft(env, b) {
-  const sys = String(b.sys || "").slice(0, 64000).trim();
-  const user = maskSensitivePiiText(String(b.user || "")).slice(0, 32000).trim();
+  const sys = String(b.sys || "").slice(0, 24000).trim();
+  const user = maskSensitivePiiText(String(b.user || "")).slice(0, 12000).trim();
   if (!user) return json({ ok: false, error: "empty prompt" }, 400);
-  const maxTokens = Math.max(256, Math.min(4096, Number(b.maxTokens) || 2400));
+  const maxTokens = Math.max(128, Math.min(1600, Number(b.maxTokens) || 900));
   const rawImgs = Array.isArray(b.imgs) ? b.imgs.slice(0, 4) : [];
   const imgs = [];
   for (const x of rawImgs) {
@@ -520,27 +521,25 @@ async function handleAiDraft(env, b) {
   }
   const hasImgs = imgs.length > 0;
   const prefer = String(b.prefer || "").toLowerCase();
-  const baseOrder = ["openai", "claude", "gemini", "deepseek"];
-  const order = baseOrder.includes(prefer) ? [prefer, ...baseOrder.filter((x) => x !== prefer)] : baseOrder;
+  const openaiModel = resolveOpenAIModel(env, true) || (prefer === "openai" && env.OPENAI_API_KEY ? "gpt-4o-mini" : "");
+  const cheapOrder = hasImgs
+    ? (prefer === "claude" ? ["claude", "gemini", "deepseek"] : ["gemini", "claude", "deepseek"])
+    : (prefer === "gemini" ? ["gemini", "deepseek", "claude"] : prefer === "claude" ? ["claude", "deepseek", "gemini"] : ["deepseek", "gemini", "claude"]);
+  const order = prefer === "openai" && openaiModel ? ["openai", ...cheapOrder] : cheapOrder.concat(openaiModel && prefer !== "openai" ? ["openai"] : []);
   const errs = [];
   for (const eng of order) {
     try {
-      if (eng === "openai" && env.OPENAI_API_KEY) {
-        const model = env.TICKET_OPENAI_MODEL || env.OPENAI_MODEL || "gpt-6.3-astra";
+      if (eng === "openai" && openaiModel) {
+        const model = openaiModel;
         const uContent = hasImgs
           ? [{ type: "text", text: user }, ...imgs.map((im) => ({ type: "image_url", image_url: { url: "data:" + im.mime + ";base64," + im.data } }))]
           : user;
-        const headers = Object.assign(
-          { authorization: "Bearer " + env.OPENAI_API_KEY, "content-type": "application/json" },
-          env.OPENAI_RELAY_URL && env.OPENAI_RELAY_SECRET ? { "x-relay-secret": env.OPENAI_RELAY_SECRET } : {}
-        );
-        const r = await fetch(env.OPENAI_RELAY_URL || "https://api.openai.com/v1/chat/completions", {
+        const r = await fetch(openaiUrl(env), {
           method: "POST",
-          headers,
+          headers: openaiHeaders(env),
           body: JSON.stringify({
             model,
             max_completion_tokens: maxTokens,
-            reasoning_effort: "high",
             stream: false,
             messages: [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: uContent }],
           }),
