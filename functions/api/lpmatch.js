@@ -26,6 +26,7 @@ import {
   computeVaultFreeAilWei,
   buildDisputedEntryMatcher,
   rebalanceQueuedAil,
+  buildQueueInfo,
   reconcileEntriesWithRefundLedger,
   computeRefundCap,
   validateRefundSettlement,
@@ -6773,6 +6774,8 @@ export async function onRequestGet({ request, env, waitUntil }) {
     .sort((a, b) => (prioRank(a) - prioRank(b)) || ((Number(a.createdAt) || 0) - (Number(b.createdAt) || 0)))
     .concat(rawBatches.filter((b) => !b || b.status !== "open"));
   const batches = rawSorted.map((bt) => enrichBatch(bt, viewEntries, chain));
+  let qInfo = {};
+  try { if (isAddr(a)) qInfo = buildQueueInfo(viewEntries, batches, a); } catch (e) {}
   const openBatches = batches.filter((b) => b.status === "open").length;
   const activeBatches = batches.filter((b) => b.status === "active").length;
 
@@ -6800,7 +6803,11 @@ export async function onRequestGet({ request, env, waitUntil }) {
   const vaultAil = (chain && chain.vault) ? chain.vault.ailBal : 0;
   const availableMatchAil = r6(Math.max(0, vaultAil - unpaidRewardAil));
 
-  let myEntries = isAddr(a) ? viewEntries.filter((e) => low(e.user) === a).map((e) => (e.status === "queued" && e.side === "ail" ? { ...e, autoPool: true } : e)) : [];
+  let myEntries = isAddr(a)
+    ? viewEntries.filter((e) => low(e.user) === a).map((e) => (e.status === "queued"
+      ? { ...e, ...(e.side === "ail" ? { autoPool: true } : {}), ...(qInfo[e.id] ? { queueInfo: qInfo[e.id] } : {}) }
+      : e))
+    : [];
   if (kv && myEntries.length) {
     const myRfList = myEntries.filter((e) => e.status === "refund_requested").slice(0, 12);
     if (myRfList.length) {

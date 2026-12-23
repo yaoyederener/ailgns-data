@@ -320,6 +320,68 @@
     if (v < 0.01) return "<$0.01";
     return "$" + fmtNum(v, v >= 1000 ? 0 : 2);
   }
+  function fmtAilPer(v) { v = Number(v) || 0; return fmtNum(v, v >= 10 ? 3 : v >= 1 ? 4 : v >= 0.001 ? 5 : 6); }
+  function vRng(v, f) { return Array.isArray(v) ? f(v[0]) + " ~ " + f(v[1]) : f(v); }
+  function vHead(t, s) { return '<div class="lm-v3-h"><b class="lm-v3-h-t">' + t + "</b>" + (s ? '<span class="lm-v3-note">' + s + "</span>" : "") + "</div>"; }
+  function vCell(k, v, s, cls) { return '<div class="lm-v3-cell"><span class="lm-v3-note">' + k + '</span><b class="lm-v3-cell-v ' + (cls || "") + '">' + v + "</b>" + (s ? '<span class="lm-v3-note">' + s + "</span>" : "") + "</div>"; }
+  function yieldCard(o) {
+    var top = function (v) { return Array.isArray(v) ? v[1] : v; }, more = top(o.yc) - top(o.yr);
+    var usd = function (v) { return "≈ " + vRng(v, function (x) { return fmtUsdEst(x * o.px); }); };
+    var big = function (k, v, f) { return '<div class="lm-v3-cell"><span class="lm-v3-note">' + k + '</span><b class="lm-v3-big" data-nolang>+' + vRng(v, f) + '</b><span class="lm-v3-note">AiLGNS ' + usd(v) + "</span></div>"; };
+    var row = function (k, v, pct, cls) {
+      return '<div class="lm-v3-yr-r ' + cls + '"><span>' + k + '</span><span class="lm-v3-bar"><i class="lm-v3-bar-i" style="width:' + pct.toFixed(1) + '%"></i></span>' +
+        '<b class="lm-v3-yr-v" data-nolang>+' + vRng(v, fmtAilEst) + (Array.isArray(v) ? "" : " <small>" + usd(v) + "</small>") + "</b></div>";
+    };
+    return '<section class="lm-v3-calc' + (Array.isArray(o.per) ? " rg" : "") + '">' + (o.head || "") +
+      '<div class="lm-v3-y2">' + big(T("每 " + o.settle + " 天约分一次"), o.per, fmtAilPer) + big(o.k2, o.full, fmtAilEst) + "</div>" +
+      '<div class="lm-v3-yr"><b class="lm-v3-yr-h">' + o.hd + "</b>" +
+        row(T("分红每次领走"), o.yr, more > 0 && top(o.yc) > 0 ? top(o.yr) / top(o.yc) * 100 : 100, "") +
+        row(T("分红每次再投"), o.yc, 100, "hi") +
+        '<p class="lm-v3-note">' + (more > 0 && !Array.isArray(o.yc) ? T("再投多出来的") + ' <b data-nolang>' + fmtAilEst(more) + "</b> AiLGNS，" + T("是分红又生出来的分红。") : "") + T("再投要等下一班车，实际会略少。") + "</p>" +
+      "</div>" + (o.why || "") + "</section>";
+  }
+  function yieldWhy(o) {
+    var P = function (v) { return vRng(v, function (x) { return x.toFixed(x < 100 ? 1 : 0) + "%"; }); };
+    var n = Math.max(1, Math.round(o.lock / o.settle)), k = o.lock / 365;
+    var p = P(Array.isArray(o.apr) ? [o.apr[0] * k, o.apr[1] * k] : o.apr * k);
+    var li = function (a, b) { return '<li><b class="lm-v3-why-k">' + a + "</b><span>" + b + "</span></li>"; };
+    return '<ol class="lm-v3-why">' +
+      li(T("钱从哪来"), T("官方池子的实时产出，先扣 " + o.cost + " 涡轮成本") + "，" + (o.side === "ail" ? T("AiLGNS 这边分 50%，0 抽成") : esc(o.sym) + " " + T("这边分 40%")) + "，" + T("再按投入多少分到每个人。")) +
+      li(T(o.lock + " 天怎么算"), "+" + vRng(o.per, fmtAilPer) + " × " + n + " " + T("次") + " = +" + vRng(o.full, fmtAilEst) + " AiLGNS，" + T("约是本金的") + " " + p + "。") +
+      li(T("1 年怎么算"), T("分红都领走，约") + " " + P(o.apr) + "；" + T("每次都再投，约") + " " + P(o.apy) + "，" + T("因为分红也在生分红。")) +
+      li(T("满 " + o.lock + " 天以后"), T("不撤就自动续期，接着每 " + o.settle + " 天分一次；要撤出时，官方会扣 5% 的 LP。")) +
+    "</ol>";
+  }
+  function yieldStrip(es) {
+    if (!es.isLive) return "";
+    if (!es.ready) return '<p class="lm-v3-note">' + T("实时测算中…") + "</p>";
+    var n = Math.max(1, Math.round(es.lockDays / es.settleDays)), yc = es.principalAilEq * es.yrCompPct / 100;
+    var usd = function (v) { return "AiLGNS ≈ " + fmtUsdEst(v * es.ailPx); };
+    return '<div class="lm-v3-cells tint">' +
+      vCell(T("每 " + es.settleDays + " 天约分一次"), "+" + fmtAilPer(es.everySettleAil), usd(es.everySettleAil), "ok") +
+      vCell(es.mode === "renewing" ? T("每 " + es.lockDays + " 天约分") : T("满 " + es.lockDays + " 天约到手"), "+" + fmtAilEst(es.maturityAil),
+        es.mode === "locking" && es.earnedAil > 0 ? T("已分") + " " + fmtAilEst(es.earnedAil) + "，" + T("剩 " + Math.ceil(es.remDays) + " 天约") + " " + fmtAilEst(es.remainEstAil) : T("共 " + n + " 次") + " · " + usd(es.maturityAil), "ok") +
+      vCell(T("1 年 · 分红每次领走"), "+" + fmtAilEst(es.yrSimpleAil), usd(es.yrSimpleAil)) +
+      vCell(T("1 年 · 分红每次再投"), "+" + fmtAilEst(yc), usd(yc), "ok") + "</div>";
+  }
+  function queueCard(en, bt) {
+    if (en.status !== "queued" || !bt.id || (isBatchExpired(bt) && !isBatchProcessing(bt))) return "";
+    var q = en.queueInfo, ail = en.side === "ail", proc = isBatchProcessing(bt), at = proc ? batchLaunchAt(bt) : batchCloseAt(bt);
+    var cd = '<span class="lm-v3-note">' + (proc ? T("距发车") : T("距收单截止")) + ' <b data-lm-cd="' + at + '" data-nolang>' + fmtCountdown(at - Date.now()) + "</b></span>";
+    if (!q) return '<div class="lm-v3-q"><div class="lm-v3-q-h"><span>' + T("排队位置正在更新，点右上角 ↻ 可刷新") + "</span>" + cd + "</div></div>";
+    var lead = q.aheadUsers
+      ? "<span>" + T("前面还有") + ' <b class="lm-v3-q-n" data-nolang>' + q.aheadUsers + "</b> " + T("人") + "（" + q.aheadOrders + " " + T("笔") + " · " + T("约") + " " + compactTokAmt(en.tokenSym, q.aheadNum) + "）" + T("排队") + "</span>"
+      : '<b class="lm-v3-q-1">' + (q.selfAhead ? T("前面只有你自己更早的 " + q.selfAhead + " 笔") : "🎯 " + (q.st === "wait" ? T("排在队首 · 对手币一到先配你") : T("排在队首 · 本轮最先发车"))) + "</b>";
+    var tag = q.st === "full" ? ["ok", "✅ " + T("预计本轮全额发车")]
+      : q.st === "part" ? ["warn", "⚡ " + T("预计本轮部分发车，余量顺延队首")]
+      : ["", "⏳ " + T("排队等待对手币配平") + " · " + T("轮到你还差约") + " " + fmtAilEst(q.gapAil) + " AiLGNS" + (ail ? " " + T("等值的对手币") : "")];
+    var pc = function (x) { return (Math.max(0, Math.min(1, Number(x) || 0)) * 100).toFixed(2) + "%"; };
+    return '<div class="lm-v3-q"><div class="lm-v3-q-h">' + lead + '<span class="lm-v3-note">' + T("共") + ' <b data-nolang>' + q.users + "</b> " + T("人") + "</span></div>" +
+      '<div class="lm-v3-q-bar" role="img" aria-label="' + T("排在第 " + q.pos + " 笔") + '"><i class="lm-v3-q-go" style="width:' + pc(q.pctLine) + '"></i><i class="lm-v3-q-me" style="left:min(' + pc(q.pctAhead) + ",calc(100% - 12px));width:" + pc(q.pctMine) + '"></i></div>' +
+      '<div class="lm-v3-q-key"><span>' + T("你的位置") + '</span><span class="go">' + T("本轮能发车的范围") + "</span></div>" +
+      '<div class="lm-v3-q-h"><span class="lm-v3-tag ' + tag[0] + '">' + tag[1] + "</span>" + cd + "</div>" +
+      '<p class="lm-v3-note">' + (ail ? T("AiLGNS 不分池，全站排一条队。") : "") + T("位置按现在的队伍估算，有人加入或退出会变。") + "</p></div>";
+  }
   function floorNum(v, dp) {
     v = Number(v) || 0;
     if (!isFinite(v) || v <= 0) return 0;
@@ -5861,7 +5923,7 @@
         var allAilOnly = opensAll.length > 0 && opensAll.every(function (b) { return !!b.ailOnly; });
         var lgnsAilOnly = opensAll.some(function (b) { return b && b.poolId === "lgns" && !!b.ailOnly; });
         var cdDaysNum = Math.round((Number(btNow.countdownDays) || 2) * 10) / 10;
-        var stageCls = "lm-stage" + (inProc ? " proc" : isLaunching ? " launching" : exp ? " expired" : urg ? " urgent" : "");
+        var stageCls = "lm-v3-stage" + (inProc ? " proc" : isLaunching ? " launching" : exp ? " expired" : urg ? " urgent" : "");
         var liveTxt = inProc
           ? (T("1 天处理期中 · 对账 & 可申请退回"))
           : isLaunching
@@ -5888,37 +5950,19 @@
         var step1Cls = (!inProc && !isLaunching) ? "on" : "done";
         var step2Cls = inProc ? "on" : isLaunching ? "done" : "";
         var step3Cls = isLaunching ? "on" : "";
-        var cycleBarHtml =
-          '<div class="lm-cycle" aria-label="' + T("本期节奏") + '">' +
-            '<span class="lm-cy-st ' + step1Cls + '"><i>' + (step1Cls === "done" ? "✓" : "1") + "</i><b>" + T("拼车收单") + "</b></span>" +
-            '<em class="lm-cy-ln' + (step1Cls === "done" ? " on" : "") + '"></em>' +
-            '<span class="lm-cy-st ' + step2Cls + '"><i>' + (step2Cls === "done" ? "✓" : "2") + "</i><b>" + T("处理") + " " + pDays + T("天") + "</b></span>" +
-            '<em class="lm-cy-ln' + (step2Cls === "done" ? " on" : "") + '"></em>' +
-            '<span class="lm-cy-st ' + step3Cls + '"><i>3</i><b>' + T("统一发车") + "</b></span>" +
-          "</div>";
-        var centerStageHtml = isLaunching
-          ? ('<div class="lm-launch-hero"><b>🚀 ' + T("发车中") + '</b><small>' + T("本轮退款已处理完毕 · 专户正在统一 0 税上池起息") + "</small></div>" + cycleBarHtml)
-          : ('<div class="lm-cd-tiles" aria-live="off">' +
-              '<div class="lm-tile"><div class="lm-digit"><b data-lm-d data-nolang>' + sp.d + '</b></div><span data-nolang>' + units[0] + "</span></div>" +
-              '<em class="lm-colon">:</em>' +
-              '<div class="lm-tile"><div class="lm-digit"><b data-lm-h data-nolang>' + sp.h + '</b></div><span data-nolang>' + units[1] + "</span></div>" +
-              '<em class="lm-colon">:</em>' +
-              '<div class="lm-tile"><div class="lm-digit"><b data-lm-m data-nolang>' + sp.m + '</b></div><span data-nolang>' + units[2] + "</span></div>" +
-              '<em class="lm-colon">:</em>' +
-              '<div class="lm-tile"><div class="lm-digit sec" data-lm-secbox><b data-lm-s data-nolang>' + sp.s + '</b></div><span data-nolang>' + units[3] + "</span></div>" +
-            "</div>" +
-            '<div class="lm-tbar"><i data-lm-tbar style="transform:scaleX(' + pctScale.toFixed(4) + ')"></i></div>' +
-            cycleBarHtml);
+        var stepLi = function (cls, n, txt) { return '<li class="lm-v3-step ' + cls + '"' + (cls === "on" ? ' aria-current="step"' : "") + '><i class="lm-v3-step-n">' + (cls === "done" ? "✓" : n) + "</i><span>" + txt + "</span></li>"; };
+        var cdCell = function (hook, val, unit, box) { return '<div class="lm-v3-cd-c"' + (box || "") + '><b class="lm-v3-cd-n" ' + hook + " data-nolang>" + val + '</b><span class="lm-v3-cd-u" data-nolang>' + unit + "</span></div>"; };
+        var colon = '<span class="lm-v3-cd-s" aria-hidden="true">:</span>';
         stageWrap.hidden = false;
         stageWrap.innerHTML =
           '<div class="' + stageCls + '"' + (isLaunching ? "" : (' data-lm-stage="' + stageTarget + '" data-lm-total="' + totalMs + '"')) + ">" +
-            '<div class="lm-st-top">' +
-              '<span class="lm-st-live"><i class="lm-pulse"></i><b>' + liveTxt + "</b></span>" +
-            "</div>" +
-            centerStageHtml +
-            '<div class="lm-st-foot">' +
-              '<span>' + footLeft + "</span>" +
-            "</div>" +
+            '<div class="lm-v3-live"><i class="lm-v3-dot"></i><span>' + liveTxt + "</span></div>" +
+            (isLaunching
+              ? '<b class="lm-v3-cd-n">' + T("发车中") + "</b>"
+              : '<div class="lm-v3-cd" aria-live="off">' + cdCell("data-lm-d", sp.d, units[0]) + colon + cdCell("data-lm-h", sp.h, units[1]) + colon + cdCell("data-lm-m", sp.m, units[2]) + colon + cdCell("data-lm-s", sp.s, units[3], " data-lm-secbox") + "</div>" +
+                '<div class="lm-v3-track"><i class="lm-v3-track-i" data-lm-tbar style="transform:scaleX(' + pctScale.toFixed(4) + ')"></i></div>') +
+            '<ol class="lm-v3-steps" aria-label="' + T("本期节奏") + '">' + stepLi(step1Cls, 1, T("拼车收单")) + stepLi(step2Cls, 2, T("处理") + " " + pDays + T("天")) + stepLi(step3Cls, 3, T("统一发车")) + "</ol>" +
+            '<p class="lm-v3-note">' + footLeft + "</p>" +
           "</div>";
       } else {
         stageWrap.hidden = true;
@@ -5929,7 +5973,7 @@
     var k1 = document.getElementById("lm-k-apr"), k2 = document.getElementById("lm-k-bt"), k3 = document.getElementById("lm-k-dist");
     var k1s = document.getElementById("lm-k-apr-s"), k2s = document.getElementById("lm-k-bt-s"), k3s = document.getElementById("lm-k-dist-s");
     if (k1) k1.textContent = bestApy > 0 ? (bestApy.toFixed(0) + "%") : (bestApr > 0 ? (bestApr.toFixed(1) + "%") : "…");
-    if (k1s) k1s.textContent = T("AiLGNS 复利年化");
+    if (k1s) k1s.textContent = !isAdminRoute() && bestApr > 0 ? T("不复投约 " + bestApr.toFixed(0) + "%") : T("AiLGNS 复利年化");
     if (k2) {
       k2.removeAttribute("data-lm-cd");
       k2.removeAttribute("data-nolang");
@@ -6151,34 +6195,16 @@
         return { c: c, hasOpen: hasOpen, avail: availList.length > 0, isFull: isCoinFull, isAilOnlyClosed: isCoinAilOnlyClosed, isLaunching: isCoinLaunching, apr: apr, minApr: minApr, maxApr: maxApr, queuedTokSum: queuedTokSum, excessTokSum: excessTokSum };
       });
       var openCoinCnt = coinMetaList.filter(function (x) { return x.avail; }).length;
-      var coinCardsHtml = '<div class="lm-coins' + (openCoinCnt === 1 ? " one-open" : "") + '">' + coinMetaList.map(function (cm) {
-        var c = cm.c, active = selCoin === c.key;
-        var aprLine = !cm.hasOpen
-          ? ('<em class="lm-c-apr">' + T("暂未开期") + "</em>")
-          : cm.isAilOnlyClosed
-            ? ('<em class="lm-c-apr full">' + T("本轮暂满") + "</em>")
-            : cm.isLaunching
-              ? ('<em class="lm-c-apr lch">🚀 ' + T("发车中") + "</em>")
-              : cm.isFull
-                ? ('<em class="lm-c-apr full">' + T("已截止") + "</em>")
-                : (c.key === "ailgns" && cm.minApr > 0 && cm.maxApr > cm.minApr + 0.5)
-                  ? ('<em class="lm-c-apr">' + T("年化") + " " + cm.minApr.toFixed(0) + "%~" + cm.maxApr.toFixed(0) + "%</em>")
-                  : ('<em class="lm-c-apr">' + (cm.apr > 0 ? (T("年化") + " " + cm.apr.toFixed(0) + "%") : T("开放拼车")) + "</em>");
-        var remLine = !cm.hasOpen
-          ? '<small class="lm-c-rem">—</small>'
-          : cm.isAilOnlyClosed
-            ? ('<small class="lm-c-rem">' + T("仅收 AiLGNS") + "</small>" + '<span class="lm-c-sub">' + (cm.excessTokSum > 0 ? (T("待配") + " " + compactTokAmt(c.sym, cm.excessTokSum).replace(" " + c.sym, "")) : (T("全池") + " " + compactTokAmt(c.sym, cm.queuedTokSum))) + "</span>")
-            : cm.isLaunching
-              ? ('<small class="lm-c-rem">' + T("正在上池") + "</small>")
-              : cm.isFull
-                ? ('<small class="lm-c-rem">' + T("等待发车") + "</small>")
-            : ('<small class="lm-c-rem">' + (c.key === "ailgns" ? (T("拿 50% · 0 抽成")) : (c.key === prioFirst ? (T("优先配对 · 占 40%")) : T("占 40% · 不限额"))) + "</small>" +
-               '<span class="lm-c-sub">' + T("全池") + " " + compactTokAmt(c.sym, cm.queuedTokSum) + "</span>");
-        return '<button type="button" class="lm-coin' + (active ? " on" : "") + (cm.avail ? " avail" : "") + (!cm.hasOpen ? " off" : cm.isFull ? " full" : "") + '" data-lmcoin="' + c.key + '"' + (!cm.avail ? " disabled" : "") + ">" +
-          (active ? '<i class="lm-c-chk" aria-hidden="true">✓</i>' : "") +
-          '<div class="lm-c-top"><img src="' + c.ico + '" alt=""><b>' + c.sym + "</b></div>" +
-          '<div class="lm-c-meta">' + aprLine + remLine + "</div>" +
-        "</button>";
+      var coinCardsHtml = '<div class="lm-v3-coins' + (openCoinCnt === 1 ? " one" : "") + '">' + coinMetaList.map(function (cm) {
+        var c = cm.c, on = selCoin === c.key, isAil = c.key === "ailgns";
+        var tag = cm.avail ? ["ok", T("开放拼车")] : !cm.hasOpen ? ["", T("暂未开期")] : cm.isAilOnlyClosed ? ["warn", T("本轮暂满")] : cm.isLaunching ? ["", T("发车中")] : ["", T("已截止")];
+        var apy = isAil && cm.minApr > 0 && cm.maxApr > cm.minApr + 0.5 ? cm.minApr.toFixed(0) + "~" + cm.maxApr.toFixed(0) + "%" : cm.apr > 0 ? cm.apr.toFixed(0) + "%" : "—";
+        return '<button type="button" class="lm-v3-coin' + (on ? " on" : "") + (cm.avail ? " open" : "") + '" data-lmcoin="' + c.key + '" aria-pressed="' + on + '"' + (cm.avail ? "" : " disabled") + ">" +
+          '<span class="lm-v3-coin-t"><img class="lm-v3-ico" src="' + c.ico + '" alt=""><span data-nobrand>' + c.sym + "</span></span>" +
+          '<span class="lm-v3-tag ' + tag[0] + '">' + tag[1] + "</span>" +
+          '<b class="lm-v3-coin-p" data-nolang>' + apy + "</b>" +
+          '<span class="lm-v3-note">' + T("复利年化") + " · " + (isAil ? T("拿 50% · 0 抽成") : T("占 40%")) + "</span>" +
+          '<span class="lm-v3-note">' + (cm.excessTokSum > 0 ? T("待配") + " " + compactTokAmt(c.sym, cm.excessTokSum) : T("全池") + " " + compactTokAmt(c.sym, cm.queuedTokSum)) + "</span></button>";
       }).join("") + "</div>";
 
       // 存入 AiLGNS 无需手选池子，由系统自动跨池智能撮合（优先 LGNS，余量配 gLGNS）
@@ -6218,81 +6244,32 @@
         var lMatLgns = Number(lgnsOpenBt.matchableTokBNum) || 0;
         var lRemLgns = Number(lgnsOpenBt.excessAmt) || 0;
         var lNeedAil = Math.max(0, (Number(lgnsOpenBt.tokBQueuedAilEq) || 0) - (Number(lgnsOpenBt.matchableAilEq) || 0));
-        lgnsExcessHtml =
-          '<div class="lm-lgns-rem">' +
-            '<div class="lm-lr-grid">' +
-              '<div><span>' + T("本期已收 AiLGNS") + '</span><b>' + fmtNum(lRecAil, 2) + ' AiLGNS</b><small>' + T("已配") + " " + compactTokAmt("LGNS", lMatLgns) + "</small></div>" +
-              '<div><span>' + T("剩余未配 LGNS") + '</span><b class="warn">' + compactTokAmt("LGNS", lRemLgns) + '</b><small>' + T("约缺") + " " + fmtNum(lNeedAil, 1) + " AiLGNS</small></div>" +
-              '<div><span>' + T("本期规则") + '</span><b class="hi">' + T("优先收 AiLGNS") + '</b><small>' + (lgnsOpenBt.ailOnly ? T("LGNS 暂停新单") : T("多余可退回")) + "</small></div>" +
-            "</div>" +
-            '<div class="lm-lr-foot">' +
-              '<span>↩️ ' + T("多余未配对的 LGNS 排队较长，不想继续等待顺延的客户，可前往「我的份额」0 Gas 免费申请原路退回（不扣手续费）。") + "</span>" +
-              '<button type="button" class="lm-mini-btn hi" data-lmgomine="1">↩️ ' + T("去我的份额申请退回 LGNS") + " →</button>" +
-            "</div>" +
-          "</div>";
+        lgnsExcessHtml = '<div class="lm-v3-line"><span>' + T("LGNS 还有") + " <b>" + compactTokAmt("LGNS", lRemLgns) + "</b> " + T("没配上") + "，" + T("约缺") + " " + fmtNum(lNeedAil, 1) + " AiLGNS。" + T("不想等，可以 0 Gas 退回。") +
+          '</span><button type="button" class="lm-v3-lk" data-lmgomine="1">' + T("去退回") + " ›</button></div>";
       }
-      var matchCardHtml = "";
+      var mtRow = function (ico, name, pct, got, side, warn) {
+        return '<div class="lm-v3-mt-r"><div class="lm-v3-mt-t"><img class="lm-v3-ico" src="' + ico + '" alt=""><span>' + name + '</span><span class="lm-v3-mt-x' + (warn ? " warn" : "") + '">' + side + "</span></div>" +
+          '<span class="lm-v3-bar"><i class="lm-v3-bar-i" style="width:' + (Number(pct) || 0) + '%"></i></span><p class="lm-v3-note">' + got + "</p></div>";
+      };
+      var gapTxt = function (n) { return T("约缺") + " " + fmtNum(n, n >= 10 ? 1 : 2) + " AiLGNS"; };
+      var mtRows;
       if (isDualAilView) {
-        var totalAilPooled = orderedOpens.reduce(function (s, b) { return s + (Number(b.ailQueuedNum) || 0); }, 0);
-        var totalMatchedAil = orderedOpens.reduce(function (s, b) { return s + (Number(b.matchableAilEq) || 0); }, 0);
-        var totalMatchedDai = orderedOpens.reduce(function (s, b) { return s + (Number(b.matchableTotalDai) || 0); }, 0);
-        var dualBoxesHtml = '<div class="lm-pb2">' + orderedOpens.slice(0, 2).map(function (ob, idx) {
-          var op = POOL_MAP[ob.poolId];
-          var oApy = batchApyOf(ob, "ail");
-          var oExp = isBatchExpired(ob);
-          var oPct = (ob.tokBQueuedAilEq || 0) > 0 ? Math.min(100, Math.round(((ob.matchableAilEq || 0) / ob.tokBQueuedAilEq) * 100)) : 0;
-          var oPoolName = ob.poolId === "lgns" ? T("LGNS 池") : T("gLGNS 池");
-          var oRole = idx === 0 ? ("🔥 " + T("优先") + " · " + oPoolName) : ("💎 " + T("自动") + " · " + oPoolName);
-          var oNeedAil = oExp ? 0 : batchRemainAilNeed(ob);
-          var oRightSub = (!oExp && oNeedAil > 0.001)
-            ? ('<small class="warn">' + T("约缺") + " " + fmtNum(oNeedAil, oNeedAil >= 10 ? 1 : 2) + " AiLGNS</small>")
-            : ((!oExp && (ob.matchableAilEq || 0) > 0)
-                ? ('<small class="ok">' + T("当前已配满") + "</small>")
-                : ((ob.excessSide === "tokB" && (ob.excessAmt || 0) > 0)
-                    ? ('<small class="warn">' + T("剩余未配") + " " + compactTokAmt(ob.tokBSym, ob.excessAmt) + "</small>")
-                    : ("<small>" + T("共拼") + " " + compactTokAmt(ob.tokBSym, ob.tokBQueuedNum || 0) + "</small>")));
-          return '<div class="lm-side-box' + (oExp ? " full" : (idx === 0 ? " me" : "")) + '">' +
-            '<div class="lm-sb-top">' +
-              '<span><img src="' + (op ? op.ico : "") + '" alt=""><b>' + oRole + "</b></span>" +
-              '<em class="lm-sb-pct">' + (oApy > 0 ? (T("复利年化") + " " + oApy.toFixed(0) + "%") : T("不限额")) + "</em>" +
-            "</div>" +
-            '<div class="lm-pb sm"><i class="' + (idx === 0 ? "l" : "c") + '" style="width:' + oPct + '%"></i></div>' +
-            '<div class="lm-sb-bot">' +
-              '<span>' + T("已配平") + " <b>" + fmtNum(ob.matchableAilEq || 0, 2) + " AiLGNS</b></span>" +
-              oRightSub +
-            "</div>" +
-          "</div>";
-        }).join("") + "</div>";
-        var dualMsgHtml = totalMatchedAil > 0
-          ? ("⚡ " + T("全场共拼") + " <b>" + fmtNum(totalAilPooled, 2) + " AiLGNS</b>，" + T("当前已自动配平") + " <b>" + fmtNum(totalMatchedAil, 2) + " AiLGNS</b>（≈$" + fmtNum(totalMatchedDai, 0) + "）· " + (prioFirst === "glgns" ? T("存入 AiLGNS 无需手选池子，系统优先配满高息 gLGNS 池，余量自动配对 LGNS 池，未配满部分按先到先得自动滚下期。") : T("存入 AiLGNS 无需手选池子，系统自动优先配对热门池并补齐高息池，余量按先到先得自动滚下期。")))
-          : ("⏳ " + T("存入 AiLGNS 无需手选池子，系统按优先顺序自动配对 LGNS / gLGNS 池，倒计时结束统一发车。"));
-        matchCardHtml =
-          '<div class="lm-mcard">' +
-            '<div class="lm-mc-hd">' +
-              '<div class="lm-mc-hl"><b>' + T("AiLGNS 智能自动配池") + '</b><span class="' + mcTagCls + '">' + mcTagTxt + "</span></div>" +
-              mcCdHtml +
-            "</div>" +
-            dualBoxesHtml +
-            lgnsExcessHtml +
-            '<div class="lm-mc-bal">' + dualMsgHtml + "</div>" +
-            '<div class="lm-mc-rule">' + cdDaysB + " " + T("天拼车 + 1 天处理期（发车前可申请退款）") + " · " + T("541 分账（AiLGNS 50% · 对手币 40% · 平台 10%）") + " · " + T("锁") + " " + bt.lockDays + " " + T("天自动续期") + "</div>" +
-          "</div>";
+        mtRows = orderedOpens.slice(0, 2).map(function (ob) {
+          var op = POOL_MAP[ob.poolId], eq = Number(ob.tokBQueuedAilEq) || 0, got = Number(ob.matchableAilEq) || 0, need = isBatchExpired(ob) ? 0 : batchRemainAilNeed(ob);
+          return mtRow(op ? op.ico : "", ob.poolId === "lgns" ? T("LGNS 池") : T("gLGNS 池"), eq > 0 ? Math.min(100, Math.round(got / eq * 100)) : 0,
+            T("已配平") + " <b>" + fmtNum(got, 2) + " AiLGNS</b> · " + T("共拼") + " " + compactTokAmt(ob.tokBSym, ob.tokBQueuedNum || 0),
+            need > 0.001 ? gapTxt(need) : got > 0 ? T("当前已配满") : T("撮合中"), need > 0.001);
+        }).join("");
       } else {
-        var balMsgHtml = bt.matchableAilEq > 0
-          ? ('⚡ ' + T("当前已配平") + " <b>" + fmtNum(bt.matchableAilEq, 2) + " AiLGNS</b>（≈$" + fmtNum(bt.matchableTotalDai || 0, 0) + "）· " + T("拼车倒计时截止后进入 1 天处理期（对账 & 可申请退款），随后按配平量统一发车，余量自动滚下期。"))
-          : ('⏳ ' + T("拼车倒计时截止后进入 1 天处理期（可申请退款），随后统一发车；未配满余量自动顺延下期队首。"));
-        matchCardHtml =
-          '<div class="lm-mcard">' +
-            '<div class="lm-mc-hd">' +
-              '<div class="lm-mc-hl"><b>' + esc(p ? p.name : bt.poolName) + '</b><span class="' + mcTagCls + '">' + mcTagTxt + "</span></div>" +
-              mcCdHtml +
-            "</div>" +
-            compactProgressHtml(bt, selSide) +
-            (bt.poolId === "lgns" ? lgnsExcessHtml : "") +
-            '<div class="lm-mc-bal">' + balMsgHtml + "</div>" +
-            '<div class="lm-mc-rule">' + cdDaysB + " " + T("天拼车 + 1 天处理期（发车前可申请退款）") + " · " + T("541 分账（AiLGNS 50% · 对手币 40% · 平台 10%）") + " · " + T("锁") + " " + bt.lockDays + " " + T("天自动续期") + "</div>" +
-          "</div>";
+        var needA = isBatchExpired(bt) ? 0 : batchRemainAilNeed(bt), ex = Number(bt.excessAmt) || 0, okTxt = Number(bt.matchableAilEq) > 0 ? T("当前已配满") : T("撮合中");
+        mtRows = mtRow("icons/tokens/ailgns.png?v=1", "AiLGNS", bt.ailFillPct, T("全池已拼") + " <b>" + fmtNum(bt.ailQueuedNum || 0, 2) + " AiLGNS</b>", needA > 0.001 ? gapTxt(needA) : okTxt, needA > 0.001) +
+          mtRow(p ? p.ico : "", esc(bt.tokBSym), bt.tokBFillPct, T("全池已拼") + " <b>" + compactTokAmt(bt.tokBSym, bt.tokBQueuedNum || 0) + "</b>",
+            bt.excessSide === "tokB" && ex > 0 ? T("剩余未配") + " " + compactTokAmt(bt.tokBSym, ex) : bt.excessSide === "ail" && ex > 0 ? gapTxt(ex) + " " + T("等值") : okTxt, Boolean(bt.excessSide) && ex > 0);
       }
+      var matchCardHtml = '<div class="lm-v3-mt">' +
+        '<div class="lm-v3-h"><b class="lm-v3-h-t">' + (isDualAilView ? T("AiLGNS 智能自动配池") : esc(p ? p.name : bt.poolName)) + '</b><span class="lm-v3-tag ' + (isExp ? "" : isUrgent ? "warn" : "ok") + '">' + mcTagTxt + "</span></div>" +
+        '<div class="lm-v3-mt-g">' + mtRows + "</div>" + (isDualAilView || bt.poolId === "lgns" ? lgnsExcessHtml : "") +
+        '<p class="lm-v3-note">' + cdDaysB + " " + T("天拼车 + 1 天处理期（发车前可申请退款）") + " · " + T("锁") + " " + bt.lockDays + " " + T("天自动续期") + "</p></div>";
 
       // 最低起投换算成客户手里这种币的数量
       var minDai = cfg.minEntryDai || 10;
@@ -6339,65 +6316,25 @@
       var minYrCompAil = (useDualPlan && ailPlan.mode === "range" && ailPx > 0) ? (sideDai * (minCompPct / 100) / ailPx) : 0;
       var maxYrCompAil = (useDualPlan && ailPlan.mode === "range" && ailPx > 0) ? (sideDai * (maxCompPct / 100) / ailPx) : 0;
 
-      var routeTipHtml = "";
-      if (useDualPlan) {
-        if (ailPlan.mode === "range") {
-          routeTipHtml = '<div class="lm-pl-route warn">🎯 ' +
-            T("两池当前暂无待配缺口，将按先到先得随新进对手币自动配入") + " <b>" + esc(ailPlan.maxRow.poolName) + "</b>（" + T("复利") + " " + maxCompPct.toFixed(0) + "%）" +
-            T("或") + " <b>" + esc(ailPlan.minRow.poolName) + "</b>（" + T("复利") + " " + minCompPct.toFixed(0) + "%），" +
-            T("未配满余量将自动顺延下期队首。") + "</div>";
-        } else if (ailPlan.mode === "split") {
-          var splitSegs = ailPlan.parts.map(function (pt) {
-            return "<b>" + fmtAilEst(pt.amtAil) + " AiLGNS</b> → " + esc(pt.poolName) + "（" + T("复利") + " " + compoundPct(pt.apr, 365, pt.settleDays).toFixed(0) + "%）";
-          }).join(" + ");
-          routeTipHtml = '<div class="lm-pl-route">🎯 ' + T("按当前两池剩余缺口预计拆分：") + splitSegs + " · " + T("综合复利年化约") + " <b>" + ailPlan.effCompPct.toFixed(0) + "%</b></div>";
-        } else if (ailPlan.mode === "partial") {
-          var matchedSegs = ailPlan.parts.map(function (pt) {
-            return "<b>" + fmtAilEst(pt.amtAil) + " AiLGNS</b> → " + esc(pt.poolName) + "（" + T("复利") + " " + compoundPct(pt.apr, 365, pt.settleDays).toFixed(0) + "%）";
-          }).join(" + ");
-          routeTipHtml = '<div class="lm-pl-route warn">🎯 ' + T("按当前缺口预计即时配入：") + matchedSegs + "；" +
-            T("另有") + " <b>" + fmtAilEst(ailPlan.unmatchedAil) + " AiLGNS</b> " +
-            T("超出当前两池待配缺口，将随新进对手币配对或顺延下期（暂按保守复利年化 " + compoundPct(ailPlan.minApr, 365, settleDaysNow).toFixed(0) + "% 测算）。") + "</div>";
-        } else if (ailPlan.parts.length === 1) {
-          var p0 = ailPlan.parts[0];
-          var p0Apy = compoundPct(p0.apr, 365, p0.settleDays);
-          var firstRow = ailPlan.rows[0];
-          if (firstRow && firstRow.poolId !== p0.poolId && firstRow.needAil <= 1e-6) {
-            routeTipHtml = '<div class="lm-pl-route">🎯 ' + T("按当前两池剩余缺口预计配入：") + "<b>" + esc(p0.poolName) + "</b>（" + T("复利年化") + " <b>" + p0Apy.toFixed(0) + "%</b>）；" +
-              esc(firstRow.poolName) + " " + T("当前已配满") + "（" + compoundPct(firstRow.apr, 365, firstRow.settleDays).toFixed(0) + "%）。</div>";
-          } else {
-            var altRow = ailPlan.rows.filter(function (r) { return r.poolId !== p0.poolId; })[0] || null;
-            routeTipHtml = '<div class="lm-pl-route">🎯 ' + T("按当前缺口预计优先配入：") + "<b>" + esc(p0.poolName) + "</b>（" + T("当前缺口约") + " " + fmtNum(p0.needAil, p0.needAil >= 10 ? 1 : 2) + " AiLGNS · " + T("复利年化") + " <b>" + p0Apy.toFixed(0) + "%</b>）" +
-              (altRow ? ("；" + T("若发车前被更早订单配满，余量将自动转入") + " " + esc(altRow.poolName) + "（" + compoundPct(altRow.apr, 365, altRow.settleDays).toFixed(0) + "%）。") : "。") + "</div>";
-          }
-        }
-      }
-
-      var lockTileHtml = (useDualPlan && ailPlan.mode === "range")
-        ? ('<div><span>' + T("满 " + estLockDays + " 天预计分红") + '</span><b class="ok">+' + fmtAilEst(ailPlan.minFullLockAil) + "~+" + fmtAilEst(ailPlan.maxFullLockAil) + " AiLGNS <small>(" + T("每 " + estSettleDays + " 天") + " +" + fmtAilEst(ailPlan.minEvery3Ail) + "~+" + fmtAilEst(ailPlan.maxEvery3Ail) + ")</small></b></div>")
-        : ('<div><span>' + T("满 " + estLockDays + " 天预计分红") + '</span><b class="ok">+' + fmtAilEst(estFullLockAil) + " AiLGNS <small>(≈" + fmtUsdEst(estFullLockDai) + " · " + T("每 " + estSettleDays + " 天") + " +" + fmtAilEst(estEvery3Ail) + ")</small></b></div>");
-      var yrTileHtml = (useDualPlan && ailPlan.mode === "range")
-        ? ('<div class="hi-box"><span>' + T("续期 1 年滚投复利") + '</span><b class="ok">+' + fmtAilEst(minYrCompAil) + "~+" + fmtAilEst(maxYrCompAil) + " AiLGNS <small>(+" + minCompPct.toFixed(0) + "%~+" + maxCompPct.toFixed(0) + '%)</small></b><em class="lm-calc-apy">' + T("不复投单利") + " +" + ailPlan.minApr.toFixed(1) + "%~+" + ailPlan.maxApr.toFixed(1) + "%</em></div>")
-        : ('<div class="hi-box"><span>' + T("续期 1 年滚投复利") + '</span><b class="ok">+' + fmtAilEst(estYrCompAil) + " AiLGNS <small>(≈" + fmtUsdEst(estYrCompDai) + " · +" + estYrCompPct.toFixed(0) + "%)</small></b>" +
-            (estNetApr > 0 ? ('<em class="lm-calc-apy">' + T("不复投单利") + " +" + fmtAilEst(estYrAil) + " AiLGNS（" + T("单利年化") + " +" + estNetApr.toFixed(1) + "%）</em>") : "") +
-          "</div>");
-      var noteLead = useDualPlan
-        ? (ailPlan.mode === "range"
-            ? T("按链上近 24 小时实发产量测算（每 " + estSettleDays + " 天滚投复利年化 " + minCompPct.toFixed(0) + "%~" + maxCompPct.toFixed(0) + "% · 单利 " + ailPlan.minApr.toFixed(1) + "%~" + ailPlan.maxApr.toFixed(1) + "%）")
-            : T("按链上近 24 小时实发产量测算（每 " + estSettleDays + " 天滚投复利年化 " + estYrCompPct.toFixed(0) + "% · 单利净年化 " + estNetApr.toFixed(1) + "%）"))
-        : T("按链上近 24 小时实发产量测算（每 " + estSettleDays + " 天滚投复利年化 " + estYrCompPct.toFixed(0) + "% · 单利净年化 " + estNetApr.toFixed(1) + "%）");
-      var noteTail = useDualPlan
-        ? T("最终归属池与收益随发车时队列及官方实时收益浮动。")
-        : T("实际随官方池子实时收益浮动。");
-
-      var calcHtml = !isExp && !isOverQuota && amtW > 0n && sideDai > 0
-        ? '<div class="en-plan">' + routeTipHtml + '<div class="en-pl-sum lm-est3">' +
-            '<div><span>' + T("本次投入估值") + '</span><b>' + fmtNum(amtAilEq, 4) + " AiLGNS <small>(≈" + fmtUsdEst(sideDai) + ")</small></b></div>" +
-            lockTileHtml +
-            yrTileHtml +
-          '</div>' +
-          '<div class="lm-pl-note">📈 ' + noteLead + "（" + T("满 " + estLockDays + " 天不撤自动续期免扣 5% POL") + " · " + T("已扣") + " " + recoupPct + " " + T("涡轮") + " · " + (selSide === "ail" ? T("541 占 50% · 0 平台抽成") : T("541 占 40%")) + "），" + noteTail + "</div></div>"
-        : "";
+      var rg = useDualPlan && ailPlan.mode === "range";
+      var routeTxt = !useDualPlan ? "" : rg
+        ? T("两个池子现在都没有缺口，先排队，新进来的对手币按先后配给你，所以下面是一个范围。")
+        : !ailPlan.parts.length ? "" : T("预计配到") + " " + ailPlan.parts.map(function (pt) { return "<b>" + fmtAilEst(pt.amtAil) + " AiLGNS</b> → " + esc(pt.poolName); }).join("，") +
+          (ailPlan.unmatchedAil > 0 ? "；" + T("另有") + " <b>" + fmtAilEst(ailPlan.unmatchedAil) + " AiLGNS</b> " + T("要等新的对手币，先按收益低的池子算") : "") + "。";
+      var y = {
+        side: selSide, sym: sm.sym, px: ailPx, cost: recoupPct, lock: estLockDays, settle: estSettleDays,
+        per:  rg ? [ailPlan.minEvery3Ail, ailPlan.maxEvery3Ail] : estEvery3Ail,
+        full: rg ? [ailPlan.minFullLockAil, ailPlan.maxFullLockAil] : estFullLockAil,
+        yr:   rg ? [ailPlan.minYrAil, ailPlan.maxYrAil] : estYrAil,
+        yc:   rg ? [minYrCompAil, maxYrCompAil] : estYrCompAil,
+        apr:  rg ? [ailPlan.minApr, ailPlan.maxApr] : estNetApr,
+        apy:  rg ? [minCompPct, maxCompPct] : estYrCompPct
+      };
+      y.k2 = T("满 " + y.lock + " 天约到手") + " · " + T("共 " + Math.max(1, Math.round(y.lock / y.settle)) + " 次");
+      y.hd = T("到期不撤，续满 1 年，两种拿法");
+      y.head = '<p class="lm-v3-note">' + T("按投入") + " <b>" + esc(amtStr) + " " + sm.sym + "</b> " + T("估算，约") + ' <b data-nolang>' + fmtUsdEst(sideDai) + "</b>。" + routeTxt + T("按今天的产出算，会变。") + "</p>";
+      y.why = yieldWhy(y);
+      var calcHtml = !isExp && !isOverQuota && amtW > 0n && sideDai > 0 && (rg ? y.apr[1] : y.apr) > 0 ? yieldCard(y) : "";
       var gap1 = highYieldGap();
       var boostTip1 = (selCoin === "lgns" && !isAilOnlyBlk && gap1.show)
         ? '<div class="lm-boost-tip">' +
@@ -6464,28 +6401,24 @@
         ? '<div class="lm-rf-tip"><span>↩️ ' + T("你有") + " <b>" + myRfCnt1 + "</b> " + T("笔份额正在待退款队列中 · 改变主意想继续拼车？") + '</span><button type="button" class="lm-mini-btn hi" data-lmgomine="1">✅ ' + T("去撤销退款") + " →</button></div>"
         : "";
 
+      var pctBtn = function (k, txt) { return '<button type="button" class="lm-v3-pct" data-lmpct="' + k + '"' + (isExp ? " disabled" : "") + ">" + txt + "</button>"; };
       body.innerHTML =
         myRfTip1 +
-        '<div class="lm-sec"><b>' + T("选币种") + '</b><span class="muted">' + T("单币参与") + "</span></div>" +
+        vHead(T("选币种"), T("单币参与")) +
         coinCardsHtml +
         matchCardHtml +
         boostTip1 +
-        '<div class="lm-sec lm-mt14"><b>' + T("投入数量") + '</b><span class="muted">' + (isLaunchingNow ? T("发车中") : isExp ? T("已截止") : T("不限额度")) + (account ? (" · " + T("余额") + " " + fmtBig(curBal, sm.dec, sm.dp)) : "") + "</span></div>" +
-        '<div class="u2d-box en-inp' + (isExp ? " disabled" : "") + '">' +
-          '<input id="lm-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="' + esc(phTxt) + '" value="' + esc(isExp ? "" : amtStr) + '"' + (isExp ? " disabled" : "") + ">" +
-          '<span class="en-unit">' + sm.sym + "</span>" +
-        "</div>" +
-        '<div class="en-pcts">' +
-          '<button type="button" data-lmpct="25"' + (isExp ? " disabled" : "") + ">25%</button>" +
-          '<button type="button" data-lmpct="50"' + (isExp ? " disabled" : "") + ">50%</button>" +
-          '<button type="button" data-lmpct="75"' + (isExp ? " disabled" : "") + ">75%</button>" +
-          '<button type="button" data-lmpct="100"' + (isExp ? " disabled" : "") + ">" + T("全部") + "</button>" +
-        "</div>" +
+        vHead(T("投入数量"), (isLaunchingNow ? T("发车中") : isExp ? T("已截止") : T("不限额度")) + (account ? " · " + T("余额") + ' <b data-nolang>' + fmtBig(curBal, sm.dec, sm.dp) + "</b>" : "")) +
+        '<label class="lm-v3-inp' + (isExp ? " off" : "") + '">' +
+          '<input id="lm-amt" type="text" inputmode="decimal" autocomplete="off" aria-label="' + T("投入数量") + '" placeholder="' + esc(phTxt) + '" value="' + esc(isExp ? "" : amtStr) + '"' + (isExp ? " disabled" : "") + ">" +
+          '<span class="lm-v3-unit">' + sm.sym + "</span>" +
+        "</label>" +
+        '<div class="lm-v3-pcts">' + pctBtn(25, "25%") + pctBtn(50, "50%") + pctBtn(75, "75%") + pctBtn(100, T("全部")) + "</div>" +
         overTipHtml +
         lowBalTip +
         calcHtml +
         verifyHtml +
-        '<button type="button" class="en-go" id="lm-join"' + (busy || !canSubmit ? " disabled" : "") + ">" + btnTxt + "</button>" +
+        '<button type="button" class="en-go lm-v3-go" id="lm-join"' + (busy || !canSubmit ? " disabled" : "") + ">" + btnTxt + "</button>" +
         renderThanksPreview() +
         renderSettleList();
       return;
@@ -6546,37 +6479,16 @@
           : estDays === 180
             ? T("续期 180 天预计总分红")
             : T("续期 1 年预计总分红");
-      var hTabsHtml = '<div class="lm-h-tabs">' +
-        [[30, "30 天"], [90, "90 天"], [180, "180 天"], [365, "1 年"]].map(function (it) {
-          return '<button type="button" class="lm-h-tab' + (estDays === it[0] ? " on" : "") + '" data-lmhd="' + it[0] + '">' + T(it[1]) + "</button>";
-        }).join("") +
-      "</div>";
-
-      var estHeroHtml = liveCount > 0
-        ? '<div class="lm-est-hero">' +
-            '<div class="lm-est-top">' +
-              '<span class="lm-est-live"><i class="lm-est-dot"></i><b>📈 ' + hTitle + "</b></span>" +
-              '<span class="lm-est-apr">' + (anyReady ? T("实时净年化 " + weightedApr.toFixed(1) + "%") : T("实时测算中…")) + "</span>" +
-            "</div>" +
-            hTabsHtml +
-            '<div class="lm-est-main">' +
-              (anyReady
-                ? ('<b class="lm-est-val">+' + fmtAilEst(totHorizonAil) + ' AiLGNS</b><span class="lm-est-usd">≈ ' + fmtUsdEst(totHorizonDai) + "</span>" +
-                   (totHorizonPct > 0 ? ('<em class="lm-est-pct">+' + totHorizonPct.toFixed(1) + "%</em>") : ""))
-                : ('<b class="lm-est-val">' + T("读取官方实时年化中…") + "</b>")) +
-            "</div>" +
-            '<div class="lm-est-sub three">' +
-              '<div><span>' + T("在投本金估值") + "</span><b>" + fmtUsdEst(totPrincipalDai) + " <small>≈ " + fmtAilEst(totPrincipalAil) + " AiLGNS</small></b></div>" +
-              '<div><span>' + T("每 " + settleD + " 天预计领分红") + '</span><b class="ok">' +
-                (anyReady ? ("+" + fmtAilEst(totSettleAil) + " AiLGNS <small>≈ " + fmtUsdEst(totSettleDai) + "</small>") : "…") +
-              "</b></div>" +
-              '<div><span>' + T("同周期滚投复利参考") + '</span><b class="hi">' +
-                (anyReady ? ("+" + fmtAilEst(totCompAil) + " AiLGNS <small>≈ " + fmtUsdEst(totCompDai) + " (+" + totCompPct.toFixed(1) + "%)</small>") : "…") +
-              "</b></div>" +
-            "</div>" +
-            '<div class="lm-est-note">⚡ ' + T("满 30 天不撤自动续期免扣 5% POL，拿满 90 天～1 年吃长息更划算；") + T("已扣") + " " + recoupPct + " " + T("涡轮") + " · " + T("541 分账（AiLGNS 50% · 对手币 40%）") + "，" + T("实际以每 " + (cfg.settleEveryDays || 3) + " 天链上结算为准。") + "</div>" +
-          "</div>"
-        : "";
+      var estHeroHtml = !liveCount ? "" :
+        '<div class="lm-v3-seg" role="group" aria-label="' + T("预计周期") + '">' + [[30, "30 天"], [90, "90 天"], [180, "180 天"], [365, "1 年"]].map(function (it) {
+          return '<button type="button" class="lm-v3-seg-b' + (estDays === it[0] ? " on" : "") + '" data-lmhd="' + it[0] + '" aria-pressed="' + (estDays === it[0]) + '">' + T(it[1]) + "</button>";
+        }).join("") + "</div>" +
+        (!anyReady ? '<div class="en-loading">' + T("读取官方实时年化中…") + "</div>" : yieldCard({
+          px: totSettleAil > 0 ? totSettleDai / totSettleAil : 0, settle: settleD, per: totSettleAil, full: totHorizonAil, k2: hTitle,
+          yr: totHorizonAil, yc: totCompAil, hd: T("同样这段时间，两种拿法"),
+          head: '<p class="lm-v3-note">' + T("在投") + " " + liveCount + " " + T("笔") + "，" + T("本金约") + ' <b data-nolang>' + fmtUsdEst(totPrincipalDai) + "</b> ≈ " + fmtAilEst(totPrincipalAil) + " AiLGNS</p>",
+          why: '<p class="lm-v3-note">' + T("按今天的产出估算，会变；排队中的份额发车后才开始算。满 30 天不撤就自动续期，撤出时官方会扣 5% 的 LP。") + "</p>"
+        }));
 
       var gap2 = highYieldGap();
       var boostTip2 = (hasLiveLgns && gap2.show)
@@ -6622,10 +6534,10 @@
       }
       var canReinvest = !myBlk && openBatches().some(function (b) { return !isBatchExpired(b); }) && sm2.claimableAil >= 0.001;
       var sumHtml =
-        '<div class="lm-sum-grid">' +
-          '<div><span>' + T("累计 541 分红") + '</span><b>' + fmtNum(sm2.earnedAil, 6) + " AiLGNS</b></div>" +
-          '<div><span>' + T("已打款到钱包") + '</span><b>' + fmtNum(sm2.paidAil, 6) + " AiLGNS</b></div>" +
-          '<div><span>' + T("可领取") + '</span><b class="ok">' + fmtNum(sm2.claimableAil, 6) + " AiLGNS</b>" + (sm2.reqLockedAil > 0 ? "<small>" + T("待打款") + " " + fmtNum(sm2.reqLockedAil, 4) + "</small>" : "") + "</div>" +
+        '<div class="lm-v3-cells three tint">' +
+          vCell(T("可领取"), fmtNum(sm2.claimableAil, 6), "AiLGNS" + (sm2.reqLockedAil > 0 ? " · " + T("待打款") + " " + fmtNum(sm2.reqLockedAil, 4) : ""), "ok") +
+          vCell(T("累计 541 分红"), fmtNum(sm2.earnedAil, 6), "AiLGNS") +
+          vCell(T("已打款到钱包"), fmtNum(sm2.paidAil, 6), "AiLGNS") +
         "</div>" +
         (sm2.claimableAil > 0
           ? (myBlk
@@ -6639,42 +6551,6 @@
       var posHtml = estList.length ? estList.map(function (item) {
         var en = item.en, bt = item.bt, es = item.est;
         var unlocked = bt.unlockAt > 0 && now >= bt.unlockAt;
-        var posEstHtml = "";
-        if (es.isLive) {
-          var peTitle = es.hDays === 30
-            ? (es.mode === "queued" ? ("📈 " + T("满 30 天预计到期分红")) : es.mode === "locking" ? ("📈 " + T("满 30 天预计总分红")) : ("📈 " + T("续期每 30 天预计分红")))
-            : es.hDays === 90
-              ? ("📈 " + T("续期 90 天预计分红"))
-              : es.hDays === 180
-                ? ("📈 " + T("续期 180 天预计分红"))
-                : ("📈 " + T("续期 1 年预计分红"));
-          var peSub = "";
-          if (es.hDays === es.lockDays && es.mode === "locking" && es.earnedAil > 0 && es.ready) {
-            peSub = '<small class="lm-pe-sub">' + T("已结") + " +" + fmtAilEst(es.earnedAil) + " + " + T("剩余 " + Math.ceil(es.remDays) + " 天预计") + " +" + fmtAilEst(es.remainEstAil) + " AiLGNS</small>";
-          } else if (es.ready && es.hCompPct > es.hSimplePct + 0.5) {
-            peSub = '<small class="lm-pe-sub">🔁 ' + T("若每 " + es.settleDays + " 天分红滚投复利：预计") + " +" + fmtAilEst(es.hCompAil) + " AiLGNS（≈" + fmtUsdEst(es.hCompDai) + " · +" + es.hCompPct.toFixed(1) + "%）</small>";
-          } else if (es.mode === "queued") {
-            peSub = '<small class="lm-pe-sub">' + T("发车起息后按官方实时年化动态结算，随池子 TVL 浮动") + "</small>";
-          }
-          var crossRow = es.hDays === es.lockDays
-            ? ('<div><span>' + T("续期 1 年预计") + '</span><b class="ok">' + (es.ready ? ("+" + fmtAilEst(es.yrSimpleAil) + " AiLGNS <small>≈ " + fmtUsdEst(es.yrSimpleDai) + "</small>") : "…") + "</b></div>")
-            : ('<div><span>' + T("满 " + es.lockDays + " 天预计") + '</span><b class="ok">' + (es.ready ? ("+" + fmtAilEst(es.maturityAil) + " AiLGNS <small>≈ " + fmtUsdEst(es.maturityDai) + "</small>") : "…") + "</b></div>");
-          posEstHtml =
-            '<div class="lm-pos-est">' +
-              '<div class="lm-pe-main">' +
-                '<span>' + peTitle + "</span>" +
-                (es.ready
-                  ? '<div class="lm-pe-val"><b>+' + fmtAilEst(es.hSimpleAil) + ' AiLGNS</b><span class="lm-pe-usd">≈ ' + fmtUsdEst(es.hSimpleDai) + '</span><em class="lm-est-pct">+' + es.hSimplePct.toFixed(1) + "%</em></div>"
-                  : '<div class="lm-pe-val"><b class="muted">' + T("实时测算中…") + "</b></div>") +
-                peSub +
-              "</div>" +
-              '<div class="lm-pe-meta">' +
-                crossRow +
-                '<div><span>' + T("每 " + es.settleDays + " 天预计分红") + '</span><b class="ok">' + (es.ready ? ("+" + fmtAilEst(es.everySettleAil) + " AiLGNS <small>≈ " + fmtUsdEst(es.everySettleDai) + "</small>") : "…") + "</b></div>" +
-                '<div><span>' + T("官方实时净年化") + '</span><b class="hi">' + (es.ready ? (es.netApr.toFixed(1) + "%") : "…") + " <small>" + esc(es.poolName) + "</small></b></div>" +
-              "</div>" +
-            "</div>";
-        }
         var unlockCell = bt.unlockAt
           ? fmtDay(bt.unlockAt) + (unlocked ? (" (" + T("已到期") + ")") : (" (" + T("还剩 " + Math.ceil(es.remDays) + " 天") + ")"))
           : T("待倒计时发车起算");
@@ -6684,15 +6560,16 @@
         var srcTxHtml = en.depositTx === "reinvest-compound"
           ? ('<span>🔁 ' + T("分红复投") + "</span>")
           : (en.depositTx && en.depositTx !== "vault-balance" ? '<a href="#/scan/' + esc(en.depositTx) + '">' + T("入场转账") + "</a>" : '<span>' + T("专户直投") + "</span>");
-        return '<div class="en-pos">' +
-          '<div class="en-pos-h"><b>' + esc(batchLabel(bt)) + ' · ' + T("出") + " " + esc(en.tokenSym) + (en.status === "queued" && en.side === "ail" ? (' <span class="lm-roll-tag">⚡ ' + T("自动配池") + "</span>") : "") + (en.rolledFrom ? (' <span class="lm-roll-tag">⏭️ ' + T("上期顺延队首") + "</span>") : "") + (en.directTransfer ? (' <span class="lm-roll-tag">⚡ ' + T("链上自动同步") + "</span>") : "") + '</b>' + statusTag(en.status) + "</div>" +
-          posEstHtml +
-          '<div class="en-pos-g">' +
-            '<div><span>' + T("投入单币") + '</span><b>' + esc(en.amtNum) + " " + esc(en.tokenSym) + "</b>" + (es.principalDai > 0 ? ('<small class="lm-pos-usd">≈ ' + fmtUsdEst(es.principalDai) + "</small>") : "") + "</div>" +
-            '<div><span>' + T("已累计分红") + '</span><b class="hi">' + fmtNum(en.earnedAil, 6) + " AiLGNS</b>" + (es.earnedDai > 0 ? ('<small class="lm-pos-usd">≈ ' + fmtUsdEst(es.earnedDai) + "</small>") : "") + "</div>" +
-            '<div><span>' + T("满 " + es.lockDays + " 天解锁日") + '</span><b>' + unlockCell + "</b></div>" +
-            '<div><span>' + T("下次结算日") + '</span><b>' + nextSettleCell + "</b></div>" +
-          "</div>" +
+        var vTag = function (t) { return '<span class="lm-v3-tag">' + t + "</span>"; };
+        return '<div class="lm-v3-pos">' +
+          '<div class="lm-v3-pos-h"><b class="lm-v3-h-t">' + esc(batchLabel(bt)) + " · " + T("出") + " " + esc(en.tokenSym) + "</b>" +
+            (en.status === "queued" && en.side === "ail" ? vTag(T("自动配池")) : "") + (en.rolledFrom ? vTag(T("上期顺延队首")) : "") + (en.directTransfer ? vTag(T("链上自动同步")) : "") + statusTag(en.status) + "</div>" +
+          queueCard(en, bt) + yieldStrip(es) +
+          '<div class="lm-v3-cells">' +
+            vCell(T("投入单币"), esc(en.amtNum) + " " + esc(en.tokenSym), es.principalDai > 0 ? "≈ " + fmtUsdEst(es.principalDai) : "") +
+            vCell(T("已累计分红"), fmtNum(en.earnedAil, 6) + " AiLGNS", es.earnedDai > 0 ? "≈ " + fmtUsdEst(es.earnedDai) : "", "hi") +
+            vCell(T("满 " + es.lockDays + " 天解锁日"), unlockCell) +
+            vCell(T("下次结算日"), nextSettleCell) + "</div>" +
           '<div class="lm-txs">' +
             srcTxHtml +
             (bt.stakeTx ? ' · <a href="#/scan/' + esc(bt.stakeTx) + '">' + T("整期上池") + "</a>" : "") +
@@ -7669,118 +7546,37 @@
       (isMe ? '<i class="lm-tk-me-chip">' + T("本人") + "</i>" : "");
   }
 
+  function vMedal(n) { return '<span class="lm-v3-medal' + (n <= 3 ? " top" : "") + '" data-nolang>' + n + "</span>"; }
+  function vMine(it) { return Boolean(account && low(it.a) === low(account)); }
+  function vThanksRow(it) {
+    return '<div class="lm-v3-row' + (vMine(it) ? " me" : "") + '">' + vMedal(it.rank) + '<div class="lm-v3-row-w">' + renderThanksWho(it.a, vMine(it)) + "</div>" +
+      '<div class="lm-v3-row-v"><b class="lm-v3-cell-v" data-nolang>' + fmtThanksAil(it.ail) + '</b><span class="lm-v3-note">' + T("在池") + " " + fmtThanksAil(it.activeAil) + " · " + it.count + " " + T("笔贡献") + "</span></div></div>";
+  }
+
   function renderThanksPreview() {
     var tb = apiData && apiData.thanksBoard;
     if (!tb || !Array.isArray(tb.top) || !tb.top.length) return "";
-    var medals = ["🥇", "🥈", "🥉"];
-    var rows = tb.top.slice(0, 3).map(function (it, idx) {
-      var isMe = Boolean(account && low(it.a) === low(account));
-      return '<div class="lm-tk-pitem r' + (idx + 1) + (isMe ? " is-me" : "") + '">' +
-        '<div class="lm-tk-pi-l">' +
-          '<span class="lm-tk-medal" aria-hidden="true">' + medals[idx] + "</span>" +
-          '<div class="lm-tk-pi-name">' + renderThanksWho(it.a, isMe) + "</div>" +
-        "</div>" +
-        '<div class="lm-tk-pi-r">' +
-          '<b>' + fmtThanksAil(it.ail) + ' <small>AiLGNS</small></b>' +
-          '<span>' + it.count + " " + T("笔贡献") + "</span>" +
-        "</div>" +
-      "</div>";
-    }).join("");
-    return '<section class="lm-tk-prev">' +
-      '<div class="lm-tk-prev-hd">' +
-        '<div class="lm-tk-prev-t">' +
-          '<b>🏆 ' + T("AiLGNS 感谢排行榜") + "</b>" +
-          '<small>' + T("感谢他们提供 AiLGNS 帮客户零滑点成团") + " · " + (tb.contributorCount || 0) + " " + T("位伙伴") + "</small>" +
-        "</div>" +
-        '<button type="button" class="lm-tk-more" data-lmthanks="1">' + T("查看完整榜单") + " ›</button>" +
-      "</div>" +
-      '<div class="lm-tk-prev-grid">' + rows + "</div>" +
-    "</section>";
+    return "<section>" + vHead("🏆 " + T("AiLGNS 感谢排行榜"), '<button type="button" class="lm-v3-lk" data-lmthanks="1">' + T("查看完整榜单") + " ›</button>") +
+      '<div class="lm-v3-rows">' + tb.top.slice(0, 3).map(vThanksRow).join("") + "</div></section>";
   }
 
   function renderThanksBoard() {
     var tb = (apiData && apiData.thanksBoard) || { totalAil: 0, activeAil: 0, contributorCount: 0, top: [], me: null };
-    var top = Array.isArray(tb.top) ? tb.top : [];
-    var rawMe = tb.me || null;
-    var me = (rawMe && account && low(rawMe.a) === low(account)) ? rawMe : null;
-    var heroHtml =
-      '<section class="lm-tk-hero">' +
-        '<div class="lm-tk-htop">' +
-          '<span class="lm-tk-badge">🏆 ' + T("AiLGNS 社区致谢荣誉榜") + "</span>" +
-          '<h3>' + T("感谢每一位提供 AiLGNS 的伙伴") + "</h3>" +
-          '<p>' + T("正是你们源源不断提供单币 AiLGNS，帮助全站 LGNS / gLGNS 客户零滑点快速成团上池。") + "</p>" +
-        "</div>" +
-        '<div class="lm-tk-stats">' +
-          '<div><span>' + T("累计贡献总量") + '</span><b class="gold">' + fmtThanksAil(tb.totalAil) + '</b><small>AiLGNS</small></div>' +
-          '<div><span>' + T("当前在池 / 拼车") + '</span><b>' + fmtThanksAil(tb.activeAil) + '</b><small>AiLGNS</small></div>' +
-          '<div><span>' + T("累计致谢伙伴") + '</span><b class="hi">' + (tb.contributorCount || 0) + '</b><small>' + T("位贡献者") + "</small></div>" +
-        "</div>" +
-        '<button type="button" class="lm-tk-cta" data-lmjoinail="1">💎 ' + T("我也要出 AiLGNS") + "</button>" +
-        '<div class="lm-tk-cta-sub"><span>✨ ' + T("541 分账享 50% 净收益") + '</span><span>' + T("0 平台抽成") + '</span><span>' + T("自动跨池撮合") + "</span></div>" +
-      "</section>";
-
-    var meHtml = me
-      ? '<div class="lm-tk-me">' +
-          '<div class="lm-tk-me-l">' +
-            '<b>💚 ' + T("感谢你的贡献！当前排名") + " #" + me.rank + "</b>" +
-            '<small>' + T("当前在池") + " " + fmtThanksAil(me.activeAil) + " AiLGNS · " + me.count + " " + T("笔有效记录") + "</small>" +
-          "</div>" +
-          '<div class="lm-tk-me-r"><b>' + fmtThanksAil(me.ail) + "</b><small>AiLGNS</small></div>" +
-        "</div>"
-      : "";
-
-    if (!top.length) {
-      return heroHtml +
-        '<div class="lm-tk-empty">' +
-          '<b>✨ ' + T("首期感谢榜虚位以待") + "</b>" +
-          '<p class="muted">' + T("转入单币 AiLGNS 参与拼车并通过链上核验后，将自动登上感谢排行榜。") + "</p>" +
-        "</div>";
-    }
-
-    var medals = ["🥇", "🥈", "🥉"];
-    var titles = [T("冠军感谢"), T("亚军感谢"), T("季军感谢")];
-    var podiumItems = top.slice(0, 3);
-    var podiumHtml = '<div class="lm-tk-podium' + (podiumItems.length < 3 ? " compact" : "") + '">' +
-      podiumItems.map(function (it, idx) {
-        var isMe = Boolean((account && low(it.a) === low(account)) || (me && low(it.a) === low(me.a)));
-        return '<div class="lm-tk-pod r' + (idx + 1) + (isMe ? " is-me" : "") + '">' +
-          '<div class="lm-tk-pod-hd">' +
-            '<span class="lm-tk-pod-m">' + medals[idx] + " " + titles[idx] + "</span>" +
-            '<em class="lm-tk-pod-rk">#' + it.rank + "</em>" +
-          "</div>" +
-          '<div class="lm-tk-pod-who">' + renderThanksWho(it.a, isMe) + "</div>" +
-          '<div class="lm-tk-pod-val"><b>' + fmtThanksAil(it.ail) + '</b><small>AiLGNS</small></div>' +
-          '<div class="lm-tk-pod-sub">' +
-            '<span>' + T("在池") + " " + fmtThanksAil(it.activeAil) + "</span>" +
-            '<span>' + it.count + " " + T("笔贡献") + "</span>" +
-          "</div>" +
-        "</div>";
-      }).join("") +
-    "</div>";
-
-    var restItems = top.slice(3);
-    var scopeTag = (tb.contributorCount || 0) > top.length ? ("Top " + top.length + " / " + tb.contributorCount) : (top.length + " / " + (tb.contributorCount || top.length));
-    var listHtml = restItems.length
-      ? '<div class="lm-tk-list">' +
-          '<div class="lm-tk-list-hd"><span>' + T("排名 / 贡献伙伴") + ' <em class="lm-tk-scope">' + esc(scopeTag) + '</em></span><span>' + T("累计提供 AiLGNS") + "</span></div>" +
-          restItems.map(function (it) {
-            var isMe = Boolean((account && low(it.a) === low(account)) || (me && low(it.a) === low(me.a)));
-            return '<div class="lm-tk-row' + (isMe ? " is-me" : "") + '">' +
-              '<div class="lm-tk-rl">' +
-                '<span class="lm-tk-rn">' + it.rank + "</span>" +
-                '<div class="lm-tk-rwho">' + renderThanksWho(it.a, isMe) + "</div>" +
-              "</div>" +
-              '<div class="lm-tk-rr">' +
-                '<b>' + fmtThanksAil(it.ail) + ' <small>AiLGNS</small></b>' +
-                '<span>' + T("在池") + " " + fmtThanksAil(it.activeAil) + " · " + it.count + " " + T("笔贡献") + "</span>" +
-              "</div>" +
-            "</div>";
-          }).join("") +
-        "</div>"
-      : "";
-
-    var footHtml = '<p class="lm-tk-foot">🛡️ ' + T("统计口径：仅计入链上核验通过的有效 AiLGNS 拼车份额（已自动剔除退款及撤销订单）；展示主域名或脱敏地址，点击即可在中文账本核验链上记录。") + "</p>";
-    return heroHtml + meHtml + podiumHtml + listHtml + footHtml;
+    var top = Array.isArray(tb.top) ? tb.top : [], me = tb.me && vMine(tb.me) ? tb.me : null;
+    var hero = '<section class="lm-v3-tk"><span class="lm-v3-tag warn">' + T("AiLGNS 社区致谢荣誉榜") + "</span>" +
+      '<h3 class="lm-v3-tk-h">' + T("感谢每一位提供 AiLGNS 的伙伴") + "</h3>" +
+      '<p class="lm-v3-note">' + T("正是你们源源不断提供单币 AiLGNS，帮助全站 LGNS / gLGNS 客户零滑点快速成团上池。") + "</p>" +
+      '<div class="lm-v3-cells three">' + vCell(T("累计贡献总量"), fmtThanksAil(tb.totalAil), "AiLGNS", "gold") + vCell(T("当前在池 / 拼车"), fmtThanksAil(tb.activeAil), "AiLGNS") + vCell(T("累计致谢伙伴"), String(tb.contributorCount || 0), T("位贡献者")) + "</div>" +
+      '<button type="button" class="en-go lm-v3-go" data-lmjoinail="1">' + T("我也要出 AiLGNS") + " · " + T("拿 50% · 0 抽成") + "</button></section>";
+    if (!top.length) return hero + '<div class="en-empty"><b>' + T("首期感谢榜虚位以待") + "</b><p>" + T("转入单币 AiLGNS 参与拼车并通过链上核验后，将自动登上感谢排行榜。") + "</p></div>";
+    var pod = top.slice(0, 3), rest = top.slice(3);
+    return hero + (me ? vHead(T("你的排名"), T("感谢你的贡献！")) + '<div class="lm-v3-rows">' + vThanksRow(me) + "</div>" : "") +
+      '<div class="lm-v3-podium n' + pod.length + '">' + pod.map(function (it, i) {
+        return '<div class="lm-v3-pod r' + (i + 1) + (vMine(it) ? " me" : "") + '">' + vMedal(i + 1) + '<div class="lm-v3-row-w">' + renderThanksWho(it.a, vMine(it)) + "</div>" +
+          '<b class="lm-v3-pod-v" data-nolang>' + fmtThanksAil(it.ail) + '</b><span class="lm-v3-note">AiLGNS · ' + T("在池") + " " + fmtThanksAil(it.activeAil) + " · " + it.count + " " + T("笔贡献") + "</span></div>";
+      }).join("") + "</div>" +
+      (rest.length ? vHead(T("排名 / 贡献伙伴"), "Top " + top.length + " / " + (tb.contributorCount || top.length)) + '<div class="lm-v3-rows">' + rest.map(vThanksRow).join("") + "</div>" : "") +
+      '<p class="lm-v3-note">' + T("统计口径：仅计入链上核验通过的有效 AiLGNS 拼车份额（已自动剔除退款及撤销订单）；展示主域名或脱敏地址，点击即可在中文账本核验链上记录。") + "</p>";
   }
 
   function renderSettleList() {
@@ -8235,10 +8031,10 @@
           "</div>" +
           heroRulesRow +
           '<div id="lm-hero-stage" hidden></div>' +
-          '<div class="lm-stats">' +
-            '<div><span>' + T("最高年化") + '</span><b class="hi" id="lm-k-apr">…</b><small id="lm-k-apr-s">' + T("AiLGNS 复利年化") + "</small></div>" +
+          '<div class="lm-stats' + (admRoute ? "" : " lm-v3-kpis") + '">' +
+            '<div><span>' + (admRoute ? T("最高年化") : T("最高复利年化")) + '</span><b class="hi" id="lm-k-apr">…</b><small id="lm-k-apr-s">' + T("AiLGNS 复利年化") + "</small></div>" +
             '<div><span>' + T("本期已上车") + '</span><b id="lm-k-bt">—</b><small id="lm-k-bt-s"></small></div>' +
-            '<div><span>' + T("累计分红 / 在途") + '</span><b class="ok" id="lm-k-dist">—</b><small id="lm-k-dist-s"></small></div>' +
+            '<div><span>' + (admRoute ? T("累计分红 / 在途") : T("累计 541 分红")) + '</span><b class="ok" id="lm-k-dist">—</b><small id="lm-k-dist-s"></small></div>' +
           "</div>" +
         "</section>" +
         '<section class="card en-card">' +
