@@ -11704,7 +11704,7 @@
             ],
             [
               "2026-12-11 升级后的「541 分账」和之前的 442 有什么区别？",
-              "平台将原有 20% 分成减半至 10%，全额让利给 AiLGNS 端：扣除默认 3.5% 涡轮激活成本后，净收益 50% 归 AiLGNS 端（相当于 0 平台抽成，单边净收益占比提升 25%）、40% 归 LGNS / gLGNS 对手单币端、10% 归平台。实际收益率随 AWAKE HELIX 官方 Gauge 权重、池子 TVL 与币价波动，不作固定收益承诺。"
+              "平台将原有 20% 分成减半至 10%，全额让利给 AiLGNS 端：扣除默认 6% 涡轮激活与周转真实成本后，净收益 50% 归 AiLGNS 端（相当于 0 平台抽成，单边净收益占比提升 25%）、40% 归 LGNS / gLGNS 对手单币端、10% 归平台。实际收益率随 AWAKE HELIX 官方 Gauge 权重、池子 TVL 与币价波动，不作固定收益承诺。"
             ],
             [
               "为什么有时候页面显示「专收 AiLGNS」？多余的 LGNS 想退回怎么办？",
@@ -11766,7 +11766,7 @@
             ],
             [
               "What changed in the 541 split compared to the older 442 split?",
-              "The platform cut its share in half from 20% to 10% and passed the entire 10% reduction to the AiLGNS side: after deducting the default 3.5% Turbine cost, net rewards split 50% to AiLGNS (0% platform cut), 40% to LGNS/gLGNS, and 10% to the platform. Actual APR fluctuates with official Gauge weights, pool TVL, and token prices—no fixed return is promised."
+              "The platform cut its share in half from 20% to 10% and passed the entire 10% reduction to the AiLGNS side: after deducting the default 6% real Turbine activation & DAI turnaround cost, net rewards split 50% to AiLGNS (0% platform cut), 40% to LGNS/gLGNS, and 10% to the platform. Actual APR fluctuates with official Gauge weights, pool TVL, and token prices—no fixed return is promised."
             ],
             [
               "Why does a round prioritize AiLGNS, and how do I refund excess LGNS?",
@@ -11828,7 +11828,7 @@
             ],
             [
               "개편된 '541 배분'은 기존 442와 무엇이 다른가요?",
-              "플랫폼 몫을 20%에서 10%로 절반 줄여 전액 AiLGNS 측에 양보했습니다. 기본 3.5% 터빈 비용 공제 후 순수익의 50%를 AiLGNS 측(플랫폼 수수료 0%), 40%를 상대 LGNS/gLGNS 측, 10%를 플랫폼이 받습니다. 실제 수익률은 공식 Gauge 가중치·TVL·시세에 따라 변동하며 고정 수익을 보장하지 않습니다."
+              "플랫폼 몫을 20%에서 10%로 절반 줄여 전액 AiLGNS 측에 양보했습니다. 기본 6% 터빈 활성화 및 DAI 환전 실비용 공제 후 순수익의 50%를 AiLGNS 측(플랫폼 수수료 0%), 40%를 상대 LGNS/gLGNS 측, 10%를 플랫폼이 받습니다. 실제 수익률은 공식 Gauge 가중치·TVL·시세에 따라 변동하며 고정 수익을 보장하지 않습니다."
             ],
             [
               "왜 'AiLGNS 전용'이 뜨나요? 대기 중인 여분 LGNS를 환불받으려면 어떻게 하나요?",
@@ -11890,7 +11890,7 @@
             ],
             [
               "541 स्प्लिट अपग्रेड और पुराने 442 स्प्लिट में क्या अंतर है?",
-              "प्लेटफॉर्म ने अपना हिस्सा 20% से आधा करके 10% कर दिया और पूरा 10% लाभ AiLGNS साइड को दे दिया है: डिफ़ॉल्ट 3.5% Turbine कॉस्ट काटने के बाद शुद्ध कमाई का 50% AiLGNS साइड (0% प्लेटफॉर्म शुल्क), 40% LGNS/gLGNS साइड और 10% प्लेटफॉर्म को मिलता है। वास्तविक रिटर्न आधिकारिक Gauge वेट, TVL और कीमत पर निर्भर करता है—कोई फिक्स्ड रिटर्न गारंटी नहीं है।"
+              "प्लेटफॉर्म ने अपना हिस्सा 20% से आधा करके 10% कर दिया और पूरा 10% लाभ AiLGNS साइड को दे दिया है: डिफ़ॉल्ट 6% वास्तविक Turbine और DAI रूपांतरण लागत काटने के बाद शुद्ध कमाई का 50% AiLGNS साइड (0% प्लेटफॉर्म शुल्क), 40% LGNS/gLGNS साइड और 10% प्लेटफॉर्म को मिलता है। वास्तविक रिटर्न आधिकारिक Gauge वेट, TVL और कीमत पर निर्भर करता है—कोई फिक्स्ड रिटर्न गारंटी नहीं है।"
             ],
             [
               "'AiLGNS-Only' क्यों दिखता है और अतिरिक्त LGNS को कैसे रिफंड लें?",

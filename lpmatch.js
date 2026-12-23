@@ -1,6 +1,6 @@
 // 🤝 撮合 LP v2（#/lpmatch）：三币分期拼车 · 满额统一发车 · 满 30 天默认自动续期 · 每 3 天统一结算与部分撤出
 //   · 独立普通 EOA 专户地址（零自定义托管合约防漏洞），直连官方 HelixRouter / GaugeLPManager / Turbine
-//   · 客户可出 AiLGNS / gLGNS / LGNS 任一单币参与对应期次拼车；扣除实际涡轮成本（默认 3.5%）后净收益严格 541 分账（AiLGNS 50% · 对手币 40% · 平台 10%）
+//   · 客户可出 AiLGNS / gLGNS / LGNS 任一单币参与对应期次拼车；扣除实际涡轮与周转成本（默认 6%）后净收益严格 541 分账（AiLGNS 50% · 对手币 40% · 平台 10%）
 (function () {
   "use strict";
 
@@ -1067,7 +1067,7 @@
   function curBatch() { return openBatches().find(function (b) { return b.id === selBatchId; }) || openBatches()[0] || null; }
   function sideNetApr(officialApr, side) {
     var cfg = (apiData && apiData.cfg) || {};
-    var bps = Number(cfg.recoupBps) || 350;
+    var bps = Number(cfg.recoupBps) || 600;
     var sideBps = side === "ail" ? (Number(cfg.ailSideBps) || 5000) : (Number(cfg.tokBSideBps) || 4000);
     return officialApr > 0 ? officialApr * (1 - bps / 10000) * (sideBps / 5000) : 0;
   }
@@ -4707,7 +4707,7 @@
     signAdminPayload("set_config", vault.slice(0, 12), {
       vault: vault,
       vaultDomain: vDom,
-      recoupBps: Math.round(Number(rEl ? rEl.value : ((cur.recoupBps || 350) / 100)) * 100),
+      recoupBps: Math.round(Number(rEl ? rEl.value : ((cur.recoupBps || 600) / 100)) * 100),
       lockDays: Math.round(Number(dEl ? dEl.value : (cur.lockDays || 30))),
       settleEveryDays: Math.round(Number(sEl ? sEl.value : (cur.settleEveryDays || 3))),
       paused: pEl ? !!pEl.checked : !!cur.paused,
@@ -6115,7 +6115,7 @@
     } else if (tab === "admin") {
       tab = "match";
     }
-    var cfg = (apiData && apiData.cfg) || { recoupBps: 350, lockDays: 30, settleEveryDays: 3, minEntryDai: 10, vault: "", paused: false };
+    var cfg = (apiData && apiData.cfg) || { recoupBps: 600, lockDays: 30, settleEveryDays: 3, minEntryDai: 10, vault: "", paused: false };
     var recoupPct = (cfg.recoupBps / 100).toFixed(1).replace(/\.0$/, "") + "%";
 
     // ===== TAB 1: 客户三币任选拼车 =====
@@ -6681,7 +6681,7 @@
           '<div class="lm-inrow"><input id="lm-cfg-domain" type="text" placeholder="如 撮合池.ailgns 或 lpmatch.ailgns" value="' + esc(cfg.vaultDomain || "") + '">' +
           '<button type="button" class="lm-mini-btn" id="lm-det-dom">🔍 ' + T("自动检测") + "</button></div>" +
         "</label>" +
-        '<details class="lm-fold"><summary>⚙️ ' + T("高级规则（默认 3.5% 涡轮成本 · 锁 30 天 · 每 3 天结息）") + "</summary>" +
+        '<details class="lm-fold"><summary>⚙️ ' + T("高级规则（默认 6% 涡轮成本 · 锁 30 天 · 每 3 天结息）") + "</summary>" +
           '<div class="lm-fgrid lm-adv">' +
             '<div class="lm-frow3">' +
               '<label><span>' + T("涡轮成本 %") + '</span><input id="lm-cfg-recoup" type="text" inputmode="decimal" value="' + esc((cfg.recoupBps / 100).toFixed(2).replace(/0+$/, "").replace(/\.$/, "")) + '"></label>' +
@@ -8009,7 +8009,7 @@
             '<ol class="en-pl-ol lm-mt8">' +
               '<li><b>' + T("每期拼车节奏是怎么安排的？") + '</b><small>' + T("每期固定 3 天周期 = 2 天拼车倒计时（AiLGNS / gLGNS / LGNS 三币不限额参与）+ 1 天统一处理期（截止收单，专户对账核验并集中办理发车前退款）。处理期结束后按已配平量统一 0 税加池发车；未配满余量按先到先得自动顺延下期队首（0 损耗、无需重转）。") + "</small></li>" +
               '<li><b>' + T("误转或临时不想拼了，发车前可以退款或撤销退款吗？") + '</b><small>' + T("可以！无论是 2 天拼车期内还是截止后的 1 天处理期内，只要尚未发车上池，随时可在「我的份额」点「申请退回」（0 Gas 签名、不花钱），系统立即锁定不参与发车，经链上逐笔核验后原路退回钱包；若改变主意想继续拼车，在专户打款前随时可点「撤销退款，恢复拼车」一键重回队列。发车上池后则进入 30 天锁定期。") + "</small></li>" +
-              '<li><b>' + T("收益怎么算？多久结一次？") + '</b><small>' + T("平台自有 DAI 垫付官方涡轮，每 3 天统一收割解锁一次；先扣实际涡轮与周转成本（默认 3.5%），余下净收益 50% 给 AiLGNS 端（0 平台抽成）、40% 给 gLGNS/LGNS 端、10% 给平台。") + "</small></li>" +
+              '<li><b>' + T("收益怎么算？多久结一次？") + '</b><small>' + T("平台自有 DAI 垫付官方涡轮，每 3 天统一收割解锁一次；先扣实际涡轮与周转成本（默认 6%，含官方涡轮 2.5% 激活费及链上换回 DAI 真实卖税与滑点），余下净收益 50% 给 AiLGNS 端（0 平台抽成）、40% 给 gLGNS/LGNS 端、10% 给平台。") + "</small></li>" +
               '<li><b>' + T("满 30 天不想撤怎么办？") + '</b><small>' + T("满 30 天后默认自动续期继续吃息，完全不用操作、也不用被扣官方 5% POL；想撤出时点一下「我要撤出」，排入下一次 3 天结算日只撤申请撤出的那部分。") + "</small></li>" +
               '<li><b>' + T("撤回是单币吗？数量会变吗？") + '</b><small>' + T("撤回仍退回你当初投入的同一种单币（0 卖税）。因官方撤押扣 5% POL 及期间币价波动，退回的单币数量可能略多或略少于投入时，按实际拆池所得占比分配。") + "</small></li>" +
             "</ol>" +

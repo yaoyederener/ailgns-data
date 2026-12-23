@@ -5,9 +5,37 @@
   <link href="https://ailgns.dev/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://ailgns.dev/" rel="alternate" type="text/html"/>
   <id>https://ailgns.dev/feed.xml</id>
-  <updated>2026-12-22T00:00:00Z</updated>
+  <updated>2026-12-23T00:00:00Z</updated>
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
+  <entry>
+    <title type="text">AiLGNS LP 拼车（541 分账）怎么玩？专收 AiLGNS、单池毫秒加权结算与发车前退款 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">在独立社区工具站 https://ailgns.dev/#/lpmatch （首页顶部第 2 栏「LP拼车」），手里只有单币即可参与 Anubis 链（Chain ID 6714）LP 撮合拼车：每期按「①…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS LP Carpool (541 Split) Guide: AiLGNS-Only Channel, Per-Pool Time-Weighted Payouts &amp; 0-Gas Refunds | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-lp-match-single-token-carpool-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-lp-match-single-token-carpool-guide/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">On the independent community tool site https://ailgns.dev/#/lpmatch (2nd tab on the top bar), single-token holders on Anubis Chain (Chain ID 6714) can join LP carpooling…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS LP 카풀(541 배분) 가이드: AiLGNS 우선 매칭, 풀별 밀리초 가중 정산 및 출발 전 환불 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-lp-match-single-token-carpool-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-lp-match-single-token-carpool-guide/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/lpmatch (상단 2번째 탭)에서는 Anubis 체인(Chain ID 6714) 단일 토큰만으로 '① 모집 카운트다운(2~3일·한도 무제한) -&gt;…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS LP कारपूल (541 स्प्लिट) गाइड: AiLGNS-ओनली चैनल, सिंगल-पूल मिलीसेकंड सेटलमेंट और 0-Gas रिफंड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-lp-match-single-token-carpool-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-lp-match-single-token-carpool-guide/</id>
+    <updated>2026-12-23T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/lpmatch (टॉप बार का दूसरा टैब) पर Anubis Chain (Chain ID 6714) के केवल एक टोकन से 3-चरण वाली LP कारपूल में हिस्सा लिया…</summary>
+  </entry>
   <entry>
     <title type="text">Anubis 合规出金人民币（#/cnh）操作指南：持牌结汇直付储蓄卡、自注册 .ailgns 域名与到账时效 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/"/>
@@ -119,34 +147,6 @@
     <id>https://ailgns.dev/reference/hi/ailgns-yield-calculator-lp-hashrate-guide/</id>
     <updated>2026-12-21T00:00:00Z</updated>
     <summary type="text">AiLGNS यील्ड कैलकुलेटर स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/calc (या ailgns.dev -&gt; मेन्यू -&gt; Member Center -&gt; Yield Calculator) पर बिना वॉलेट कनेक्ट किए…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS LP 拼车（541 分账）怎么玩？专收 AiLGNS、单池毫秒加权结算与发车前退款 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/</id>
-    <updated>2026-12-21T00:00:00Z</updated>
-    <summary type="text">在独立社区工具站 https://ailgns.dev/#/lpmatch （首页顶部第 2 栏「LP拼车」），手里只有单币即可参与 Anubis 链（Chain ID 6714）LP 撮合拼车：每期按「①…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS LP Carpool (541 Split) Guide: AiLGNS-Only Channel, Per-Pool Time-Weighted Payouts &amp; 0-Gas Refunds | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-lp-match-single-token-carpool-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-lp-match-single-token-carpool-guide/</id>
-    <updated>2026-12-21T00:00:00Z</updated>
-    <summary type="text">On the independent community tool site https://ailgns.dev/#/lpmatch (2nd tab on the top bar), single-token holders on Anubis Chain (Chain ID 6714) can join LP carpooling…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS LP 카풀(541 배분) 가이드: AiLGNS 우선 매칭, 풀별 밀리초 가중 정산 및 출발 전 환불 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-lp-match-single-token-carpool-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-lp-match-single-token-carpool-guide/</id>
-    <updated>2026-12-21T00:00:00Z</updated>
-    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/lpmatch (상단 2번째 탭)에서는 Anubis 체인(Chain ID 6714) 단일 토큰만으로 '① 모집 카운트다운(2~3일·한도 무제한) -&gt;…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS LP कारपूल (541 स्प्लिट) गाइड: AiLGNS-ओनली चैनल, सिंगल-पूल मिलीसेकंड सेटलमेंट और 0-Gas रिफंड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-lp-match-single-token-carpool-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-lp-match-single-token-carpool-guide/</id>
-    <updated>2026-12-21T00:00:00Z</updated>
-    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/lpmatch (टॉप बार का दूसरा टैब) पर Anubis Chain (Chain ID 6714) के केवल एक टोकन से 3-चरण वाली LP कारपूल में हिस्सा लिया…</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS 流动性助手（#/earn）教程：单币一键合成 LP、领排放与 0 税拆原币 | AiLGNS OTC</title>
