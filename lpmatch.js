@@ -346,7 +346,7 @@
     var p = P(Array.isArray(o.apr) ? [o.apr[0] * k, o.apr[1] * k] : o.apr * k);
     var li = function (a, b) { return '<li><b class="lm-v3-why-k">' + a + "</b><span>" + b + "</span></li>"; };
     return '<ol class="lm-v3-why">' +
-      li(T("钱从哪来"), T("官方池子的实时产出，先扣 " + o.cost + " 涡轮成本") + "，" + (o.side === "ail" ? T("AiLGNS 这边分 50%，0 抽成") : esc(o.sym) + " " + T("这边分 40%")) + "，" + T("再按投入多少分到每个人。")) +
+      li(T("钱从哪来"), T("官方池子的实时产出，先扣除涡轮成本") + "，" + (o.side === "ail" ? T("AiLGNS 这边分 50%，0 抽成") : esc(o.sym) + " " + T("这边分 40%")) + "，" + T("再按投入多少分到每个人。")) +
       li(T(o.lock + " 天怎么算"), "+" + vRng(o.per, fmtAilPer) + " × " + n + " " + T("次") + " = +" + vRng(o.full, fmtAilEst) + " AiLGNS，" + T("约是本金的") + " " + p + "。") +
       li(T("1 年怎么算"), T("分红都领走，约") + " " + P(o.apr) + "；" + T("每次都再投，约") + " " + P(o.apy) + "，" + T("因为分红也在生分红。")) +
       li(T("满 " + o.lock + " 天以后"), T("不撤就自动续期，接着每 " + o.settle + " 天分一次；要撤出时，官方会扣 5% 的 LP。")) +
@@ -7585,7 +7585,7 @@
     var rows = list.slice(0, 12).map(function (st) {
       return '<div class="lm-st-row">' +
         '<div><b>' + fmtDateTime(st.at) + '</b><small>' + (st.poolId === "glgns" ? "AiLGNS/gLGNS" : st.poolId === "lgns" ? "AiLGNS/LGNS" : T("全部活跃池")) + " · " + (st.entryCount || st.posCount || 0) + " " + T("份") + "</small></div>" +
-        '<div class="lm-st-r"><b>' + T("净分") + " " + fmtNum(st.netAil, 4) + ' AiLGNS</b><small>' + T("毛") + " " + fmtNum(st.grossAil, 4) + " · " + T("扣涡轮") + " " + (st.recoupBps / 100).toFixed(1) + '% · <a href="#/scan/' + esc(st.unlockTx) + '">' + T("查链上") + "</a></small></div>" +
+        '<div class="lm-st-r"><b>' + T("净分") + " " + fmtNum(st.netAil, 4) + ' AiLGNS</b><small>' + T("毛") + " " + fmtNum(st.grossAil, 4) + " · " + T("已扣除涡轮成本") + ' · <a href="#/scan/' + esc(st.unlockTx) + '">' + T("查链上") + "</a></small></div>" +
       "</div>";
     }).join("");
     return '<div class="lm-settles"><div class="en-sec-h"><b>📢 ' + T("历期 541 分账公示") + "</b></div>" + rows + "</div>";
@@ -8009,7 +8009,7 @@
             '<ol class="en-pl-ol lm-mt8">' +
               '<li><b>' + T("每期拼车节奏是怎么安排的？") + '</b><small>' + T("每期固定 3 天周期 = 2 天拼车倒计时（AiLGNS / gLGNS / LGNS 三币不限额参与）+ 1 天统一处理期（截止收单，专户对账核验并集中办理发车前退款）。处理期结束后按已配平量统一 0 税加池发车；未配满余量按先到先得自动顺延下期队首（0 损耗、无需重转）。") + "</small></li>" +
               '<li><b>' + T("误转或临时不想拼了，发车前可以退款或撤销退款吗？") + '</b><small>' + T("可以！无论是 2 天拼车期内还是截止后的 1 天处理期内，只要尚未发车上池，随时可在「我的份额」点「申请退回」（0 Gas 签名、不花钱），系统立即锁定不参与发车，经链上逐笔核验后原路退回钱包；若改变主意想继续拼车，在专户打款前随时可点「撤销退款，恢复拼车」一键重回队列。发车上池后则进入 30 天锁定期。") + "</small></li>" +
-              '<li><b>' + T("收益怎么算？多久结一次？") + '</b><small>' + T("平台自有 DAI 垫付官方涡轮，每 3 天统一收割解锁一次；先扣实际涡轮与周转成本（默认 6%，含官方涡轮 2.5% 激活费及链上换回 DAI 真实卖税与滑点），余下净收益 50% 给 AiLGNS 端（0 平台抽成）、40% 给 gLGNS/LGNS 端、10% 给平台。") + "</small></li>" +
+              '<li><b>' + T("收益怎么算？多久结一次？") + '</b><small>' + T("平台自有 DAI 垫付官方涡轮，每 3 天统一收割解锁一次；扣除涡轮成本后，余下净收益 50% 给 AiLGNS 端（0 平台抽成）、40% 给 gLGNS/LGNS 端、10% 给平台。") + "</small></li>" +
               '<li><b>' + T("满 30 天不想撤怎么办？") + '</b><small>' + T("满 30 天后默认自动续期继续吃息，完全不用操作、也不用被扣官方 5% POL；想撤出时点一下「我要撤出」，排入下一次 3 天结算日只撤申请撤出的那部分。") + "</small></li>" +
               '<li><b>' + T("撤回是单币吗？数量会变吗？") + '</b><small>' + T("撤回仍退回你当初投入的同一种单币（0 卖税）。因官方撤押扣 5% POL 及期间币价波动，退回的单币数量可能略多或略少于投入时，按实际拆池所得占比分配。") + "</small></li>" +
             "</ol>" +

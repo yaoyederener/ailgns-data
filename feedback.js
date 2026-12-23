@@ -197,7 +197,7 @@
       '<div class="fb-urg" id="fb-urg" hidden></div>' + // 🚨 加急：只有站长 / 产品优化员的设备才显示（urgCheck）
       '<button type="button" class="nm-go fb-go" id="fb-go">✅ 提交反馈</button><p class="fb-st" id="fb-st"></p>' +
       '<div class="fb-dbx"><p>🔔 绑定 DeBox 机器人，客服回复会私信你</p><div id="dbx-slot"></div></div>' +
-      '<p class="muted fb-safe">🔒 请勿填写私钥 / 助记词</p></section>' +
+      '<p class="muted fb-safe">🔒 请勿填写私钥 / 助记词；系统已启用全链路隐私脱敏，请勿在工单粘贴明文身份证号或完整银行卡号（涉及出金单仅需提供单号与卡号后 4 位）</p></section>' +
       '<section class="card"><div class="card-head"><h2>🧾 我的反馈进度</h2></div>' + findForm("fb-mf", "输入你的工单号，如 402", "在我的工单里按工单号找", true) + '<div id="fb-mmsg"></div><div id="fb-mfound"></div><div id="fb-mine"><p class="muted">填好钱包地址后显示你的工单</p></div></section>';
     var mf = document.getElementById("fb-mf"); if (mf) mf.onsubmit = function (e) { e.preventDefault(); mineFind(); };
     // 客服窗口带来的图片 / 视频（站长 2026-12-22）：放进本页原有的截图 / 录屏，提交仍走同一个 /api/feedback 工单存储

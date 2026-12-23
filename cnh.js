@@ -43,6 +43,7 @@
   var DOMAIN_RENAME_MAX = 3, renameOpen = false, renameBusy = false, renameSelTid = "", renameDraft = "", renameOkMsg = "", renameBlockPendId = "";
   var refData = null, pendingRefLabel = "", refLoading = false, refBusy = false, refPopOpen = false, refLoadSeq = 0;
   var admRefSeq = 0, admRefBusy = false;
+  var receiptModalOpen = false, autoReceiptDoneId = "", receiptEscBound = false, receiptPrintTimer = 0;
 
   // 官方节假日出款与提前截单安排（北京时间 UTC+8，供本地每分钟实时刷新，与服务端 lib/cnh.js 严格同步）
   var HOLIDAY_SCHEDULE = [
@@ -2604,6 +2605,386 @@
     });
   }
 
+  // ═══════════════════ 英文合规结算对账单与汇款回执（真实合规 · 全量隐私脱敏 · 0 内联脚本） ═══════════════════
+  var EN_BANK_MAP = {
+    "中国工商银行": "Industrial and Commercial Bank of China (ICBC)",
+    "工商银行": "Industrial and Commercial Bank of China (ICBC)",
+    "中国农业银行": "Agricultural Bank of China (ABC)",
+    "农业银行": "Agricultural Bank of China (ABC)",
+    "中国银行": "Bank of China (BOC)",
+    "中国建设银行": "China Construction Bank (CCB)",
+    "建设银行": "China Construction Bank (CCB)",
+    "交通银行": "Bank of Communications (BoCom)",
+    "中国邮政储蓄银行": "Postal Savings Bank of China (PSBC)",
+    "邮政储蓄银行": "Postal Savings Bank of China (PSBC)",
+    "邮储银行": "Postal Savings Bank of China (PSBC)",
+    "招商银行": "China Merchants Bank (CMB)",
+    "中信银行": "China CITIC Bank",
+    "中国光大银行": "China Everbright Bank (CEB)",
+    "光大银行": "China Everbright Bank (CEB)",
+    "华夏银行": "Hua Xia Bank",
+    "中国民生银行": "China Minsheng Bank (CMBC)",
+    "民生银行": "China Minsheng Bank (CMBC)",
+    "广发银行": "China Guangfa Bank (CGB)",
+    "平安银行": "Ping An Bank",
+    "上海浦东发展银行": "Shanghai Pudong Development Bank (SPDB)",
+    "浦发银行": "Shanghai Pudong Development Bank (SPDB)",
+    "兴业银行": "Industrial Bank Co., Ltd. (CIB)",
+    "浙商银行": "China Zheshang Bank (CZBank)",
+    "渤海银行": "China Bohai Bank (CBHB)",
+    "恒丰银行": "Hengfeng Bank",
+    "北京银行": "Bank of Beijing",
+    "上海银行": "Bank of Shanghai",
+    "江苏银行": "Bank of Jiangsu",
+    "宁波银行": "Bank of Ningbo",
+    "南京银行": "Bank of Nanjing",
+    "杭州银行": "Bank of Hangzhou",
+    "徽商银行": "Huishang Bank",
+    "成都银行": "Bank of Chengdu",
+    "长沙银行": "Bank of Changsha",
+    "重庆银行": "Bank of Chongqing",
+    "中原银行": "Zhongyuan Bank",
+    "农村信用社": "Rural Credit Cooperative (Mainland China)",
+    "农商银行": "Rural Commercial Bank (Mainland China)",
+    "网商银行": "MYbank (Mainland China)",
+    "微众银行": "WeBank (Mainland China)"
+  };
+
+  function enBankLabel(cnBank) {
+    var raw = String(cnBank || "").trim();
+    if (!raw) return "Mainland China Personal Debit Card";
+    if (EN_BANK_MAP[raw]) return EN_BANK_MAP[raw] + " (" + raw + ")";
+    var keys = Object.keys(EN_BANK_MAP);
+    for (var i = 0; i < keys.length; i++) {
+      if (raw.indexOf(keys[i]) >= 0) return EN_BANK_MAP[keys[i]] + " (" + raw + ")";
+    }
+    return raw + " (Mainland China Personal Debit Card)";
+  }
+
+  function defensiveMaskName(s) {
+    var str = String(s || "").trim();
+    if (!str) return "—";
+    if (str.indexOf("*") >= 0) return str;
+    if (str.length <= 1) return str;
+    if (str.length === 2) return str.charAt(0) + "*";
+    var mid = "";
+    for (var i = 0; i < str.length - 2; i++) mid += "*";
+    return str.charAt(0) + mid + str.charAt(str.length - 1);
+  }
+
+  function defensiveMaskCard(s) {
+    var str = String(s || "").trim();
+    if (!str) return "—";
+    if (str.indexOf("*") >= 0) return str;
+    var digits = str.replace(/[\s\-]/g, "");
+    if (digits.length >= 8) return digits.slice(0, 4) + " **** **** " + digits.slice(-4);
+    return "****";
+  }
+
+  function fmtUtcFullTime(ms) {
+    if (!ms) return "—";
+    var d = new Date(Number(ms));
+    return d.getUTCFullYear() + "-" + two(d.getUTCMonth() + 1) + "-" + two(d.getUTCDate()) + " " +
+      two(d.getUTCHours()) + ":" + two(d.getUTCMinutes()) + ":" + two(d.getUTCSeconds()) + " UTC";
+  }
+
+  function fmtBjFullTime(ms) {
+    if (!ms) return "—";
+    var d = new Date(Number(ms) + 8 * 3600e3);
+    return d.getUTCFullYear() + "-" + two(d.getUTCMonth() + 1) + "-" + two(d.getUTCDate()) + " " +
+      two(d.getUTCHours()) + ":" + two(d.getUTCMinutes()) + ":" + two(d.getUTCSeconds()) + " (UTC+8)";
+  }
+
+  function getReceiptIssuerName(cfgObj) {
+    var raw = String((cfgObj && cfgObj.issuerName) || "").replace(/https?:\/\/[^\s]*/gi, "").replace(/(?:[a-z0-9-]+\.)+(?:ca|dev|com|org|net|io|ailgns)\b/gi, "").replace(/(?:BAXS|AiLGNS|Anubis)/gi, "").replace(/[\r\n<>`"]/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, 100);
+    return raw || "Licensed FX Settlement Desk";
+  }
+
+  function parseReceiptParamFromHash() {
+    var h = String(location.hash || "");
+    var qi = h.indexOf("?");
+    if (qi < 0) return "";
+    var qs = h.slice(qi + 1).split("&");
+    for (var i = 0; i < qs.length; i++) {
+      var kv = qs[i].split("=");
+      if (kv[0] === "receipt" && kv[1]) {
+        try {
+          var v = decodeURIComponent(kv[1]).trim().toUpperCase();
+          if (/^CNH-\d{8}-[A-Z0-9]{3,12}$/.test(v)) return v;
+        } catch (e) {}
+      }
+    }
+    return "";
+  }
+
+  function buildReceiptModel(o, cfgObj) {
+    var r = (o && o.recipient) || {};
+    var assetSym = o.asset || (o.net === "ANUBIS" ? "DAI" : "USDT");
+    var isStable = (assetSym === "DAI" || assetSym === "USDT");
+    var equivUsd = Number(o.usdt || (o.quote && o.quote.equivUsdt) || (isStable ? o.tokenAmt : 0) || 0);
+    var netCnh = Number(o.actualCnh > 0 ? o.actualCnh : 0);
+    var settledMs = Number(o.doneAt || 0);
+    var createdMs = Number(o.createdAt || 0);
+    var effRate = equivUsd > 0 && netCnh > 0 ? (netCnh / equivUsd) : 0;
+    return {
+      rcptNo: "RCPT-" + String(o.id || ""),
+      orderId: String(o.id || ""),
+      issuer: getReceiptIssuerName(cfgObj),
+      settledUtc: settledMs ? fmtUtcFullTime(settledMs) : "—",
+      settledBj: settledMs ? fmtBjFullTime(settledMs) : "—",
+      createdUtc: fmtUtcFullTime(createdMs),
+      benName: defensiveMaskName(r.name),
+      benBank: enBankLabel(r.bankName),
+      benCard: defensiveMaskCard(r.cardNo),
+      equivUsdStr: equivUsd > 0 ? ("$" + num(equivUsd, 2) + " USD") : "—",
+      netCnhStr: netCnh > 0 ? ("CNY ¥" + num(netCnh, 2)) : "—",
+      effRateStr: effRate > 0 ? ("1 USD = ¥" + num(effRate, 4) + " CNY (All Settlement & FX Fees Included)") : "All Settlement & FX Fees Included",
+      bankRef: String(o.baxsRef || "")
+    };
+  }
+
+  function buildEnglishReceiptText(o, cfgObj) {
+    var m = buildReceiptModel(o, cfgObj);
+    var lines = [
+      "================================================================",
+      "FX SETTLEMENT & REMITTANCE RECEIPT",
+      "Cross-Border CNY Bank Remittance Confirmation",
+      "================================================================",
+      "Receipt No.:          " + m.rcptNo,
+      "Order Reference:      " + m.orderId,
+      "Status:               SETTLED / PAID OUT",
+      "Settlement Desk:      " + m.issuer,
+      "Order Created:        " + m.createdUtc,
+      "Settlement Date:      " + m.settledUtc,
+      "                      " + m.settledBj,
+      "",
+      "--- BENEFICIARY DETAILS (PRIVACY-MASKED) ---",
+      "Beneficiary Name:     " + m.benName,
+      "Receiving Bank:       " + m.benBank,
+      "Account / Card No.:   " + m.benCard,
+      "Payout Rail:          Licensed Cross-Border FX Channel -> Mainland China UnionPay Debit Card (CNY)",
+      "",
+      "--- REMITTANCE & SETTLEMENT SUMMARY ---",
+      "Settlement Type:      Cross-Border FX Settlement & Personal Bank Remittance (CNY)",
+      "Currency Pair:        USD -> CNY",
+      "Settlement Value:     " + m.equivUsdStr,
+      "Effective Net Rate:   " + m.effRateStr,
+      "NET REMITTED AMOUNT:  " + m.netCnhStr + " (Net to Beneficiary Bank Account)"
+    ];
+    if (m.bankRef) lines.push("Bank / Channel Ref.:  " + m.bankRef);
+    lines.push(
+      "",
+      "--- STATEMENT & PRIVACY NOTICE ---",
+      "1. Record Scope: This receipt confirms the completed cross-border CNY",
+      "   bank remittance and settlement details listed above.",
+      "2. Privacy Protection: Full legal name, national ID number, mobile phone,",
+      "   and full bank account number are permanently redacted from this record.",
+      "3. Reference Integrity: Please quote the Order Reference and Bank/Channel",
+      "   Reference above for settlement reconciliation inquiries.",
+      "================================================================"
+    );
+    return lines.join("\n");
+  }
+
+  function buildReceiptSheetHtml(o, cfgObj) {
+    var m = buildReceiptModel(o, cfgObj);
+    return '<article class="cnh-rcpt-sheet" data-nolang>' +
+      '<header class="rcpt-hd">' +
+        '<div class="rcpt-hd-l">' +
+          '<div class="rcpt-kicker">VERIFIED REMITTANCE RECORD · PRIVACY-MASKED</div>' +
+          '<h3>FX SETTLEMENT &amp; REMITTANCE RECEIPT</h3>' +
+          '<p class="rcpt-sub">Cross-Border CNY Bank Remittance Confirmation</p>' +
+        '</div>' +
+        '<div class="rcpt-hd-r">' +
+          '<span class="rcpt-badge">✓ PAID OUT / SETTLED</span>' +
+          '<div class="rcpt-no">' + esc(m.rcptNo) + '</div>' +
+        '</div>' +
+      '</header>' +
+
+      '<section class="rcpt-meta-grid">' +
+        '<div><small>Settlement Desk</small><b>' + esc(m.issuer) + '</b></div>' +
+        '<div><small>Order Reference</small><b class="rcpt-mono">' + esc(m.orderId) + '</b></div>' +
+        '<div><small>Settlement Date (UTC)</small><b class="rcpt-mono">' + esc(m.settledUtc) + '</b></div>' +
+        '<div><small>Settlement Date (Beijing)</small><b class="rcpt-mono">' + esc(m.settledBj) + '</b></div>' +
+      '</section>' +
+
+      '<section class="rcpt-net-box">' +
+        '<div class="rcpt-net-l">' +
+          '<small>NET REMITTED TO BENEFICIARY BANK ACCOUNT</small>' +
+          '<strong>' + esc(m.netCnhStr) + '</strong>' +
+          '<span>' + esc(m.effRateStr) + '</span>' +
+        '</div>' +
+        '<div class="rcpt-net-r">' +
+          '<div><small>Settlement Value</small><b>' + esc(m.equivUsdStr) + '</b></div>' +
+          '<div><small>Currency Pair</small><b>USD → CNY</b></div>' +
+        '</div>' +
+      '</section>' +
+
+      '<section class="rcpt-sec">' +
+        '<h4>1. Beneficiary Details (Privacy-Redacted)</h4>' +
+        '<dl class="rcpt-dl">' +
+          '<div><dt>Beneficiary Name</dt><dd>' + esc(m.benName) + '</dd></div>' +
+          '<div><dt>Receiving Bank</dt><dd>' + esc(m.benBank) + '</dd></div>' +
+          '<div><dt>Account / Card No.</dt><dd class="rcpt-mono">' + esc(m.benCard) + '</dd></div>' +
+          '<div><dt>Payout Rail</dt><dd>Licensed Cross-Border FX Channel → Mainland China Personal UnionPay Debit Card (CNY)</dd></div>' +
+        '</dl>' +
+      '</section>' +
+
+      '<section class="rcpt-sec">' +
+        '<h4>2. Remittance &amp; Settlement Details</h4>' +
+        '<dl class="rcpt-dl">' +
+          '<div><dt>Settlement Type</dt><dd>Cross-Border FX Settlement &amp; Personal Bank Remittance (CNY)</dd></div>' +
+          '<div><dt>Currency Pair</dt><dd>USD → CNY (Net Remitted in CNY)</dd></div>' +
+          '<div><dt>Settlement Value</dt><dd class="rcpt-mono">' + esc(m.equivUsdStr) + '</dd></div>' +
+          '<div><dt>Order Created (UTC)</dt><dd class="rcpt-mono">' + esc(m.createdUtc) + '</dd></div>' +
+          '<div><dt>Remittance Status</dt><dd>Settled / Bank Paid Out</dd></div>' +
+          (m.bankRef ? ('<div><dt>Bank / Channel Ref.</dt><dd class="rcpt-mono">' + esc(m.bankRef) + '</dd></div>') : '') +
+        '</dl>' +
+      '</section>' +
+
+      '<footer class="rcpt-foot">' +
+        '<b>Statement &amp; Data-Privacy Notice</b>' +
+        '<p>1. <b>Record Scope:</b> This receipt confirms the completed cross-border CNY bank remittance and settlement figures shown above.</p>' +
+        '<p>2. <b>Privacy Masking:</b> Customer full name, national ID number, mobile number, and full bank card number are strictly redacted from this receipt and all administrative views.</p>' +
+        '<p>3. <b>Reference Integrity:</b> Please cite the Order Reference and Bank/Channel Reference above for any settlement reconciliation inquiries.</p>' +
+      '</footer>' +
+    '</article>';
+  }
+
+  function downloadEnglishReceiptHtml(o, cfgObj) {
+    var m = buildReceiptModel(o, cfgObj);
+    var bodyHtml = buildReceiptSheetHtml(o, cfgObj);
+    var docCss =
+      '*{box-sizing:border-box}@page{size:A4 portrait;margin:10mm}html,body{margin:0;padding:28px 16px;background:#f4f3fb;color:#18132e;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.55}' +
+      '.cnh-rcpt-sheet{max-width:780px;margin:0 auto;background:#fff;border:1px solid #dfd8f6;border-radius:16px;padding:28px 30px;box-shadow:0 12px 32px rgba(34,20,88,.08)}' +
+      '.rcpt-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:16px;border-bottom:2px solid #2b1d66}' +
+      '.rcpt-kicker{font-size:11px;font-weight:700;letter-spacing:.1em;color:#5b21b6;text-transform:uppercase;margin-bottom:6px}' +
+      '.rcpt-hd h3{margin:0;font-size:21px;line-height:1.25;color:#18132e;letter-spacing:.01em}' +
+      '.rcpt-sub{margin:5px 0 0;font-size:12.5px;color:#5e557e}' +
+      '.rcpt-hd-r{text-align:right;flex:none}' +
+      '.rcpt-badge{display:inline-block;padding:5px 12px;border-radius:999px;background:#ecfdf5;border:1px solid #86efac;color:#047857;font-size:12px;font-weight:800;letter-spacing:.04em}' +
+      '.rcpt-no{margin-top:8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;font-weight:700;color:#473d6d}' +
+      '.rcpt-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;padding:14px 0;border-bottom:1px solid #ece7fa}' +
+      '.rcpt-meta-grid small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#736a96;margin-bottom:2px}' +
+      '.rcpt-meta-grid b{font-size:13.5px;color:#1d1638;word-break:normal;overflow-wrap:break-word}' +
+      '.rcpt-net-box{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:16px 0;padding:16px 18px;border-radius:14px;background:linear-gradient(135deg,#f0fdf4,#f6f2ff);border:1.5px solid #a7f3d0}' +
+      '.rcpt-net-l small{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;color:#065f46}' +
+      '.rcpt-net-l strong{display:block;font-size:30px;line-height:1.15;color:#047857;margin:4px 0}' +
+      '.rcpt-net-l span{font-size:12px;color:#3f5c52}' +
+      '.rcpt-net-r{text-align:right;display:grid;gap:8px;flex:none}' +
+      '.rcpt-net-r small{display:block;font-size:11px;color:#665c8c}' +
+      '.rcpt-net-r b{font-size:15px;color:#1d1638}' +
+      '.rcpt-sec{margin-top:16px}' +
+      '.rcpt-sec h4{margin:0 0 8px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#4c1d95;padding-bottom:6px;border-bottom:1px solid #ede8fb}' +
+      '.rcpt-dl{margin:0;display:grid;gap:0}' +
+      '.rcpt-dl>div{display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px dashed #efeafd;align-items:baseline}' +
+      '.rcpt-dl>div:last-child{border-bottom:0}' +
+      '.rcpt-dl dt{font-size:12.5px;color:#685f8c;font-weight:600}' +
+      '.rcpt-dl dd{margin:0;font-size:13.5px;color:#18132e;font-weight:600;word-break:normal;overflow-wrap:break-word}' +
+      '.rcpt-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;word-break:break-all}' +
+      '.rcpt-foot{margin-top:18px;padding:12px 14px;border-radius:12px;background:#faf8ff;border:1px solid #e9e2fb;font-size:11.5px;color:#534b74;line-height:1.58}' +
+      '.rcpt-foot b{color:#2e1065}.rcpt-foot p{margin:4px 0 0}' +
+      '@media print{html,body{background:#fff;padding:0}.cnh-rcpt-sheet{border:0;box-shadow:none;padding:4mm 6mm;max-width:100%}}' +
+      '@media (max-width:600px){.cnh-rcpt-sheet{padding:18px 16px}.rcpt-hd,.rcpt-net-box{flex-direction:column;align-items:flex-start}.rcpt-hd-r,.rcpt-net-r{text-align:left}.rcpt-meta-grid{grid-template-columns:1fr}.rcpt-dl>div{grid-template-columns:1fr;gap:2px}}';
+    var fullHtml = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<title>' + esc(m.rcptNo) + ' - FX Settlement &amp; Remittance Receipt</title>' +
+      '<style>' + docCss + '</style></head><body>' + bodyHtml + '</body></html>';
+    var blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "FX-Settlement-Receipt-" + m.orderId + ".html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+  }
+
+  function cleanupReceiptPrint() {
+    clearTimeout(receiptPrintTimer);
+    receiptPrintTimer = 0;
+    document.body.classList.remove("cnh-print-receipt");
+    var pa = g("cnh-rcpt-print-area");
+    if (pa && pa.parentNode) pa.parentNode.removeChild(pa);
+  }
+
+  function printEnglishReceipt(o, cfgObj) {
+    cleanupReceiptPrint();
+    var pa = document.createElement("div");
+    pa.id = "cnh-rcpt-print-area";
+    pa.innerHTML = buildReceiptSheetHtml(o, cfgObj);
+    document.body.appendChild(pa);
+    document.body.classList.add("cnh-print-receipt");
+    var onAfter = function () {
+      window.removeEventListener("afterprint", onAfter);
+      cleanupReceiptPrint();
+    };
+    window.addEventListener("afterprint", onAfter);
+    receiptPrintTimer = setTimeout(onAfter, 15000);
+    try {
+      window.print();
+    } catch (e) {
+      onAfter();
+      A.errTip("当前浏览器暂不支持直接打印，请点击「下载英文回执 (.html)」保存后打印或导出 PDF", A.app);
+    }
+  }
+
+  function onReceiptKeyDown(e) {
+    if (e && e.key === "Escape" && receiptModalOpen) closeReceiptModal();
+  }
+
+  function closeReceiptModal() {
+    receiptModalOpen = false;
+    cleanupReceiptPrint();
+    if (receiptEscBound) {
+      document.removeEventListener("keydown", onReceiptKeyDown);
+      receiptEscBound = false;
+    }
+    var ov = g("cnh-rcpt-ov");
+    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+  }
+
+  function openReceiptModal(o, cfgObj) {
+    if (!o || o.status !== "done") return;
+    closeReceiptModal();
+    receiptModalOpen = true;
+    var ov = document.createElement("div");
+    ov.id = "cnh-rcpt-ov";
+    ov.className = "cnh-rcpt-ov";
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-modal", "true");
+    ov.innerHTML =
+      '<div class="cnh-rcpt-modal">' +
+        '<div class="cnh-rcpt-top">' +
+          '<div class="cnh-rcpt-top-t"><b>📄 英文合规结算对账单与汇款回执</b><small>纯净结汇留档 · 不含链上及域名信息 · 隐私全脱敏</small></div>' +
+          '<button type="button" class="cnh-rcpt-x" id="cnh-rcpt-close" aria-label="关闭">✕</button>' +
+        '</div>' +
+        '<div class="cnh-rcpt-acts">' +
+          '<button type="button" class="btn cnh-rcpt-btn pri" id="cnh-rcpt-print">🖨️ 打印 / 保存 PDF</button>' +
+          '<button type="button" class="cnh-rcpt-btn" id="cnh-rcpt-dl">⬇️ 下载英文回执 (.html)</button>' +
+          '<button type="button" class="cnh-rcpt-btn" id="cnh-rcpt-cp">📋 复制英文回执文本</button>' +
+        '</div>' +
+        '<div class="cnh-rcpt-scroll">' + buildReceiptSheetHtml(o, cfgObj) + '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    ov.onclick = function (e) { if (e.target === ov) closeReceiptModal(); };
+    if (g("cnh-rcpt-close")) g("cnh-rcpt-close").onclick = closeReceiptModal;
+    if (g("cnh-rcpt-print")) g("cnh-rcpt-print").onclick = function () { printEnglishReceipt(o, cfgObj); };
+    if (g("cnh-rcpt-dl")) g("cnh-rcpt-dl").onclick = function () { downloadEnglishReceiptHtml(o, cfgObj); };
+    if (g("cnh-rcpt-cp")) {
+      g("cnh-rcpt-cp").onclick = function () {
+        copyText(buildEnglishReceiptText(o, cfgObj), g("cnh-rcpt-cp"), "📋 复制英文回执文本");
+      };
+    }
+    Array.prototype.forEach.call(ov.querySelectorAll('a[href^="#/"]'), function (a) {
+      a.onclick = function () { closeReceiptModal(); };
+    });
+    if (!receiptEscBound) {
+      document.addEventListener("keydown", onReceiptKeyDown);
+      receiptEscBound = true;
+    }
+  }
+
   function renderActiveOrderCard(o) {
     if (!o) return "";
     var meta = (pubData && pubData.statusMeta && pubData.statusMeta[o.status]) || { label: o.status, step: 1, tone: "wait" };
@@ -2658,6 +3039,12 @@
         '<div><small>收款人 / 银行</small><b data-nolang>' + esc(r.name || "—") + " · " + esc(r.bankName || "—") + "</b></div>" +
         '<div><small>收款卡号（已脱敏）</small><b class="mono" data-nolang>' + esc(r.cardNo || "—") + "</b></div>" +
       "</div>" +
+      (o.status === "done"
+        ? ('<div class="cnh-done-rcpt">' +
+            '<div class="cnh-done-rcpt-t"><b>📄 英文合规结汇与汇款回执已自动生成</b><span>纯净记录跨境人民币结汇金额、收款银行与通道参考号（不含链上及域名信息，已隐藏完整姓名、手机号、身份证与完整卡号），可直接打印保存 PDF 或下载留档。</span></div>' +
+            '<button type="button" class="btn cnh-rcpt-open" id="cnh-open-rcpt">📄 查看 / 下载英文合规结算回执 (Receipt)</button>' +
+          '</div>')
+        : "") +
       ((o.status === "pending_usdt" || o.status === "paid_usdt")
         ? ('<div class="cnh-dep">' +
             '<div class="cnh-dep-hd"><span>📥 请转入 <b>' + fmtTok(tokAmt, assetSym) + " " + esc(assetSym) + "</b> 至官方专户</span><em>" + (isAnubis ? "Anubis 链" : ("仅限 " + esc(o.net) + " 网络")) + "</em></div>" +
@@ -3073,10 +3460,13 @@
                   var cnhVal = o.actualCnh > 0 ? o.actualCnh : (o.quote ? o.quote.cnhNet : 0);
                   var sym = o.asset || (o.net === "ANUBIS" ? "DAI" : "USDT");
                   var amtV = o.tokenAmt || o.usdt || 0;
-                  return '<button type="button" class="cnh-orow' + (on ? " on" : "") + '" data-cnh-oid="' + esc(o.id) + '">' +
-                    '<div class="cnh-ol"><b class="mono" data-nolang>' + esc(o.id) + '</b><small data-nolang>' + bjTime(o.createdAt) + " · " + esc(o.net === "ANUBIS" ? "Anubis" : o.net) + " · " + esc((o.recipient && o.recipient.bankName) || "") + "</small></div>" +
-                    '<div class="cnh-or"><b data-nolang>' + fmtTok(amtV, sym) + " " + esc(sym) + " → ¥" + num(cnhVal, 2) + "</b>" + (o.bankRejected ? '<span class="cnh-st warn">银行退单 · 请换卡</span>' : statusBadge(o.status)) + "</div>" +
-                  "</button>";
+                  return '<div class="cnh-orow-wrap' + (on ? " on" : "") + '">' +
+                    '<button type="button" class="cnh-orow' + (on ? " on" : "") + '" data-cnh-oid="' + esc(o.id) + '">' +
+                      '<div class="cnh-ol"><b class="mono" data-nolang>' + esc(o.id) + '</b><small data-nolang>' + bjTime(o.createdAt) + " · " + esc(o.net === "ANUBIS" ? "Anubis" : o.net) + " · " + esc((o.recipient && o.recipient.bankName) || "") + "</small></div>" +
+                      '<div class="cnh-or"><b data-nolang>' + fmtTok(amtV, sym) + " " + esc(sym) + " → ¥" + num(cnhVal, 2) + "</b>" + (o.bankRejected ? '<span class="cnh-st warn">银行退单 · 请换卡</span>' : statusBadge(o.status)) + "</div>" +
+                    "</button>" +
+                    (o.status === "done" ? ('<button type="button" class="cnh-orow-rcpt" data-cnh-rcpt-oid="' + esc(o.id) + '">📄 英文回执</button>') : "") +
+                  "</div>";
                 }).join("") + "</div>")
               : '<p class="cnh-empty">暂无本机记录；下单后可随时在此查看链上验真、排队状态与人民币打款进度。</p>') +
 
@@ -3641,8 +4031,21 @@
       };
     });
 
+    // 历史列表一键查看英文合规回执
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-rcpt-oid]"), function (b) {
+      b.onclick = function () {
+        var oid = b.getAttribute("data-cnh-rcpt-oid");
+        var hit = orders.filter(function (x) { return x.id === oid; })[0];
+        if (hit && hit.status === "done") openReceiptModal(hit, pubData && pubData.cfg);
+      };
+    });
+
     // 活跃订单按钮
     if (activeOrd) {
+      var openRcptBtn = g("cnh-open-rcpt");
+      if (openRcptBtn && activeOrd.status === "done") {
+        openRcptBtn.onclick = function () { openReceiptModal(activeOrd, pubData && pubData.cfg); };
+      }
       var cpOid = g("cnh-cp-oid");
       if (cpOid) cpOid.onclick = function () { copyText(activeOrd.id, cpOid, "复制单号"); };
       var cpDep = g("cnh-cp-dep");
@@ -3816,25 +4219,44 @@
     });
   }
 
-  function exportBaxsCsv(orders) {
-    var rows = orders.filter(function (o) {
-      return o.status === "paid_usdt" || o.status === "usdt_received" || o.status === "baxs_processing";
-    });
-    if (!rows.length) rows = orders.filter(function (o) { return o.status !== "cancelled" && o.status !== "refunded"; });
-    if (!rows.length) { A.errTip("当前没有可导出的测试单", A.app); return; }
-    var csvEsc = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
-    var head = ["OrderID", "RecipientName", "Mobile", "IDCard", "BankName", "BankCardNo", "Asset", "TokenAmt", "EquivUSD", "Network", "EstCNH", "Remarks"];
+  function exportMaskedLedgerCsv(orders) {
+    var rows = orders.filter(function (o) { return o.status !== "cancelled" && o.status !== "refunded"; });
+    if (!rows.length) { A.errTip("当前没有可导出的对账单", A.app); return; }
+    var csvEsc = function (v) {
+      var s = String(v == null ? "" : v);
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return '"' + s.replace(/"/g, '""') + '"';
+    };
+    var head = ["OrderID", "MaskedName", "BankName", "MaskedCardNo", "Asset", "TokenAmt", "EquivUSD", "Network", "EstCNH", "ActualCNH", "Status", "BankRef", "CreatedAt", "DoneAt"];
     var lines = [head.map(csvEsc).join(",")];
     rows.forEach(function (o) {
       var r = o.recipient || {};
-      var cnh = o.actualCnh > 0 ? o.actualCnh : (o.quote ? o.quote.cnhNet : 0);
-      lines.push([o.id, r.name, r.mobile, "'" + r.idCard, r.bankName, "'" + r.cardNo, o.asset || "USDT", o.tokenAmt || o.usdt, o.usdt, o.net, cnh, r.remarks || o.id].map(csvEsc).join(","));
+      var estCnh = o.quote ? Number(o.quote.cnhNet || 0) : 0;
+      var actCnh = o.actualCnh > 0 ? Number(o.actualCnh) : "";
+      var sym = o.asset || (o.net === "ANUBIS" ? "DAI" : "USDT");
+      var eqUsd = Number(o.usdt || (o.quote && o.quote.equivUsdt) || 0);
+      lines.push([
+        o.id,
+        defensiveMaskName(r.name),
+        r.bankName || "",
+        defensiveMaskCard(r.cardNo),
+        sym,
+        o.tokenAmt || o.usdt,
+        eqUsd,
+        o.net,
+        estCnh,
+        actCnh,
+        o.status,
+        o.baxsRef || "",
+        fmtBjFullTime(o.createdAt),
+        o.doneAt ? fmtBjFullTime(o.doneAt) : ""
+      ].map(csvEsc).join(","));
     });
     var blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
-    a.download = "baxs-cnh-batch-" + new Date().toISOString().slice(0, 10) + ".csv";
+    a.download = "ailgns-cnh-masked-ledger-" + new Date().toISOString().slice(0, 10) + ".csv";
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -4658,6 +5080,7 @@
             '<span>Anubis 链上实时价：<b>AiLGNS $' + num(px.AiLGNS, 2) + '</b> · <b>LGNS $' + num(px.LGNS, 6) + '</b> · BAXS 换汇窗口 <b>' + esc(fx.windowText || "09:00–07:59 HKT") + '</b>（当前 ' + (fx.open ? "🟢 开放中" : "🟡 休市") + '）· 大陆个人卡 <b>0 CNH</b>。</span>' +
             '<span class="warn">⚠️ BAXS 提醒：商业注册证书将于 2026-12-31 到期，请及时在 BAXS 后台更新。</span>' +
           "</div>" +
+          '<div class="cnh-adm-priv">🔒 <b>全链路客户隐私已脱敏：</b>本履约后台与全部工单均强制隐藏客户完整姓名、手机号、身份证号与完整银行卡号（仅自动化打款引擎通过独立加密通道读取执行打款，网页后台与人工全程零接触明文）。</div>' +
           botCard +
           '<div class="cnh-sweep-card" id="ca-sweep-box"><div class="cnh-bot-hd"><b>⚡ Anubis DAI → GaleBridge → Bitget 自动跨链归集</b><span class="cnh-st muted">⏳ 正在读取链上合约状态…</span></div></div>' +
 
@@ -4700,6 +5123,7 @@
                 '<label><span>最低 / 最高折合美元 ($USD)</span><div class="cnh-mm"><input id="ca-min" type="number" step="1" value="' + esc(cfg.minUsdt) + '"><span>–</span><input id="ca-max" type="number" step="1" value="' + esc(cfg.maxUsdt) + '"></div></label>' +
                 '<label><span>顶部公告条（可选）</span><input id="ca-not" type="text" value="' + esc(cfg.notice || "") + '" placeholder="例如：Anubis 链 DAI / AiLGNS / LGNS 一键直转人民币内测开放中"></label>' +
               "</div>" +
+              '<label><span>英文合规结算回执抬头（选填 · 留空默认 Licensed FX Settlement Desk，自动过滤域名与品牌词）</span><input id="ca-issuer" type="text" maxlength="100" value="' + esc(cfg.issuerName || "") + '" placeholder="例如：Licensed FX Settlement Desk"></label>' +
               '<div class="cnh-achk-row">' +
                 '<label class="cnh-chk"><input id="ca-pause" type="checkbox"' + (cfg.paused ? " checked" : "") + "> 暂停全通道新单</label>" +
                 '<span class="cnh-live-est" id="ca-est">当前折算：1 U ≈ ¥' + num(q100.effRate, 4) + "</span>" +
@@ -4718,7 +5142,7 @@
                   '<button type="button" class="' + (!admShowArchived && admFilter === "done" ? "on" : "") + '" data-ca-flt="done">已完成 (' + (st.done || 0) + ")</button>" +
                   (archCnt > 0 || admShowArchived ? ('<button type="button" class="' + (admShowArchived ? "on" : "") + '" id="ca-arch-tog">🗂 已归档 (' + archCnt + ")</button>") : "") +
                 "</div>" +
-                (!admShowArchived ? '<button type="button" class="cnh-mini pri" id="ca-csv">📥 导出 BAXS 批量 CSV</button>' : "") +
+                (!admShowArchived ? '<button type="button" class="cnh-mini pri" id="ca-csv">📥 导出脱敏对账 CSV</button>' : "") +
               "</div>" +
             "</div>" +
             (admShowArchived ? '<div class="cnh-adm-note"><span class="warn">🗂 当前为已自动归档的历史测试单 / 超 24 小时未付款草稿单（不计入真实订单统计）；点左侧「真实单」即可返回履约台。</span></div>' : "") +
@@ -4745,16 +5169,16 @@
                       (o.baxsRef || o.baxsStatus ? ('<span>BAXS：<b>' + esc(o.baxsRef || "待生成") + "</b>" + (o.baxsStatus ? (" · " + esc(o.baxsStatus)) : "") + "</span>") : "") +
                       (o.visionCheck && o.visionCheck.model ? ('<span>👁 本地视觉双审：' + esc(o.visionCheck.model) + "</span>") : "") +
                     "</div>" +
-                    '<div class="cnh-rec-grid">' +
-                      '<div><small>收款人姓名</small><b>' + esc(r.name) + '</b><button type="button" class="cnh-cp1" data-cp-i="' + idx + '" data-cp-f="name">复制</button></div>' +
-                      '<div><small>手机号</small><b class="mono">' + esc(r.mobile) + '</b><button type="button" class="cnh-cp1" data-cp-i="' + idx + '" data-cp-f="mobile">复制</button></div>' +
-                      '<div><small>身份证号</small><b class="mono">' + esc(r.idCard) + '</b><button type="button" class="cnh-cp1" data-cp-i="' + idx + '" data-cp-f="idCard">复制</button></div>' +
-                      '<div><small>收款银行</small><b>' + esc(r.bankName) + '</b><button type="button" class="cnh-cp1" data-cp-i="' + idx + '" data-cp-f="bankName">复制</button></div>' +
-                      '<div class="wide"><small>银行卡号</small><b class="mono">' + esc(r.cardNo) + '</b><button type="button" class="cnh-cp1" data-cp-i="' + idx + '" data-cp-f="cardNo">复制</button></div>' +
-                      (r.remarks ? ('<div class="wide"><small>客户备注</small><b>' + esc(r.remarks) + "</b></div>") : "") +
+                    '<div class="cnh-rec-grid is-masked">' +
+                      '<div><small>收款人姓名（已脱敏）</small><b>' + esc(defensiveMaskName(r.name)) + '</b></div>' +
+                      '<div><small>手机号（已脱敏）</small><b class="mono">' + esc(r.mobile || "****") + '</b></div>' +
+                      '<div><small>身份证号（已脱敏）</small><b class="mono">' + esc(r.idCard || "****") + '</b></div>' +
+                      '<div><small>收款银行</small><b>' + esc(r.bankName || "—") + '</b></div>' +
+                      '<div class="wide"><small>银行卡号（已脱敏）</small><b class="mono">' + esc(defensiveMaskCard(r.cardNo)) + '</b></div>' +
+                      (r.remarks ? ('<div class="wide"><small>客户备注（已脱敏）</small><b>' + esc(r.remarks) + "</b></div>") : "") +
                     "</div>" +
                     '<div class="cnh-aord-ops">' +
-                      '<button type="button" class="cnh-mini" data-cp-all="' + idx + '">📋 复制整单 5 项</button>' +
+                      (o.status === "done" ? ('<button type="button" class="cnh-mini pri" data-ca-rcpt="' + idx + '">📄 查看 / 导出英文回执</button>') : "") +
                       '<button type="button" class="cnh-mini" data-st-id="' + esc(o.id) + '" data-st-to="usdt_received">1. 确认资产已到账</button>' +
                       '<button type="button" class="cnh-mini" data-st-id="' + esc(o.id) + '" data-st-to="baxs_processing">2. BAXS 换汇打款中</button>' +
                     "</div>" +
@@ -4837,6 +5261,7 @@
           minCnh: Number(g("ca-min-cnh") ? g("ca-min-cnh").value : 1500),
           maxUsdt: Number(g("ca-max").value),
           notice: g("ca-not").value.trim(),
+          issuerName: g("ca-issuer") ? g("ca-issuer").value.trim() : "",
           paused: g("ca-pause").checked
         }, g("ca-save"), id);
       };
@@ -4847,22 +5272,12 @@
       if (g("ca-arch-tog")) {
         g("ca-arch-tog").onclick = function () { admShowArchived = true; pageAdmin(id); };
       }
-      if (g("ca-csv")) g("ca-csv").onclick = function () { exportBaxsCsv(allOrds); };
+      if (g("ca-csv")) g("ca-csv").onclick = function () { exportMaskedLedgerCsv(allOrds); };
 
-      Array.prototype.forEach.call(document.querySelectorAll("[data-cp-i]"), function (b) {
+      Array.prototype.forEach.call(document.querySelectorAll("[data-ca-rcpt]"), function (b) {
         b.onclick = function () {
-          var o = shown[Number(b.getAttribute("data-cp-i"))];
-          var f = b.getAttribute("data-cp-f");
-          if (o && o.recipient && o.recipient[f]) copyText(String(o.recipient[f]), b, "复制");
-        };
-      });
-      Array.prototype.forEach.call(document.querySelectorAll("[data-cp-all]"), function (b) {
-        b.onclick = function () {
-          var o = shown[Number(b.getAttribute("data-cp-all"))];
-          if (!o || !o.recipient) return;
-          var r = o.recipient;
-          var txt = "单号：" + o.id + "\n姓名：" + r.name + "\n手机：" + r.mobile + "\n身份证：" + r.idCard + "\n银行：" + r.bankName + "\n卡号：" + r.cardNo + (r.remarks ? ("\n备注：" + r.remarks) : "");
-          copyText(txt, b, "📋 复制整单 5 项");
+          var o = shown[Number(b.getAttribute("data-ca-rcpt"))];
+          if (o && o.status === "done") openReceiptModal(o, cfg);
         };
       });
       Array.prototype.forEach.call(document.querySelectorAll("[data-st-id]"), function (b) {
@@ -5243,6 +5658,8 @@
   }
 
   function cleanup() {
+    closeReceiptModal();
+    autoReceiptDoneId = "";
     clearInterval(pollTimer);
     pollTimer = 0;
     clearInterval(clockTimer);
@@ -5281,15 +5698,29 @@
     cleanup();
     rid = id;
     if (/^#\/cnh\/admin\b/.test(location.hash)) return pageAdmin(id);
+    var rcptId = parseReceiptParamFromHash();
     captureRefFromUrl();
     hydrateRecipientOnEnter();
     A.app.innerHTML = '<section class="card"><p class="muted">⏳ 正在打开 Anubis 合规出金人民币…</p></section>';
     var sa = K() && K().silentAccount ? K().silentAccount() : Promise.resolve();
     sa.then(function () { account = K() ? (K().account() || "") : ""; }, function () {})
-      .then(function () { return fetchPublic(""); })
+      .then(function () { return fetchPublic(rcptId || ""); })
       .then(function () {
         if (!A.isCurrent(id)) return;
+        var matchedDoneOrd = null;
+        if (rcptId && pubData && pubData.orders) {
+          var rOrd = pubData.orders.filter(function (x) { return x.id === rcptId; })[0];
+          if (rOrd && rOrd.status === "done") {
+            matchedDoneOrd = rOrd;
+            saveOrderId(rcptId);
+            activeId = rcptId;
+          }
+        }
         renderPublic();
+        if (matchedDoneOrd && autoReceiptDoneId !== rcptId) {
+          autoReceiptDoneId = rcptId;
+          openReceiptModal(matchedDoneOrd, pubData.cfg);
+        }
         refreshWalletBalances();
         fetchRefState();
         clockTimer = setInterval(function () {
@@ -5302,7 +5733,7 @@
         }
         pollTimer = setInterval(function () {
           if (!A.isCurrent(id)) { cleanup(); return; }
-          if (document.hidden || busy || renameOpen || renameBusy) return;
+          if (document.hidden || busy || renameOpen || renameBusy || receiptModalOpen) return;
           var el = document.activeElement;
           if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
           if (!activeId) return;

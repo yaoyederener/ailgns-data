@@ -22,6 +22,7 @@ import { triage, LV_NAME, hasObviousSecret, isSurvivalCriticalText } from "../..
 import { SUPPORT_USER } from "../../lib/support.js";
 import { reviewerOf } from "../../lib/reviewers.js";
 import { clientIp } from "../../lib/clientip.js";
+import { maskSensitivePiiText, maskTicketRecord } from "../../lib/pii.js";
 const OWNER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 站长站内信（谷歌社交账号钱包）
 
 // 后台口令：FEEDBACK_KEY（站长自己设的，专给工单后台）、BACKUP_KEY（keeper 用的随机长串）或 TICKET_BOT_KEY（站长本机全自动工单机器人专用）都认
@@ -53,17 +54,17 @@ const canDel = (me, t, viaKey) => !!me && !!t && me === t.a && !t.nosig && (viaK
 // 但东西还在，回收站里能恢复（恢复时回到删除前的状态 st0，不会再给客户发一遍通知）。和其它工单一样 180 天后自动清掉。不做「永久删除」：删错了找不回来。
 const ST = { new: "待处理", doing: "处理中", done: "已解决", skip: "无效", del: "回收站" };
 const cmpTicket = (x, y) => ((y.urg ? 1 : 0) - (x.urg ? 1 : 0)) || ((y.vip && !y.nosig ? 1 : 0) - (x.vip && !x.nosig ? 1 : 0)) || ((y.src === "inbox" ? 1 : 0) - (x.src === "inbox" ? 1 : 0)) || ((x.tri ? x.tri.lv : 2) - (y.tri ? y.tri.lv : 2)) || (y.t - x.t);
-const pub = (t) => ({ id: t.id, t: t.t, up: t.up || 0, st: t.st === "skip" ? "done" : t.st, txt: t.txt.slice(0, 200), note: t.note || "", bot: t.bot || "", n: t.n, rn: t.rn || 0, urg: t.urg ? 1 : 0, nosig: t.nosig ? 1 : 0 });
+const pub = (t) => ({ id: t.id, t: t.t, up: t.up || 0, st: t.st === "skip" ? "done" : t.st, txt: maskSensitivePiiText(t.txt || "").slice(0, 200), note: maskSensitivePiiText(t.note || ""), bot: maskSensitivePiiText(t.bot || ""), n: t.n, rn: t.rn || 0, urg: t.urg ? 1 : 0, nosig: t.nosig ? 1 : 0 });
 // 分诊一张工单：写 tri / bot / st；同主题 7 天内多人反复问 → 升到 1 级记录 dup；2026-12-18 站长定：常规问题交由云端工单助手秒结单，仅 0 级生死存亡/凭据泄露才推人工告警（且敏感原文强制脱敏）
-async function runTriage(ctx, kv, t) {
-  const secLeak = hasObviousSecret(t.txt);
-  const rawTxt = String(t.txt || "");
+async function runTriage(ctx, kv, t, rawInputTxt) {
+  const rawTxt = String(rawInputTxt !== undefined ? rawInputTxt : (t.txt || ""));
+  const secLeak = hasObviousSecret(rawTxt);
   const inbParts = rawTxt.split(/\n\s*——\s*回复的是[:：]/);
   const scanHead = (t.src === "inbox" && inbParts.length > 1) ? inbParts.slice(0, -1).join("\n—— 回复的是：") : rawTxt;
   const survHit = isSurvivalCriticalText(scanHead);
   const safeSnip = (n) => secLeak
     ? "[疑似含敏感凭据已隐藏，请赴后台核查]"
-    : (rawTxt
+    : (maskSensitivePiiText(rawTxt)
       .replace(/(?<![0-9a-fA-F])(?:0x)?[0-9a-fA-F]{64,}(?![0-9a-fA-F])/g, "<REDACTED_HEX64>")
       .replace(/(?<![0-9a-fA-F])(?:0x)?[0-9a-fA-F](?:[\s\-_.:/]{0,3}[0-9a-fA-F]){63,}/g, "<REDACTED_HEX64>")
       .slice(0, n) || "（只有截图）");
@@ -85,7 +86,7 @@ async function runTriage(ctx, kv, t) {
     }
     return;
   }
-  const tri = await triage(ctx.env, t.txt, t.n, ctx.request.headers.get("cf-ipcountry") || "");
+  const tri = await triage(ctx.env, maskSensitivePiiText(t.txt), t.n, ctx.request.headers.get("cf-ipcountry") || "");
   if (tri.topic && tri.ai !== false) { // 分诊没成的（主题都是「未分类」）不算「同一问题」——以前会把每张都标成「已有 40 位客户反馈」、顶到最高级（2026-11-22 修）
 
     const ids = ((await kv.get("tk:list", "json")) || []).slice(-100).filter((x) => x !== t.id);
@@ -200,7 +201,7 @@ export async function onRequestGet(ctx) {
   if (q) {
     const t = await kv.get("tk:" + q, "json");
     if (!t || (isPriv(t) && !boss && t.a !== me)) return json({ none: 1, seq: Number(await kv.get("tk:seq")) || 0, boss, me });
-    return json({ t, boss, me });
+    return json({ t: maskTicketRecord(t), boss, me });
   }
   const st = u.searchParams.get("st") || "";
   const ids = ((await kv.get("tk:list", "json")) || []).slice(-300).reverse();
@@ -212,7 +213,7 @@ export async function onRequestGet(ctx) {
   else ts = ts.filter((t) => t.st !== "del"); // 不分栏看全部时，不带回收站里的
   if (st === "done" || st === "skip") ts.sort((x, y) => ((y.up || y.t) - (x.up || x.t))); // 已解决 / 无效：最近处理的在前（站长 2026-11-08：之前按级别排，老单子一直占着第一条）
   else ts.sort(cmpTicket); // 🚨 加急 > ⭐ 已签名体验官 > 💬 站内信回复 > 级别高的在前 > 同级新的在前
-  return json({ list: ts, cnt, boss, me, own });
+  return json({ list: ts.map(maskTicketRecord), cnt, boss, me, own: Array.isArray(own) ? own.map(maskTicketRecord) : own });
 }
 
 const VID_OK = /^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/i, VID_MAX = 20 * 1024 * 1024;
@@ -330,10 +331,10 @@ export async function onRequestPost(ctx) {
     if (b.st && ST[b.st]) t.st = b.st;
     if (wasDel && b.st) { delete t.st0; delete t.dl; } // 从回收站恢复
     if (b.st === "new" && t.tri && !t.tri.ok) t.tri.ok = true; // 从「无效」恢复
-    if (typeof b.note === "string") t.note = b.note.slice(0, 2000); // 上限 1000 → 2000 字（2026-11-30：#558 的回复 1035 字，截掉的正好是最后「是冒充的地址」那句提醒）；站内信那份最多 1200 字（lib/inbox.js）
+    if (typeof b.note === "string") t.note = maskSensitivePiiText(b.note).slice(0, 2000); // 上限 1000 → 2000 字 + 先脱敏后截断
     if (b.urg === 0) delete t.urg; // 🚨 取消加急（加急只能在提交时勾，后台只能取消）
     // 🧹 清理正文（站长 2026-11-24：#434 客户把助记词写进了工单）：站长口令 + redact:1 才能改正文，记下改过的时间
-    if (b.redact === 1 && typeof b.txt === "string") { t.txt = b.txt.slice(0, 4000); t.red = Date.now(); }
+    if (b.redact === 1 && typeof b.txt === "string") { t.txt = maskSensitivePiiText(b.txt).slice(0, 4000); t.red = Date.now(); }
     // 客服回复附图（最多 4 张，和客户截图一样存 KV）：覆盖式，重新保存就换新的一组
     let rimgsAdded = false;
     if (Array.isArray(b.rimgs)) {
@@ -391,7 +392,7 @@ export async function onRequestPost(ctx) {
     const expectMap = (b.expectMap && typeof b.expectMap === "object" && !Array.isArray(b.expectMap)) ? b.expectMap : null;
     const me = signer(b.pa, b.pts, b.psig);
     const hasNote = typeof b.note === "string" && b.note.trim().length > 0;
-    const note = hasNote ? b.note.trim().slice(0, 2000) : "";
+    const note = hasNote ? maskSensitivePiiText(b.note.trim()).slice(0, 2000) : "";
     const silent = !!b.silent;
     const updated = [], conflicts = [], skipped = [], failed = [];
     const upByAddr = new Map();
@@ -470,11 +471,11 @@ export async function onRequestPost(ctx) {
     }
     return json({ ok: true, st: targetSt, updated, conflicts, skipped, failed });
   }
-  const a = String(b.a || "").trim().toLowerCase(), txt = String(b.txt || "").trim();
+  const a = String(b.a || "").trim().toLowerCase(), rawTxt = String(b.txt || "").trim(), txt = maskSensitivePiiText(rawTxt);
   const imgs = Array.isArray(b.imgs) ? b.imgs.filter((x) => typeof x === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(x)) : [];
   if (!isAddr(a)) return json({ error: "请填正确的钱包地址（0x 开头，42 位）" }, 400);
-  if (txt.length < 2 && !imgs.length && !b.v) return json({ error: "请写一下遇到的问题，或者贴一张截图 / 传一个视频" }, 400); // b.v：客户选了视频，工单建好后马上单独上传
-  if (txt.length > 2000) return json({ error: "文字太长了，2000 字以内" }, 400);
+  if (rawTxt.length < 2 && !imgs.length && !b.v) return json({ error: "请写一下遇到的问题，或者贴一张截图 / 传一个视频" }, 400); // b.v：客户选了视频，工单建好后马上单独上传
+  if (rawTxt.length > 2000) return json({ error: "文字太长了，2000 字以内" }, 400);
   if (imgs.length > 4) return json({ error: "截图最多 4 张" }, 400);
   if (imgs.some((x) => x.length > 1.5e6)) return json({ error: "有一张截图太大了，请换一张" }, 400);
   const sg = signer(b.pa, b.pts, b.psig), urg = b.urg ? canUrg(sg) : false;
@@ -498,14 +499,14 @@ export async function onRequestPost(ctx) {
   await kv.put("tk:list", JSON.stringify(list));
   const mine = ((await kv.get("tk:a:" + a, "json")) || []).concat(id).slice(-50);
   await kv.put("tk:a:" + a, JSON.stringify(mine));
-  ctx.waitUntil(runTriage(ctx, kv, t).catch(() => {})); // AI 分诊：无效忽略、分级、0/1 级才立刻私信站长
+  ctx.waitUntil(runTriage(ctx, kv, t, rawTxt).catch(() => {})); // AI 分诊：明文仅做泄露告警检测，落盘与外发均用脱敏文本
   return json({ ok: true, id, urg: urg ? 1 : 0 });
 }
 
 // 🤖 云端工单助手专用只读 AI 推理代理（仅持有效后台口令调用，严禁改动任何 KV / 业务数据，绝不回传密钥）
 async function handleAiDraft(env, b) {
   const sys = String(b.sys || "").slice(0, 24000).trim();
-  const user = String(b.user || "").slice(0, 12000).trim();
+  const user = maskSensitivePiiText(String(b.user || "")).slice(0, 12000).trim();
   if (!user) return json({ ok: false, error: "empty prompt" }, 400);
   const maxTokens = Math.max(128, Math.min(1600, Number(b.maxTokens) || 900));
   const rawImgs = Array.isArray(b.imgs) ? b.imgs.slice(0, 4) : [];

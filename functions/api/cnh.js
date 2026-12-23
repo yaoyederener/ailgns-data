@@ -1,7 +1,7 @@
 // 💴 币种直转人民币 API（Anubis 链 DAI / AiLGNS / LGNS 一键直兑 + BAXS 外部 USDT 充币）
 //   GET  /api/cnh[?order=CNH-...&orders=id1,id2&a=0x...]
 //        → 公开返回：实时 Anubis 链币价（DAI / AiLGNS / LGNS）、通道配置、HKT 换汇窗口 + 客户本人脱敏单据
-//        → 携带管理口令（x-key / key，admin=1）：返回完整未脱敏订单列表、D1 机器人实时状态与急停开关
+//        → 携带管理口令（x-key / key，admin=1）：返回全量隐私脱敏订单列表、D1 机器人实时状态与急停开关
 //        → 携带机器人密钥（仅限 x-key 请求头，bot=1）：按 D1 cnh_active_orders SQL 状态过滤分页拉取待打款/处理中订单（永不截断）
 //   POST /api/cnh
 //        action: "create"              → 创建直转人民币订单，拦截被盗/黑客黑名单，登记至 D1 活跃队列
@@ -26,6 +26,7 @@ import { recoverAddress } from "../../lib/evmsig.js";
 import { isStolen } from "../../lib/stolen.js";
 import { upsertCnhRevOrder, loadCnhAdminSummary, calcOrderPlatformFee, invalidateCnhDayCaches } from "../../lib/cnh-rev.js";
 import { normalizeRefLabel, bindCnhReferrer, enqueuePendingRefBind, recordCnhIdentityFingerprints, settleCnhRefOrder, reverseCnhRefOrder } from "../../lib/cnh-ref.js";
+import { maskSensitivePiiText } from "../../lib/pii.js";
 import {
   ANUBIS_TOKENS,
   ANUBIS_TOKEN_LIST,
@@ -46,7 +47,9 @@ import {
   validateRecipient,
   maskName,
   maskOrderPublic,
+  maskOrderAdmin,
   sanitizePublicCnhText,
+  sanitizeIssuerName,
   makeOrderId,
   buildCnhOrderSignText,
   buildCnhDomainRenameSignText,
@@ -1692,6 +1695,7 @@ function buildPublicCfg(cfg, prices, includeAdminAddrs) {
     anyNetReady: anubisReady,
     paused: cfg.paused,
     notice: includeAdminAddrs ? cfg.notice : sanitizePublicCnhText(cfg.notice),
+    issuerName: sanitizeIssuerName(cfg.issuerName || ""),
     updatedAt: cfg.updatedAt
   };
 }
@@ -2448,7 +2452,7 @@ export async function onRequestGet({ request, env }) {
       banks: CNH_BANKS,
       statusMeta: CNH_STATUS_META,
       stats,
-      orders: (showArchived ? archivedOrders : realOrders).slice(0, 120)
+      orders: (showArchived ? archivedOrders : realOrders).slice(0, 120).map(maskOrderAdmin)
     });
   }
 
@@ -3439,8 +3443,10 @@ export async function onRequestPost({ request, env }) {
             try { await settleCnhRefOrder(db, env, kv, order); } catch (e) {}
             const notifyWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
             if (notifyWal) {
-              const msg = "✅ 订单 " + order.id + " 人民币 ¥" + order.actualCnh.toFixed(2) + " 已通过持牌合规结汇通道汇出至您的 " + (order.recipient ? order.recipient.bankName : "银行卡") + "（结汇回执号：" + order.baxsRef + "），请查收！";
-              try { await pushInbox(kv, notifyWal, "sys", msg, "#/cnh"); } catch (e) {}
+              const r0 = order.recipient || {};
+              const tail4 = String(r0.cardNo || "").slice(-4);
+              const msg = "✅ 合规出金已到账 · 单号 " + order.id + "：人民币 ¥" + order.actualCnh.toFixed(2) + " 已通过正规持牌合规结汇通道直付至您的 " + (r0.bankName || "银行卡") + "（" + maskName(r0.name) + (tail4 ? " · 尾号 " + tail4 : "") + (order.baxsRef ? "，回执号：" + order.baxsRef : "") + "）。英文合规结算对账单与汇款回执（隐私脱敏版）已自动生成，点击本消息可直接查看、打印或保存 PDF！";
+              try { await pushInbox(kv, notifyWal, "sys", msg, "#/cnh?receipt=" + encodeURIComponent(order.id)); } catch (e) {}
             }
           }
           return J({ ok: true, idempotent: true, order });
@@ -3500,7 +3506,7 @@ export async function onRequestPost({ request, env }) {
         order.baxsStatus = nextBaxsStatus;
         order.actualCnh = fromFen(actualFen);
         order.doneAt = now;
-        if (b.adminNote !== undefined) order.adminNote = String(b.adminNote || "").trim().slice(0, 200);
+        if (b.adminNote !== undefined) order.adminNote = maskSensitivePiiText(String(b.adminNote || "").trim()).slice(0, 200);
         order.updatedAt = now;
         await kv.put(K_ORD(id), JSON.stringify(order));
         try { await upsertCnhRevOrder(db, order, { doneAt: now }); } catch (e) {}
@@ -3508,8 +3514,10 @@ export async function onRequestPost({ request, env }) {
 
         const notifyWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
         if (notifyWal) {
-          const msg = "✅ 订单 " + order.id + " 人民币 ¥" + order.actualCnh.toFixed(2) + " 已通过持牌合规结汇通道汇出至您的 " + (order.recipient ? order.recipient.bankName : "银行卡") + "（结汇回执号：" + effRef + "），请查收！";
-          try { await pushInbox(kv, notifyWal, "sys", msg, "#/cnh"); } catch (e) {}
+          const r0 = order.recipient || {};
+          const tail4 = String(r0.cardNo || "").slice(-4);
+          const msg = "✅ 合规出金已到账 · 单号 " + order.id + "：人民币 ¥" + order.actualCnh.toFixed(2) + " 已通过正规持牌合规结汇通道直付至您的 " + (r0.bankName || "银行卡") + "（" + maskName(r0.name) + (tail4 ? " · 尾号 " + tail4 : "") + "，回执号：" + effRef + "）。英文合规结算对账单与汇款回执（隐私脱敏版）已自动生成，点击本消息可直接查看、打印或保存 PDF！";
+          try { await pushInbox(kv, notifyWal, "sys", msg, "#/cnh?receipt=" + encodeURIComponent(order.id)); } catch (e) {}
         }
         return J({ ok: true, order });
       }
@@ -3537,7 +3545,7 @@ export async function onRequestPost({ request, env }) {
         order.status = "baxs_processing";
         if (effRef) order.baxsRef = effRef;
         order.baxsStatus = effBaxsStatus;
-        if (b.adminNote !== undefined) order.adminNote = String(b.adminNote || "").trim().slice(0, 200);
+        if (b.adminNote !== undefined) order.adminNote = maskSensitivePiiText(String(b.adminNote || "").trim()).slice(0, 200);
         order.updatedAt = now;
         await kv.put(K_ORD(id), JSON.stringify(order));
         try { await upsertCnhRevOrder(db, order); } catch (e) {}
@@ -3637,7 +3645,7 @@ export async function onRequestPost({ request, env }) {
 
     // E) D1 原子计数限频的机器人告警转发（全局 5 分钟最多 15 条，并自动清理过期窗口行）
     if (action === "bot_alert") {
-      const msg = String(b.message || "").trim().slice(0, 600);
+      const msg = maskSensitivePiiText(String(b.message || "").trim()).slice(0, 600);
       if (!msg) return J({ ok: false, error: "缺少告警内容" }, 400);
       const win = Math.floor(Date.now() / 300e3);
       try {
@@ -3785,7 +3793,7 @@ export async function onRequestPost({ request, env }) {
     order.updatedAt = now;
     await kv.put(K_ORD(id), JSON.stringify(order));
     try { await upsertCnhRevOrder(db, order, { forceStatus: true }); } catch (e) {}
-    return J({ ok: true, order });
+    return J({ ok: true, order: maskOrderAdmin(order) });
   }
 
   // 4) 站长保存基准配置（严格基于 loadAdminCfg，缺省字段保留原值，防止隐式解除暂停或遥测污染）
@@ -3824,6 +3832,7 @@ export async function onRequestPost({ request, env }) {
       addrs,
       paused: b.paused !== undefined ? !!b.paused : baseCfg.paused,
       notice: b.notice !== undefined ? b.notice : baseCfg.notice,
+      issuerName: b.issuerName !== undefined ? b.issuerName : baseCfg.issuerName,
       updatedAt: Date.now()
     });
     if (nextCfg.minUsdt > nextCfg.maxUsdt) {
@@ -4079,7 +4088,7 @@ export async function onRequestPost({ request, env }) {
       order.actualCnh = fromFen(committedLock.actual_cnh_fen > 0 ? committedLock.actual_cnh_fen : actFen);
       order.doneAt = now;
     }
-    if (b.adminNote !== undefined) order.adminNote = String(b.adminNote || "").trim().slice(0, 200);
+    if (b.adminNote !== undefined) order.adminNote = maskSensitivePiiText(String(b.adminNote || "").trim()).slice(0, 200);
     order.updatedAt = now;
     await kv.put(K_ORD(id), JSON.stringify(order));
     try { await upsertCnhRevOrder(db, order, { doneAt: nextStatus === "done" ? now : 0, forceStatus: true }); } catch (e) {}
@@ -4096,17 +4105,20 @@ export async function onRequestPost({ request, env }) {
       if (nextStatus === "usdt_received") {
         msg = "💴 订单 " + order.id + " 的 " + assetLabel + " 已确认到账，正在通过持牌合规结汇通道安排人民币直付至您的银行卡。";
       } else if (nextStatus === "done") {
-        msg = "✅ 订单 " + order.id + " 人民币 ¥" + Number(order.actualCnh || 0).toFixed(2) + " 已通过持牌合规结汇通道汇出至您的 " + (order.recipient ? order.recipient.bankName : "银行卡") + (order.baxsRef ? ("（结汇回执号：" + order.baxsRef + "）") : "") + "，请查收！";
+        const r0 = order.recipient || {};
+        const tail4 = String(r0.cardNo || "").slice(-4);
+        msg = "✅ 合规出金已到账 · 单号 " + order.id + "：人民币 ¥" + Number(order.actualCnh || 0).toFixed(2) + " 已通过正规持牌合规结汇通道直付至您的 " + (r0.bankName || "银行卡") + "（" + maskName(r0.name) + (tail4 ? " · 尾号 " + tail4 : "") + (order.baxsRef ? ("，回执号：" + order.baxsRef) : "") + "）。英文合规结算对账单与汇款回执（隐私脱敏版）已自动生成，点击本消息可直接查看、打印或保存 PDF！";
       } else if (nextStatus === "refunded") {
-        const safeNote = sanitizePublicCnhText(order.adminNote || "");
+        const safeNote = maskSensitivePiiText(sanitizePublicCnhText(order.adminNote || ""));
         msg = "↩️ 订单 " + order.id + " 已处理退回 " + assetLabel + (safeNote ? ("：" + safeNote) : "") + "。";
       }
       if (msg) {
-        try { await pushInbox(kv, notifyWal, "sys", msg, "#/cnh"); } catch (e) {}
+        const link = nextStatus === "done" ? ("#/cnh?receipt=" + encodeURIComponent(order.id)) : "#/cnh";
+        try { await pushInbox(kv, notifyWal, "sys", msg, link); } catch (e) {}
       }
     }
 
-    return J({ ok: true, order });
+    return J({ ok: true, order: maskOrderAdmin(order) });
   }
 
   return J({ ok: false, error: "未知操作" }, 400);
