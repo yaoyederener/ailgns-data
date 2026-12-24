@@ -153,11 +153,12 @@ export async function post(ctx, forceCnHk) {
   const colo = (ctx.request.cf && ctx.request.cf.colo) || "";
   if (r.error || !r.answer) return wantDebug ? Response.json({ error: "ai error", claudeErr: r.claudeErr, tries: r.tries, colo }) : new Response("ai error", { status: 502 });
   const lastQ = (Array.isArray(body.messages) ? body.messages : []).filter((m) => m && m.role === "user").slice(-1)[0];
-  if (ctx.env.TEAM_KV && lastQ && !(isAdmin && body.noLog)) ctx.waitUntil(remember(ctx.env.TEAM_KV, lastQ.content, r.answer, r.engine, r.claudeErr));
-  // ticket 与 human 同义（站长 2026-12-22：human=true 表示需要提交工单，不再是转人工）；human 字段保留，兼容线上旧版前端
+  if (ctx.env.TEAM_KV && lastQ && !(isAdmin && body.noLog) && !r.privacyBlocked) ctx.waitUntil(remember(ctx.env.TEAM_KV, lastQ.content, r.answer, r.engine, r.claudeErr));
+  // ticket 与 human 同义（站长 2026-12-22：human=true 表示需要提交工单，不再是转人工）；human 字段保留，兼容线上旧版前端；隐私拦截绝不弹工单按钮
+  const showTicket = !r.privacyBlocked && !!r.human;
   return Response.json(
     wantDebug
-      ? { answer: r.answer, human: r.human, ticket: !!r.human, engine: r.engine, cached: !!r.cached, claudeErr: r.claudeErr, hasKey: !!ctx.env.ANTHROPIC_API_KEY, tries: r.tries, colo }
-      : { answer: r.answer, human: r.human, ticket: !!r.human, engine: r.engine }
+      ? { answer: r.answer, human: showTicket, ticket: showTicket, engine: r.engine, cached: !!r.cached, claudeErr: r.claudeErr, hasKey: !!ctx.env.ANTHROPIC_API_KEY, tries: r.tries, colo }
+      : { answer: r.answer, human: showTicket, ticket: showTicket, engine: r.engine }
   );
 }

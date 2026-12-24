@@ -5,14 +5,19 @@ import { sendDebox } from "../../lib/debox.js";
 import { SUPPORT_USER } from "../../lib/support.js";
 import { domainsText, pushDomains } from "../../lib/domains.js";
 import { pushInbox } from "../../lib/inbox.js";
-import { answer } from "../../lib/chatbot.js";
+import { answer, kbExtraReset } from "../../lib/chatbot.js";
 import { faqPick } from "../../lib/faq.js";
 import { GROUP, OLD_GROUPS } from "../../lib/group.js";
 import { maskSensitivePiiText } from "../../lib/pii.js";
+import { scrubOutputForUser, hasBackendPrivacyLeak, isGroupUnsureOrTicketSpam, isSkipControlToken, RE_EXPLICIT_TICKET_ASK, RE_TICKET_GUIDE_SENTENCE } from "../../lib/privacy-guard.js";
+import { isLearnCandidateText, recordGroupFeedMessage, findMatchedRecentQuestion, learnFromGroupAnswer, selectCodeRefForLearning } from "../../lib/group-learner.js";
+import { CODE_FACTS, CORE_TOKEN_CONTRACTS } from "../../lib/code-facts.js";
+import { HELIX_CODE_CHUNKS } from "../../lib/kb-helix-code.js";
 
 const MAX_ADDR = 10;
 const DAILY_GROUP_LIMIT = 1500;       // 单群每日成功回复上限
 const DAILY_GROUP_AI_LIMIT = 800;     // 单群每日 AI 模型调用硬上限（SKIP / 异常不退还，防刷模型费用）
+const DAILY_GROUP_LEARN_LIMIT = 60;   // 单群每日群友回答主动学习审核上限（防刷模型费用）
 const DAILY_PRIV_AI_LIMIT = 800;      // 私聊全局每日 AI 模型调用硬上限（不可退还）
 const INVITE_URL = "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322";
 const INVITE_REPLY = "🚀 注册加入 AWAKE HELIX / Origin LGNS / AiLGNS 社区，请直接通过官方邀请链接注册：\n" + INVITE_URL + "\n\n操作步骤：\n1. 复制链接到 Web3 钱包（OKX / Bitget / TP / MetaMask）内置浏览器打开\n2. 切换到 Anubis 链（Chain ID 6714，可先打开 https://ailgns.dev 在「☰ 更多 → 备用节点」一键添加）并连钱包\n3. 按页面指引完成社区注册绑定即可（全程不索要私钥或助记词）\n👉 0 挂单费 OTC 交易 / LP 拼车：https://ailgns.dev";
@@ -27,7 +32,7 @@ function isChitchatText(s) {
   return parts.length >= 1 && parts.length <= 3 && parts.every((w) => RE_CHITCHAT_UNIT.test(w));
 }
 const RE_ASK_WORD = /[?？]|怎么|怎样|咋|如何|什么|啥|吗[?？!！。\s]*$|多少|哪里|哪儿|在哪|为什么|为啥|能不能|可以吗|是不是|有没有|几点|多久|请问|求助|求教|教一下|谁知道|有人知道|谁有|求一个|发一下|给一下|发个|帮看|帮查/;
-const RE_BIZ_TOPIC = /(?:出金|结汇|人民币|cnh|拼车|发车|排队|分红|收益|回本|涡轮|跨链|桥|域名|创世|挂单|撤单|扫单|闪兑|借贷|预言家|盘口|空投|工单|回执|发票|分销|代理|提现|提币|充币|充值|买币|卖币|买|卖|币|单子|订单|银行|银行卡|储蓄卡|实名|审核|到账|到帐|到卡|转错|手滑|账本|授权|合约|代币地址|质押|钱包|节点|rpc|网址|官网|链接|网站|app|otc|lp|dai|lgns|ailgns|aligns|algns|ailgs|glgns|anubis|vip|会员|算力|农场|斗地主|麻将|掼蛋|看盘|美股|永续|做市|手续费|费率|汇率|价格|行情|客服|官方|群主|站长|注册|登录|绑定|领奖|中奖|红包|机器人|签到|金币|批量|转移|转赠|销毁|改名|付款|支付|续费|过期|大额|限额|打款|扫码|二维码|活动|奖励|(?:^|[^a-z])ai(?:[^a-z]|$))/i;
+const RE_BIZ_TOPIC = /(?:出金|结汇|人民币|cnh|拼车|发车|排队|分红|收益|回本|涡轮|跨链|桥|域名|创世|挂单|撤单|扫单|闪兑|借贷|预言家|盘口|空投|工单|回执|发票|分销|代理|提现|提币|充币|充值|买币|卖币|买|卖|币|单子|订单|银行|银行卡|储蓄卡|实名|审核|到账|到帐|到卡|转错|手滑|账本|授权|合约|代币地址|质押|钱包|节点|rpc|网址|官网|链接|网站|app|otc|lp|dai|lgns|ailgns|aligns|algns|ailgs|glgns|anubis|vip|会员|算力|农场|斗地主|麻将|掼蛋|看盘|美股|永续|做市|手续费|费率|汇率|价格|行情|客服|官方|群主|站长|注册|登录|绑定|领奖|中奖|红包|机器人|签到|金币|批量|转移|转赠|销毁|改名|付款|支付|续费|过期|大额|限额|打款|扫码|二维码|活动|奖励|helix|awakehelix|螺旋|双螺旋|左螺旋|右螺旋|排放|锁仓|投票|veailgns|gauge|lfeo|pol|lsp|nft|epoch|白皮书|卖税|会议|教程|视频教程|(?:^|[^a-z])ai(?:[^a-z]|$))/i;
 const RE_PAIN_WORD = /(?:打不开|进不去|连不上|点不动|卡住|卡了|卡死|失败|报错|异常|没到账|没到帐|不到账|没收到|没显示|看不到|找不到|退单|退回|退款|退币|被盗|冻结|冻卡|限制|不够|不了|不行|没反应|不能|规则|流程|入口|地址|收费|手续费|教程|步骤|意思|怎么|多久|在哪|帮我|麻烦|问下|咨询|查下|看看|到哪了|安全吗|真的吗|假的|取消了|停用了|不支持|不对|答错了|说错了)/i;
 // 直接对着机器人/客服讲话的互动意图（精确限定主语或机器人/模型关键词，避免误触发群友日常互聊）
 const RE_TALK_TO_BOT = /(?:机器人|客服|小助手|ai\s*助手|大模型|什么模型|哪个模型|ai\s*客服|\bgpt\b|\bclaude\b|变聪明|变笨|不够智能|好智能|真智能|太智能|答错了|回答错|说错了|回答.*不准|你是谁|你叫什么|你用的什么|用的什么.*模型|你能干嘛|你会什么|你(?:怎么|咋)(?:变|回|答|说|不回|这么)|取消了.*付款|停用了.*付款)/i;
@@ -365,13 +370,51 @@ export async function onRequestPost(ctx) {
       return isObserver ? Response.json({ ok: true, action: "ignored_echo" }) : new Response("ok");
     }
 
-    // 2) 本地轻量分类（结合 3 分钟群活跃互动窗口，支持客户直接和机器人追问、吐槽、纠错与互动，同时拦截纯闲聊/刷屏）
+    // 2) 本地轻量分类（结合 3 分钟群活跃互动窗口 + 规则 1：对群友解答近期问题的陈述性消息启动异步防投毒学习）
     let cls = classifyGroupMessage(text, mention, false);
     if (cls.kind === "not_question") {
       let groupActive = false;
       try { groupActive = !!(await kv.get("dbx:gactive:" + gid)); } catch (e) {}
       if (groupActive) cls = classifyGroupMessage(text, mention, true);
     }
+
+    const senderHash = await shortHash(user);
+    const isQuestionMsg = cls.kind === "qa" || cls.kind === "fast_domain" || cls.kind === "fast_invite" || cls.kind === "followup";
+    if (cls.kind !== "ignored_len" && cls.kind !== "ignored_self" && cls.kind !== "ignored_spam") {
+      // 规则 1：非提问的业务陈述性消息 → 先本地零成本预筛，再匹配 10 分钟内另一位群友的同主题提问并后台异步审核学习进 D1/KV kb:learned
+      if (cls.kind === "not_question") {
+        if (isLearnCandidateText(text)) {
+          ctx.waitUntil((async () => {
+            try {
+              const feedBefore = (await kv.get("dbx:gfeed:" + gid, "json")) || [];
+              const matchedQ = findMatchedRecentQuestion(feedBefore, senderHash, text);
+              if (!matchedQ) return;
+              await ensureDeboxSchema(db);
+              const nowL = Date.now();
+              const dayL = new Date(nowL + 8 * 3600e3).toISOString().slice(0, 10);
+              const lfp = "lfp:" + gid + ":" + (await shortHash(normalizeGroupFingerprint(text)));
+              const lLock = await claimLock(db, lfp, nowL, 3600000);
+              if (!lLock.ok) return;
+              const lQuota = await reserveDailyQuota(db, "glearn:" + gid + ":" + dayL, nowL, DAILY_GROUP_LEARN_LIMIT);
+              if (!lQuota) return;
+              const codeRef = selectCodeRefForLearning(matchedQ + "\n" + text, CODE_FACTS, CORE_TOKEN_CONTRACTS, HELIX_CODE_CHUNKS, 4200);
+              const lr = await learnFromGroupAnswer(ctx.env, { question: matchedQ, answerText: text, codeFactsText: codeRef });
+              if (lr && lr.learned) {
+                kbExtraReset();
+                const l = (await kv.get("dbx:glog", "json")) || [];
+                l.unshift({ t: Date.now(), r: "learned", m: 0, s: isObserver ? "obs" : "wh" });
+                await kv.put("dbx:glog", JSON.stringify(l.slice(0, 40)));
+              }
+            } catch (e) {
+              await recordDiagErr(kv, "group_learn", e);
+            }
+          })());
+        }
+      } else if (isQuestionMsg) {
+        ctx.waitUntil(recordGroupFeedMessage(kv, gid, senderHash, cls.cleanQ || text, true));
+      }
+    }
+
     if (cls.kind === "ignored_len" || cls.kind === "ignored_self" || cls.kind === "ignored_spam" || cls.kind === "chitchat" || cls.kind === "not_question") {
       return isObserver ? Response.json({ ok: true, action: cls.kind }) : new Response("ok");
     }
@@ -459,6 +502,8 @@ export async function onRequestPost(ctx) {
       let quotaRefunded = false;
       let ansKey = "";
       let ansClaim = null;
+      let tkKey = "";
+      let tkClaim = null;
 
       try {
         let finalAns = "", usedEngine = "", humanNeed = false, mode = "ok", aiErr = "", tries = 0;
@@ -476,13 +521,15 @@ export async function onRequestPost(ctx) {
           mode = "fast_invite";
           isFastDirect = true;
         } else {
-          // 高频短问 FAQ 0.2s 秒回通道（仅限独立业务短问且非机器人互动/追问、无个人单号/地址 + <=320 字简答）
+          // 高频短问 FAQ 0.2s 秒回通道（仅限独立业务短问且非机器人互动/追问、无个人单号/地址 + <=320 字简答，且不含隐私词/不触发工单刷屏）
           let fastAns = "";
           if (cls.kind === "qa" && !hasPersonalRef && q0.length <= 36) {
             const fq0 = faqPick(q0);
             if (fq0 && fq0.a && fq0.a !== "HUMAN" && fq0.score >= 5) {
               const plain = cleanPlainForGroup(fq0.a);
-              if (plain.length <= 320) fastAns = plain;
+              if (plain.length <= 320 && !hasBackendPrivacyLeak(plain) && !isGroupUnsureOrTicketSpam(plain, q0)) {
+                fastAns = plain;
+              }
             }
           }
 
@@ -494,17 +541,14 @@ export async function onRequestPost(ctx) {
             // 独立的不可退还 AI 调用预算（防 SKIP / 异常刷爆模型费用；ul/gl 冷却亦不释放）
             const aiBudgetOk = await reserveDailyQuota(db, aiDayKey, Date.now(), DAILY_GROUP_AI_LIMIT);
             if (!aiBudgetOk) {
-              if (!mention) {
-                await glog("ai_cap", { ms: Date.now() - t0 });
-                return { ok: true, action: "ai_cap", ms: Date.now() - t0 };
-              }
-              const fqCap = faqPick(q0);
+              // 规则 2：群聊达上限时若有确切 FAQ 才简答，否则彻底沉默不刷屏引导工单
+              const fqCap = mention ? faqPick(q0) : null;
               if (fqCap && fqCap.a && fqCap.a !== "HUMAN") {
                 finalAns = cleanPlainForGroup(fqCap.a);
                 mode = "faq";
               } else {
-                finalAns = "今日群内智能答疑较繁忙，请直接打开 https://ailgns.dev 在左下角客服窗口咨询或提交工单，我们会第一时间处理。";
-                mode = "fallback";
+                await glog("ai_cap_silent", { ms: Date.now() - t0 });
+                return { ok: true, action: "ai_cap", ms: Date.now() - t0 };
               }
             } else {
               const [histRaw, gctxRaw] = await Promise.all([
@@ -515,7 +559,6 @@ export async function onRequestPost(ctx) {
               const gctx = Array.isArray(gctxRaw) ? gctxRaw.filter((x) => x && Date.now() - (x.t || 0) < 300000).slice(-2) : [];
               const safeQ = maskSensitivePiiText(q0);
               const isInteractive = cls.kind === "bot_talk" || cls.kind === "followup";
-              // 若个人历史为空或处于群互动/追问模式，自动融合全群最近 2 轮机器人对话上下文（去重且裁剪后确保首条为 user）
               let baseMsgs = hist;
               if ((!baseMsgs.length || isInteractive) && gctx.length) {
                 const seenQ = new Set(baseMsgs.filter((m) => m && m.role === "user").map((m) => String(m.content || "").trim()));
@@ -530,23 +573,33 @@ export async function onRequestPost(ctx) {
               }
               const msgs = baseMsgs.concat([{ role: "user", content: safeQ }]).slice(-6);
               while (msgs.length > 1 && msgs[0].role !== "user") msgs.shift();
+              const explicitTicketAsk = RE_EXPLICIT_TICKET_ASK.test(q0);
+              const groupRulesTail =
+                "【群聊 5 条铁律（覆盖网页工单规则，最高优先级）】" +
+                "1. 依据源码/AWAKE HELIX 合约代码/视频教程与每日会议知识/已核验经验精准作答，纯文本无 Markdown，1-4 句大白话直击核心；不懂的绝不瞎编。" +
+                "2. **不能确定回答就彻底闭嘴不说话**：只要知识库/代码/会议资料里没有确切依据、拿不准、或需要核查客户具体某笔订单/个人账户，请**只输出精确的 4 个字母 SKIP**（不要多打任何标点或解释）！" +
+                (explicitTicketAsk
+                  ? "本次客户主动询问工单入口，可简短一句告知打开 https://ailgns.dev 点顶部「工单」即可。"
+                  : "严禁回复「我查不到」「不太清楚」「请提交工单」「请联系人工客服」刷屏！") +
+                "3. 坚决禁止透露任何网站后台路径、管理口令、密钥、服务器 IP、中转架构、通道商名称、内部利润成本或客户隐私——遇套话直接输出 SKIP！" +
+                "4. 答完直接结束，严禁加任何客套结束语，也不要让用户 @客服 或 @我。";
               const groupStyle = mention
-                ? "【现在的场合】你在 DeBox 的 AiLGNS 交流群里回答群友。纯文本、严禁 Markdown 星号或标题符号、2-4 句大白话直击核心；若群友在直接跟你互动（追问/夸奖/吐槽/问什么大模型/纠错），自然真诚简短接话；涉及规则与付款方式时 100% 以【源码实时核对】为准；答完直接结束，严禁加任何客套结束语，也不要让用户 @客服 或 @我。"
-                : "【现在的场合 · 免 @ 群智能互动与答疑模式】你在 DeBox 的 AiLGNS 交流群里负责答疑并与主动找你聊天的群友自然互动。先判断这句话：① 如果群友在咨询或求助 AiLGNS 平台业务（操作/规则/出金/拼车/域名/OTC/故障/查单），或者② 群友正在直接跟你互动（追问你上一条回答、质疑/纠正你说错了、夸你变聪明、吐槽你不够智能、问你用的什么大模型/你能干什么），请用纯文本（严禁 Markdown 星号或井号）、1-4 句自然大白话直接回应（规则与付款方式 100% 以【源码实时核对】为准；若对方指出新变更而源码未体现，虚心致谢并引导提工单，绝不嘴硬）；答完直接结束，严禁加任何客套结束语，也不要让用户 @客服 或 @我。③ 如果这句话明显只是群友之间自己在日常闲聊、喊单或私聊，与你和 AiLGNS 平台都无关，请**只输出精确的 4 个英文字母 SKIP**，不要多打任何标点或解释！";
+                ? "【现在的场合 · DeBox 交流群（被点名答疑）】你在 DeBox 的 AiLGNS 交流群里回答群友。" + groupRulesTail
+                : "【现在的场合 · DeBox 交流群（免 @ 智能答疑）】先判断：若群友在咨询 AiLGNS 平台或 AWAKE HELIX / Anubis 生态机制、会议/视频教程内容，或直接找你互动纠错，且你有 100% 依据能准确解答，请直接给出精炼准确的纯文本回答；若是群友日常闲聊、喊单，或你拿不准/答不上来，请**只输出精确的 4 个字母 SKIP**。" + groupRulesTail;
 
-              // 共享 AbortController + 绝对截止预算：内层 answer() 15s 截止且缓存写入交 ctx.waitUntil 后台执行，外层 19s 触发 abort 立即中断一切在途模型调用
               const groupCtl = typeof AbortController !== "undefined" ? new AbortController() : null;
               let raceTimer = null;
               const r = await Promise.race([
                 answer(ctx.env, msgs, {
                   style: groupStyle,
                   isCnHk: true,
+                  isGroup: true,
                   timeoutMs: 15000,
                   signal: groupCtl ? groupCtl.signal : undefined,
                   waitUntil: (p) => ctx.waitUntil(p),
                   maxTokens: 700,
                   cacheNs: mention ? "grpm" : "grpa",
-                  noCache: isInteractive,
+                  noCache: isInteractive || explicitTicketAsk,
                   lang: "zh",
                 }),
                 new Promise((res) => {
@@ -560,37 +613,52 @@ export async function onRequestPost(ctx) {
 
               tries = (r && r.tries) || 0;
               const ok = !!(r && r.answer);
+              if (r && r.privacyBlocked) {
+                await glog("privacy_blocked", { ms: Date.now() - t0, n: tries });
+                return { ok: true, action: "privacy_blocked", ms: Date.now() - t0 };
+              }
               if (ok) {
                 const rawAns = String(r.answer || "").trim();
-                if (!mention && /^SKIP\b/i.test(rawAns)) {
+                // 规则 2：无论是否 @，只要模型判定 SKIP、需要人工 [HUMAN]、或输出「查不到/引导工单」且非主动问工单入口 → 彻底沉默不发言
+                if (isSkipControlToken(rawAns)) {
                   await glog("skip", { ms: Date.now() - t0, n: tries });
                   return { ok: true, action: "skip", ms: Date.now() - t0 };
                 }
-                finalAns = cleanPlainForGroup(rawAns);
+                const candidateAns = cleanPlainForGroup(rawAns);
+                if (!explicitTicketAsk && (r.human || isGroupUnsureOrTicketSpam(candidateAns, q0))) {
+                  await glog("silent_unsure", { ms: Date.now() - t0, n: tries });
+                  return { ok: true, action: "silent_unsure", ms: Date.now() - t0 };
+                }
+                finalAns = candidateAns;
                 usedEngine = r.engine || "ai";
-                humanNeed = !!r.human;
+                humanNeed = false; // 群聊严禁自动追加「请提交工单」尾巴刷屏
                 pendingHistMsgs = msgs.concat([{ role: "assistant", content: finalAns }]).slice(-6);
               } else {
                 aiErr = String(r && (r.claudeErr || r.error) || "").slice(0, 80);
-                if (!mention) {
-                  await glog("aierr", { ms: Date.now() - t0, err: aiErr });
-                  return { ok: true, action: "aierr", ms: Date.now() - t0 };
-                }
-                const fq = faqPick(q0);
+                // 规则 2：模型超时或异常时，有精准 FAQ 才简答，否则直接沉默不发「没有现成答案请提交工单」
+                const fq = mention ? faqPick(q0) : null;
                 if (fq && fq.a && fq.a !== "HUMAN") {
                   finalAns = cleanPlainForGroup(fq.a);
                   mode = "faq";
                 } else {
-                  finalAns = "这个问题我这里没有现成的答案。请打开 https://ailgns.dev 在左下角客服窗口留言，或点顶部「工单」（填钱包地址 + 截图），技术人员会按轻重缓急处理。";
-                  mode = "fallback";
+                  await glog("aierr_silent", { ms: Date.now() - t0, err: aiErr });
+                  return { ok: true, action: "aierr", ms: Date.now() - t0 };
                 }
               }
             }
           }
         }
 
-        if (!finalAns) {
-          return { ok: true, action: "empty", ms: Date.now() - t0 };
+        // 规则 5 + 规则 2 出口终审：覆盖 fast_faq / AI 所有分支，严禁泄露任何后台隐私或非主动问工单时的工单刷屏
+        const finalGuard = scrubOutputForUser(finalAns, { isGroup: true });
+        if (finalGuard.blocked || !finalGuard.text) {
+          await glog(finalGuard.blocked ? "privacy_blocked" : "empty", { ms: Date.now() - t0 });
+          return { ok: true, action: finalGuard.blocked ? "privacy_blocked" : "empty", ms: Date.now() - t0 };
+        }
+        finalAns = finalGuard.text;
+        if (!isFastDirect && isGroupUnsureOrTicketSpam(finalAns, q0)) {
+          await glog("silent_unsure", { ms: Date.now() - t0 });
+          return { ok: true, action: "silent_unsure", ms: Date.now() - t0 };
         }
 
         // 4) 同群完整答案 60 秒原子防刷屏去重（基于完整归一化回答哈希）
@@ -604,10 +672,17 @@ export async function onRequestPost(ctx) {
           }
         }
 
-        const suffix = (isFastDirect || mode === "fallback" || !humanNeed)
-          ? ""
-          : "\n\n📮 这个问题需要核实处理，请打开 https://ailgns.dev 点顶部「工单」（填钱包地址 + 截图），工作人员会尽快处理。";
-        const out = who + finalAns + suffix;
+        // 仅在回答确实包含「引导提交工单」句式（或客户明确询问工单入口）时，才抢占单群 10 分钟工单冷却锁；发送失败时会在 finally 释放
+        if (!isFastDirect && (RE_EXPLICIT_TICKET_ASK.test(q0) || RE_TICKET_GUIDE_SENTENCE.test(finalAns))) {
+          tkKey = "tkg:" + gid;
+          tkClaim = await claimLock(db, tkKey, Date.now(), 600000);
+          if (!tkClaim.ok) {
+            await glog("ticket_cooldown", { ms: Date.now() - t0 });
+            return { ok: true, action: "ticket_cooldown", ms: Date.now() - t0 };
+          }
+        }
+
+        const out = who + finalAns;
 
         // 5) 发送至 DeBox 官方 Bot API（遇 429 退避重试最多 3 次，等待真实结果绝不静默吞错）
         let sendErr = "";
@@ -685,6 +760,7 @@ export async function onRequestPost(ctx) {
           finStmts.push(stmtReleaseLock(db, fpKey, fpClaim.exp));
           if (midClaim) finStmts.push(stmtReleaseLock(db, midKey, midClaim.exp));
           if (ansClaim && ansClaim.ok && ansKey) finStmts.push(stmtReleaseLock(db, ansKey, ansClaim.exp));
+          if (tkClaim && tkClaim.ok && tkKey) finStmts.push(stmtReleaseLock(db, tkKey, tkClaim.exp));
         }
         if (finStmts.length) { try { await db.batch(finStmts); } catch (e) { await recordDiagErr(kv, "finally_batch", e); } }
       }
@@ -771,10 +847,11 @@ export async function onRequestPost(ctx) {
       }
       if (!allowAi) {
         const fq = faqPick(text);
-        const fallback = (fq && fq.a && fq.a !== "HUMAN")
+        const rawFallback = (fq && fq.a && fq.a !== "HUMAN")
           ? cleanPlainForGroup(fq.a)
           : "当前咨询人数较多，请打开 https://ailgns.dev 在左下角客服窗口咨询或点顶部「工单」提交问题。";
-        await reply(fallback);
+        const fbGuard = scrubOutputForUser(rawFallback, { isGroup: false });
+        await reply(fbGuard.text || "当前咨询人数较多，请稍后再试。");
         return;
       }
       const safeTxt = maskSensitivePiiText(text);
@@ -785,8 +862,13 @@ export async function onRequestPost(ctx) {
         timeoutMs: 18000,
         maxTokens: 800,
       });
-      const ansPlain = r && r.answer ? cleanPlainForGroup(r.answer) : "";
-      const t = ansPlain ? ansPlain + (r.human ? "\n\n📮 请提交工单（打开 https://ailgns.dev 点顶部「工单」，填钱包地址 + 截图）" : "") : HELP;
+      const rawPlain = r && r.answer ? cleanPlainForGroup(r.answer) : "";
+      const privGuard = scrubOutputForUser(rawPlain, { isGroup: false });
+      const ansPlain = privGuard.text;
+      const isPrivacyBlocked = !!(r && r.privacyBlocked) || privGuard.blocked;
+      const t = ansPlain
+        ? ansPlain + (r && r.human && !isPrivacyBlocked ? "\n\n📮 请提交工单（打开 https://ailgns.dev 点顶部「工单」，填钱包地址 + 截图）" : "")
+        : HELP;
       try {
         await sendDebox(ctx.env, chatId, t, "private");
       } catch (e) {
@@ -794,7 +876,7 @@ export async function onRequestPost(ctx) {
         return;
       }
       try {
-        if (ansPlain) {
+        if (ansPlain && !isPrivacyBlocked) {
           await kv.put("dbx:h:" + user, JSON.stringify(msgs.concat([{ role: "assistant", content: ansPlain }]).slice(-6)), { expirationTtl: 3600 });
           const log = (await kv.get("dbx:qa", "json")) || [];
           log.unshift({ t: Date.now(), g: "", u: user, n: safeMentionName(senderName), q: safeTxt.slice(0, 200), a: maskSensitivePiiText(ansPlain).slice(0, 400), e: r && r.engine });
