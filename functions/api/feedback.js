@@ -88,7 +88,7 @@ async function runTriage(ctx, kv, t, rawInputTxt) {
     }
     return;
   }
-  const tri = await triage(ctx.env, maskSensitivePiiText(t.txt), t.n, ctx.request.headers.get("cf-ipcountry") || "");
+  const tri = await triage(ctx.env, maskSensitivePiiText(t.txt), t.n, ctx.request.headers.get("cf-ipcountry") || "", (p) => ctx.waitUntil(p));
   if (tri.topic && tri.ai !== false) { // 分诊没成的（主题都是「未分类」）不算「同一问题」——以前会把每张都标成「已有 40 位客户反馈」、顶到最高级（2026-11-22 修）
 
     const ids = ((await kv.get("tk:list", "json")) || []).slice(-100).filter((x) => x !== t.id);
@@ -301,7 +301,7 @@ export async function onRequestPost(ctx) {
   try { b = await ctx.request.json(); } catch (e) { return json({ error: "格式不对（截图太大的话请少传几张）" }, 400); }
   if (b.action === "ai_draft") {
     if (!keyOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
-    return handleAiDraft(ctx.env, b, ctx.request.headers.get("cf-ipcountry") || "");
+    return handleAiDraft(ctx.env, b, ctx.request.headers.get("cf-ipcountry") || "", (p) => ctx.waitUntil(p));
   }
   if (b.action === "del") { // 🗑 删除 / 恢复自己提交的工单（见 canDel）：放进回收站，不是真删；undo: 1 = 从回收站拿回来，回到删除前那一栏
     const t = await kv.get("tk:" + (Number(b.id) || 0), "json");
@@ -507,7 +507,7 @@ export async function onRequestPost(ctx) {
 
 // 🤖 云端工单助手专用只读 AI 推理代理（仅持有效后台口令调用，严禁改动任何 KV / 业务数据，绝不回传密钥）
 // 2026-12-23 全旗舰 + 控本升级：全面采用最先进旗舰模型（GPT-6.3 Astra [medium 推理 + prompt_cache_key] → Claude Opus 5.6 [ephemeral 缓存] → Gemini 4 Carbon → DeepSeek V4 Pro），绝不降级至轻量小模型。
-async function handleAiDraft(env, b, reqCc) {
+async function handleAiDraft(env, b, reqCc, waitUntil) {
   const sys = String(b.sys || "").slice(0, 28000).trim();
   const user = maskSensitivePiiText(String(b.user || "")).slice(0, 12000).trim();
   if (!user) return json({ ok: false, error: "empty prompt" }, 400);
@@ -547,6 +547,7 @@ async function handleAiDraft(env, b, reqCc) {
           maxCompletionTokens: maxTokens,
           imageCount: imgs.length,
           hasFallback: hasFallbackNext,
+          waitUntil,
         });
         if (!resv.allowed) {
           errs.push("openai:" + resv.reason);
@@ -561,12 +562,13 @@ async function handleAiDraft(env, b, reqCc) {
         const uContent = hasImgs
           ? [{ type: "text", text: user }, ...imgs.map((im) => ({ type: "image_url", image_url: { url: "data:" + im.mime + ";base64," + im.data } }))]
           : user;
+        const sysRole = isOpenAIReasoningModel(model) ? "developer" : "system";
         const oaBody = {
           model,
           max_completion_tokens: maxTokens,
           stream: false,
-          prompt_cache_key: "ailgns-draft-v3",
-          messages: [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: uContent }],
+          prompt_cache_key: "ailgns-draft-v4",
+          messages: [...(sys ? [{ role: sysRole, content: sys }] : []), { role: "user", content: uContent }],
         };
         if (isOpenAIReasoningModel(model)) oaBody.reasoning_effort = openaiReasoningEffort("ticket_draft", env);
         try {
@@ -584,7 +586,15 @@ async function handleAiDraft(env, b, reqCc) {
             if (text && !msg.refusal) return json({ ok: true, text, engine: "openai:" + model, vision: hasImgs });
             errs.push(msg.refusal ? "openai:refusal" : "openai:empty");
           } else {
-            await doSettle({ model, failedBeforeSend: r.status >= 400 && r.status < 500, timedOut: r.status >= 500, fallbackPromptChars: promptChars });
+            const is4xx = r.status >= 400 && r.status < 500;
+            const isGwTimeout = r.status === 502 || r.status === 504;
+            await doSettle({
+              model,
+              failedBeforeSend: is4xx,
+              timedOut: isGwTimeout,
+              usage: (!is4xx && !isGwTimeout) ? { completion_tokens: 0 } : null,
+              fallbackPromptChars: promptChars,
+            });
             errs.push("openai:" + r.status);
           }
         } catch (oaErr) {
