@@ -13,6 +13,7 @@ import { scrubOutputForUser, hasBackendPrivacyLeak, isGroupUnsureOrTicketSpam, i
 import { isLearnCandidateText, recordGroupFeedMessage, findMatchedRecentQuestion, learnFromGroupAnswer, selectCodeRefForLearning } from "../../lib/group-learner.js";
 import { CODE_FACTS, CORE_TOKEN_CONTRACTS } from "../../lib/code-facts.js";
 import { HELIX_CODE_CHUNKS } from "../../lib/kb-helix-code.js";
+import { ANUBIS_ORIGIN_CHUNKS } from "../../lib/kb-anubis-origin-code.js";
 
 const MAX_ADDR = 10;
 const DAILY_GROUP_LIMIT = 1500;       // 单群每日成功回复上限
@@ -32,8 +33,8 @@ function isChitchatText(s) {
   return parts.length >= 1 && parts.length <= 3 && parts.every((w) => RE_CHITCHAT_UNIT.test(w));
 }
 const RE_ASK_WORD = /[?？]|怎么|怎样|咋|如何|什么|啥|吗[?？!！。\s]*$|多少|哪里|哪儿|在哪|为什么|为啥|能不能|可以吗|是不是|有没有|几点|多久|请问|求助|求教|教一下|谁知道|有人知道|谁有|求一个|发一下|给一下|发个|帮看|帮查/;
-const RE_BIZ_TOPIC = /(?:出金|结汇|人民币|cnh|拼车|发车|排队|分红|收益|回本|涡轮|跨链|桥|域名|创世|挂单|撤单|扫单|闪兑|借贷|预言家|盘口|空投|工单|回执|发票|分销|代理|提现|提币|充币|充值|买币|卖币|买|卖|币|单子|订单|银行|银行卡|储蓄卡|实名|审核|到账|到帐|到卡|转错|手滑|账本|授权|合约|代币地址|质押|钱包|节点|rpc|网址|官网|链接|网站|app|otc|lp|dai|lgns|ailgns|aligns|algns|ailgs|glgns|anubis|vip|会员|算力|农场|斗地主|麻将|掼蛋|看盘|美股|永续|做市|手续费|费率|汇率|价格|行情|客服|官方|群主|站长|注册|登录|绑定|领奖|中奖|红包|机器人|签到|金币|批量|转移|转赠|销毁|改名|付款|支付|续费|过期|大额|限额|打款|扫码|二维码|活动|奖励|helix|awakehelix|螺旋|双螺旋|左螺旋|右螺旋|排放|锁仓|投票|veailgns|gauge|lfeo|pol|lsp|nft|epoch|白皮书|卖税|会议|教程|视频教程|(?:^|[^a-z])ai(?:[^a-z]|$))/i;
-const RE_PAIN_WORD = /(?:打不开|进不去|连不上|点不动|卡住|卡了|卡死|失败|报错|异常|没到账|没到帐|不到账|没收到|没显示|看不到|找不到|退单|退回|退款|退币|被盗|冻结|冻卡|限制|不够|不了|不行|没反应|不能|规则|流程|入口|地址|收费|手续费|教程|步骤|意思|怎么|多久|在哪|帮我|麻烦|问下|咨询|查下|看看|到哪了|安全吗|真的吗|假的|取消了|停用了|不支持|不对|答错了|说错了)/i;
+const RE_BIZ_TOPIC = /(?:出金|结汇|人民币|cnh|拼车|发车|排队|分红|收益|回本|涡轮|跨链|桥|域名|创世|挂单|撤单|扫单|闪兑|借贷|预言家|盘口|空投|工单|回执|发票|分销|代理|提现|提币|充币|充值|买币|卖币|买|卖|币|单子|订单|银行|银行卡|储蓄卡|实名|审核|到账|到帐|到卡|转错|手滑|账本|授权|合约|代币地址|质押|钱包|节点|rpc|网址|官网|链接|网站|app|otc|lp|dai|lgns|ailgns|aligns|algns|ailgs|glgns|anubis|anubischain|anubisscan|blockscout|gasdai|rocketswap|rocket\s*swap|origindefi|\borigin\b|奥拉丁|马蹄|polygon|6714|假币|防假币|开发者文档|区块浏览器|精度|vip|会员|算力|农场|斗地主|麻将|掼蛋|看盘|美股|永续|做市|手续费|费率|汇率|价格|行情|客服|官方|群主|站长|注册|登录|绑定|领奖|中奖|红包|机器人|签到|金币|批量|转移|转赠|销毁|改名|付款|支付|续费|过期|大额|限额|打款|扫码|二维码|活动|奖励|helix|awakehelix|螺旋|双螺旋|左螺旋|右螺旋|排放|锁仓|投票|veailgns|gauge|lfeo|pol|lsp|nft|epoch|白皮书|卖税|会议|教程|视频教程|(?:^|[^a-z])ai(?:[^a-z]|$))/i;
+const RE_PAIN_WORD = /(?:打不开|进不去|连不上|点不动|卡住|卡了|卡死|失败|报错|异常|没到账|没到帐|不到账|没收到|没显示|看不到|找不到|退单|退回|退款|退币|被盗|冻结|冻卡|限制|不够|不了|不行|没反应|不能|规则|流程|入口|地址|核对|收费|手续费|教程|步骤|意思|怎么|多久|在哪|帮我|麻烦|问下|咨询|查下|看看|到哪了|安全吗|真的吗|真假|假的|防骗|取消了|停用了|不支持|不对|答错了|说错了)/i;
 // 直接对着机器人/客服讲话的互动意图（精确限定主语或机器人/模型关键词，避免误触发群友日常互聊）
 const RE_TALK_TO_BOT = /(?:机器人|客服|小助手|ai\s*助手|大模型|什么模型|哪个模型|ai\s*客服|\bgpt\b|\bclaude\b|变聪明|变笨|不够智能|好智能|真智能|太智能|答错了|回答错|说错了|回答.*不准|你是谁|你叫什么|你用的什么|用的什么.*模型|你能干嘛|你会什么|你(?:怎么|咋)(?:变|回|答|说|不回|这么)|取消了.*付款|停用了.*付款)/i;
 // 群活跃对话窗口（机器人刚回复后 3 分钟内）的追问 / 反驳 / 互动信号词
@@ -397,7 +398,7 @@ export async function onRequestPost(ctx) {
               if (!lLock.ok) return;
               const lQuota = await reserveDailyQuota(db, "glearn:" + gid + ":" + dayL, nowL, DAILY_GROUP_LEARN_LIMIT);
               if (!lQuota) return;
-              const codeRef = selectCodeRefForLearning(matchedQ + "\n" + text, CODE_FACTS, CORE_TOKEN_CONTRACTS, HELIX_CODE_CHUNKS, 4200);
+              const codeRef = selectCodeRefForLearning(matchedQ + "\n" + text, CODE_FACTS, CORE_TOKEN_CONTRACTS, HELIX_CODE_CHUNKS.concat(ANUBIS_ORIGIN_CHUNKS), 4200);
               const lr = await learnFromGroupAnswer(ctx.env, { question: matchedQ, answerText: text, codeFactsText: codeRef });
               if (lr && lr.learned) {
                 kbExtraReset();
@@ -576,7 +577,7 @@ export async function onRequestPost(ctx) {
               const explicitTicketAsk = RE_EXPLICIT_TICKET_ASK.test(q0);
               const groupRulesTail =
                 "【群聊 5 条铁律（覆盖网页工单规则，最高优先级）】" +
-                "1. 依据源码/AWAKE HELIX 合约代码/视频教程与每日会议知识/已核验经验精准作答，纯文本无 Markdown，1-4 句大白话直击核心；不懂的绝不瞎编。" +
+                "1. 依据源码/AWAKE HELIX 合约代码/Origin 与 Anubis 公链官方文档及防假币核验表/视频教程与每日会议知识/已核验经验精准作答，纯文本无 Markdown，1-4 句大白话直击核心；不懂的绝不瞎编。" +
                 "2. **不能确定回答就彻底闭嘴不说话**：只要知识库/代码/会议资料里没有确切依据、拿不准、或需要核查客户具体某笔订单/个人账户，请**只输出精确的 4 个字母 SKIP**（不要多打任何标点或解释）！" +
                 (explicitTicketAsk
                   ? "本次客户主动询问工单入口，可简短一句告知打开 https://ailgns.dev 点顶部「工单」即可。"

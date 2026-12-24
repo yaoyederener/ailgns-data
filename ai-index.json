@@ -2889,21 +2889,6 @@
     {
       "slug": "faq",
       "queries": [
-        "AiLGNS 合约地址是多少？",
-        "What is the AiLGNS contract address?"
-      ],
-      "sources": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS 代币合约地址（Anubis 链，Chain ID 6714）：0x256EdB652db43E721EC6A12B6b51b6967D3bb8cB 。提醒：只认本站页面上给出的地址，别信私聊发来的地址；本站绝不会向你要私钥或助记词。",
-        "en": "AiLGNS token contract address (Anubis, Chain ID 6714): 0x256EdB652db43E721EC6A12B6b51b6967D3bb8cB. Reminder: only trust the address shown on this site's pages, and don't trust addresses sent in private messages. This site will never ask for your private key or seed phrase."
-      }
-    },
-    {
-      "slug": "faq",
-      "queries": [
         "AiLGNS 和 LGNS 能直接互换吗？（闪兑）",
         "Can AiLGNS and LGNS be swapped directly? (Swap)"
       ],

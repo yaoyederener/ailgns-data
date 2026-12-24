@@ -1468,8 +1468,6 @@ Steps:
 
 - **Q: Can I buy and sell LGNS here?**
   A: The site lists separate markets at ailgns.dev/#/otc/lgns on Anubis and ailgns.dev/#/otc/plgns on Polygon. LGNS has a different contract on each chain. DEX deductions and net price estimates can change and cannot establish a fair OTC price. Check the market, token contract and net amount.
-- **Q: What is the AiLGNS contract address?**
-  A: AiLGNS token contract address (Anubis, Chain ID 6714): 0x256EdB652db43E721EC6A12B6b51b6967D3bb8cB. Reminder: only trust the address shown on this site's pages, and don't trust addresses sent in private messages. This site will never ask for your private key or seed phrase.
 - **Q: Can AiLGNS and LGNS be swapped directly? (Swap)**
   A: Yes. The 4th tab "⚡ Flash Swap" (https://ailgns.dev) on the OTC page supports 4 directions: 1) AiLGNS ⇄ DAI 1-step direct swap — ideal if you prefer not to place limit orders; enter an amount to fill against the best OTC orders with a 1% fee and 1 wallet confirmation (plus 1 approval the first time); 2) AiLGNS ⇄ LGNS 2-step swap — sells for DAI on OTC then buys the target token, 1% per step (~2% total) with 2 confirmations; if Step 1 completes and Step 2 stops, all DAI remains safely in your wallet to resume or keep. All "You Receive" quotes already deduct fees, and funds move only through our existing OTC contracts (keep ~0.1 DAI for Anubis Gas).
 - **Q: Can gLGNS ("big G") be traded here?**

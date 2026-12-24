@@ -354,13 +354,14 @@ def gen_code_facts():
     if len(tok_set) != 5:
         raise SystemExit("gen_code_facts 失败：无法从 otc.js 完整提取 5 个互不重复的核心代币合约地址！")
     core_tokens = (
-        "【核心代币合约地址（地址直接读自 otc.js 源码，群友常把 AiLGNS 简称为「AI」或误拼为「aligns」）】\n"
+        "【核心代币合约地址与 Origin / Anubis 官方地址防假币速查（合约直接读自 otc.js 源码，群友常把 AiLGNS 简称为「AI」或误拼为「aligns」）】\n"
+        "- 官方网址与文档：Origin / LGNS 官网 https://origindefi.io/ ｜Anubis 公链官网（Chain ID 6714）https://anubischain.ai/ ｜Anubis 区块浏览器 AnubisScan / Blockscout（https://anubisscan.io/ ，中文查账优先推荐本站中文账本 https://ailgns.dev → ☰ 更多 → 📒 账本）｜Anubis 开发者文档 https://docs.anubispace.org/ （公共 RPC 优先 https://rpc.anubispace.org ，原生 Gas 为 gasDAI）\n"
         f"- AiLGNS（Anubis 链 6714，18 位小数）：{ail_tok}\n"
-        f"- DAI（Anubis 链代币合约，钱包转账需添加，18 位小数）：{dai_tok}\n"
-        f"- LGNS（Anubis 链 Awake 生态，9 位小数）：{an_lgns}\n"
-        f"- LGNS（Polygon 链，9 位小数）：{pl_lgns}\n"
+        f"- DAI（Anubis 链 ERC-20 代币合约，钱包转账需添加，18 位小数）：{dai_tok}\n"
+        f"- LGNS（Anubis 链 6714 官方合约，防假币，精度 9 位小数，主要 DEX 为 RocketSwap https://rocketswap.org/ ）：{an_lgns}（注意：官方桥映射 Bridged LGNS 0x5EC79c27323943B420F91D501ac9F627B84A36D9 非原生 LGNS，勿混用）\n"
+        f"- LGNS（Polygon 原链 137 官方合约，防假币，精度 9 位小数）：{pl_lgns}\n"
         f"- gLGNS（Anubis 链，18 位小数）：{gl_tok}\n"
-        "注意：群友问「谁有 AI 地址 / AI 合约 / aligns 地址 / AiLGNS 合约地址」时（仅限代币合约查询，不含充币/收款地址），直接一步给出上面 AiLGNS 合约地址（若问 LGNS 合约则同时列出 Anubis 与 Polygon 两条链），且给出任何代币合约地址时都必须提醒「切勿直接往合约地址转币」（若对方在找 AI 聊天工具可顺带附 https://autoask.dev）。"
+        "注意：群友问「谁有 AI 地址 / AI 合约 / aligns 地址 / AiLGNS 合约地址」时（仅限代币合约查询，不含充币/收款地址），直接一步给出上面 AiLGNS 合约地址（若问 LGNS 合约或防假币则同时列出 Anubis 与 Polygon 两条链官方合约与 9 位精度），且给出任何代币合约地址时都必须提醒「切勿直接往合约地址转币」（若对方在找 AI 聊天工具可顺带附 https://autoask.dev）。"
     )
 
     # 安全过滤：绝不泄露任何私钥/口令，确保纯公开客户规则

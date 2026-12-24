@@ -1475,7 +1475,13 @@ https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 - **问: 这里能买卖 LGNS 吗？**
   答: 本站分别列有 Anubis 市场 ailgns.dev/#/otc/lgns 和 Polygon 市场 ailgns.dev/#/otc/plgns 。两条链上的 LGNS 合约不同。DEX 扣费和到手价估算会变化，无法据此判定 OTC 报价是否合理。请核对市场、币种合约和实际到手数量。
 - **问: AiLGNS 合约地址是多少？**
-  答: AiLGNS 代币合约地址（Anubis 链，Chain ID 6714）：0x256EdB652db43E721EC6A12B6b51b6967D3bb8cB 。提醒：只认本站页面上给出的地址，别信私聊发来的地址；本站绝不会向你要私钥或助记词。
+  答: 官方核心合约（Anubis 6714，防假币）：
+• AiLGNS(18位)：0x256EdB652db43E721EC6A12B6b51b6967D3bb8cB
+• DAI(18位)：0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14
+• LGNS(9位)：0x4D1D808a081FdAc440703b3765FC61f8028C06B8
+• Polygon LGNS(9位)：0xeB51D9A39AD5EEF215dC0Bf39a8821ff804A0F01
+• gLGNS(18位)：0xf140a92C156e76F5A1d3D6f96284b250330F8F4c
+切勿往合约地址转币！
 - **问: AiLGNS 和 LGNS 能直接互换吗？（闪兑）**
   答: 能。OTC 页最上面币种那一排的第 4 个按钮「⚡ 闪兑」（https://ailgns.dev）支持 4 个方向：① AiLGNS ⇄ DAI 一步直兑：不会挂单买卖的客户直接走这里，输入数量即可按当前最优 OTC 盘口成交，手续费 1%，钱包只需确认 1 次（首次需先点一次授权）；② AiLGNS ⇄ LGNS 两步互换：先在 OTC 卖成 DAI，再用这笔 DAI 买入目标币，每步收 1%（合计约 2%），钱包确认 2 次；万一第 1 步成了、第 2 步没成，DAI 一分不少留在你钱包，回来点「继续换」或留着都行。页面上的「你到账」均已扣除手续费；全程走本站现有的 OTC 合约，币只在你自己的钱包进出（Anubis 链 Gas 用 DAI 付，请预留约 0.1 DAI）。
 - **问: gLGNS（大 G）能在这里交易吗？**

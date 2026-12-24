@@ -135,7 +135,6 @@ https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 - **交易失败 / 没到账怎么办？ / What if a trade failed / didn't arrive?** — 先看钱包里这笔交易的状态：如果是「失败」，币不会被扣（只花了少量 Gas）；如果一直「等待中」，通常是 Gas 不够或网络拥堵，稍等或加速。还解决不了的话，请点顶部「工单」提交钱包地址与交易哈希，工作人员会核对处理。 [来源](https://ailgns.dev/reference/zh/faq/)
 - **交易一定要开会员 / 注册域名吗？ / Do I need VIP / a registered name to trade?** — 不用。在 OTC 挂单、买卖只要连上钱包就行，不用开会员，也不用注册域名。会员是额外功能（查团队结构图、团队业绩等）；域名是链上名字，设成主名字后全站显示你的名字，玩预言家要用到。两样都不影响正常交易。 [来源](https://ailgns.dev/reference/zh/faq/)
 - **这里能买卖 LGNS 吗？ / Can I buy and sell LGNS here?** — 本站分别列有 Anubis 市场 ailgns.dev/#/otc/lgns 和 Polygon 市场 ailgns.dev/#/otc/plgns 。两条链上的 LGNS 合约不同。DEX 扣费和到手价估算会变化，无法据此判定 OTC 报价是否合理。请核对市场、币种合约和实际到手数量。 [来源](https://ailgns.dev/reference/zh/faq/)
-- **AiLGNS 合约地址是多少？ / What is the AiLGNS contract address?** — AiLGNS 代币合约地址（Anubis 链，Chain ID 6714）：0x256EdB652db43E721EC6A12B6b51b6967D3bb8cB 。提醒：只认本站页面上给出的地址，别信私聊发来的地址；本站绝不会向你要私钥或助记词。 [来源](https://ailgns.dev/reference/zh/faq/)
 - **AiLGNS 和 LGNS 能直接互换吗？（闪兑） / Can AiLGNS and LGNS be swapped directly? (Swap)** — 能。OTC 页最上面币种那一排的第 4 个按钮「⚡ 闪兑」（https://ailgns.dev）支持 4 个方向：① AiLGNS ⇄ DAI 一步直兑：不会挂单买卖的客户直接走这里，输入数量即可按当前最优 OTC 盘口成交，手续费 1%，钱包只需确认 1 次（首次需先点一次授权）；② AiLGNS ⇄ LGNS 两步互换：先在 OTC 卖成 DAI，再用这笔 DAI 买入目标币，每步收 1%（合计约 2%），钱包确认 2 次；万一第 1 步成了、第 2 步没成，DAI 一分不少留在你钱包，回来点「继续换」或留着都行。页面上的「你到账」均已扣除手续费；全程走本站现有的 OTC 合约，币只在你自己的钱包进出（Anubis 链 Gas 用 DAI 付，请预留约 0.1 DAI）。 [来源](https://ailgns.dev/reference/zh/faq/)
 - **gLGNS（大 G）能在这里交易吗？ / Can gLGNS ("big G") be traded here?** — 能。gLGNS（大 G）的 OTC 市场 2026-11-19 已经重新上架：OTC 页点开「更多币种」，在列表里点 gLGNS 那一行，或直接打开 https://ailgns.dev。和其他市场一样用 DAI 结算、吃单手续费 1%。gLGNS 也可以在借贷里当抵押借 DAI（https://ailgns.dev）。 [来源](https://ailgns.dev/reference/zh/faq/)
 - **这里能买卖 fLGNS 吗？ / Can I trade fLGNS here?** — 能，fLGNS 现已从 OTC 全部市场下架并统一归口至「🚀 聚合闪兑」（https://ailgns.dev，入口：OTC → ⚡ 闪兑 → 🚀 聚合闪兑）：支持用 DAI / USDT 一键闪兑，平台路由费 0.3%（已含在实时报价内；fLGNS 合约自带约 2.4% 卖出税，页面会自动调高卖出滑点并预演）。若之前在旧 OTC 还有未成交挂单，仍可打开 https://ailgns.dev 连钱包免费撤单。fLGNS 是第三方项目代币，本站仅提供非托管交易工具、不为该币做担保，请自行判断风险。 [来源](https://ailgns.dev/reference/zh/faq/)
@@ -251,7 +250,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 ### Details
 
-- [Common questions (English, 33 answers)](https://ailgns.dev/reference/en/faq/)
+- [Common questions (English, 32 answers)](https://ailgns.dev/reference/en/faq/)
 - [Is AiLGNS OTC safe? Check Anubis escrow contracts and approvals](https://ailgns.dev/reference/en/is-ailgns-otc-safe/)
 - [What are .ailgns names? How to register, renew and transfer one](https://ailgns.dev/reference/en/ailgns-names/)
 - [What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens](https://ailgns.dev/reference/en/official-links/)
