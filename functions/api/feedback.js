@@ -24,6 +24,7 @@ import { reviewerOf } from "../../lib/reviewers.js";
 import { clientIp } from "../../lib/clientip.js";
 import { maskSensitivePiiText, maskTicketRecord } from "../../lib/pii.js";
 import { resolveOpenAIModel, openaiHeaders, openaiUrl, isOpenAIReasoningModel, openaiReasoningEffort } from "../../lib/openai.js";
+import { reserveOpenAiBudget, settleOpenAiBudget } from "../../lib/openai-budget.js";
 const OWNER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 站长站内信（谷歌社交账号钱包）
 
 // 后台口令：FEEDBACK_KEY（站长自己设的，专给工单后台）、BACKUP_KEY（keeper 用的随机长串）或 TICKET_BOT_KEY（站长本机全自动工单机器人专用）都认
@@ -532,10 +533,31 @@ async function handleAiDraft(env, b, reqCc) {
   if (env.DEEPSEEK_API_KEY) avail.push("deepseek");
   const order = avail.includes(prefer) ? [prefer, ...avail.filter((x) => x !== prefer)] : avail;
   const errs = [];
-  for (const eng of order) {
+  for (let idx = 0; idx < order.length; idx++) {
+    const eng = order[idx];
     try {
       if (eng === "openai" && openaiModel) {
         const model = openaiModel;
+        const promptChars = (sys ? sys.length : 0) + user.length;
+        const hasFallbackNext = idx < order.length - 1;
+        const resv = await reserveOpenAiBudget(env, {
+          tag: "draft",
+          model,
+          promptChars,
+          maxCompletionTokens: maxTokens,
+          imageCount: imgs.length,
+          hasFallback: hasFallbackNext,
+        });
+        if (!resv.allowed) {
+          errs.push("openai:" + resv.reason);
+          continue;
+        }
+        let settled = false;
+        const doSettle = async (opts) => {
+          if (settled) return;
+          settled = true;
+          await settleOpenAiBudget(env, resv.reservation, { ...opts, imageCount: imgs.length, maxCompletionTokens: maxTokens }).catch(() => {});
+        };
         const uContent = hasImgs
           ? [{ type: "text", text: user }, ...imgs.map((im) => ({ type: "image_url", image_url: { url: "data:" + im.mime + ";base64," + im.data } }))]
           : user;
@@ -547,19 +569,28 @@ async function handleAiDraft(env, b, reqCc) {
           messages: [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: uContent }],
         };
         if (isOpenAIReasoningModel(model)) oaBody.reasoning_effort = openaiReasoningEffort("ticket_draft", env);
-        const r = await fetch(openaiUrl(env), {
-          method: "POST",
-          headers: openaiHeaders(env),
-          body: JSON.stringify(oaBody),
-          signal: AbortSignal.timeout(55000),
-        });
-        if (r.ok) {
-          const j = await r.json();
-          const msg = (((j.choices || [])[0] || {}).message) || {};
-          const text = String(msg.content || "").trim();
-          if (text && !msg.refusal) return json({ ok: true, text, engine: "openai:" + model, vision: hasImgs });
-          errs.push(msg.refusal ? "openai:refusal" : "openai:empty");
-        } else errs.push("openai:" + r.status);
+        try {
+          const r = await fetch(openaiUrl(env), {
+            method: "POST",
+            headers: openaiHeaders(env),
+            body: JSON.stringify(oaBody),
+            signal: AbortSignal.timeout(55000),
+          });
+          if (r.ok) {
+            const j = await r.json();
+            const msg = (((j.choices || [])[0] || {}).message) || {};
+            const text = String(msg.content || "").trim();
+            await doSettle({ model, usage: j.usage, fallbackPromptChars: promptChars, fallbackOutChars: text.length });
+            if (text && !msg.refusal) return json({ ok: true, text, engine: "openai:" + model, vision: hasImgs });
+            errs.push(msg.refusal ? "openai:refusal" : "openai:empty");
+          } else {
+            await doSettle({ model, failedBeforeSend: r.status >= 400 && r.status < 500, timedOut: r.status >= 500, fallbackPromptChars: promptChars });
+            errs.push("openai:" + r.status);
+          }
+        } catch (oaErr) {
+          await doSettle({ model, timedOut: true, fallbackPromptChars: promptChars });
+          throw oaErr;
+        }
       } else if (eng === "claude" && env.ANTHROPIC_API_KEY) {
         const content = [];
         for (const im of imgs) content.push({ type: "image", source: { type: "base64", media_type: im.mime, data: im.data } });

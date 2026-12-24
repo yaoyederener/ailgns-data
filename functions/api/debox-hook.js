@@ -14,6 +14,7 @@ import { isLearnCandidateText, recordGroupFeedMessage, findMatchedRecentQuestion
 import { CODE_FACTS, CORE_TOKEN_CONTRACTS } from "../../lib/code-facts.js";
 import { HELIX_CODE_CHUNKS } from "../../lib/kb-helix-code.js";
 import { ANUBIS_ORIGIN_CHUNKS } from "../../lib/kb-anubis-origin-code.js";
+import { readTodayOpenAiSpend } from "../../lib/openai-budget.js";
 
 const MAX_ADDR = 10;
 const DAILY_GROUP_LIMIT = 1500;       // 单群每日成功回复上限
@@ -34,11 +35,11 @@ function isChitchatText(s) {
 }
 const RE_ASK_WORD = /[?？]|怎么|怎样|咋|如何|什么|啥|吗[?？!！。\s]*$|多少|哪里|哪儿|在哪|为什么|为啥|能不能|可以吗|是不是|有没有|几点|多久|请问|求助|求教|教一下|谁知道|有人知道|谁有|求一个|发一下|给一下|发个|帮看|帮查/;
 const RE_BIZ_TOPIC = /(?:出金|结汇|人民币|cnh|拼车|发车|排队|分红|收益|回本|涡轮|跨链|桥|域名|创世|挂单|撤单|扫单|闪兑|借贷|预言家|盘口|空投|工单|回执|发票|分销|代理|提现|提币|充币|充值|买币|卖币|买|卖|币|单子|订单|银行|银行卡|储蓄卡|实名|审核|到账|到帐|到卡|转错|手滑|账本|授权|合约|代币地址|质押|钱包|节点|rpc|网址|官网|链接|网站|app|otc|lp|dai|lgns|ailgns|aligns|algns|ailgs|glgns|anubis|anubischain|anubisscan|blockscout|gasdai|rocketswap|rocket\s*swap|origindefi|\borigin\b|奥拉丁|马蹄|polygon|6714|假币|防假币|开发者文档|区块浏览器|精度|vip|会员|算力|农场|斗地主|麻将|掼蛋|看盘|美股|永续|做市|手续费|费率|汇率|价格|行情|客服|官方|群主|站长|注册|登录|绑定|领奖|中奖|红包|机器人|签到|金币|批量|转移|转赠|销毁|改名|付款|支付|续费|过期|大额|限额|打款|扫码|二维码|活动|奖励|helix|awakehelix|螺旋|双螺旋|左螺旋|右螺旋|排放|锁仓|投票|veailgns|gauge|lfeo|pol|lsp|nft|epoch|白皮书|卖税|会议|教程|视频教程|(?:^|[^a-z])ai(?:[^a-z]|$))/i;
-const RE_PAIN_WORD = /(?:打不开|进不去|连不上|点不动|卡住|卡了|卡死|失败|报错|异常|没到账|没到帐|不到账|没收到|没显示|看不到|找不到|退单|退回|退款|退币|被盗|冻结|冻卡|限制|不够|不了|不行|没反应|不能|规则|流程|入口|地址|核对|收费|手续费|教程|步骤|意思|怎么|多久|在哪|帮我|麻烦|问下|咨询|查下|看看|到哪了|安全吗|真的吗|真假|假的|防骗|取消了|停用了|不支持|不对|答错了|说错了)/i;
-// 直接对着机器人/客服讲话的互动意图（精确限定主语或机器人/模型关键词，避免误触发群友日常互聊）
-const RE_TALK_TO_BOT = /(?:机器人|客服|小助手|ai\s*助手|大模型|什么模型|哪个模型|ai\s*客服|\bgpt\b|\bclaude\b|变聪明|变笨|不够智能|好智能|真智能|太智能|答错了|回答错|说错了|回答.*不准|你是谁|你叫什么|你用的什么|用的什么.*模型|你能干嘛|你会什么|你(?:怎么|咋)(?:变|回|答|说|不回|这么)|取消了.*付款|停用了.*付款)/i;
-// 群活跃对话窗口（机器人刚回复后 3 分钟内）的追问 / 反驳 / 互动信号词
-const RE_FOLLOWUP = /[?？]|(?:^|[\s，,。!！])(?:你(?:说|回|答|怎么|咋|是|能|用)|不对|错了|答错|说错|没有这|取消了|停用了|改了吗|怎么弄|咋弄|在哪|为什么|为啥|不行|没用|点不动|找不到|还有吗|然后呢|接着说|详细说|聪明|智能|模型|谢谢你)/i;
+const RE_PAIN_WORD = /(?:打不开|进不去|连不上|点不动|卡住|卡了|卡死|失败|报错|异常|没到账|没到帐|不到账|没收到|没显示|看不到|找不到|退单|退回|退款|退币|被盗|冻结|冻卡|限制|不够|不了|不行|没反应|不能|规则|流程|入口|地址|核对|收费|手续费|教程|步骤|怎么|多久|在哪|帮我|麻烦|问下|咨询|查下|看看|到哪了|安全吗|真的吗|真假|假的|防骗|取消了|停用了|不支持|不对|答错了|说错了)/i;
+// 直接对着机器人发问或纠错的明确互动意图（2026-12-23 收紧：屏蔽纯夸奖/调侃/教别人@客服，杜绝群闲聊白烧旗舰大模型）
+const RE_TALK_TO_BOT = /(?:答错了|回答错|说错了|回答.{0,6}不准|你是谁|你叫什么|你用的什么|用的什么.{0,6}模型|什么模型|哪个模型|你能干嘛|你会什么|你(?:怎么|咋)(?:答|说|不回|取消)|取消了.{0,6}付款|停用了.{0,6}付款)/i;
+// 群活跃对话窗口（机器人刚回复后 90 秒内）的真实追问 / 反驳信号词（移除纯夸奖与客套词防白烧）
+const RE_FOLLOWUP = /[?？]|(?:^|[\s，,。!！])(?:你(?:说|回|答|怎么|咋|是|能|用)|不对|错了|答错|说错|没有这|取消了|停用了|改了吗|怎么弄|咋弄|在哪|为什么|为啥|不行|没用|点不动|找不到|还有吗|然后呢|接着说|详细说)/i;
 const RE_BOT_SELF_NAME = /(?:ailgns\s*(?:客服|机器人|官方|通知|助手)|服务站通知机器人|小助手机器人|系统通知|^grouphelper$|\bbot\b|^客服$|https?:\/\/|打开\s*https?|ailgns\.dev)/i;
 const RE_BOT_MENTION_TEXT = /@[^\s@]*(?:ailgns|客服|机器人|服务站|助手|bot)/i;
 const RE_BOT_SELF_TEXT = /(?:AiLGNS OTC 平台播报|我是 AiLGNS 客服机器人|有其他问题随时 @我|有其他问题直接发群里或 @我|官方不会主动私聊你，不会索要助记词|请打开 https:\/\/ailgns\.dev 点顶部「工单」)/;
@@ -63,7 +64,15 @@ async function ensureDeboxSchema(db) {
       "k TEXT PRIMARY KEY, " +
       "cnt INTEGER NOT NULL, " +
       "updated_at INTEGER NOT NULL)"
-    )
+    ),
+    db.prepare(
+      "CREATE TABLE IF NOT EXISTS debox_bot_echoes (" +
+      "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+      "gid TEXT NOT NULL, " +
+      "txt TEXT NOT NULL, " +
+      "expires_at INTEGER NOT NULL)"
+    ),
+    db.prepare("CREATE INDEX IF NOT EXISTS idx_debox_echoes_gid_exp ON debox_bot_echoes(gid, expires_at)")
   ]);
   deboxSchemaReady.add(db);
   return true;
@@ -100,7 +109,10 @@ const stmtReleaseLock = (db, key, exp) =>
 
 async function cleanupExpiredLocks(db, now, kv) {
   try {
-    await db.prepare("DELETE FROM debox_group_locks WHERE expires_at < ?").bind(now - 600000).run();
+    await db.batch([
+      db.prepare("DELETE FROM debox_group_locks WHERE expires_at < ?").bind(now - 600000),
+      db.prepare("DELETE FROM debox_bot_echoes WHERE expires_at < ?").bind(now - 60000),
+    ]);
   } catch (e) {
     await recordDiagErr(kv, "cleanup_locks", e);
   }
@@ -173,9 +185,12 @@ function cleanPlainForGroup(s) {
     .trim();
 }
 
-// 区分明确发送拒绝（如 DeBox 返回 HTTP 429/4xx/5xx，可释放去重锁允许重试）与不确定网络超时（保留去重锁防双发）
+// 区分明确发送拒绝（4xx/5xx/缺 key 可释放去重锁重试）与严格未投递（仅 4xx/429/缺 key，502/504 可能已送达故绝不删预写回声记录）
 export function isDefiniteSendReject(errMsg) {
   return /^(?:debox\s+\S+\s+\d{3}\b|no DEBOX_API_KEY\b)/i.test(String(errMsg || "").trim());
+}
+function isStrictNotDelivered(errMsg) {
+  return /^(?:debox\s+\S+\s+4\d\d\b|no DEBOX_API_KEY\b)/i.test(String(errMsg || "").trim());
 }
 
 // 严格消毒群昵称：防换行注入、防冒充官方话术、防拼接钱包地址或钓鱼链接
@@ -211,7 +226,8 @@ export function isMentioningBot(u, text) {
 
 export function classifyGroupMessage(rawText, mention, groupActive) {
   const text = String(rawText || "").trim();
-  const cleanQ = text.replace(/@\S+/g, "").trim();
+  // 先剥离所有 @昵称（限定左侧为行首/空白/中文标点，不误伤 user@gmail.com 等邮箱地址），防止 @AI志愿者～安然 误触业务词
+  const cleanQ = text.replace(/(^|[\s，,。！？!?：:；;])@[^\s，,。！？!?：:；;]+/g, "$1").replace(/^[，,：:\s]+/, "").trim();
   if (!text || text.length < 2 || text.length > 500) return { kind: "ignored_len", cleanQ };
   if (RE_BOT_SELF_TEXT.test(text)) return { kind: "ignored_self", cleanQ };
   if ((text.match(/0x[0-9a-fA-F]{40}/g) || []).length > 1) return { kind: "ignored_spam", cleanQ };
@@ -219,47 +235,103 @@ export function classifyGroupMessage(rawText, mention, groupActive) {
   if (RE_FAST_DOMAIN.test(cleanQ)) return { kind: "fast_domain", cleanQ };
   if (RE_FAST_INVITE.test(cleanQ)) return { kind: "fast_invite", cleanQ };
   if (mention) return { kind: "qa", cleanQ };
-  // 1) 明确对机器人/客服互动（问大模型、夸变聪明、纠正答错、问你能干嘛等）直接放行给旗舰大模型接话
+  // 1) 明确对机器人发问或纠错（问模型、纠正答错、问你能干嘛等）直接放行给旗舰大模型接话
   if (RE_TALK_TO_BOT.test(cleanQ)) return { kind: "bot_talk", cleanQ };
-  // 2) 命中平台业务主题 + 疑问/痛点词
+  // 2) 命中平台业务主题 + 疑问/痛点词（基于剥离 @他人昵称后的 cleanQ 判断）
   const onTopic = RE_BIZ_TOPIC.test(cleanQ);
   const asked = onTopic && (RE_ASK_WORD.test(cleanQ) || RE_PAIN_WORD.test(cleanQ));
   if (asked) return { kind: "qa", cleanQ };
-  // 3) 群活跃追问窗口（机器人刚回复后 3 分钟内）：带追问/反驳/互动信号的语句放行给旗舰模型结合群上下文判断（真闲聊由模型输出 SKIP）
-  if (groupActive && cleanQ.length <= 300 && RE_FOLLOWUP.test(cleanQ)) return { kind: "followup", cleanQ };
+  // 3) 群活跃追问窗口（机器人刚回复后 90 秒内，且非 @其他人类成员）：带真实追问/反驳信号的语句放行给旗舰模型判断
+  const mentioningOtherHuman = /(?:^|[\s，,。！？!?：:；;])@[^\s，,。！？!?：:；;]+/.test(text) && !mention;
+  if (groupActive && !mentioningOtherHuman && cleanQ.length <= 260 && RE_FOLLOWUP.test(cleanQ)) return { kind: "followup", cleanQ };
   return { kind: "not_question", cleanQ };
 }
 
-// 精确回声判断：全文相等，或入站文本（含被通知栏按冒号拆分后的 senderName:text 还原）>= 12 字且空白折叠后被最近 5 条机器人回复包含
+// 精确回声判断：双向兼容长回复全文与手机通知栏截断（剥离开头 @昵称、双向 startsWith 拦截超长全文回声、>=16 字防误伤正常复述）
 export function matchesRecentBotEcho(recentList, text, senderName) {
   if (!Array.isArray(recentList) || !recentList.length) return false;
+  const stripLeadAt = (s) => String(s || "").replace(/^(?:@[^\s，,。！？!?：:；;]+[\s，,：:]*)+/, "").trim();
   const norm = (s) => String(s || "").replace(/\s+/g, " ").replace(/(?:\.{3}|…)+$/, "").trim();
-  const cands = [norm(text)];
+  const compact = (s) => norm(s).replace(/[\s，,。！？!?：:；;、“”"'（）()【】\[\]]+/g, "").toLowerCase();
+  const rawN = norm(text);
+  const cands = [rawN];
+  const noAt = norm(stripLeadAt(rawN));
+  if (noAt && noAt !== rawN) cands.push(noAt);
   const sn = norm(senderName);
   if (sn && sn !== "群友") {
     cands.push(norm(sn + ":" + text));
     cands.push(norm(sn + ": " + text));
     cands.push(norm(sn + "：" + text));
   }
-  return cands.some((t) => {
-    if (!t) return false;
-    return recentList.some((s) => {
-      if (typeof s !== "string") return false;
-      const ns = s.replace(/\s+/g, " ").trim();
-      return t === ns || (t.length >= 12 && ns.includes(t));
-    });
+  const candCompacts = [];
+  for (const t of cands) {
+    if (!t) continue;
+    const c = compact(t);
+    if (c) {
+      candCompacts.push(c);
+      // 通知栏尾部截断常多带 1 个被切断字，对 >=16 字文本同步比对去尾 1 字前缀
+      if (c.length >= 16) candCompacts.push(c.slice(0, -1));
+    }
+  }
+  return recentList.some((s) => {
+    if (typeof s !== "string") return false;
+    const nsList = [norm(s)];
+    const sNoAt = norm(stripLeadAt(nsList[0]));
+    if (sNoAt && sNoAt !== nsList[0]) nsList.push(sNoAt);
+    for (const ns of nsList) {
+      const cs = compact(ns);
+      if (!cs) continue;
+      if (cands.some((t) => t && (
+        t === ns ||
+        (t.length >= 12 && ns.startsWith(t)) ||
+        (t.length >= 16 && ns.includes(t)) ||
+        (ns.length >= 80 && t.startsWith(ns))
+      ))) return true;
+      if (candCompacts.some((c) => (
+        c === cs ||
+        (c.length >= 12 && cs.startsWith(c)) ||
+        (c.length >= 16 && cs.includes(c)) ||
+        (cs.length >= 80 && c.startsWith(cs))
+      ))) return true;
+    }
+    return false;
   });
 }
 
-async function isRecentBotEcho(kv, gid, text, senderName) {
-  const raw = await kv.get("dbx:gbot:" + gid);
-  if (!raw) return false;
-  let arr = null;
-  try {
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)) arr = parsed;
-  } catch (e) {}
-  return matchesRecentBotEcho(arr || [raw], text, senderName);
+async function isRecentBotEcho(db, kv, gid, text, senderName) {
+  const recent = [];
+  if (db) {
+    let tmr = null;
+    try {
+      const res = await Promise.race([
+        (async () => {
+          await ensureDeboxSchema(db);
+          return db.prepare(
+            "SELECT txt FROM debox_bot_echoes WHERE gid = ? AND expires_at > ? ORDER BY id DESC LIMIT 12"
+          ).bind(gid, Date.now()).all();
+        })(),
+        new Promise((resolve) => { tmr = setTimeout(() => resolve(null), 1500); }),
+      ]);
+      for (const r of ((res && res.results) || [])) {
+        if (r && r.txt) recent.push(String(r.txt));
+      }
+    } catch (e) {} finally { if (tmr) clearTimeout(tmr); }
+  }
+  if (matchesRecentBotEcho(recent, text, senderName)) return true;
+  if (kv) {
+    try {
+      const raw = await kv.get("dbx:gbot:" + gid);
+      if (raw) {
+        let arr = null;
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) arr = parsed;
+        } catch (e) {}
+        if (matchesRecentBotEcho(arr || [raw], text, senderName)) return true;
+      }
+    } catch (e) {}
+  }
+  return false;
 }
 
 async function recordGroupContext(kv, gid, q, a) {
@@ -275,9 +347,36 @@ async function recordGroupContext(kv, gid, q, a) {
     a: maskSensitivePiiText(String(a || "")).slice(0, 360),
   });
   await Promise.all([
-    kv.put("dbx:gactive:" + gid, String(now), { expirationTtl: 180 }),
-    kv.put("dbx:gctx:" + gid, JSON.stringify(ctxList.slice(-3)), { expirationTtl: 600 }),
+    kv.put("dbx:gactive:" + gid, String(now), { expirationTtl: 90 }),
+    kv.put("dbx:gctx:" + gid, JSON.stringify(ctxList.slice(-2)), { expirationTtl: 600 }),
   ]);
+}
+
+// 发送前同步写入完整正文（上限 2400 字，杜绝超长回复截断引发回声死循环），并返回精确 SQLite 行 ID 供严格未投递时精准回滚
+async function recordBotEchoPreSend(db, kv, gid, out, plainAns) {
+  if (!db) return [];
+  const now = Date.now();
+  const exp = now + 600000;
+  const s1 = String(out || "").slice(0, 2400);
+  const s2 = String(plainAns || "").slice(0, 2400);
+  const texts = [];
+  if (s1) texts.push(s1);
+  if (s2 && s2 !== s1) texts.push(s2);
+  if (!texts.length) return [];
+  const rowIds = [];
+  try {
+    await ensureDeboxSchema(db);
+    for (const txt of texts) {
+      const r = await db.prepare(
+        "INSERT INTO debox_bot_echoes (gid, txt, expires_at) VALUES (?, ?, ?)"
+      ).bind(gid, txt, exp).run();
+      const id = Number(r && r.meta && r.meta.last_row_id);
+      if (id > 0) rowIds.push(id);
+    }
+  } catch (e) {
+    await recordDiagErr(kv, "echo_presend", e);
+  }
+  return rowIds;
 }
 
 async function recordBotEcho(kv, gid, out) {
@@ -289,7 +388,7 @@ async function recordBotEcho(kv, gid, out) {
       arr = Array.isArray(parsed) ? parsed : [raw];
     }
   } catch (e) {}
-  arr.unshift(String(out || "").slice(0, 600));
+  arr.unshift(String(out || "").slice(0, 2400));
   await kv.put("dbx:gbot:" + gid, JSON.stringify(arr.slice(0, 5)), { expirationTtl: 600 });
 }
 
@@ -367,7 +466,7 @@ export async function onRequestPost(ctx) {
     if ((isObserver && user === SUPPORT_USER) || (senderName && RE_BOT_SELF_NAME.test(senderName)) || RE_BOT_SELF_TEXT.test(text)) {
       return isObserver ? Response.json({ ok: true, action: "ignored_self" }) : new Response("ok");
     }
-    if (await isRecentBotEcho(kv, gid, text, senderName)) {
+    if (await isRecentBotEcho(db, kv, gid, text, senderName)) {
       return isObserver ? Response.json({ ok: true, action: "ignored_echo" }) : new Response("ok");
     }
 
@@ -522,9 +621,9 @@ export async function onRequestPost(ctx) {
           mode = "fast_invite";
           isFastDirect = true;
         } else {
-          // 高频短问 FAQ 0.2s 秒回通道（仅限独立业务短问且非机器人互动/追问、无个人单号/地址 + <=320 字简答，且不含隐私词/不触发工单刷屏）
+          // 高频短问 FAQ 0.2s 秒回通道（放宽至 <=60 字、独立业务问答、无个人单号/地址 + <=320 字简答，且不含隐私词/不触发工单刷屏）
           let fastAns = "";
-          if (cls.kind === "qa" && !hasPersonalRef && q0.length <= 36) {
+          if (cls.kind === "qa" && !hasPersonalRef && q0.length <= 60) {
             const fq0 = faqPick(q0);
             if (fq0 && fq0.a && fq0.a !== "HUMAN" && fq0.score >= 5) {
               const plain = cleanPlainForGroup(fq0.a);
@@ -598,8 +697,8 @@ export async function onRequestPost(ctx) {
                   timeoutMs: 15000,
                   signal: groupCtl ? groupCtl.signal : undefined,
                   waitUntil: (p) => ctx.waitUntil(p),
-                  maxTokens: 700,
-                  cacheNs: mention ? "grpm" : "grpa",
+                  maxTokens: 650,
+                  cacheNs: "grp",
                   noCache: isInteractive || explicitTicketAsk,
                   lang: "zh",
                 }),
@@ -685,6 +784,9 @@ export async function onRequestPost(ctx) {
 
         const out = who + finalAns;
 
+        // 4.5) 发送前先同步写入 D1 强一致回声表（0ms 立即生效，存完整正文并记录精确 rowId，彻底根治秒推回声与超长回复回声死循环！）
+        const echoRowIds = await recordBotEchoPreSend(db, kv, gid, out, finalAns);
+
         // 5) 发送至 DeBox 官方 Bot API（遇 429 退避重试最多 3 次，等待真实结果绝不静默吞错）
         let sendErr = "";
         for (let i = 0; i < 3; i++) {
@@ -701,8 +803,13 @@ export async function onRequestPost(ctx) {
         if (sendErr) {
           const definiteReject = isDefiniteSendReject(sendErr);
           if (definiteReject) {
-            // DeBox API 明确拒绝（如 429/4xx/5xx）：释放本次去重锁并退还发送配额，允许 Observer 后续重试成功
+            // DeBox API 明确拒绝：释放本次去重锁并退还发送配额；仅在严格 4xx/429/缺 key 确认未投递时按精确 rowId 回滚预写回声（502/504 可能已送达，保留防回声）
             releaseDedupLocks = true;
+            if (isStrictNotDelivered(sendErr) && echoRowIds.length && db) {
+              try {
+                await db.batch(echoRowIds.map((id) => db.prepare("DELETE FROM debox_bot_echoes WHERE id = ?").bind(id)));
+              } catch (_) {}
+            }
           } else {
             // 网络超时或连接中断：投递状态不确定，保留去重锁与配额防重发，并记录告警供对账
             keepQuotaConservative = true;
@@ -862,6 +969,7 @@ export async function onRequestPost(ctx) {
         isCnHk: true,
         timeoutMs: 18000,
         maxTokens: 800,
+        waitUntil: (p) => ctx.waitUntil(p),
       });
       const rawPlain = r && r.answer ? cleanPlainForGroup(r.answer) : "";
       const privGuard = scrubOutputForUser(rawPlain, { isGroup: false });
@@ -900,13 +1008,14 @@ export async function onRequestGet(ctx) {
   const kv = ctx.env.TEAM_KV, u = new URL(ctx.request.url);
   if (!kv || !(u.searchParams.get("diag") || u.searchParams.get("debug"))) return new Response("AiLGNS DeBox webhook ok");
   if (!adminDiagAuthOk(ctx)) return new Response("unauthorized", { status: 403 });
-  const [hit, err, qa, miss, pmiss, gl] = await Promise.all([
+  const [hit, err, qa, miss, pmiss, gl, aiSpend] = await Promise.all([
     kv.get("dbx:lasthit", "json"),
     kv.get("dbx:lasterr", "json"),
     kv.get("dbx:qa", "json"),
     kv.get("dbx:gkeymiss"),
     kv.get("dbx:pkeymiss"),
-    kv.get("dbx:glog", "json")
+    kv.get("dbx:glog", "json"),
+    readTodayOpenAiSpend(ctx.env),
   ]);
   return Response.json({
     lastHit: hit,
@@ -921,6 +1030,7 @@ export async function onRequestGet(ctx) {
     observerKeySet: !!ctx.env.DEBOX_OBSERVER_KEY,
     d1Bound: !!ctx.env.CNH_DB,
     apiKeySet: !!ctx.env.DEBOX_API_KEY,
+    aiSpend,
     now: Date.now()
   }, { headers: { "cache-control": "no-store" } });
 }
