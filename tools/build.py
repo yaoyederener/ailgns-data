@@ -50,6 +50,7 @@ GROUPS = {
     "helix":    ["turbine.js", "power.js", "earn.js", "lpmatch.js"],
     "bridge":   ["usdt.js", "gale.js"],
     "checkin":  ["checkin.js"],
+    "revoke":   ["revoke.js"],
     "lucky":    ["lucky.js"],
     "cnh":      ["cnh-guard.js", "cnh.js"],
     "promo":    ["airdrop.js", "bonus.js", "posters.js", "tutorial.js", "weekly.js"],
