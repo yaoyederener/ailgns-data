@@ -3979,7 +3979,7 @@
       html =
         '<div class="modal-box lm-m-box">' +
           '<div class="lm-m-hd"><b>✅ ' + T("登记被盗失主核实新退款地址") + '</b><button type="button" class="lm-m-x" id="lm-m-close" aria-label="' + T("关闭") + '">✕</button></div>' +
-          '<div class="lm-m-note ok">🛡️ ' + T("原被盗地址仍保持永久防盗冻结（绝不退回原地址）。登记安全新地址后，后端会实时检测新地址无恶意 EIP-7702 扫币代码且不在黑名单中，仅允许专户改派退币至此新地址。") + "</div>" +
+          '<div class="lm-m-note ok">🛡️ ' + T("原被盗地址仍保持永久防盗冻结（绝不退回原地址）。登记安全新地址后，后端会实时核验新地址不在黑名单中，仅允许专户改派退币至此新地址。") + "</div>" +
           '<div class="lm-fgrid">' +
             '<label><span>' + T("原被盗钱包（只读 · 保持冻结）") + '</span><input type="text" class="mono" value="' + esc(st.addr || "") + '" readonly></label>' +
             '<label><span>' + T("核实后的安全新退款地址（0x...；留空保存则清除改派恢复全锁）") + '</span><input id="lm-m-sr-to" type="text" class="mono" placeholder="0x..." value="' + esc(st.safeRefundTo || "") + '"></label>' +
@@ -5696,7 +5696,7 @@
     K().ready().then(function () {
       account = low(K().account());
       if (account !== low(cfg.vault)) throw new Error(T("请先切换钱包为专户地址") + "（" + A.short(cfg.vault) + "）");
-      say("🔒 " + T("正在后端锁单、查黑名单/EIP-7702 并核对专户链上流水…"), "");
+      say("🔒 " + T("正在后端锁单、查黑名单并核对专户链上流水…"), "");
       return signAdminPayload("acquire_payout_locks", "ONE-" + py.id, { payoutIds: [py.id] }).then(postApi);
     }).then(function (lres) {
       if (!lres || !lres.ok || !lres.payLockToken || !Array.isArray(lres.items) || lres.items.length !== 1) {
@@ -6507,31 +6507,8 @@
             '<div class="lm-act-row"><a class="lm-mini-btn hi" href="#/feedback">📮 ' + T("我是真实失主 · 提交工单人工核实 →") + "</a></div>" +
           "</div>"
         : "";
-      var my7702 = (!myBlk && apiData && apiData.myEip7702 && apiData.myEip7702.is7702) ? apiData.myEip7702 : null;
+      // 2026-12-24：平台已全面放行 EIP-7702 智能钱包，不再在客户页展示 EIP-7702 拦截/自担横幅（保留 myBlkBanner 被盗冻结保护）
       var my7702Banner = "";
-      if (my7702 && (my7702.status === "malicious" || my7702.status === "hash_mismatch")) {
-        my7702Banner =
-          '<div class="lm-blk-banner">' +
-            '<div class="lm-blkb-hd"><b>🚨 ' + T("高危预警：检测到您的钱包绑定了已知恶意自动扫币合约") + '</b><span class="lm-st bad">🔒 ' + T("已保护性暂停原路发币") + "</span></div>" +
-            '<p class="lm-blkb-why">' + T("绑定委托合约：") + '<a class="mono" href="#/scan/' + esc(my7702.delegate) + '" target="_blank" rel="noopener">' + esc(my7702.delegate) + " ↗</a></p>" +
-            '<p class="lm-blkb-tip">' + T("为防止退回或分红到账后几秒内被扫币合约自动转走，系统已暂停向该地址打款，您的资金安全保存在官方专户。请切勿再往该钱包充币，立即提交工单换安全新地址或咨询「资产代抢」服务。") + "</p>" +
-            '<div class="lm-act-row"><a class="lm-mini-btn hi" href="#/feedback">📮 ' + T("提交工单 · 换安全新地址 / 资产代抢 →") + "</a></div>" +
-          "</div>";
-      } else if (my7702 && my7702.status === "unknown") {
-        my7702Banner =
-          '<div class="lm-7702-banner">' +
-            '<div class="lm-blkb-hd"><b>⚠️ ' + T("检测到您的钱包绑定了未知 EIP-7702 委托合约") + '</b><span class="lm-st warn">' + (my7702.waiver ? ("✍️ " + T("已提交自担确认")) : ("🔍 " + T("待核实安全"))) + "</span></div>" +
-            '<p class="lm-blkb-why">' + T("委托合约：") + '<a class="mono" href="#/scan/' + esc(my7702.delegate) + '" target="_blank" rel="noopener">' + esc(my7702.delegate) + " ↗</a></p>" +
-            '<p class="lm-blkb-tip">' + T("如您不认识该合约或怀疑私钥泄露，切勿原路收款！请点下方提交工单冻结并换安全新地址，或咨询平台「资产代抢」服务；如确认是您本人知情使用的智能钱包/工具，可 0 Gas 签名提交自担风险确认供后台快速核验。") + "</p>" +
-            (my7702.waiver
-              ? '<div class="lm-bl-safe">✅ ' + T("您已于") + " " + fmtDateTime(my7702.waiver.at) + " " + T("提交该委托的本人自担风险确认声明，后台审核放行时将优先参考。") + "</div>"
-              : "") +
-            '<div class="lm-act-row">' +
-              '<a class="lm-mini-btn" href="#/feedback">🛡️ ' + T("不认识 / 怀疑被盗 · 换安全地址或代抢") + "</a>" +
-              (!my7702.waiver ? '<button type="button" class="lm-mini-btn hi" id="lm-my-w7702"' + (busy ? " disabled" : "") + '>✍️ ' + T("确认本人使用 · 0 Gas 签名自担声明") + "</button>" : "") +
-            "</div>" +
-          "</div>";
-      }
       var canReinvest = !myBlk && openBatches().some(function (b) { return !isBatchExpired(b); }) && sm2.claimableAil >= 0.001;
       var sumHtml =
         '<div class="lm-v3-cells three tint">' +

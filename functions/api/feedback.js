@@ -587,7 +587,7 @@ async function handleAiDraft(env, b, reqCc, waitUntil) {
             errs.push(msg.refusal ? "openai:refusal" : "openai:empty");
           } else {
             const is4xx = r.status >= 400 && r.status < 500;
-            const isGwTimeout = r.status === 502 || r.status === 504;
+            const isGwTimeout = r.status === 502 || r.status === 504 || r.status === 522 || r.status === 524;
             await doSettle({
               model,
               failedBeforeSend: is4xx,

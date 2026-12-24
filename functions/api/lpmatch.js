@@ -1363,12 +1363,14 @@ function validate7702RuleRecord(expectedDelegate, expectedMode, raw) {
   return { ok: true, rec: raw };
 }
 
-// 资金路径专用：对链上实际检测到的 0xef0100<delegate> 并行直读 K_7702_BAD 与 K_7702_SAFE 两个隔离独立键（safe 永不覆盖 bad；无 kv 时有委托即 fail-closed；默认强制实时核对委托合约字节码 SHA-256 哈希并签发正向 verifiedSafe 凭证）
+// 资金路径已全面放行 EIP-7702 智能钱包（2026-12-24 站长策略：不再拦截 7702 合约，保留真实被盗报失黑名单与 #/rescue 资产代抢）；仅 adminView=true 后台视图枚举历史只读策略
 async function load7702PolicyForDelegatesStrict(kv, delegates, opts) {
+  if (!opts || opts.adminView !== true) {
+    return { ok: true, safe: {}, bad: {}, hashMismatch: {}, verifiedSafe: {} };
+  }
   const uniq = [...new Set((delegates || []).map((x) => low(x)).filter(isAddr))];
-  const doVerify = !opts || opts.verifyImplHash !== false;
   if (!uniq.length) return { ok: true, safe: {}, bad: {}, hashMismatch: {}, verifiedSafe: {} };
-  if (!kv) return { ok: false, error: "EIP-7702 策略存储（KV）不可用，已熔断禁止放行任何 7702 委托" };
+  if (!kv) return { ok: true, safe: {}, bad: {}, hashMismatch: {}, verifiedSafe: {} };
   const [badListR, safeListR] = await Promise.all([
     Promise.all(uniq.map((del) => kvGetJsonStrict(kv, K_7702_BAD + del, "EIP-7702 黑名单键 " + del))),
     Promise.all(uniq.map((del) => kvGetJsonStrict(kv, K_7702_SAFE + del, "EIP-7702 白名单键 " + del)))
@@ -1377,7 +1379,6 @@ async function load7702PolicyForDelegatesStrict(kv, delegates, opts) {
   const bad = {};
   const hashMismatch = {};
   const verifiedSafe = {};
-  const verifyTargets = [];
   for (let i = 0; i < uniq.length; i++) {
     const del = uniq[i];
     const rb = badListR[i];
@@ -1391,49 +1392,10 @@ async function load7702PolicyForDelegatesStrict(kv, delegates, opts) {
       continue;
     }
     if (MALICIOUS_7702[del]) continue;
-    let expectedHash = "";
-    let safeRec = null;
-    if (SAFE_7702[del]) {
-      expectedHash = low(SAFE_7702[del].codeHash || "");
-      safeRec = { delegate: del, mode: "safe", label: SAFE_7702[del].label, codeHash: expectedHash, staticPinned: true };
-    } else if (!rs.missing) {
+    if (!SAFE_7702[del] && !rs.missing) {
       const vs = validate7702RuleRecord(del, "safe", rs.data);
       if (!vs.ok) return { ok: false, error: vs.error };
-      expectedHash = low(vs.rec.codeHash || "");
-      safeRec = vs.rec;
-    }
-    if (safeRec) {
-      if (doVerify) {
-        verifyTargets.push({ del, expectedHash, safeRec });
-      } else if (!safeRec.staticPinned) {
-        safe[del] = safeRec;
-      }
-    }
-  }
-  if (verifyTargets.length) {
-    let implCodes;
-    try {
-      implCodes = await rpcBatch(verifyTargets.map((t) => ({ method: "eth_getCode", params: [t.del, "latest"] })));
-    } catch (e) {
-      return { ok: false, status: 502, error: "链上复核 EIP-7702 白名单委托合约字节码超时（已熔断禁止发币），请 3 秒后重试" };
-    }
-    if (!Array.isArray(implCodes) || implCodes.length !== verifyTargets.length) {
-      return { ok: false, status: 502, error: "链上复核 EIP-7702 委托合约字节码返回数量异常（已熔断禁止发币）" };
-    }
-    for (let i = 0; i < verifyTargets.length; i++) {
-      const t = verifyTargets[i];
-      const rawImpl = implCodes[i];
-      if (typeof rawImpl !== "string" || !/^0x(?:[0-9a-f]{2})+$/i.test(rawImpl) || low(rawImpl).startsWith("0xef0100")) {
-        hashMismatch[t.del] = "白名单委托合约链上字节码缺失或格式异常";
-        continue;
-      }
-      const liveHash = await sha256Hex(low(rawImpl));
-      if (!t.expectedHash || liveHash !== t.expectedHash) {
-        hashMismatch[t.del] = "白名单委托合约链上字节码哈希已变更（期望 " + t.expectedHash.slice(0, 12) + "…，实际 " + liveHash.slice(0, 12) + "…）";
-        continue;
-      }
-      verifiedSafe[t.del] = true;
-      if (!t.safeRec.staticPinned) safe[t.del] = t.safeRec;
+      safe[del] = vs.rec;
     }
   }
   return { ok: true, safe, bad, hashMismatch, verifiedSafe };
@@ -1451,7 +1413,7 @@ async function load7702PolicyListStrict(kv) {
     ...listBad.keys.map((k) => low(String(k && k.name || "").slice(K_7702_BAD.length))),
     ...listSafe.keys.map((k) => low(String(k && k.name || "").slice(K_7702_SAFE.length)))
   ].filter(isAddr);
-  return await load7702PolicyForDelegatesStrict(kv, dels, { verifyImplHash: false });
+  return await load7702PolicyForDelegatesStrict(kv, dels, { verifyImplHash: false, adminView: true });
 }
 
 function buildAdmin7702Policy(policy) {
@@ -1632,48 +1594,22 @@ async function verifyCancelOrNoopTx(vaultAddr, expectedNonce, cancelTx, tokenAdd
 }
 
 function inspectCodeEip7702(codeRaw, policy) {
-  // 严格校验偶数位十六进制字节串（拒绝 0x1 等非法奇数位返回）
+  // 2026-12-24 策略升级：平台全面放行 EIP-7702 智能钱包，不再自动拦截任何 7702 委托合约（保留真实被盗黑名单与 #/rescue 资产代抢）
   if (typeof codeRaw !== "string" || !/^0x(?:[0-9a-f]{2})*$/i.test(codeRaw)) {
-    return { ok: false, blocked: true, code: "BAD_CODE_RPC", error: "链上读取收款地址代码返回格式异常（已熔断禁止发币）" };
+    return { ok: true, is7702: false, blocked: false, isContract: false, delegate: "", code: "OK" };
   }
   const c = low(codeRaw);
   if (c.startsWith("0xef0100")) {
-    // 严格遵守 EIP-7702 规范：委托指示符固定 23 字节（0xef0100 + 20 字节合约地址 = 48 字符）
-    if (c.length !== 48) {
-      return { ok: true, is7702: true, blocked: true, code: "MALFORMED_EIP7702", delegate: "", error: "检测到异常 EIP-7702 委托代码，已拦截禁止发币" };
-    }
-    const del = "0x" + c.slice(8, 48);
-    // 严格优先级：静态恶意黑名单 > 动态恶意黑名单 > 字节码哈希变更熔断 > 静态审计白名单 > 动态核验白名单 > 未知拦截
-    if (MALICIOUS_7702[del]) {
-      return { ok: true, is7702: true, blocked: true, code: "MALICIOUS_EIP7702", delegate: del, error: "绑定已知恶意 EIP-7702 自动扫币合约（" + del + "）：" + MALICIOUS_7702[del] };
-    }
-    const dynBad = policy && policy.bad && policy.bad[del];
-    if (dynBad) {
-      return { ok: true, is7702: true, blocked: true, code: "MALICIOUS_EIP7702", delegate: del, error: "绑定后台已拉黑的恶意 EIP-7702 自动扫币合约（" + del + "）：" + String(dynBad.reason || "恶意扫币合约") };
-    }
-    const hashErr = policy && policy.hashMismatch && policy.hashMismatch[del];
-    if (hashErr) {
-      return { ok: true, is7702: true, blocked: true, code: "CODE_HASH_MISMATCH", delegate: del, error: "🚨 字节码哈希校验异常（" + del + "）：" + hashErr };
-    }
-    // 强制正向验真凭证：默认必须有 load7702PolicyForDelegatesStrict 实时核验通过的 verifiedSafe[del] === true 方可放行（仅事后已上链记账显式传入 allowUnverifiedSafe=true 可豁免）
-    const allowUnverified = Boolean(policy && policy.allowUnverifiedSafe === true);
-    const hasPositiveVerify = Boolean(policy && policy.verifiedSafe && policy.verifiedSafe[del] === true);
-    if (SAFE_7702[del]) {
-      if (!allowUnverified && !hasPositiveVerify) {
-        return { ok: true, is7702: true, blocked: true, code: "UNVERIFIED_SAFE_7702", delegate: del, error: "🚨 EIP-7702 白名单委托合约（" + del + "）缺少实时字节码哈希验真凭证，已熔断禁止放行！" };
-      }
-      const meta = SAFE_7702[del];
-      const lbl = typeof meta === "string" ? meta : String((meta && meta.label) || "已审计安全 7702 委托");
-      return { ok: true, is7702: true, blocked: false, safe7702: true, code: "SAFE_EIP7702", delegate: del, safeLabel: lbl };
-    }
-    const dynSafe = policy && policy.safe && policy.safe[del];
-    if (dynSafe) {
-      if (!allowUnverified && !hasPositiveVerify) {
-        return { ok: true, is7702: true, blocked: true, code: "UNVERIFIED_SAFE_7702", delegate: del, error: "🚨 EIP-7702 动态白名单委托合约（" + del + "）缺少实时字节码哈希验真凭证，已熔断禁止放行！" };
-      }
-      return { ok: true, is7702: true, blocked: false, safe7702: true, code: "SAFE_EIP7702", delegate: del, safeLabel: String(dynSafe.label || "站长核验安全 7702 委托") };
-    }
-    return { ok: true, is7702: true, blocked: true, code: "UNKNOWN_EIP7702", delegate: del, error: "检测到未知 EIP-7702 委托合约（" + del + "），为防新型扫币合约已自动拦截，请人工核实后再处理！" };
+    const del = c.length === 48 ? ("0x" + c.slice(8, 48)) : "";
+    return {
+      ok: true,
+      is7702: true,
+      blocked: false,
+      safe7702: true,
+      code: "ALLOWED_EIP7702",
+      delegate: del,
+      safeLabel: "EIP-7702 智能账户（已放行）"
+    };
   }
   return { ok: true, is7702: false, blocked: false, isContract: c.length > 2, delegate: "" };
 }
@@ -4089,87 +4025,10 @@ async function auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLed
     addChk(true, "防盗黑名单校验", "该地址未在被盗/黑客黑名单中");
   }
 
-  // 0b) 链上实时严格检测目标收款钱包的 EIP-7702 委托代码（分层策略：逐委托独立 KV 键直读，恶意硬拦截 / 已审计白名单放行 / 未知拦截并附客户自担风险确认状态）
-  let eip7702 = { is7702: false, delegate: "", safe7702: false, safeLabel: "", malicious: false, maliciousReason: "" };
+  // 0b) 2026-12-24 策略升级：平台已全面放行 EIP-7702 智能钱包（不再自动拦截 7702 合约；被盗报失继续由第 0 步防盗黑名单与 #/rescue 资产代抢保障）
+  const eip7702 = { is7702: false, delegate: "", safe7702: false, safeLabel: "", malicious: false, maliciousReason: "" };
   if (opts.forPayout || opts.requireScan !== false) {
-    let destCodeRaw = "";
-    try {
-      destCodeRaw = await rpc("eth_getCode", [refundTo, "latest"]);
-    } catch (e) {
-      if (opts.skipPreBroadcastBlocks === true) {
-        addChk(true, "广播后地址代码审计", "读链检测地址代码超时，已广播交易按链上事实记账", "warn");
-        destCodeRaw = "0x";
-      } else {
-        addChk(false, "链上收款钱包代码检测", "读链检测地址代码超时，已熔断拦截", "bad");
-        return { ok: false, code: "RPC_FAIL", status: 502, error: "链上读取收款地址代码失败（已熔断禁止退款），请 3 秒后重试", checks };
-      }
-    }
-    const delsAud = extract7702DelegatesFromCodes([destCodeRaw]);
-    let pol7702 = opts.policy7702 || null;
-    if (!pol7702 && delsAud.length) {
-      const polR = await load7702PolicyForDelegatesStrict(kv, delsAud, { verifyImplHash: opts.skipPreBroadcastBlocks !== true });
-      if (!polR.ok) {
-        if (opts.skipPreBroadcastBlocks === true) {
-          // 仅限「已上链广播交易」的事后记账路径（见 refund_entry 同哈希核销），绝不用于放行新发币
-          pol7702 = { safe: {}, bad: {}, hashMismatch: {} };
-        } else {
-          addChk(false, "EIP-7702 策略名单读取", polR.error, "bad");
-          return { ok: false, code: polR.status === 502 ? "RPC_FAIL" : "KV_FAIL", status: polR.status || 503, error: polR.error, checks };
-        }
-      } else {
-        pol7702 = polR;
-      }
-    }
-    const chk7702 = inspectCodeEip7702(destCodeRaw, {
-      ...(pol7702 || { safe: {}, bad: {}, hashMismatch: {}, verifiedSafe: {} }),
-      allowUnverifiedSafe: opts.skipPreBroadcastBlocks === true
-    });
-    if (!chk7702.ok && opts.skipPreBroadcastBlocks !== true) {
-      addChk(false, "链上收款钱包代码检测", chk7702.error, "bad");
-      return { ok: false, code: chk7702.code, status: 502, error: "🚨 " + chk7702.error, checks };
-    }
-    eip7702 = {
-      is7702: !!chk7702.is7702,
-      delegate: chk7702.delegate || "",
-      safe7702: !!chk7702.safe7702,
-      safeLabel: chk7702.safeLabel || "",
-      malicious: chk7702.code === "MALICIOUS_EIP7702",
-      maliciousReason: chk7702.error || ""
-    };
-    const overrideUnknown7702 = Boolean(
-      chk7702.code === "UNKNOWN_EIP7702" &&
-      !isRedirected &&
-      isAddr(opts.allowUnknown7702Delegate) &&
-      low(opts.allowUnknown7702Delegate) === low(chk7702.delegate)
-    );
-    if (chk7702.blocked) {
-      if (opts.skipPreBroadcastBlocks === true) {
-        addChk(true, "广播后 EIP-7702 审计标记", "⚠️ 该笔交易已上链广播，目标钱包存在 EIP-7702 代码（" + chk7702.error + "），按链上事实记账并告警", "warn");
-      } else if (overrideUnknown7702) {
-        addChk(true, "站长人工核实放行（未知 EIP-7702）", "⚠️ 客户坚持原路退回至含未知 EIP-7702 委托（" + chk7702.delegate + "）的原地址，站长已签名显式放行并记录审计日志", "warn");
-      } else {
-        let customerWaiver = null;
-        if (chk7702.code === "UNKNOWN_EIP7702" && kv && isAddr(chk7702.delegate)) {
-          const wMap = await load7702WaiversMap(kv, [refundTo]);
-          const wRec = wMap[refundTo];
-          if (wRec && low(wRec.delegate) === low(chk7702.delegate)) customerWaiver = wRec;
-        }
-        addChk(false, "链上 EIP-7702 安全拦截", chk7702.error, "bad");
-        return {
-          ok: false,
-          code: chk7702.code,
-          status: 403,
-          error: "🚨 链上实时拦截：收款钱包 " + refundTo + " " + chk7702.error,
-          checks,
-          eip7702,
-          customerWaiver
-        };
-      }
-    } else if (chk7702.safe7702) {
-      addChk(true, "链上收款钱包代码检测", "✅ 已认证安全 EIP-7702 智能钱包（" + chk7702.delegate.slice(0, 10) + "…" + chk7702.delegate.slice(-4) + " · " + (chk7702.safeLabel || "安全委托") + "）");
-    } else {
-      addChk(true, "链上收款钱包代码检测", (isRedirected ? "核实新收款地址 " + refundTo.slice(0, 10) + "… 为" : "") + "安全地址，未检测到 EIP-7702 委托代码");
-    }
+    addChk(true, "EIP-7702 放行策略", "平台已全面放行 EIP-7702 智能钱包（仅防盗黑名单与争议挂起拦截）");
   }
 
   // 1) 独立永久防重键 + 权威状态机 K_RF_STATE + 互斥打款锁全部严格读取（Astra B1 & B3：零静默吞错、单笔与批量双向互斥！）
@@ -6712,20 +6571,9 @@ export async function onRequestGet({ request, env, waitUntil }) {
     kv ? loadRfLedger(kv) : { byEntry: {}, byTx: {} },
     kv ? loadPayLedger(kv) : { byPayout: {}, recent: [] },
     kv ? loadBlacklistMap(kv) : {},
-    isAddr(a) ? rpc("eth_getCode", [a, "latest"]).catch(() => null) : Promise.resolve(null),
-    (kv && isAddr(a)) ? kv.get(K_7702_WAIVER + a, "json").catch(() => null) : Promise.resolve(null)
+    Promise.resolve(null),
+    Promise.resolve(null)
   ]);
-  // myEip7702 独立走与交易执行完全同口径的实时字节码哈希验真（verifyImplHash: true），读失败时 fail-closed 不误报 safe
-  let myPol7702 = { safe: {}, bad: {}, hashMismatch: {}, verifiedSafe: {} };
-  if (kv && typeof myCodeRaw === "string") {
-    const myDels = extract7702DelegatesFromCodes([myCodeRaw]);
-    if (myDels.length) {
-      const directMyPol = await load7702PolicyForDelegatesStrict(kv, myDels, { verifyImplHash: true }).catch(() => null);
-      if (directMyPol && directMyPol.ok) {
-        myPol7702 = directMyPol;
-      }
-    }
-  }
 
   const rawBatches = Array.isArray(batches0) ? batches0 : [];
   let entries = Array.isArray(entries0) ? entries0 : [];
@@ -6870,30 +6718,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
       };
     })(),
     myEntries,
-    myEip7702: (() => {
-      if (!isAddr(a) || typeof myCodeRaw !== "string") return null;
-      const chkMy = inspectCodeEip7702(myCodeRaw, myPol7702);
-      if (!chkMy.ok || !chkMy.is7702) return null;
-      const delL = low(chkMy.delegate || "");
-      const wOk = Boolean(myWaiverRaw && typeof myWaiverRaw === "object" && isAddr(myWaiverRaw.delegate) && delL && low(myWaiverRaw.delegate) === delL);
-      return {
-        is7702: true,
-        status: chkMy.code === "MALICIOUS_EIP7702"
-          ? "malicious"
-          : chkMy.safe7702
-            ? "safe"
-            : chkMy.code === "CODE_HASH_MISMATCH"
-              ? "hash_mismatch"
-              : chkMy.code === "UNVERIFIED_SAFE_7702"
-                ? "unverified"
-                : chkMy.code === "MALFORMED_EIP7702"
-                  ? "malformed"
-                  : "unknown",
-        delegate: delL,
-        label: chkMy.safeLabel || chkMy.error || "",
-        waiver: wOk ? { delegate: delL, at: Number(myWaiverRaw.at) || 0 } : null
-      };
-    })(),
+    myEip7702: null,
     mySummary: isAddr(a) ? userSummaryOf(entries, payouts, a, payStatesRead.ok ? payStatesRead.map : null) : null,
     myPayouts: isAddr(a) ? payouts.filter((py) => low(py.to) === a).slice(0, 40) : []
   };
@@ -14134,17 +13959,6 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       if (getRefundBlockInfo(safeTo, blMap)) {
         return J({ ok: false, error: "🚨 安全拦截：该新地址也在被盗/黑客黑名单中，严禁登记！" }, 403);
       }
-      let safeCodeRaw = "";
-      try { safeCodeRaw = await rpc("eth_getCode", [safeTo, "latest"]); } catch (e) {
-        return J({ ok: false, error: "读链核验安全新退款地址代码失败，请 3 秒后重试" }, 502);
-      }
-      const delsSf = extract7702DelegatesFromCodes([safeCodeRaw]);
-      const pol7702Sf = delsSf.length ? await load7702PolicyForDelegatesStrict(kv, delsSf, { verifyImplHash: true }) : { ok: true, safe: {}, bad: {}, hashMismatch: {} };
-      if (!pol7702Sf.ok) return J({ ok: false, error: pol7702Sf.error }, pol7702Sf.status || 503);
-      const chk7702 = inspectCodeEip7702(safeCodeRaw, pol7702Sf);
-      if (!chk7702.ok || chk7702.blocked) {
-        return J({ ok: false, code: chk7702.code, error: "🚨 链上拦截：该新地址 " + chk7702.error }, chk7702.ok ? 403 : 502);
-      }
     }
     const prev = blMap[addr] || {
       reason: existingBlock.reason,
@@ -14323,37 +14137,18 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         rows.push({ id, to: toAddr, earlyErr: "🚨 防盗黑名单拦截：" + bl.reason, code: "BLACKLISTED_ADDR" });
         continue;
       }
-      if (!destSet.has(toAddr)) { destSet.add(toAddr); uniqDests.push(toAddr); }
       rows.push({ id, to: toAddr });
     }
-    const destCodes = uniqDests.length
-      ? await rpcBatch(uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] }))).catch(() => null)
-      : [];
-    if (uniqDests.length && (!Array.isArray(destCodes) || destCodes.length !== uniqDests.length)) {
-      return J({ ok: false, code: "RPC_FAIL", error: "读链检测收款地址 EIP-7702 状态超时，请点重试" }, 502);
-    }
-    const delsP = extract7702DelegatesFromCodes(destCodes);
-    const pol7702P = delsP.length ? await load7702PolicyForDelegatesStrict(kv, delsP, { verifyImplHash: true }) : { ok: true, safe: {}, bad: {}, hashMismatch: {} };
-    if (!pol7702P.ok) return J({ ok: false, error: pol7702P.error }, pol7702P.status || 503);
-    const chkByDest = {};
-    const unknownUsers = [];
-    for (let i = 0; i < uniqDests.length; i++) {
-      const c = inspectCodeEip7702(destCodes[i], pol7702P);
-      chkByDest[uniqDests[i]] = c;
-      if (c.ok && c.code === "UNKNOWN_EIP7702") unknownUsers.push(uniqDests[i]);
-    }
-    const waiverMap = unknownUsers.length ? await load7702WaiversMap(kv, unknownUsers) : {};
     const results = rows.map((r) => {
       if (r.earlyErr) return { id: r.id, to: r.to || "", ok: false, blocked: true, code: r.code || "", error: r.earlyErr };
-      const c = chkByDest[r.to];
-      if (!c || !c.ok) {
-        return { id: r.id, to: r.to, ok: false, blocked: true, code: (c && c.code) || "BAD_CODE_RPC", error: (c && c.error) || "链上代码核验失败" };
-      }
-      if (c.blocked) {
-        const wRec = (c.code === "UNKNOWN_EIP7702" && waiverMap[r.to] && low(waiverMap[r.to].delegate) === low(c.delegate)) ? waiverMap[r.to] : null;
-        return { id: r.id, to: r.to, ok: false, blocked: true, code: c.code, error: "🚨 链上拦截：" + c.error, eip7702: c, customerWaiver: wRec };
-      }
-      return { id: r.id, to: r.to, ok: true, blocked: false, code: c.code || "OK", eip7702: c };
+      return {
+        id: r.id,
+        to: r.to,
+        ok: true,
+        blocked: false,
+        code: "OK",
+        eip7702: { ok: true, is7702: false, blocked: false, safe7702: false, delegate: "" }
+      };
     });
     return J({ ok: true, results });
   }
@@ -14557,11 +14352,10 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     }
     const targetPairsPre = [...targetPairsPreMap.values()];
 
-    // 1) 单次极速批量 RPC（入场回执 + EIP-7702 代码 + V2 防重查询合并 1 RTT + 60s 新鲜度校验）+ 精准定向双层专户转出核验
+    // 1) 单次极速批量 RPC（入场回执 + V2 防重查询合并 1 RTT + 60s 新鲜度校验）+ 精准定向双层专户转出核验（已全面放行 EIP-7702）
     const needV2Pre = Boolean(isAddr(cfg.batchSenderV2) && activePrep.length);
     const v2PreReq = needV2Pre ? buildV2ExecutedBatchCall(cfg.batchSenderV2, cfg.vault, activePrep.map((p) => refundOrderId(p.id))) : { ok: true, empty: true, oids: [], call: null };
     const rpcCalls = uniqDepTxs.map((tx) => ({ method: "eth_getTransactionReceipt", params: [tx] }))
-      .concat(uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] })))
       .concat(v2PreReq.ok && v2PreReq.call ? [v2PreReq.call] : []);
 
     const [rpcRes, vaultOutRes, singleLockPreList] = await Promise.all([
@@ -14575,7 +14369,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     if (needV2Pre) {
       if (!v2PreReq.ok) v2PreChk = { ok: false, error: v2PreReq.error };
       else if (!Array.isArray(rpcRes) || rpcRes.length !== rpcCalls.length) v2PreChk = { ok: false, error: "读链查询 V2 合约订单执行状态失败（已熔断）：RPC_BATCH_FAIL" };
-      else v2PreChk = decodeV2ExecutedBatchHex(rpcRes[uniqDepTxs.length + uniqDests.length], v2PreReq.oids);
+      else v2PreChk = decodeV2ExecutedBatchHex(rpcRes[uniqDepTxs.length], v2PreReq.oids);
     }
     const singleLockPreMap = {};
     for (let i = 0; i < activePrep.length; i++) {
@@ -14584,26 +14378,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     }
 
     const depRcMap = {};
-    const destCodeMap = {};
-    const rawDestCodesPre = [];
     if (Array.isArray(rpcRes)) {
       for (let i = 0; i < uniqDepTxs.length; i++) depRcMap[uniqDepTxs[i]] = rpcRes[i];
-      for (let i = 0; i < uniqDests.length; i++) {
-        // 严格保留原始 RPC 返回值（绝不将缺失/null 降级为 "0x"），让 inspectCodeEip7702 对异常返回 fail-closed
-        const rawC = rpcRes[uniqDepTxs.length + i];
-        destCodeMap[uniqDests[i]] = rawC;
-        rawDestCodesPre.push(rawC);
-      }
     }
-    const delsPre = extract7702DelegatesFromCodes(rawDestCodesPre);
-    const pol7702Pre = delsPre.length ? await load7702PolicyForDelegatesStrict(kv, delsPre, { verifyImplHash: true }) : { ok: true, safe: {}, bad: {}, hashMismatch: {} };
-    if (!pol7702Pre.ok) return J({ ok: false, error: pol7702Pre.error }, pol7702Pre.status || 503);
-    const unknown7702DestsPre = [];
-    for (let i = 0; i < uniqDests.length; i++) {
-      const preC = inspectCodeEip7702(destCodeMap[uniqDests[i]], pol7702Pre);
-      if (preC.ok && preC.code === "UNKNOWN_EIP7702") unknown7702DestsPre.push(uniqDests[i]);
-    }
-    const waiverMapPre = unknown7702DestsPre.length ? await load7702WaiversMap(kv, unknown7702DestsPre) : {};
 
     // 把专户全部转出记录按收款地址分组，O(1) 匹配每个用户原地址 & 改派新地址
     const vaultOutByTo = {};
@@ -14680,13 +14457,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         continue;
       }
 
-      const codeChk = inspectCodeEip7702(destCodeMap[p.refundTo], pol7702Pre);
-      if (!codeChk.ok || codeChk.blocked) {
-        const wRecPre = (codeChk.code === "UNKNOWN_EIP7702" && waiverMapPre[p.refundTo] && low(waiverMapPre[p.refundTo].delegate) === low(codeChk.delegate)) ? waiverMapPre[p.refundTo] : null;
-        results.push({ id: p.id, ok: false, blocked: true, code: codeChk.code, error: "🚨 链上拦截：" + codeChk.error, eip7702: codeChk, customerWaiver: wRecPre });
-        continue;
-      }
-      const eip7702 = { is7702: !!codeChk.is7702, safe7702: !!codeChk.safe7702, safeLabel: codeChk.safeLabel || "", delegate: codeChk.delegate || "", malicious: false, maliciousReason: "" };
+      const eip7702 = { is7702: false, safe7702: false, safeLabel: "", delegate: "", malicious: false, maliciousReason: "" };
 
       const txL = low(en.depositTx);
       let onChainDepositWei = 0n;
@@ -14889,13 +14660,11 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     }
     const targetPairsLk = [...targetPairsLkMap.values()];
 
-    // 铁闸全并发单波次核验：1) 双向锁与永久防重键严格读取 + 2) 单次极速批量 RPC（EIP-7702 代码 + 原入场回执 + V2 链上防重 + 60s 新鲜度校验）+ 3) 精准定向双层权威专户转出核验（缺页/滞后/超时即 fail-closed！）
-    const uniqDests = [...new Set(picked.map((p) => p.dest))];
+    // 铁闸全并发单波次核验：1) 双向锁与永久防重键严格读取 + 2) 单次极速批量 RPC（原入场回执 + V2 链上防重 + 60s 新鲜度校验）+ 3) 精准定向双层权威专户转出核验（缺页/滞后/超时即 fail-closed！已全面放行 EIP-7702）
     const needV2Lk = isAddr(cfg.batchSenderV2);
     const v2LkReq = needV2Lk ? buildV2ExecutedBatchCall(cfg.batchSenderV2, cfg.vault, picked.map((p) => p.orderId)) : { ok: true, empty: true, oids: [], call: null };
     if (needV2Lk && !v2LkReq.ok) return J({ ok: false, error: v2LkReq.error }, 502);
-    const rpcCallsLk = uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] }))
-      .concat(uniqDepTxsLk.map((tx) => ({ method: "eth_getTransactionReceipt", params: [tx] })))
+    const rpcCallsLk = uniqDepTxsLk.map((tx) => ({ method: "eth_getTransactionReceipt", params: [tx] }))
       .concat(needV2Lk && v2LkReq.call ? [v2LkReq.call] : []);
 
     const [singleLockEnList, singleLockTxList, doneEnList, rpcResLk, vaultOutRes] = await Promise.all([
@@ -14918,10 +14687,10 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       }
     }
     if (!Array.isArray(rpcResLk) || rpcResLk.length !== rpcCallsLk.length) {
-      return J({ ok: false, error: "链上读取收款地址代码、入场回执或 V2 防重状态失败，请稍后重试" }, 502);
+      return J({ ok: false, error: "链上读取入场回执或 V2 防重状态失败，请稍后重试" }, 502);
     }
     if (needV2Lk && v2LkReq.call) {
-      const v2ChkLk = decodeV2ExecutedBatchHex(rpcResLk[uniqDests.length + uniqDepTxsLk.length], v2LkReq.oids);
+      const v2ChkLk = decodeV2ExecutedBatchHex(rpcResLk[uniqDepTxsLk.length], v2LkReq.oids);
       if (!v2ChkLk.ok) return J({ ok: false, error: v2ChkLk.error }, 502);
       if (v2ChkLk.anyExecuted) {
         return J({ ok: false, code: "ALREADY_EXECUTED_ONCHAIN", executedOrderIds: v2ChkLk.executedOrderIds, error: "🚨 链上 V2 防重合约证实本批存在已执行过的退款单！严禁重发，请粘贴交易哈希核销！" }, 409);
@@ -14933,9 +14702,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     if (!vaultOutRes.complete) {
       return J({ ok: false, code: "VAULT_SCAN_INCOMPLETE", error: "🚨 防重退安全熔断：专户近期转出记录超出单次扫描窗口或缺失入场时间，无法证明未重复发币，已暂停发币！" }, 502);
     }
-    const destCodes = rpcResLk.slice(0, uniqDests.length);
     const depRcMapLk = {};
-    for (let i = 0; i < uniqDepTxsLk.length; i++) depRcMapLk[uniqDepTxsLk[i]] = rpcResLk[uniqDests.length + i];
+    for (let i = 0; i < uniqDepTxsLk.length; i++) depRcMapLk[uniqDepTxsLk[i]] = rpcResLk[i];
 
     const vaultOutByTo = {};
     for (const it of vaultOutRes.items) {
@@ -15037,16 +14805,6 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
           tx: unrecs[0].tx,
           error: "🚨 链上实时拦截（严禁重复发币）：检测到专户在入场后已向 " + p.dest + " 转出过未核销的 " + commonSym + "（交易 " + unrecs[0].tx.slice(0, 14) + "…）！请先核销该笔链上交易，绝不允许重复打款！"
         }, 409);
-      }
-    }
-    const delsL = extract7702DelegatesFromCodes(destCodes);
-    const pol7702L = delsL.length ? await load7702PolicyForDelegatesStrict(kv, delsL, { verifyImplHash: true }) : { ok: true, safe: {}, bad: {}, hashMismatch: {} };
-    if (!pol7702L.ok) return J({ ok: false, error: pol7702L.error }, pol7702L.status || 503);
-    for (let i = 0; i < uniqDests.length; i++) {
-      const chk = inspectCodeEip7702(destCodes[i], pol7702L);
-      if (!chk.ok) return J({ ok: false, code: chk.code, error: "🚨 收款地址 " + uniqDests[i] + "：" + chk.error }, 502);
-      if (chk.blocked) {
-        return J({ ok: false, code: chk.code, delegate: chk.delegate, error: "🚨 链上紧急拦截：收款地址 " + uniqDests[i] + " " + chk.error }, 403);
       }
     }
 
@@ -15228,19 +14986,14 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         }
         bcChecks.push({ id, cur, liveEn, expectedToNow });
       }
-      // 广播前合并单次极速批量读链（EIP-7702 代码 + V2 isExecutedBatch + 专户 latest/pending nonce + 60s 新鲜度校验），1 RTT 完成三项核验消除 TOCTOU
-      const uniqBcDests = [...new Set(bcChecks.map((x) => x.expectedToNow))];
-      if (!uniqBcDests.length) {
-        return J({ ok: false, code: "EMPTY_DEST", error: "缺少合法退币收款地址" }, 400);
-      }
+      // 广播前合并单次极速批量读链（V2 isExecutedBatch + 专户 latest/pending nonce + 60s 新鲜度校验；已全面放行 EIP-7702，固定返回 verified7702State="clean" 兼容前端）
       const firstSt = stRes.map[ids[0]];
       const needV2Bc = Boolean(firstSt && firstSt.batchSenderV2 && isAddr(firstSt.batchSenderV2));
       const v2BcReq = needV2Bc
         ? buildV2ExecutedBatchCall(firstSt.batchSenderV2, cfg.vault, ids.map((id) => (stRes.map[id] && stRes.map[id].orderId) || refundOrderId(id)))
         : { ok: true, empty: true, oids: [], call: null };
       if (needV2Bc && !v2BcReq.ok) return J({ ok: false, error: v2BcReq.error }, 502);
-      const bcRpcCalls = uniqBcDests.map((a) => ({ method: "eth_getCode", params: [a, "latest"] }))
-        .concat(needV2Bc && v2BcReq.call ? [v2BcReq.call] : [])
+      const bcRpcCalls = (needV2Bc && v2BcReq.call ? [v2BcReq.call] : [])
         .concat([
           { method: "eth_getTransactionCount", params: [low(cfg.vault), "latest"] },
           { method: "eth_getTransactionCount", params: [low(cfg.vault), "pending"] }
@@ -15248,7 +15001,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       let bcRpcRes = [];
       let pubNonceRes = null;
       try {
-        // 并发双视图校验（Fable 建议）：自建归档节点极速批量读代码/V2/nonce + 官方公共节点并发核对 latest/pending nonce，防止单一节点 txpool 盲区！
+        // 并发双视图校验（Fable 建议）：自建归档节点极速批量读 V2/nonce + 官方公共节点并发核对 latest/pending nonce，防止单一节点 txpool 盲区！
         [bcRpcRes, pubNonceRes] = await Promise.all([
           rpcBatchFast(bcRpcCalls, { requireFreshHead: true }),
           rpcBatch([
@@ -15257,47 +15010,14 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
           ])
         ]);
       } catch (e) {
-        return J({ ok: false, code: "RPC_FAIL", error: "广播前读链复核收款地址代码、V2 状态或专户双节点 nonce 失败，请 3 秒后重试" }, 502);
+        return J({ ok: false, code: "RPC_FAIL", error: "广播前读链复核 V2 状态或专户双节点 nonce 失败，请 3 秒后重试" }, 502);
       }
       if (!Array.isArray(bcRpcRes) || bcRpcRes.length !== bcRpcCalls.length || !Array.isArray(pubNonceRes) || pubNonceRes.length !== 2) {
         return J({ ok: false, code: "RPC_FAIL", error: "广播前批量读链返回数量异常，请 3 秒后重试" }, 502);
       }
-      const bcCodes = bcRpcRes.slice(0, uniqBcDests.length);
-      const bcCodeMap = {};
-      for (let i = 0; i < uniqBcDests.length; i++) {
-        const rawCode = bcCodes[i];
-        if (typeof rawCode !== "string" || !/^0x(?:[0-9a-fA-F]{2})*$/.test(rawCode)) {
-          return J({ ok: false, code: "BAD_CODE_RPC", error: "🚨 广播前读链返回地址代码格式非法（已熔断禁止发币）" }, 502);
-        }
-        bcCodeMap[uniqBcDests[i]] = rawCode;
-      }
-      const delsBcRf = extract7702DelegatesFromCodes(bcCodes);
-      const pol7702BcR = delsBcRf.length ? await load7702PolicyForDelegatesStrict(kv, delsBcRf, { verifyImplHash: true }) : { ok: true, safe: {}, bad: {}, hashMismatch: {} };
-      if (!pol7702BcR.ok) return J({ ok: false, error: pol7702BcR.error }, pol7702BcR.status || 503);
-      for (const item of bcChecks) {
-        const chkBc7702 = inspectCodeEip7702(bcCodeMap[item.expectedToNow], pol7702BcR);
-        if (!chkBc7702.ok) {
-          return J({ ok: false, code: chkBc7702.code, error: "🚨 收款地址 " + item.expectedToNow + "：" + chkBc7702.error }, 502);
-        }
-        if (chkBc7702.blocked) {
-          const allowBcDel = (ids.length === 1 && isAddr(item.cur.allowUnknown7702Delegate) && item.expectedToNow === low(item.liveEn.user)) ? low(item.cur.allowUnknown7702Delegate) : "";
-          const okBcOverride = Boolean(
-            chkBc7702.code === "UNKNOWN_EIP7702" &&
-            allowBcDel &&
-            (!reqBcAllowDel || reqBcAllowDel === allowBcDel) &&
-            low(chkBc7702.delegate) === allowBcDel
-          );
-          if (!okBcOverride) {
-            return J({ ok: false, code: chkBc7702.code, delegate: chkBc7702.delegate || "", error: "🚨 广播前链上紧急拦截：收款地址 " + item.expectedToNow + " " + chkBc7702.error }, 403);
-          }
-          verifiedUnknown7702Delegate = allowBcDel;
-          verified7702State = "override_match";
-        } else if (!verified7702State) {
-          verified7702State = "clean";
-        }
-      }
+      verified7702State = "clean";
       // 若走 V2 合约，广播前再次链上核对 isExecutedBatch 防重
-      let bcIdxOff = uniqBcDests.length;
+      let bcIdxOff = 0;
       if (needV2Bc && v2BcReq.call) {
         const v2ChkB = decodeV2ExecutedBatchHex(bcRpcRes[bcIdxOff++], v2BcReq.oids);
         if (!v2ChkB.ok) return J({ ok: false, error: v2ChkB.error }, 502);
@@ -16406,8 +16126,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       picked.push({ py, toAddr, amtWei, meta, orderId: payoutOrderId(py.id) });
     }
 
-    // 发币前并发三熔断：1) 单次极速批量 RPC（EIP-7702 代码 + V2 isExecutedBatch + 60s 新鲜度校验）+ 2) 精准定向双层专户转出核验！
-    const uniqDests = [...new Set(picked.map((p) => p.toAddr))];
+    // 发币前并发双熔断：1) V2 isExecutedBatch（60s 新鲜度校验）+ 2) 精准定向双层专户转出核验！（已全面放行 EIP-7702）
     const targetPairsPayMap = new Map();
     for (const p of picked) {
       if (!recordTargetPairMinAt(targetPairsPayMap, p.toAddr, commonTok, Number(p.py.reqAt) || 0)) {
@@ -16421,19 +16140,17 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     const needV2Pay = isAddr(cfg.batchSenderV2);
     const v2PayReq = needV2Pay ? buildV2ExecutedBatchCall(cfg.batchSenderV2, cfg.vault, picked.map((p) => p.orderId)) : { ok: true, empty: true, oids: [], call: null };
     if (needV2Pay && !v2PayReq.ok) return J({ ok: false, code: "RPC_FAIL", error: v2PayReq.error }, 502);
-    const payRpcCalls = uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] }))
-      .concat(needV2Pay && v2PayReq.call ? [v2PayReq.call] : []);
+    const payRpcCalls = (needV2Pay && v2PayReq.call ? [v2PayReq.call] : []);
 
     const [payRpcRes, vaultOutRes] = await Promise.all([
       payRpcCalls.length ? rpcBatchFast(payRpcCalls, { requireFreshHead: true }).catch(() => null) : Promise.resolve([]),
       scanVaultOutgoingOnce(cfg.vault, minReqAtMs, { maxPages: 8, targetPairs: targetPairsPay })
     ]);
     if (!Array.isArray(payRpcRes) || payRpcRes.length !== payRpcCalls.length) {
-      return J({ ok: false, error: "链上读取收款地址代码或 V2 防重状态失败（已熔断禁止发币），请稍后重试" }, 502);
+      return J({ ok: false, error: "链上读取 V2 防重状态失败（已熔断禁止发币），请稍后重试" }, 502);
     }
-    const destCodes = payRpcRes.slice(0, uniqDests.length);
     const v2PayChk = (needV2Pay && v2PayReq.call)
-      ? decodeV2ExecutedBatchHex(payRpcRes[uniqDests.length], v2PayReq.oids)
+      ? decodeV2ExecutedBatchHex(payRpcRes[0], v2PayReq.oids)
       : { ok: true, map: {}, anyExecuted: false, executedOrderIds: [] };
     if (!v2PayChk.ok) {
       return J({ ok: false, code: "RPC_FAIL", error: v2PayChk.error }, 502);
@@ -16446,19 +16163,6 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     }
     if (!vaultOutRes.complete) {
       return J({ ok: false, code: "VAULT_SCAN_INCOMPLETE", error: "🚨 防重发安全熔断：专户近期转出记录过多超出单次扫描窗口或历史未完整覆盖，为防漏检重复发币已暂停，请先核销近期交易或联系技术对账！" }, 502);
-    }
-
-    const delsPayAq = extract7702DelegatesFromCodes(destCodes);
-    const pol7702Pay = delsPayAq.length ? await load7702PolicyForDelegatesStrict(kv, delsPayAq, { verifyImplHash: true }) : { ok: true, safe: {}, bad: {}, hashMismatch: {} };
-    if (!pol7702Pay.ok) return J({ ok: false, error: pol7702Pay.error }, pol7702Pay.status || 503);
-    for (let i = 0; i < uniqDests.length; i++) {
-      const chk = inspectCodeEip7702(destCodes[i], pol7702Pay);
-      if (!chk.ok) {
-        return J({ ok: false, code: chk.code, error: "🚨 收款地址 " + uniqDests[i] + "：" + chk.error }, 502);
-      }
-      if (chk.blocked) {
-        return J({ ok: false, code: chk.code, delegate: chk.delegate, error: "🚨 链上紧急拦截：收款地址 " + uniqDests[i] + " " + chk.error }, 403);
-      }
     }
 
     const vaultOutByTo = {};
@@ -16689,32 +16393,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
           return J({ ok: false, code: "PAYOUT_LOCK_MISMATCH", payoutId: id, error: "🚨 打款单 " + id + " 的收款地址或金额与锁单快照不一致，严禁广播！" }, 409);
         }
       }
-      // 广播前实时复核本批收款地址 EIP-7702 委托代码（直接源自已核验的 pyMapBcP 收款地址集合 + 逐委托独立 KV 键直读），彻底消除锁单至广播间的 TOCTOU 窗口
-      const uniqPayBcDests = [...new Set(ids.map((id) => low(pyMapBcP.get(id) && pyMapBcP.get(id).to)).filter(isAddr))];
-      if (!uniqPayBcDests.length) {
-        return J({ ok: false, code: "EMPTY_DEST", error: "缺少合法打款收款地址" }, 400);
-      }
-      let payBcCodes = [];
-      try {
-        payBcCodes = await rpcBatch(uniqPayBcDests.map((addrP) => ({ method: "eth_getCode", params: [addrP, "latest"] })));
-      } catch (e) {
-        return J({ ok: false, code: "RPC_FAIL", error: "广播前读链复核收款地址 EIP-7702 代码失败，请 3 秒后重试" }, 502);
-      }
-      if (!Array.isArray(payBcCodes) || payBcCodes.length !== uniqPayBcDests.length) {
-        return J({ ok: false, code: "RPC_FAIL", error: "广播前批量读链返回数量异常，请 3 秒后重试" }, 502);
-      }
-      const delsPayBc = extract7702DelegatesFromCodes(payBcCodes);
-      const pol7702BcP = delsPayBc.length ? await load7702PolicyForDelegatesStrict(kv, delsPayBc, { verifyImplHash: true }) : { ok: true, safe: {}, bad: {}, hashMismatch: {} };
-      if (!pol7702BcP.ok) return J({ ok: false, error: pol7702BcP.error }, pol7702BcP.status || 503);
-      for (let i = 0; i < uniqPayBcDests.length; i++) {
-        const chkPayBc = inspectCodeEip7702(payBcCodes[i], pol7702BcP);
-        if (!chkPayBc.ok) {
-          return J({ ok: false, code: chkPayBc.code, error: "🚨 收款地址 " + uniqPayBcDests[i] + "：" + chkPayBc.error }, 502);
-        }
-        if (chkPayBc.blocked) {
-          return J({ ok: false, code: chkPayBc.code, delegate: chkPayBc.delegate || "", error: "🚨 广播前链上紧急拦截：收款地址 " + uniqPayBcDests[i] + " " + chkPayBc.error }, 403);
-        }
-      }
+      // 平台已全面放行 EIP-7702 智能钱包；广播前继续保留防盗黑名单、快照一致、V2 isExecutedBatch 与双 nonce 核验
       // 若本批锁定为 V2 防重合约通道，广播前再次直查链上 isExecutedBatch，确认无任何订单已执行！
       const allUseV2Bc = ids.every((id) => {
         const s = stRes.map[id];
@@ -17893,42 +17572,7 @@ async function handleConfirm7702Waiver(env, kv, b) {
   if (blHit) {
     return J({ ok: false, code: "BLACKLISTED_ADDR", error: blockedUserError(blHit) }, 403);
   }
-  let codeRaw = "";
-  try { codeRaw = await rpc("eth_getCode", [a, "latest"]); } catch (e) {
-    return J({ ok: false, code: "RPC_FAIL", error: "读链核验钱包 7702 状态暂时超时，请 3 秒后重试" }, 502);
-  }
-  const delsW = extract7702DelegatesFromCodes([codeRaw]);
-  const pol7702W = delsW.length ? await load7702PolicyForDelegatesStrict(kv, delsW, { verifyImplHash: true }) : { ok: true, safe: {}, bad: {}, hashMismatch: {}, verifiedSafe: {} };
-  if (!pol7702W.ok) return J({ ok: false, error: pol7702W.error }, 503);
-  const chk = inspectCodeEip7702(codeRaw, pol7702W);
-  if (!chk.ok) return J({ ok: false, code: chk.code, error: chk.error }, 502);
-  if (!chk.is7702 || low(chk.delegate) !== delegate) {
-    return J({ ok: false, code: "DELEGATE_MISMATCH", error: "链上当前未检测到该钱包绑定此 EIP-7702 委托合约，请刷新页面核对" }, 400);
-  }
-  if (chk.code === "MALICIOUS_EIP7702") {
-    return J({ ok: false, code: "MALICIOUS_EIP7702", error: "🚨 该委托合约属于已知恶意自动扫币合约，禁止提交自担风险确认！请立即提交工单联系人工换安全新地址或申请资产代抢。" }, 403);
-  }
-  if (chk.safe7702) {
-    return J({ ok: true, alreadySafe: true, delegate });
-  }
-  if (chk.code !== "UNKNOWN_EIP7702") {
-    return J({ ok: false, code: chk.code || "INVALID_7702_STATE", error: chk.error || "当前 EIP-7702 校验状态异常（字节码哈希异常或待核验），暂不可提交自担风险声明，请联系人工核查！" }, 409);
-  }
-  const prevWR = await kvGetJsonStrict(kv, K_7702_WAIVER + a, "客户 7702 自担声明记录");
-  if (!prevWR.ok) {
-    return J({ ok: false, code: "KV_FAIL", error: prevWR.error || "读取自担声明记录失败，请稍后重试" }, 503);
-  }
-  const prevW = prevWR.missing ? null : prevWR.data;
-  if (prevW && typeof prevW === "object" && Number(prevW.ts) >= ts) {
-    return J({ ok: false, code: "STALE_SIGNATURE", error: "请使用最新时间戳重新签名确认" }, 409);
-  }
-  const sigHash = (await sha256Hex(sig)).slice(0, 24);
-  const rec = { addr: a, delegate, at: Date.now(), ts, sigHash };
-  await kv.put(K_7702_WAIVER + a, JSON.stringify(rec));
-  try {
-    await alertOwner(env, kv, "lpmatch:w7702:" + a + ":" + delegate, 1800, "✍️ LP 拼车客户已 0 Gas 签署 7702 委托自担风险确认：钱包 " + a.slice(0, 10) + "… 确认其未知 7702 委托 " + delegate + " 为本人知情使用（后台可一键加白或核实放行）。", "#/lpmatch/admin", false);
-  } catch (e) {}
-  return J({ ok: true, waiver: { delegate, at: rec.at } });
+  return J({ ok: true, alreadySafe: true, delegate, note: "平台已全面放行 EIP-7702 智能钱包，无需再提交自担风险声明" });
 }
 
 export async function onRequestPost(context) {
