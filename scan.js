@@ -2237,6 +2237,7 @@
     if (a === C.pool) S.pays = '<section class="card sc-pays"><div class="card-head"><h2>💸 发放记录</h2><span class="muted">奖金从这个钱包发出 · 链上可查</span></div><div id="sc-pays">' + wait + '</div></section>';
     S.appr = '<section class="card" id="sc-apc"><div class="card-head"><h2>🔑 授权检查</h2><span class="muted">谁能动这个钱包的币</span></div>' +
       '<p class="muted">「授权」就是允许某个合约从这个钱包里扣币。用不着的、不认识的，建议取消。取消不收费，只花一点链上 Gas。</p>' +
+      '<p class="muted">想一次查齐 <b>Anubis + 6 条外链全部授权、官方合约标注与高危 EIP-7702 委托</b>？👉 <a href="#/revoke/' + esc(a) + '"><b>打开 7 链全量授权安全中心 →</b></a></p>' +
       '<button type="button" class="ghost sc-apgo" id="sc-apgo">🔍 查一下这个钱包的授权</button><div id="sc-apl"></div></section>';
     if (TP[a]) S.msg = ""; // 第三方程序的地址：不显示留言卡
     out.innerHTML = ["head", "pledge", "bal", "cards", "pays", "pos", "appr", "hist", "names", "msg"].filter(function (k) { return S[k]; }).map(function (k) { return S[k]; }).join("");
