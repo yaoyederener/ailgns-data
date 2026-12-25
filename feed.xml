@@ -5,9 +5,93 @@
   <link href="https://ailgns.dev/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://ailgns.dev/" rel="alternate" type="text/html"/>
   <id>https://ailgns.dev/feed.xml</id>
-  <updated>2026-12-24T00:00:00Z</updated>
+  <updated>2026-12-25T00:00:00Z</updated>
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
+  <entry>
+    <title type="text">AiLGNS 7 链钱包授权安全中心（#/revoke）：Butter V3 漏洞撤销、EIP-7702 检测与 Anubis 后量子路线图 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-7-chain-revoke-security-and-butter-v3-guide/</id>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/revoke （☰ 更多 → 官方助手 → 授权检测），免连钱包免签名粘贴 0x 地址或 .ailgns 域名，即可 7 链并发实查…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 7-Chain Approval Security Center (#/revoke): Butter V3 Revoke, EIP-7702 Check &amp; Anubis Post-Quantum Roadmap | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-7-chain-revoke-security-and-butter-v3-guide/</id>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <summary type="text">Open the independent community tool site https://ailgns.dev/#/revoke (More -&gt; Official Helpers -&gt; Approval Check) and paste any 0x address or .ailgns domain without…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 7체인 지갑 승인 보안 센터(#/revoke): Butter V3 취약점 취소, EIP-7702 점검 및 Anubis 양자내성 로드맵 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-7-chain-revoke-security-and-butter-v3-guide/</id>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/revoke (메뉴 -&gt; 공식 도우미 -&gt; 승인 점검)에서 지갑 연결이나 서명 없이 0x 주소나 .ailgns 도메인을 입력하면 Anubis…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 7-चेन अप्रूवल सिक्योरिटी सेंटर (#/revoke): Butter V3 रिस्क रिवोक, EIP-7702 जांच और Anubis पोस्ट-क्वांटम रोडमैप | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-7-chain-revoke-security-and-butter-v3-guide/</id>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/revoke (More -&gt; Official Helpers -&gt; Approval Check) पर बिना वॉलेट जोड़े या साइन किए अपना 0x पता या .ailgns डोमेन डालें…</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis Chain 钱包安全指南：取消授权、识别假空投与安全签名 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/"/>
+    <id>https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/</id>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <summary type="text">在 Anubis Chain（链 ID 6714，原生代币 DAI）上保护资产的核心是定期审计并取消可疑代币授权、只通过官方入口交互，并永不泄露私钥或助记词。</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis Chain Wallet Security: Revoke Approvals &amp; Spot Fake Airdrops | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
+    <id>https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/</id>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <summary type="text">Wallet security on Anubis Chain (Chain ID 6714, native gas token DAI) means regularly auditing and revoking suspicious token approvals, interacting only through official…</summary>
+  </entry>
+  <entry>
+    <title type="text">아누비스 체인 지갑 보안: 승인 취소와 가짜 에어드롭 식별 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/"/>
+    <id>https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/</id>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <summary type="text">아누비스 체인(체인 ID 6714, 네이티브 가스 토큰 DAI)에서 자산을 지키려면 의심스러운 토큰 승인을 정기적으로 감사·취소하고, 공식 도메인으로만 상호작용하며, 프라이빗 키와 복구 문구를 절대 공유하지 않아야…</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis Chain वॉलेट सुरक्षा: अप्रूवल रद्द करें और फ़र्ज़ी एयरड्रॉप पहचानें | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/"/>
+    <id>https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/</id>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <summary type="text">Anubis Chain (Chain ID 6714, नेटिव गैस टोकन DAI) पर सुरक्षा का मतलब है संदिग्ध टोकन अप्रूवल की नियमित जाँच और रद्दीकरण, केवल आधिकारिक डोमेन से लेन-देन, और प्राइवेट की या…</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/"/>
+    <id>https://ailgns.dev/reference/ko/</id>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <summary type="text">LGNS 매매, 브리지, Anubis 네트워크 설정, 에어드롭 수령 확인 방법을 정리한 한국어 가이드 모음입니다. 아래 목록에서 궁금한 질문을 골라 보세요.</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/"/>
+    <id>https://ailgns.dev/reference/hi/</id>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <summary type="text">LGNS खरीद-बिक्री, ब्रिज, Anubis नेटवर्क सेटिंग और एयरड्रॉप प्राप्ति की जाँच पर हिंदी गाइड एक जगह। नीचे दी गई सूची से अपना सवाल चुनें।</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis 查询指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/"/>
+    <id>https://ailgns.dev/reference/zh/</id>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <summary type="text">查看 LGNS 买卖、跨链、Anubis 网络和空投到账指南，也可查询余额与核对代币合约。</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis guides | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/"/>
+    <id>https://ailgns.dev/reference/en/</id>
+    <updated>2026-12-25T00:00:00Z</updated>
+    <summary type="text">Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.</summary>
+  </entry>
   <entry>
     <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
@@ -105,34 +189,6 @@
     <id>https://ailgns.dev/reference/hi/awakehelix-lp-liquidity-sell-guide/</id>
     <updated>2026-12-23T00:00:00Z</updated>
     <summary type="text">AWAKE HELIX (awakehelix.io) पर जोड़ा गया AiLGNS/LGNS LP दो तरह से निकाला जा सकता है: उसे वापस AiLGNS और LGNS में तोड़ लें, या पूरा LP OTC पर DAI के बदले बेच दें।</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/"/>
-    <id>https://ailgns.dev/reference/ko/</id>
-    <updated>2026-12-22T00:00:00Z</updated>
-    <summary type="text">LGNS 매매, 브리지, Anubis 네트워크 설정, 에어드롭 수령 확인 방법을 정리한 한국어 가이드 모음입니다. 아래 목록에서 궁금한 질문을 골라 보세요.</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/"/>
-    <id>https://ailgns.dev/reference/hi/</id>
-    <updated>2026-12-22T00:00:00Z</updated>
-    <summary type="text">LGNS खरीद-बिक्री, ब्रिज, Anubis नेटवर्क सेटिंग और एयरड्रॉप प्राप्ति की जाँच पर हिंदी गाइड एक जगह। नीचे दी गई सूची से अपना सवाल चुनें।</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 查询指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/"/>
-    <id>https://ailgns.dev/reference/zh/</id>
-    <updated>2026-12-22T00:00:00Z</updated>
-    <summary type="text">查看 LGNS 买卖、跨链、Anubis 网络和空投到账指南，也可查询余额与核对代币合约。</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis guides | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/"/>
-    <id>https://ailgns.dev/reference/en/</id>
-    <updated>2026-12-22T00:00:00Z</updated>
-    <summary type="text">Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS OTC 一键挂单与经典自定价指南：8 位小数精准卡位与 5 重防挂错 | AiLGNS OTC</title>
@@ -301,61 +357,5 @@
     <id>https://ailgns.dev/reference/hi/ailgns-lending-p2p-collateral-dai-guide/</id>
     <updated>2026-12-20T00:00:00Z</updated>
     <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/lend खोलकर Anubis Chain (Chain ID 6714) पर ओपन-सोर्स और एडमिन-रहित AilgnsLoanEscrow कॉन्ट्रैक्ट के ज़रिए P2P DAI लोन लें…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 每日预言家（#/oracle）与 10 分钟极速预言家（#/fast）新规玩法及链上核验指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">AiLGNS 预测包含每日一期的「每日预言家」（https://ailgns.dev/#/oracle ）与每 10 分钟一期的「极速预言家」（https://ailgns.dev/#/fast ），均运行在…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS Daily Oracle (#/oracle) Jackpot Rollover &amp; 10-Min Fast Oracle (#/fast) Guide | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-oracle-daily-fast-prediction-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-oracle-daily-fast-prediction-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">AiLGNS offers two non-custodial prediction modes on Anubis Chain (Chain ID 6714) settled in AiLGNS (0x256edb652db43e721ec6a12b6b51b6967d3bb8cb): the Daily Oracle…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 데일리 오라클(#/oracle) 100% 잭팟 이월 및 10분 패스트 오라클(#/fast) 가이드 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-oracle-daily-fast-prediction-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-oracle-daily-fast-prediction-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">AiLGNS 예측 게임은 Anubis 체인(Chain ID 6714)에서 AiLGNS(0x256edb652db43e721ec6a12b6b51b6967d3bb8cb)로 정산하는 두 가지 모드로 운영됩니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS डेली ओरेकल (#/oracle) 100% जैकपॉट रोलओवर और 10-मिनट फास्ट ओरेकल (#/fast) गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-oracle-daily-fast-prediction-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-oracle-daily-fast-prediction-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">AiLGNS में Anubis चेन (Chain ID 6714) पर दो ऑन-चेन प्रेडिक्शन मोड हैं जो AiLGNS (0x256edb652db43e721ec6a12b6b51b6967d3bb8cb) में सेटल होते हैं: डेली ओरेकल…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 链 gLGNS 即时做市与 OTC 买卖、fLGNS 闪兑迁移及 P2P 抵押借 DAI 全解 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/"/>
-    <id>https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/otc/glgns 即可买卖 gLGNS：既可使用顶部「gLGNS 官方做市深度舱」按实时池价 1 秒原子成交（最低 1 DAI 起买 / 约…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Chain gLGNS Instant Market Maker &amp; OTC, fLGNS Swap Migration, and P2P DAI Lending Guide | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/glgns-flgns-otc-trading-lending-guide/"/>
-    <id>https://ailgns.dev/reference/en/glgns-flgns-otc-trading-lending-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">Trade gLGNS on the independent community tool site https://ailgns.dev/#/otc/glgns via two non-custodial paths: use the gLGNS Official Market-Maker Depth Desk for…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 체인 gLGNS 즉시 마켓메이커·OTC 거래, fLGNS 스왑 이전 및 P2P 담보 DAI 대출 가이드 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/glgns-flgns-otc-trading-lending-guide/"/>
-    <id>https://ailgns.dev/reference/ko/glgns-flgns-otc-trading-lending-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/otc/glgns 에서 두 가지 비수탁 방식으로 gLGNS를 거래할 수 있습니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Chain gLGNS इंस्टेंट मार्केट मेकर व OTC, fLGNS स्वैप माइग्रेशन और P2P DAI लेंडिंग गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/glgns-flgns-otc-trading-lending-guide/"/>
-    <id>https://ailgns.dev/reference/hi/glgns-flgns-otc-trading-lending-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/otc/glgns पर दो नॉन-कस्टोडियल तरीकों से gLGNS ट्रेड करें: ऊपर दिए gLGNS ऑफ़िशियल मार्केट-मेकर डेप्थ डेस्क से न्यूनतम 1…</summary>
   </entry>
 </feed>

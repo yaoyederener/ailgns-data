@@ -4,12 +4,16 @@
     "h": "580e2edf5fa3e255b40d081f3d8b42beeff8984be38e37820ffdd31c6c066cea"
   },
   "/reference/en/": {
-    "d": "2026-12-22",
-    "h": "d8021ea743ebe931873a0fdc9d81fadbdf8fd5f44eabe2062edbe51c1f9b779f"
+    "d": "2026-12-25",
+    "h": "6261524919d86fe067c7f9a2a77428bece7b84e3af99bc01fc09988fec8d9388"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-13",
     "h": "8a0a172e8dfdb48912f2a78119424c694f061c59ff6d41fd983a16583c59c3f3"
+  },
+  "/reference/en/ailgns-7-chain-revoke-security-and-butter-v3-guide/": {
+    "d": "2026-12-25",
+    "h": "fc9611bcc7a4d9253f852637ab2a93747bd48532353ee66c60b4acb037404c87"
   },
   "/reference/en/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-17",
@@ -328,8 +332,8 @@
     "h": "6e1dbda7178b2379ccc9df39d1c4ade86adbdf2685d6d93d160548dc344dfbde"
   },
   "/reference/en/revoke-suspicious-token-approvals-anubis-security/": {
-    "d": "2026-12-15",
-    "h": "f50344a6548b368d48754bad45e2cf9a83dc07c64996ed1b7352cf414df7891d"
+    "d": "2026-12-25",
+    "h": "c13c0df9100599e18a63361c12d06e5620a7a4a8b26f2155bf63ed031bd6852f"
   },
   "/reference/en/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-16",
@@ -352,12 +356,16 @@
     "h": "5e160fa46814f83c9ce905a38f76b816bf604dbc1f69d0ce01f50b028db07277"
   },
   "/reference/hi/": {
-    "d": "2026-12-22",
-    "h": "8eb0ee7dfe6d0aaf6e0169cb3a91a6ca1d4a366757e49b71383f7540457d97f0"
+    "d": "2026-12-25",
+    "h": "d895c30b7734f58150dd12211ac2ce8d585d08d207abe3990aed78e7e4da3860"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-13",
     "h": "2e47bea941e15eddfbf02d2654a61cd36a8bacdf3dd412f98a4d83a6f1225a80"
+  },
+  "/reference/hi/ailgns-7-chain-revoke-security-and-butter-v3-guide/": {
+    "d": "2026-12-25",
+    "h": "be22a6523bf8e89671de7b09f9159794521b2338e5eb4ebd8a380974693fff72"
   },
   "/reference/hi/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-17",
@@ -652,8 +660,8 @@
     "h": "67100780e065f6ed342e9dc931dd732649aee79cc172226714d7eaaf8deca159"
   },
   "/reference/hi/revoke-suspicious-token-approvals-anubis-security/": {
-    "d": "2026-12-15",
-    "h": "dfa0f57580adc81f98ae90ee80d0efd6743211a338e5e2052da0b29fe7717bdc"
+    "d": "2026-12-25",
+    "h": "05a2ae23ac0825dc9ba6546f5210a7735d5eba7d167822fe784ad5b167b046d3"
   },
   "/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-16",
@@ -676,12 +684,16 @@
     "h": "715a780dab3391bca5ee58ddd78633fb25a7979e08e7ca58adcfed98e67fa636"
   },
   "/reference/ko/": {
-    "d": "2026-12-22",
-    "h": "d9f9b1287562615ac67094a773b9e4a3a3fa19cb1565118b36ce801452fe6282"
+    "d": "2026-12-25",
+    "h": "2bcca5fa22d53c65cb96e684e2e46f8d114c3ece7834bf48bdfe66cb50e70eff"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-13",
     "h": "af0cdbea670cd7adce422fc0a1791df89f03988928fb1c2922612a7d45db767d"
+  },
+  "/reference/ko/ailgns-7-chain-revoke-security-and-butter-v3-guide/": {
+    "d": "2026-12-25",
+    "h": "33c10dce38fa2cc7adae010f3f63628651bb3d06d62b0d1f01a4f19cc23a5b32"
   },
   "/reference/ko/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-17",
@@ -976,8 +988,8 @@
     "h": "b7c05f3d859b3a459c67267e2db92e1c4a7564b6d7cd67c59d55b37c2d814a0e"
   },
   "/reference/ko/revoke-suspicious-token-approvals-anubis-security/": {
-    "d": "2026-12-15",
-    "h": "30d2fd8b7e4bef2d6163e8ab5575e1b8a7e6dc9b8b15e45f78f428dd644933aa"
+    "d": "2026-12-25",
+    "h": "c7a4b058d1eeeca1156173df59fe1a56dc691269ff8dc0041169241ae9eacc45"
   },
   "/reference/ko/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-16",
@@ -1000,12 +1012,16 @@
     "h": "744decc16fde61d64197c43db8cbe93455e3408f1d5566646813abe91c9bb7ed"
   },
   "/reference/zh/": {
-    "d": "2026-12-22",
-    "h": "3b26fb62875062926e4cefcf96a45e769abbc3a8b3adefdaefae97ae50e68aac"
+    "d": "2026-12-25",
+    "h": "439b202e674336044a5405853c7859c8ce3965be1783a2e6d63432c6edf2b347"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-13",
     "h": "919ed1aad2fa569b52aecbd1077c0be46cedc6742272dc944a14e493c555cf05"
+  },
+  "/reference/zh/ailgns-7-chain-revoke-security-and-butter-v3-guide/": {
+    "d": "2026-12-25",
+    "h": "39022a40886e042847a7d3965fd93d460885517fd307efcb8aab11d13bd9f004"
   },
   "/reference/zh/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-17",
@@ -1324,8 +1340,8 @@
     "h": "7caefb1343127710976f6adeee89852e718c9f3eb58e11d69372fb28beeaf0c0"
   },
   "/reference/zh/revoke-suspicious-token-approvals-anubis-security/": {
-    "d": "2026-12-15",
-    "h": "21c290bf1624e4de7c6a9ec6100bf4f17ed608c3f0b33369b021525f11bba33f"
+    "d": "2026-12-25",
+    "h": "c08b2b3efa8615993d97e923317897204b4aafcdbf30b62c1630e7a12d44cf4a"
   },
   "/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-16",

@@ -6,7 +6,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/</loc>
-    <lastmod>2026-12-22</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/"/>
@@ -29,7 +29,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/</loc>
-    <lastmod>2026-12-22</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/"/>
@@ -531,7 +531,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/"/>
@@ -834,6 +834,15 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/zh/ailgns-7-chain-revoke-security-and-butter-v3-guide/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/bridge/</loc>
@@ -1242,7 +1251,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/"/>
@@ -1547,8 +1556,17 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/en/ailgns-7-chain-revoke-security-and-butter-v3-guide/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/ko/</loc>
-    <lastmod>2026-12-22</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/"/>
@@ -1971,7 +1989,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/"/>
@@ -2276,8 +2294,17 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/ko/ailgns-7-chain-revoke-security-and-butter-v3-guide/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/hi/</loc>
-    <lastmod>2026-12-22</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/"/>
@@ -2700,7 +2727,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-25</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/"/>
@@ -3003,5 +3030,14 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/hi/ailgns-7-chain-revoke-security-and-butter-v3-guide/</loc>
+    <lastmod>2026-12-25</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
   </url>
 </urlset>
