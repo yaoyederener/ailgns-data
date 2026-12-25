@@ -250,7 +250,20 @@
     } catch (e) { return null; }
   }
   function isPro() { var m = member(); return !!(m && m.tier === "pro"); }
-  function saveMember(m) { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) { /* 隐私模式不保存 */ } }
+  function saveMember(m) { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) { /* 隐私模式不保存 */ } rosterPut(m); }
+  // 一个人有好几个会员账户（站长 2026-12-25）：在这个浏览器里查到过的都记下来（最多 12 个），会员区里点一下就切，不用再粘贴地址、重新查
+  var LIST_KEY = "ailgns-member-list", SEEN_KEY = "ailgns-member-wallet", AREA = ["team", "growth", "tgrowth", "tree"];
+  var leftAddr = "", notMem = {}, looking = "", lookNo = 0; // leftAddr = 刚点「换个地址」换下来的；notMem = 查过不是会员的；looking = 正在查的
+  function rosterRaw() { try { var l = JSON.parse(localStorage.getItem(LIST_KEY)); return Array.isArray(l) ? l.filter(function (x) { return x && /^0x[0-9a-f]{40}$/.test(x.addr || "") && TIERS[x.tier]; }) : []; } catch (e) { return []; } }
+  function rosterSave(l) { try { localStorage.setItem(LIST_KEY, JSON.stringify(l.slice(-12))); } catch (e) { /* 隐私模式不保存 */ } }
+  function rosterPut(m) {
+    if (!m || !m.addr || !TIERS[m.tier]) return;
+    var l = rosterRaw(), at = -1; l.forEach(function (x, i) { if (x.addr === m.addr) at = i; });
+    if (at >= 0) l[at] = m; else l.push(m);
+    rosterSave(l);
+  }
+  function rosterDrop(addr) { rosterSave(rosterRaw().filter(function (x) { return x.addr !== addr; })); }
+  function roster() { var l = rosterRaw(), m = member(); if (m && !l.some(function (x) { return x.addr === m.addr; })) l.unshift(m); return l; }
   function logout() { try { localStorage.removeItem(KEY); } catch (e) { /* 忽略 */ } }
   function activate(addr, t) {
     saveMember({ addr: addr.toLowerCase(), tier: t.tier, usd: t.usd, payments: t.payments, at: Date.now(), inheritFrom: t.inheritFrom || undefined }); // inheritFrom：会员是别人转来的（卡上不再给「转赠」按钮）
@@ -599,9 +612,7 @@
       // 连过钱包：第 1 步地址框自动填当前钱包地址并自动查一次（客户不用再粘贴）；没连钱包或已有订单地址的照旧
       var memIn = document.getElementById("mem-addr"), memAuto = false;
       function memFill(acc) { if (acc && q && memIn && !memIn.value && document.body.contains(q) && !q.disabled) { memIn.value = acc; memAuto = true; q.click(); } }
-      var memAcc = (A.otcKit && A.otcKit.account && A.otcKit.account()) || "";
-      if (memAcc) setTimeout(function () { memFill(memAcc); }, 0);
-      else if (A.otcKit && A.otcKit.silentAccount) A.otcKit.silentAccount().then(function () { if (A.isCurrent(id)) memFill(A.otcKit.account()); }).catch(function () {}); // 没先开过 OTC 页：静默问一次钱包（授权过的不弹窗）
+      A.wallets.silent().then(function (w) { if (w && w !== leftAddr && A.isCurrent(id)) memFill(w); }).catch(function () {}); // 每次都现问钱包（授权过的不弹窗）：以前用别的页记着的地址，钱包里换了账户还是填老的
       if (q) q.onclick = function () {
         var a = addrNow();
         if (!a) { qOut.innerHTML = '<p class="note down">地址格式不对</p>'; return; }
@@ -771,7 +782,7 @@
         return fetch("/api/member", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "transfer", from: from, to: to, day: day, sig: sig }) }).then(function (r) { return r.json(); });
       }).then(function (r) {
         if (r.error) throw new Error(r.error);
-        logout();
+        logout(); rosterDrop(from);
         say("✅ 已转赠给 " + A.short(to) + "。让对方在会员中心填新地址点「查询」就能使用。本地址已不再是会员。");
         setTimeout(function () { A.ownOnly = null; subnav(); window.dispatchEvent(new HashChangeEvent("hashchange")); }, 4000);
       }).catch(function (e) { say(walletError(e), true); btn.disabled = false; });
@@ -781,6 +792,7 @@
   document.addEventListener("click", function (e) {
     if (!e.target.closest || !e.target.closest("#logout")) return;
     e.preventDefault();
+    leftAddr = (member() || {}).addr || ""; // 刚换下来的这个地址不自动填回去：以前钱包还连着它，一点「换个地址」马上又填回来、查出来，等于换不掉
     logout();
     A.ownOnly = null;
     subnav();
@@ -2314,12 +2326,81 @@
     };
     el.innerHTML = [["member", "会员中心", mm ? ' <span class="vip-mini ' + (mm.tier === "pro" ? "gold" : "green") + '">' + TIERS[mm.tier].short + "</span>" : ""], ["wallet", "钱包快查", ""], ["calc", "收益计算器", ' <span class="vip-mini green">新</span>'], ["team", "团队与等级", lock], ["growth", "团队新增业绩", lock], ["tgrowth", "涡轮业绩", lock], ["tree", "团队结构图", lock], ["upline", "上级查询", isPro() ? "" : ' <span class="vip-mini">高级</span>'], ["funds", "官方资金池", ' <span class="vip-mini green">免费</span>']].map(function (t) {
       return '<a href="#/' + t[0] + '"' + (t[0] === tab ? ' class="on"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t[0]] + "</svg><span>" + t[1] + t[2] + "</span></a>";
-    }).join("");
+    }).join("") + (tab === "member" || AREA.indexOf(tab) >= 0 ? '<div class="mem-sw" data-mem-sw>' + switchRow() + "</div>" : ""); // 「切换账户」：会员中心、团队、业绩、涡轮业绩、结构图共用这一行
   }
   window.addEventListener("hashchange", subnav);
   subnav(); // 直接打开 #/wallet 这类不是 member.js 渲染的页面，也要显示二级菜单
 
-  A.pages.member = function (id, a) { subnav(); renderMember(id, a); };
+  // ---------- 切换账户 ----------
+  // 那一行里有：这个浏览器查到过的其他会员账户、钱包里现在连着的账户。没有别的账户就不出现
+  function areaTab() { return location.hash.replace(/^#\/?/, "").split(/[\/?]/)[0]; }
+  function walletNow() { return (A.wallets && A.wallets.account && A.wallets.account()) || ""; }
+  function switchRow() {
+    var m = member(), w = walletNow(), l = roster().filter(function (x) { return !m || x.addr !== m.addr; });
+    var h = l.map(function (x) { return '<button type="button" class="ghost" data-mem="' + x.addr + '"><b class="mono">' + A.short(x.addr) + "</b><span>" + TIERS[x.tier].short + "</span></button>"; }).join("");
+    var box = m ? null : document.getElementById("mem-addr"), at = m ? m.addr : ((box && box.value) || "").trim().toLowerCase(); // at = 这一页现在讲的是哪个地址
+    if (at && w && w !== at && !l.some(function (x) { return x.addr === w; })) {
+      h += notMem[w] ? '<span class="mem-no"><b class="mono">' + A.short(w) + "</b><span>还不是会员</span></span>"
+        : '<button type="button" class="ghost" data-mem="' + w + '"' + (looking === w ? " disabled" : "") + '><b class="mono">' + A.short(w) + "</b><span>" + (looking === w ? "正在查…" : "当前钱包") + "</span></button>";
+    }
+    if (w && (m || h)) h += '<button type="button" class="ghost" data-mem-pick>从钱包里选</button>'; // 有的钱包（MetaMask 等）新账户没连过本站时不会自动换，要请钱包弹出「选账户」
+    return h ? "<span>切换账户</span>" + h : "";
+  }
+  function paintRow() { [].forEach.call(document.querySelectorAll("[data-mem-sw]"), function (b) { var h = switchRow(); if (b.innerHTML !== h) b.innerHTML = h; }); }
+  // 切到另一个会员账户：人还在同一个功能里，数据换成新账户的
+  function useMember(x) {
+    lookNo++; looking = ""; leftAddr = "";
+    saveMember(x); warmTree(x.addr); A.ownOnly = null; subnav();
+    var t = areaTab();
+    if (AREA.indexOf(t) >= 0) location.replace("#/" + t + "/" + x.addr);
+    else if (t === "member") window.dispatchEvent(new HashChangeEvent("hashchange"));
+    recheck(true);
+  }
+  // 没在这个浏览器查过的账户：查一次，是会员就切过去；不是就在那一行写明，页面还留在原来的账户
+  function askMember(a) {
+    if (looking === a) return;
+    var no = ++lookNo; looking = a; paintRow();
+    lookup(a).then(function (t) {
+      if (no !== lookNo) return; // 等的时候客户自己又点了别的账户：以客户点的为准
+      looking = "";
+      if (t && t.tier) return useMember({ addr: a, tier: t.tier, usd: t.usd, payments: t.payments, at: Date.now(), inheritFrom: t.inheritFrom || undefined });
+      notMem[a] = 1; paintRow();
+    }, function (e) { if (no !== lookNo) return; looking = ""; if (e && e.message === "TRANSFERRED") notMem[a] = 1; paintRow(); });
+  }
+  // 进会员区、或者人就在会员区里：钱包和上次来的时候不是同一个账户了，就跟到新账户。钱包没换过的不动（客户自己选的是哪个就看哪个）
+  // 会员中心里摆着付款表单的（没开通、或初级待升级）绝不自动换：客户常常是特意换成小号来给大号付款，页面跟着换，钱就记到小号头上了。只在上面给个能点的账户
+  function follow() {
+    var m = member(), w = walletNow(), s = ""; if (!w) return;
+    if (areaTab() === "member" && (!m || m.tier !== "pro")) return paintRow();
+    try { s = localStorage.getItem(SEEN_KEY) || ""; localStorage.setItem(SEEN_KEY, w); } catch (e) { /* 隐私模式不保存 */ }
+    var hit = roster().filter(function (x) { return x.addr === w; })[0];
+    if (!m || m.addr === w || !s || s === w || notMem[w]) return paintRow();
+    if (hit) return useMember(hit);
+    askMember(w);
+  }
+  function enter() { try { A.wallets.silent().then(follow, function () { /* 没连钱包：不用跟 */ }); } catch (e) { /* 忽略 */ } }
+  A.wallets.onAccounts(function () {
+    var t = areaTab(); leftAddr = "";
+    if (t !== "member" && AREA.indexOf(t) < 0) return; // 不在会员区：先不查，等进会员区再说
+    var box = t === "member" && !member() && document.getElementById("mem-addr");
+    if (box && !box.value && !pendingOrder()) { window.dispatchEvent(new HashChangeEvent("hashchange")); return; } // 停在填地址那一步、框还空着：填上新账户。框里已经有地址的不动
+    follow();
+  });
+  document.addEventListener("click", function (e) {
+    var pk = e.target.closest && e.target.closest("[data-mem-pick]");
+    if (pk) {
+      e.preventDefault(); var was = walletNow();
+      A.wallets.reselect().then(function (a) { // 选了新账户的，下面 onAccounts 会接着换；还是老账户就告诉客户怎么办
+        if (String((a && a[0]) || "").toLowerCase() === was) AIL.errTip("钱包给的还是这个账户。请先在钱包里切到要用的账户，网站几秒内会自动跟着换。", document.querySelector("[data-mem-sw]"));
+      }, function (err) { AIL.errTip(walletError(err), document.querySelector("[data-mem-sw]")); });
+      return;
+    }
+    var b = e.target.closest && e.target.closest("[data-mem]"); if (!b || b.disabled) return;
+    e.preventDefault();
+    var a = b.getAttribute("data-mem"), hit = roster().filter(function (x) { return x.addr === a; })[0];
+    if (hit) useMember(hit); else askMember(a);
+  });
+  A.pages.member = function (id, a) { subnav(); renderMember(id, a); enter(); };
   // 会员功能只能查会员地址：地址不是会员地址就转回会员地址
   function ownOnly(route, render) {
     return function (id, a) {
@@ -2328,6 +2409,7 @@
       if (m && a !== m.addr) { location.replace("#/" + route + "/" + m.addr); return; }
       subnav();
       render(id, a);
+      enter();
     };
   }
   window.addEventListener("hashchange", function () {
@@ -2336,13 +2418,14 @@
   });
   if (member()) warmTree(member().addr);
   // 本浏览器存的是初级：打开网站时后台再查一次（站长手动升级、补差价到账、OTC 成交满额等），查到高级就自动升级，不用顾客手动「换个地址」重查
-  (function recheck() {
+  function recheck(now) {
     var m = member();
     if (!m) return;
+    rosterPut(m);
     // 这个地址的会员已经转赠给别人：本浏览器自动退出
-    memberApi(m.addr).then(function (srv) { if (srv.transferredTo && member() && member().addr === m.addr) { logout(); A.ownOnly = null; subnav(); window.dispatchEvent(new HashChangeEvent("hashchange")); } }).catch(function () {});
+    memberApi(m.addr).then(function (srv) { if (srv.transferredTo) rosterDrop(m.addr); if (srv.transferredTo && member() && member().addr === m.addr) { logout(); A.ownOnly = null; subnav(); window.dispatchEvent(new HashChangeEvent("hashchange")); } }).catch(function () {});
     if (m.tier === "pro") return;
-    try { if (Date.now() - Number(sessionStorage.getItem("ailgns-recheck") || 0) < 600000) return; sessionStorage.setItem("ailgns-recheck", String(Date.now())); } catch (e) { /* 忽略 */ }
+    try { if (!now && Date.now() - Number(sessionStorage.getItem("ailgns-recheck") || 0) < 600000) return; sessionStorage.setItem("ailgns-recheck", String(Date.now())); } catch (e) { /* 忽略 */ }
     lookup(m.addr).then(function (t) {
       var now = member();
       if (!t || t.tier !== "pro" || !now || now.addr !== m.addr || now.tier === "pro") return;
@@ -2350,7 +2433,8 @@
       subnav();
       window.dispatchEvent(new HashChangeEvent("hashchange")); // 重新渲染当前页面
     }).catch(function () {});
-  })();
+  }
+  recheck();
   A.pages.tree = ownOnly("tree", renderTree);
   A.pages.team = ownOnly("team", renderTeamGate);
   A.pages.growth = ownOnly("growth", renderGrowth);

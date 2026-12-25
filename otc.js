@@ -650,14 +650,14 @@
 
   // ---------- 发交易 ----------
   // 都包在 Promise 里：没有钱包时也会走到失败提示，而不是按钮没反应
-  function connect() {
+  function connect(how) {
     var eth;
-    return A.wallets.choose().then(function (p) {
+    return (how === "pick" ? A.wallets.reselect() : A.wallets.choose().then(function (p) { // pick = 客户点了「换钱包」：让钱包弹出选账户
       eth = p;
       return AIL.wallets.ask(eth, { method: "eth_requestAccounts" });
-    }).then(function (a) {
+    })).then(function (a) {
       account = String(a[0]).toLowerCase();
-      return W.switchTo(eth, M.chain);
+      return W.switchTo(eth || A.wallets.current(), M.chain);
     }).then(function () { return account; });
   }
   function ready() {
@@ -665,7 +665,8 @@
   }
   // 钱包已经授权过本站时，不弹窗直接拿到地址
   function silentAccount() {
-    if (account) return Promise.resolve();
+    var now = A.wallets.account();
+    if (account && (!now || now === account)) return Promise.resolve(); // 钱包里已经换了账户的，不再拿老地址糊弄
     return A.wallets.silent().then(function (a) { if (a) account = a; });
   }
   // 合约的失败原因翻译成中文
@@ -3275,9 +3276,7 @@
       });
       document.getElementById("otc-switch").onclick = function (e) {
         e.preventDefault();
-        A.wallets.forget();
-        account = null;
-        connect().then(function () { renderOtc(id); }, function (err) { renderOtc(id); errTip(niceError(err)); });
+        connect("pick").then(function () { renderOtc(id); }, function (err) { renderOtc(id); errTip(niceError(err)); });
       };
       document.getElementById("otc-watch").onclick = function (e) {
         e.preventDefault();
@@ -5626,7 +5625,13 @@
   promo();
 
   // 钱包里切换账户时，页面跟着换
-  var listening = false;
+  // 一打开网站就接上「换账户」：以前要先开过一次 OTC 页才接得到，域名、会员、做市这些借用这里地址的页就一直是老账户；首页网址不带 #/otc，也没重画
+  A.wallets.onAccounts(function (a) {
+    var x = a && a[0] ? String(a[0]).toLowerCase() : null; if (x === account) return;
+    account = x;
+    var t = location.hash.replace(/^#\/?/, "").split(/[\/?]/)[0];
+    if (!t || t === "otc") window.dispatchEvent(new HashChangeEvent("hashchange"));
+  });
   // 给 nft.js 用：钱包、发交易、读链、数字格式、市场切换（都按当前市场）
   A.otcKit = {
     account: function () { return account; }, connect: connect, ready: ready, silentAccount: silentAccount, send: send, read: read, balance: balance, allowance: allowance,
@@ -5692,13 +5697,6 @@
     // #/otc · #/otc/lgns · #/otc/plgns · #/otc/glgns（后面可再跟 /sell、/buy）；部署页 #/otc/deploy/<市场>
     var parts = location.hash.split("/"), sub = parts[2] || "";
     useMarket(sub === "deploy" ? parts[3] : sub);
-    if (!listening) {
-      listening = true;
-      A.wallets.onAccounts(function (a) {
-        account = a && a[0] ? String(a[0]).toLowerCase() : null;
-        if (location.hash.indexOf("#/otc") === 0) window.dispatchEvent(new HashChangeEvent("hashchange"));
-      });
-    }
     renderOtc(id, sub);
   };
   // 营销广告：OTC 介绍、和官方 DEX 的费用对比、交易送会员

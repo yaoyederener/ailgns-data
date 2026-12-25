@@ -284,6 +284,7 @@
 
   // 连钱包 → 切到 Anubis → 发交易 → 等确认
   var eth, account;
+  try { A.wallets.onAccounts(function (a) { var x = a && a[0] ? String(a[0]).toLowerCase() : null; if (x === (account || null)) return; account = x; eth = null; }); } catch (e) { /* 老版本钱包模块没有这个入口 */ } // 钱包里换了账户：这里跟着换，下次发交易重新连；页面由 wallets.js 重画
   function connect() {
     return A.wallets.choose().then(function (p) { eth = p; return A.wallets.ask(eth, { method: "eth_requestAccounts" }); })
       .then(function (a) { account = String(a[0]).toLowerCase(); return W.switchTo(eth, "anubis"); }).then(function () { return account; });

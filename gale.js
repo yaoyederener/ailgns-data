@@ -42,7 +42,7 @@
     "728126428": { key: "tron", nonEvm: true }
   };
   var GAS_KEEP = 50000000000000000n; // 付出 DAI 时在 Anubis 上留 0.05 DAI 当 Gas
-  var src = "DAI", dst = "PD", amtStr = "", tronRecv = "", account = null, bal = {}, info = null, infoAt = 0, live = {}, busy = false, pick = null, host = null, rid = 0, hooked = false, pend = null, timer = null, qOpen = false, paidMem = "";
+  var src = "DAI", dst = "PU", amtStr = "", tronRecv = "", account = null, bal = {}, info = null, infoAt = 0, live = {}, busy = false, pick = null, host = null, rid = 0, hooked = false, pend = null, timer = null, qOpen = false, paidMem = "";
 
   // ---------- 纯 JS 同步 FIPS 180-4 SHA-256 + TRON Base58Check 校验（离线/全钱包 WebView 零依赖即时防输错） ----------
   var SHA_K = [
@@ -398,7 +398,7 @@
     }
     q.innerHTML = html; q.hidden = !html;
     var fd = g("gbx-fold"); if (fd) fd.ontoggle = function () { qOpen = fd.open; };
-    go.textContent = busy ? "处理中…" : st.wait || st.retry || !info.ok || (info.chains && info.chains[DST[dst].c] === false) ? st.short : !account ? "连接钱包" : (!c ? "输入数量" : st.ok ? "开始秒到跨链" : st.short);
+    go.textContent = busy ? "处理中…" : st.wait || st.retry || !info.ok || (info.chains && info.chains[DST[dst].c] === false) ? st.short : !account ? "连接钱包" : (!c ? "输入数量" : st.ok ? "开始秒到跨链，到账 " + c.d.sym : st.short); // 按钮上写明到账的是哪个币，点之前再看一眼
     go.className = "u2d-go" + (!busy && account && (!c || !st.ok) ? " off" : "");
   }
   function lock(on) {
@@ -607,6 +607,13 @@
     go();
   }
 
+  // 从「本站通道」切过来：客户在那边选好的到账链、到账币、数量一起带过来。以前每次都从「Polygon 的 DAI」重新开始，
+  // 客户选的明明是 USDT，切过来没留意就跨成了 DAI（站长 2026-12-25 转来的客户反馈；链上核过：选 USDT 的都付了 USDT，桥没付错）
+  function preset(o) {
+    if (busy || !o) return;
+    var k = Object.keys(DST).filter(function (x) { return DST[x].key === o.net && DST[x].sym === o.sym; })[0]; if (!k) return;
+    src = "DAI"; dst = k; pick = null; amtStr = String(o.amt || "");
+  }
   function unmount() { clearTimeout(timer); timer = null; host = null; }
   function mountIn(el, id) {
     rid = id; host = el;
@@ -621,7 +628,7 @@
     (account ? Promise.resolve() : A.wallets.silent().then(function (a) { if (a) account = low(a); }, function () { /* 没连过就等客户点 */ }))
       .then(function () { paint(); return loadBal(); }).then(function () { if (pend && (!account || pend.a === account)) track(); }, function () { /* 忽略 */ });
   }
-  A.gale = { mount: mountIn, unmount: unmount, _tronCheck: tronCheck, _analyse: analyse };
+  A.gale = { mount: mountIn, unmount: unmount, preset: preset, _tronCheck: tronCheck, _analyse: analyse };
   // 老网址 #/gale：转到跨链桥页并选好秒到通道
   A.pages.gale = function () {
     try { sessionStorage.setItem("u2d:mode", "fast"); } catch (e) { /* 存不了就落在本站通道，客户自己点一下 */ }

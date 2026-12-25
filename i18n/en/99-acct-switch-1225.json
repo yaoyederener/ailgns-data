@@ -1,0 +1,12 @@
+{
+  "切换账户": "Switch account",
+  "开始秒到跨链，到账 USDT": "Start instant bridge, receive USDT",
+  "开始秒到跨链，到账 DAI": "Start instant bridge, receive DAI",
+  "先到账的是 DAI，要约 {0} 小时 {1} 分钟。到了以后，回到这一页再点一次，才会换成 USDT。想直接收到 USDT，点下面的「秒到通道」。": "DAI arrives first, in about {0} h {1} min. Then come back to this page and tap once more to swap it to USDT. To receive USDT directly, use the instant channel below.",
+  "从钱包里选": "Choose in wallet",
+  "钱包给的还是这个账户。请先在钱包里切到要用的账户，网站几秒内会自动跟着换。": "The wallet returned the same account. Switch to the account you want in your wallet first; this site follows within a few seconds.",
+  "要的是 USDT，怎么到账是 DAI？": "I chose USDT — why did DAI arrive?",
+  "看您走的是哪个通道。「本站通道」往外跨分两步：先到的是 DAI（约 {0} 小时 {1} 分钟），到了以后回「跨链桥」再点一次，才换成 USDT。「秒到通道」按您选的币到账，点之前看一眼按钮上写的是「到账 USDT」还是「到账 DAI」。已经收到 DAI 的别急，币没丢：在「跨链桥」里付出选 DAI、到账选 USDT，换一下就行（Polygon 上要有一点 POL 付 Gas）。": "It depends on the channel. On the site channel, going out takes two steps: DAI arrives first (about {0} h {1} min), then you come back to the bridge page and tap once more to swap it to USDT. On the instant channel you receive the coin you selected; check whether the button says “receive USDT” or “receive DAI” before tapping. If you already received DAI, nothing is lost: on the bridge page pay with DAI and receive USDT (you need a little POL for gas on Polygon).",
+  "钱包里换了账户，网站怎么还是老账户？": "I switched accounts in my wallet but the site still shows the old one?",
+  "在钱包里切到哪个账户，网站几秒内就跟着换到哪个账户。会员有好几个账户的，会员中心上方有「切换账户」，点一下就切。没自动换的，在那一行点「从钱包里选」，在钱包弹窗里选上要用的账户。": "Whichever account you switch to in your wallet, the site follows within a few seconds. Members with several accounts can use “Switch account” above the member center. If it does not follow, tap “Choose in wallet” on that row and select the account you want in the wallet popup."
+}

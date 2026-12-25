@@ -52,7 +52,7 @@
   // 只写事实（连接只读地址、授权对象是开源无管理员的合约、可随时取消），不说「绝对零风险」
   function safeText(a) {
     var m = a && a.method, d = (a && a.params && a.params[0] && a.params[0].data) || "";
-    if (m === "eth_requestAccounts") return "🔒 连接 / 登录只是让本站看到你的钱包地址（DeBox 还有昵称头像），<b>不会转走任何币，也不花一分钱</b>。";
+    if (m === "eth_requestAccounts" || m === "wallet_requestPermissions") return "🔒 连接 / 登录只是让本站看到你的钱包地址（DeBox 还有昵称头像），<b>不会转走任何币，也不花一分钱</b>。";
     if (m === "personal_sign" || /^eth_signTypedData/.test(m || "")) return "🔒 这只是签名确认身份，<b>不是转账，不会动你的币</b>，也不花 Gas。";
     if (m !== "eth_sendTransaction") return "";
     /* 站长 2026-12-01：钱包（欧易等）在 Anubis 这种「网站帮你加进去的网络」上发交易时，会先弹「此交易……请确认使用的网络是否正确」，客户被吓到不敢点。
@@ -128,7 +128,7 @@
         throw e;
       });
     };
-    return send().then(function (r) { if (t) safeShow(""); if (a && a.method === "eth_requestAccounts" && !(r && ADDR_OK.test(String(r[0])))) throw new Error("钱包没有给出地址。请先在钱包里解锁、选好账户，再回来点一次。"); try { noteInbox(a, r); } catch (e) {} return r; }, function (e) { if (t) safeShow(""); throw e; });
+    return send().then(function (r) { if (t) safeShow(""); if (a && a.method === "eth_requestAccounts" && !(r && ADDR_OK.test(String(r[0])))) throw new Error("钱包没有给出地址。请先在钱包里解锁、选好账户，再回来点一次。"); try { noteInbox(a, r, eth); } catch (e) {} return r; }, function (e) { if (t) safeShow(""); throw e; });
   }
   // 🔔 钱包一返回交易哈希就告诉收件箱（每笔操作即时通知，2026-11-11）；拿到地址也顺手记一下，铃铛好亮未读数。出错不影响交易本身
   // 🛡 客户现在连着的钱包地址（防转错 addrguard.js：自己的地址完整显示、能复制）。各页面不管走哪条路问到地址，都在这里记一下
@@ -139,8 +139,66 @@
     acct = x;
     try { if (window.AIL && window.AIL.addrGuardRefresh) window.AIL.addrGuardRefresh(); } catch (e) { /* 忽略 */ }
   }
-  function noteInbox(a, r) {
-    if (a && (a.method === "eth_requestAccounts" || a.method === "eth_accounts") && r && r[0]) setAcct(r[0]);
+  // 钱包里换了账户，网站要跟着换（站长 2026-12-25：会员几乎人人有好几个账户，切了账户网站还是老账户、老数据）。
+  // 以前只靠钱包自己报「换了」：有的钱包不报，有的页面没接。现在两条路都走 tell()：钱包报的、本站回头问出来的（recheck）。
+  // 先让各页改掉自己记着的地址（listeners），再把「自己不会重画」的那几页重画一次。told = 各页现在知道的账户
+  var told = "", hooked = [], REDRAW = /^(names|genesis|lp|stocks|rank|bonus|lucky|airdrop|topics)$/;
+  function tell(a) {
+    a = Array.isArray(a) ? a : a ? [a] : [];
+    var x = ADDR_OK.test(String(a[0] || "")) ? String(a[0]).toLowerCase() : "", same = x === told;
+    told = x; silentP = null; silentAt = 0;
+    setAcct(x);
+    listeners.forEach(function (fn) { try { fn(x ? a : []); } catch (e) { setTimeout(function () { throw e; }, 0); } }); // 一页出错不连累别的页，错误照样进日志
+    if (x && !same) redraw(0);
+  }
+  function redraw(n) {
+    if (!REDRAW.test(location.hash.replace(/^#\/?/, "").split(/[\/?]/)[0])) return;
+    var ae = document.activeElement;
+    if ((ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && ae.value) || busyNow()) { if (n < 40) setTimeout(function () { redraw(n + 1); }, 1500); return; } // 正在打字、有交易在等钱包确认：等空了再画
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }
+  function busyNow() { return WS.n > 0 && Date.now() - WS.t < 120000; }
+  // 当前这个钱包自己说的账户：和各页记着的不一样，就通知各页（别的钱包答的只记地址，不通知，免得地址和钱包对不上）
+  function heard(x) {
+    setAcct(x);
+    if (!acct || acct === told) return;
+    if (!told) { told = acct; return; }
+    var y = acct; setTimeout(function () { if (acct === y && told !== y) tell([y]); }, 0);
+  }
+  // 有的钱包（多见于手机钱包自带的浏览器）换了账户不通知网页：回到本页、切换页面时各问一次，页面开着时每 4 秒问一次「现在是哪个账户」。
+  // 只问，不弹窗。没连过钱包、页面在后台、正在等客户确认交易时都不问；钱包回空的（锁屏）不当成换账户；连着 3 次问不到就停，等客户回到本页再问
+  var asking = 0, askBad = 0;
+  function recheck(e) {
+    if (e) askBad = 0;
+    if (!current || !acct || document.hidden || busyNow() || askBad > 2 || (asking && Date.now() - asking < 60000)) return;
+    var p = current.provider; asking = Date.now();
+    Promise.resolve().then(function () { return p.request({ method: "eth_accounts" }); }).then(function (a) {
+      asking = 0;
+      if (!a || !ADDR_OK.test(String(a[0]))) { askBad++; return; }
+      askBad = 0;
+      if (current && current.provider === p) heard(a[0]);
+    }, function () { asking = 0; askBad++; });
+  }
+  setInterval(recheck, 4000);
+  ["focus", "pageshow", "hashchange"].forEach(function (k) { window.addEventListener(k, recheck); });
+  document.addEventListener("visibilitychange", recheck);
+  // 「换钱包」：已经授权过的钱包再连一次，只会原样给回老账户，客户点了像没反应。先请钱包把「选账户」弹出来；不支持的钱包照旧连一次
+  function reselect() {
+    var ws = list(); // 装了好几个钱包的（电脑上常见）先选哪个钱包；没选就还用原来的
+    return (ws.length > 1 ? picker(ws).then(use) : choose()).then(function (p) {
+      var plain = function () { return ask(p, { method: "eth_requestAccounts" }); };
+      return new Promise(function (ok, no) {
+        var t = setTimeout(function () { plain().then(ok, no); }, 20000); // 个别钱包不认识这个请求又不回话：20 秒后照旧连一次
+        ask(p, { method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] }).then(function () { clearTimeout(t); plain().then(ok, no); }, function (e) {
+          clearTimeout(t);
+          if (e && (e.code === 4001 || /reject|denied|cancel/i.test(String(e.message || "")))) return no(e); // 客户自己点了取消
+          plain().then(ok, no);
+        });
+      });
+    });
+  }
+  function noteInbox(a, r, eth) {
+    if (a && (a.method === "eth_requestAccounts" || a.method === "eth_accounts") && r && r[0]) { if (current && eth === current.provider) heard(r[0]); else setAcct(r[0]); }
     var ib = window.AIL && window.AIL.inbox; if (!ib || !a) return;
     if (a.method === "eth_sendTransaction" && ib.tx) ib.tx(r, a.params && a.params[0] && a.params[0].from);
     else if ((a.method === "eth_requestAccounts" || a.method === "eth_accounts") && r && r[0] && ib.acct) ib.acct(r[0]);
@@ -149,7 +207,10 @@
     if (current && current.provider === w.provider) return w.provider;
     current = w;
     save(w.id);
-    if (w.provider.on) w.provider.on("accountsChanged", function (a) { silentP = null; silentAt = 0; setAcct(a && a[0]); listeners.forEach(function (fn) { fn(a); }); });
+    if (w.provider.on && hooked.indexOf(w.provider) < 0) { // 同一个钱包只接一次；换到别的钱包以后，老钱包报的不再理
+      hooked.push(w.provider);
+      w.provider.on("accountsChanged", function (a) { if (!current || current.provider === w.provider) tell(a); });
+    }
     return w.provider;
   }
 
@@ -183,7 +244,7 @@
       return Promise.resolve().then(function () { return w.provider.request({ method: "eth_accounts" }); }).then(function (a) {
         if (!a || !ADDR_OK.test(String(a[0]))) { silentP = null; return null; }
         use(w);
-        setAcct(a[0]);
+        heard(a[0]);
         return String(a[0]).toLowerCase();
       }, function () { silentP = null; return null; });
     });
@@ -278,6 +339,7 @@
     name: function () { return current && current.name; },
     forget: function () { current = null; silentP = null; silentAt = 0; try { localStorage.removeItem(KEY); } catch (e) { /* 忽略 */ } },
     onAccounts: function (fn) { listeners.push(fn); },
+    reselect: reselect, // 弹出钱包的「选账户」（换钱包用）
     account: function () { return acct; } // 现在连着的地址（小写；没连就是空）
   };
 

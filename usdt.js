@@ -186,6 +186,7 @@
     } else if (!sumLeft) {
       sumLeft = (FEE ? FEE + " DAI" : '<b class="free">0手续费</b>') + " · " + etaTxt + (k === "AU" ? " · 分2步" : twoStep ? " · 换币→过桥" : "");
     }
+    if (k === "AU" && now === 0) warn += '<p class="u2d-warn">先到账的是 DAI，要约 2 小时 10 分钟。到了以后，回到这一页再点一次，才会换成 USDT。想直接收到 USDT，点下面的「秒到通道」。</p>'; // 以前只写在收起来的「详情」里，客户没看见，以为到账就是 USDT
     note = k === "AU" ? "分两步：先过桥约 2 小时 10 分钟（官方桥需等 7200 区块，到账 DAI），到后再点一次换 USDT。"
       : (br && dir === "out") ? "官方桥提出需等 7200 区块确认（约 2 小时 10 分钟），无法加急，等待期间币不会丢。"
       : sw ? "0 平台手续费，成交滑点超 0.5% 自动取消" + (br ? "，官方桥最低 " + BMIN + " DAI。" : "。")
@@ -196,7 +197,7 @@
     var fastBtn = (br && dir === "out") ? '<button type="button" class="u2d-qfast" id="u2d-qfast">⚡ 着急？切换秒到通道（约 20 秒）→</button>' : "";
     el.innerHTML = warn + '<details class="u2d-fold" id="u2d-fold"' + (dtOpen ? " open" : "") + '><summary><span class="u2d-fsum">' + sumLeft + '</span><span class="u2d-fmore">详情</span></summary><div class="u2d-fbody">' + body + "</div></details>" + fastBtn;
     var fd = g("u2d-fold"); if (fd) fd.ontoggle = function () { dtOpen = fd.open; };
-    var fb = g("u2d-qfast"); if (fb) fb.onclick = function () { if (busy) return; mode = "fast"; paintMode(); };
+    var fb = g("u2d-qfast"); if (fb) fb.onclick = function () { if (busy) return; goFast(); };
     dtVis();
   }
   // 明细那一块（步骤条 + 明细行）两样都没有的时候整块收起来，不留一个空框
@@ -465,7 +466,7 @@
       '<p class="note">① 换币走 <b>KyberSwap / ParaSwap 聚合器</b>自动比价；过桥直连 <b>Anubis 官方跨链桥</b>，无本站合约、不经手资金。</p>' +
       '<p class="note">② 本站 0 手续费，官方桥也不收费，仅付链上 Gas；按笔精准授权并提前模拟防失败。</p>' +
       '<p class="note">③ 首次使用建议先小额（如 20 USDT）测试到账后再放大。</p></details></section></div></div>';
-    Array.prototype.forEach.call(g("u2d-mode").querySelectorAll("button"), function (b) { b.onclick = function () { if (busy) return; mode = b.getAttribute("data-mode") === "fast" ? "fast" : "std"; paintMode(); }; });
+    Array.prototype.forEach.call(g("u2d-mode").querySelectorAll("button"), function (b) { b.onclick = function () { if (busy) return; if (b.getAttribute("data-mode") === "fast") return goFast(); mode = "std"; paintMode(); }; });
     paintMode();
     var a1 = g("u2d-a1"); a1.value = amtStr; a1.oninput = function () { onAmt(); paintQbar(); };
     g("u2d-max1").onclick = function () {
@@ -487,6 +488,11 @@
     if (amtStr && has("swap") && !q) onAmt();
   }
   // 换一条链：余额、报价都是那条链上的，清掉重读；这条链不能往外提的话，付出的币拨回这条链上的（sync() 里管）
+  // 去秒到通道：这边已经选好「从 Anubis 提出去」的，把到账的链、到账的币、数量一起带过去（秒到通道只能从 Anubis 往外走，反方向的不带）
+  function goFast() {
+    try { if (mode !== "fast" && from === "A" && A.gale && A.gale.preset) A.gale.preset({ net: net, sym: C(to).sym, amt: amtStr }); } catch (e) { /* 带不过去就按默认的来 */ }
+    mode = "fast"; paintMode();
+  }
   // 两个通道切换：只换显示，不重画页面。秒到通道的内容由 gale.js 画（嵌第三方 GaleBridge 的组件）
   function paintMode() {
     var m = g("u2d-mode"), st = g("u2d-std"), fa = g("u2d-fast");

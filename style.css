@@ -499,6 +499,12 @@ a:active, button:active { opacity: .85; }
 .ownbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 14px; }
 .ownbar b { font-size: 15px; color: var(--gold); }
 .ownbar .muted { margin-left: auto; font-size: 12px; }
+/* 会员区「切换账户」那一行（2026-12-25）：没有别的账户时整行不占地方 */
+.mem-sw { grid-column: 1 / -1; flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 2px 0; font-size: 13px; color: var(--muted); }
+.mem-sw:empty { display: none; }
+.mem-sw .ghost, .mem-sw .mem-no { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 6px 12px; font-size: 13px; }
+.mem-sw b { font-size: 13px; }
+.mem-sw .mem-no { padding: 6px 0; }
 
 /* 导出图片窗口 */
 .export-box { max-width: 560px; max-height: 92vh; overflow-y: auto; }
