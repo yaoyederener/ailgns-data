@@ -168,6 +168,17 @@
       return r.json();
     });
   }
+  // 两个地址的记录合在一起算时：有一个已经是高级就直接用，不等另一个（另一个查链失败或很慢，不该把高级会员拖成没开通）；都不是高级就照旧等两个都查完，有失败就报错
+  function proFirst(ps) {
+    return new Promise(function (ok, no) {
+      var left = ps.length, out = ps.map(function () { return null; }), bad = null;
+      ps.forEach(function (p, i) {
+        p.then(function (t) { out[i] = t; if (t && t.tier === "pro") ok(out.slice()); }, function (e) { bad = bad || e; }).then(function () {
+          if (--left === 0) { if (bad) no(bad); else ok(out); }
+        });
+      });
+    });
+  }
   // 查一个地址是不是会员：按订单认到它名下的付款 + 它自己直接转的付款 + 以前小号代开给它的付款 + 站长手动开通 + 在 OTC 成交过（送初级）；一笔都没有返回 null
   function lookup(addr, asInherit) {
     addr = addr.toLowerCase();
@@ -178,7 +189,7 @@
       // 别人把会员转赠给了这个地址：原地址的全部记录（付款、赠送、OTC 成交）加上这个地址自己的记录一起算，转来的记录标明来源
       // 自己的记录也要算：不然随便一个非会员地址签个名"转赠"过来，就能把这个地址自己的会员顶掉
       if (!asInherit && srv.inheritFrom) {
-        return Promise.all([lookup(srv.inheritFrom, true), lookup(addr, true)]).then(function (r) {
+        return proFirst([lookup(srv.inheritFrom, true), lookup(addr, true)]).then(function (r) {
           var t = r[0], mine = r[1];
           if (!t) { if (mine) mine.inheritFrom = srv.inheritFrom; return { done: mine }; } // 原地址没记录也标上：收过转赠的地址不能再转出
           t.payments.forEach(function (p) { p.inheritFrom = srv.inheritFrom; });
@@ -188,10 +199,14 @@
         });
       }
       trade = srv.otcTrader;
-      var own = srv.giftedTo ? Promise.resolve([]) : ownPayments(addr); // 以前给别人代开过的小号：它的付款算大号的
-      var gift = srv.giftPayer ? ownPayments(srv.giftPayer) : Promise.resolve([]);
+      // 工单 #1640（2026-12-25）：服务器上已有的记录（OTC 成交、下单时锁定了美元价值的付款、站长手动开通）已经够高级，就不再去两条链上翻付款记录。
+      // 高级是最高等级，多查到付款也不会变；以前客户的网络连不上 Polygon 节点，整次查询就报「付款记录暂时查不到」，够格的高级会员一直显示成没开通
+      var man = MANUAL[addr], locked = (srv.payments || []).filter(function (p) { return p.usd; });
+      var sure = tally([man && { tx: man.tx || "manual", usd: man.usd }, trade && { tx: "otc", usd: (trade.vol || 0) >= OTC_PRO_VOL ? PRO_USD : FEE_USD }].concat(locked)).tier === "pro";
+      var own = sure || srv.giftedTo ? Promise.resolve([]) : ownPayments(addr); // 以前给别人代开过的小号：它的付款算大号的
+      var gift = !sure && srv.giftPayer ? ownPayments(srv.giftPayer) : Promise.resolve([]);
       // 按订单付的款：下单时已锁定美元价值（usd）就直接用，不再按现价重算；以前的老订单没有锁定，照旧按价格算
-      var orders = Promise.all((srv.payments || []).map(function (p) {
+      var orders = Promise.all((sure ? locked : srv.payments || []).map(function (p) {
         return p.usd ? Promise.resolve({ method: p.method, chain: p.chain, tx: p.tx, block: p.block, paid: p.paid, usd: p.usd }) : value(method(p.method), p.paid, p.block, p.tx);
       }));
       return Promise.all([own, gift, orders]);
