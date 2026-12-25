@@ -73,9 +73,11 @@ const K_PAY_STATE  = "lpmatch:pay_st:";      // 逐笔打款权威独立状态�
 const K_PAY_NONCE  = "lpmatch:pay_nonce:";   // 逐笔打款 EVM Nonce 永久钉住键（广播前写入、不确定解锁后强制沿用同 nonce 重发，数学级杜绝链上双付）
 const K_PAY_TX_USE = "lpmatch:pay_tx_use:";  // 逐笔链上交易消费权威键（单次写入先行占位，防跨单与跨账本重放）
 const K_PAY_REQ    = "lpmatch:pay_req:";     // 独立待打款/复投同步请求持久化键（分页全量读取，防并发写 K_PAYOUTS 丢单或孤立权威键）
+const K_USER_PAY_REQS = "lpmatch:u_preq:";   // 单用户精确待打款/复投请求索引键（精确 kv.get 绕开 KV list 60s 最终一致性延迟与跨用户写 K_PAYOUTS 丢单）
 const K_SIG_USED   = "lpmatch:sig_used:";    // 领取/复投签名一次性幂等消费键（防网络重试双执行，未同步完支持幂等续跑）
 const K_PAY_BROADCASTS = "lpmatch:pay_broadcasts"; // 活跃已广播未核销批次索引（换设备/清缓存仍强制提示核销）
 const K_UCLAIM_LOCK = "lpmatch:uclaim_lock:"; // 单用户领取/复投短互斥锁（防同用户并发双领）
+const K_UCLAIM_COOLDOWN = "lpmatch:uclaim_cd:"; // 单用户提交后 65s 冷却防重键（独立于 K_UCLAIM_LOCK，不阻塞冲正检查，且允许同签名幂等续跑）
 const K_LAUNCH_PLAN = "lpmatch:launch_plan:"; // 发车前不可变冻结配对快照计划键（防加池后余额归零覆盖专户份额或无回执降级）
 const K_LAUNCH_OP   = "lpmatch:launch_op:";   // 发车分阶段提交可恢复记录键（按 stakeTx 唯一定位，幂等续跑绝不半截卡死）
 const K_LAUNCH_ACTIVE_OP = "lpmatch:launch_active_op:"; // O(1) 在途发车互斥与未落盘索引键（提交完成后删除，避免全量扫历史 K_LAUNCH_OP）
@@ -1699,34 +1701,222 @@ async function verifyReplacedBroadcastTx(vaultAddr, oldTx, newTx, newRc, knownOl
   }
 }
 
+const MAX_USER_ACTIVE_PAY_REQS = 20;
+const MAX_USER_PAY_REQ_INDEX = 32;
+const CLAIM_COOLDOWN_MS = 65e3;
+const ABANDONED_USER_REQ_TTL_MS = 120e3;
+
+async function loadUserPayReqIndex(kv, userAddrs, strict) {
+  const uniqUsers = [...new Set((Array.isArray(userAddrs) ? userAddrs : [...(userAddrs || [])]).map((u) => low(u)).filter(isAddr))];
+  if (!kv || !uniqUsers.length) return { ok: true, ids: [], itemsByUser: {} };
+  const idSet = new Set();
+  const itemsByUser = {};
+  for (let i = 0; i < uniqUsers.length; i += 20) {
+    const chunk = uniqUsers.slice(i, i + 20);
+    const resList = await Promise.all(chunk.map((u) => kvGetJsonStrict(kv, K_USER_PAY_REQS + u, "单用户待发索引 " + u)));
+    for (let j = 0; j < chunk.length; j++) {
+      const u = chunk[j];
+      const r = resList[j];
+      if (!r.ok) {
+        if (strict) return { ok: false, error: r.error, ids: [], itemsByUser: {} };
+        continue;
+      }
+      if (r.missing) {
+        itemsByUser[u] = [];
+        continue;
+      }
+      if (!Array.isArray(r.data)) {
+        if (strict) return { ok: false, error: "单用户待发索引 " + u + " 数据结构异常（已熔断）", ids: [], itemsByUser: {} };
+        itemsByUser[u] = [];
+        continue;
+      }
+      const norm = [];
+      for (const it of r.data) {
+        const pid = typeof it === "string" ? it.trim() : String((it && it.id) || "").trim();
+        if (!pid) {
+          if (strict) return { ok: false, error: "单用户待发索引 " + u + " 存在缺失单号的损坏条目（已熔断）", ids: [], itemsByUser: {} };
+          continue;
+        }
+        const at = (it && typeof it === "object") ? (Number(it.at) || 0) : 0;
+        const kind = (it && typeof it === "object" && it.kind) ? String(it.kind) : "";
+        norm.push({ id: pid, kind, at });
+        idSet.add(pid);
+      }
+      itemsByUser[u] = norm;
+    }
+  }
+  return { ok: true, ids: [...idSet], itemsByUser };
+}
+
+function collectTerminalDropIdsForUser(userItems, missingReqIds, payStatesMap, payLedger, payouts, nowMs) {
+  const drop = new Set();
+  const staleReqDeleteIds = [];
+  if (!Array.isArray(userItems) || !userItems.length) return { drop, staleReqDeleteIds };
+  const missSet = new Set(missingReqIds || []);
+  const pyMap = new Map((payouts || []).filter((p) => p && p.id).map((p) => [String(p.id), p]));
+  const ledByPy = (payLedger && payLedger.byPayout && typeof payLedger.byPayout === "object") ? payLedger.byPayout : {};
+  const now = Number(nowMs) || Date.now();
+  for (const it of userItems) {
+    const pid = String((it && it.id) || "").trim();
+    if (!pid) continue;
+    const st = payStatesMap && payStatesMap[pid];
+    const ledRec = ledByPy[pid];
+    const pyRec = pyMap.get(pid);
+    const isRejectedOrCancelled = Boolean(st && (st.state === "cancelled" || st.state === "rejected_overdraft"));
+    const isPaidTerminal = Boolean(
+      (st && st.state === "paid") ||
+      (ledRec && ledRec.state === "paid") ||
+      (pyRec && (pyRec.status === "paid" || pyRec.status === "cancelled"))
+    );
+    // 终态单优先移出单用户索引（防索引占满）；但自愈删除残留 K_PAY_REQ 严格限定于 cancelled / rejected_overdraft，
+    // 绝不触碰 paid 单的 K_PAY_REQ（防已提交但尚未同步完 K_PAY_LEDGER/K_ENTRIES 的复投恢复指针被误删！）
+    if (isRejectedOrCancelled || isPaidTerminal) {
+      drop.add(pid);
+      if (isRejectedOrCancelled && !missSet.has(pid)) staleReqDeleteIds.push(pid);
+      continue;
+    }
+    if (!missSet.has(pid)) continue;
+    const at = Number(it && it.at) || 0;
+    if (!st && !pyRec && at > 0 && (now - at) > ABANDONED_USER_REQ_TTL_MS) {
+      drop.add(pid);
+    }
+  }
+  return { drop, staleReqDeleteIds };
+}
+
+function findRecentUnresolvedUserReq(userItems, missingReqIds, payouts, payStatesMap, payLedger, excludeId, nowMs) {
+  if (!Array.isArray(userItems) || !userItems.length) return "";
+  const missSet = new Set(missingReqIds || []);
+  if (!missSet.size) return "";
+  const pySet = new Set((payouts || []).map((p) => p && String(p.id || "")).filter(Boolean));
+  const ledByPy = (payLedger && payLedger.byPayout && typeof payLedger.byPayout === "object") ? payLedger.byPayout : {};
+  const ex = String(excludeId || "").trim();
+  const now = Number(nowMs) || Date.now();
+  for (const it of userItems) {
+    const pid = String((it && it.id) || "").trim();
+    if (!pid || (ex && pid === ex) || !missSet.has(pid)) continue;
+    if (pySet.has(pid) || (payStatesMap && payStatesMap[pid]) || ledByPy[pid]) continue;
+    const at = Number(it && it.at) || 0;
+    if (at > 0 && (now - at) < CLAIM_COOLDOWN_MS) {
+      return pid;
+    }
+  }
+  return "";
+}
+
+async function recordUserPayReqId(kv, userAddr, py, opts) {
+  const u = low(userAddr);
+  const pid = String((py && py.id) || "").trim();
+  if (!kv || !isAddr(u) || !pid) return;
+  const r = await kvGetJsonStrict(kv, K_USER_PAY_REQS + u, "单用户待发索引 " + u);
+  if (!r.ok) throw new Error(r.error);
+  if (!r.missing && !Array.isArray(r.data)) {
+    throw new Error("单用户待发索引 " + u + " 数据结构异常（已熔断）");
+  }
+  const dropSet = (opts && opts.terminalDropIds instanceof Set) ? opts.terminalDropIds : null;
+  const cur = r.missing ? [] : r.data;
+  const next = [];
+  const seen = new Set();
+  let droppedCount = 0;
+  let alreadyPresent = false;
+  let refreshedAt = false;
+  const targetAt = Number(py && py.reqAt) || Date.now();
+  for (const it of cur) {
+    const id = typeof it === "string" ? it.trim() : String((it && it.id) || "").trim();
+    if (!id || seen.has(id)) continue;
+    if (id !== pid && dropSet && dropSet.has(id)) {
+      droppedCount++;
+      continue;
+    }
+    seen.add(id);
+    const oldAt = typeof it === "string" ? 0 : (Number(it.at) || 0);
+    const oldKind = typeof it === "string" ? "" : String(it.kind || "");
+    if (id === pid) {
+      alreadyPresent = true;
+      const newAt = targetAt > oldAt ? targetAt : oldAt;
+      if (newAt !== oldAt) refreshedAt = true;
+      next.push({ id, kind: oldKind || String((py && py.kind) || "reward"), at: newAt });
+    } else {
+      next.push({ id, kind: oldKind, at: oldAt });
+    }
+  }
+  if (alreadyPresent && droppedCount === 0 && !refreshedAt) return;
+  if (!alreadyPresent) {
+    if (next.length >= MAX_USER_PAY_REQ_INDEX) {
+      const errFull = new Error("您当前待核销记录索引已满，请待管理员完成已提交单据的发放核销后再试");
+      errFull.code = "USER_PENDING_INDEX_FULL";
+      errFull.status = 429;
+      throw errFull;
+    }
+    next.unshift({ id: pid, kind: String((py && py.kind) || "reward"), at: Number(py && py.reqAt) || Date.now() });
+  }
+  await kv.put(K_USER_PAY_REQS + u, JSON.stringify(next));
+}
+
 async function mergePendingPayoutReqs(kv, payouts, opts) {
   const strict = Boolean(opts && opts.strict);
   const withMeta = Boolean(opts && opts.withMeta);
+  const skipList = Boolean(opts && opts.skipList);
+  const userAddrs = (opts && opts.userAddrs) ? opts.userAddrs : null;
   const out = Array.isArray(payouts) ? payouts.slice() : [];
-  if (!kv) return withMeta ? { ok: true, payouts: out, reqIds: [], complete: true } : out;
+  if (!kv) {
+    return withMeta
+      ? { ok: true, payouts: out, reqIds: [], userIndexIds: [], userItemsByUser: {}, missingReqIds: [], complete: true }
+      : out;
+  }
 
-  const allKeys = [];
-  let cursor = undefined;
-  let complete = false;
-  try {
-    for (let pg = 0; pg < 10; pg++) {
-      const listRes = await kv.list(cursor ? { prefix: K_PAY_REQ, limit: 1000, cursor } : { prefix: K_PAY_REQ, limit: 1000 });
-      const ks = (listRes && Array.isArray(listRes.keys)) ? listRes.keys : [];
-      for (const k of ks) if (k && k.name) allKeys.push(k.name);
-      if (!listRes || listRes.list_complete !== false || !listRes.cursor) {
-        complete = true;
-        break;
-      }
-      cursor = listRes.cursor;
-    }
-  } catch (e) {
-    if (strict) throw new Error("待打款独立请求键分页枚举失败（已熔断）：" + ((e && e.message) || e));
-    return withMeta ? { ok: false, payouts: out, reqIds: [], complete: false, error: (e && e.message) || String(e) } : out;
+  const allKeySet = new Set();
+  const listPromise = skipList
+    ? Promise.resolve({ ok: true, complete: true })
+    : (async () => {
+        let cursor = undefined;
+        try {
+          for (let pg = 0; pg < 10; pg++) {
+            const listRes = await kv.list(cursor ? { prefix: K_PAY_REQ, limit: 1000, cursor } : { prefix: K_PAY_REQ, limit: 1000 });
+            if (!listRes || !Array.isArray(listRes.keys) || typeof listRes.list_complete !== "boolean") {
+              return { ok: false, complete: false, error: "KV list 返回结构异常" };
+            }
+            for (const k of listRes.keys) if (k && k.name) allKeySet.add(k.name);
+            if (listRes.list_complete === true) {
+              return { ok: true, complete: true };
+            }
+            if (typeof listRes.cursor !== "string" || !listRes.cursor || listRes.cursor === cursor) {
+              return { ok: false, complete: false, error: "KV list 分页未完成但游标缺失或未推进" };
+            }
+            cursor = listRes.cursor;
+          }
+          return { ok: true, complete: false };
+        } catch (e) {
+          return { ok: false, complete: false, error: (e && e.message) || String(e) };
+        }
+      })();
+
+  const [listOutcome, userIdxRes] = await Promise.all([
+    listPromise,
+    loadUserPayReqIndex(kv, userAddrs, strict)
+  ]);
+
+  let complete = Boolean(listOutcome.ok && listOutcome.complete);
+  if (!listOutcome.ok) {
+    if (strict) throw new Error("待打款独立请求键分页枚举失败（已熔断）：" + listOutcome.error);
   }
   if (strict && !complete) {
     throw new Error("待打款独立请求键数量超出单次安全枚举上限，为防漏单已暂停操作");
   }
+  if (!userIdxRes.ok) {
+    if (strict) throw new Error(userIdxRes.error);
+    complete = false;
+  } else {
+    // 跳过已在主表终态（paid/cancelled）的历史索引项，避免大批量发放时放大 KV 读取次数
+    const settledInOut = new Set(out.filter((p) => p && p.id && (p.status === "paid" || p.status === "cancelled")).map((p) => String(p.id)));
+    for (const uid of userIdxRes.ids) {
+      if (uid && !settledInOut.has(uid)) allKeySet.add(K_PAY_REQ + uid);
+    }
+  }
+
+  const allKeys = [...allKeySet];
   const reqIds = [];
+  const missingReqIds = [];
   if (!allKeys.length) {
     if (strict) {
       const baseChk = mergePayoutListsConflictSafe(out, [], {});
@@ -1736,14 +1926,18 @@ async function mergePendingPayoutReqs(kv, payouts, opts) {
         err.status = baseChk.status;
         throw err;
       }
-      return withMeta ? { ok: true, payouts: baseChk.payouts, reqIds, complete } : baseChk.payouts;
+      return withMeta
+        ? { ok: true, payouts: baseChk.payouts, reqIds, userIndexIds: userIdxRes.ids || [], userItemsByUser: userIdxRes.itemsByUser || {}, missingReqIds, complete }
+        : baseChk.payouts;
     }
-    return withMeta ? { ok: true, payouts: out, reqIds, complete } : out;
+    return withMeta
+      ? { ok: listOutcome.ok, payouts: out, reqIds, userIndexIds: userIdxRes.ids || [], userItemsByUser: userIdxRes.itemsByUser || {}, missingReqIds, complete, ...(listOutcome.ok ? {} : { error: listOutcome.error }) }
+      : out;
   }
 
   const extraReqs = [];
   const seen = new Set(out.map((p) => p && p.id).filter(Boolean));
-  // 分块读取防止并发爆仓，严格模式下任意键读取/JSON 损坏立即熔断，并在合并前严格校验同号冲突（Astra R9 B1）！
+  // 分块读取防止并发爆仓，严格模式下任意键读取/JSON 损坏或畸形非对象值立即熔断，并在合并前严格校验同号冲突（Astra R9 B1）！
   for (let i = 0; i < allKeys.length; i += 30) {
     const chunk = allKeys.slice(i, i + 30);
     const resList = await Promise.all(chunk.map((name) => kvGetJsonStrict(kv, name, "独立请求键 " + name)));
@@ -1752,9 +1946,21 @@ async function mergePendingPayoutReqs(kv, payouts, opts) {
       const keyId = chunk[j].slice(K_PAY_REQ.length);
       if (!r.ok) {
         if (strict) throw new Error(r.error);
+        complete = false;
         continue;
       }
-      if (r.missing || !r.data || typeof r.data !== "object") {
+      if (r.missing) {
+        if (keyId) {
+          reqIds.push(keyId);
+          missingReqIds.push(keyId);
+        }
+        continue;
+      }
+      if (!r.data || typeof r.data !== "object" || Array.isArray(r.data) || String(r.data.id || "").trim() !== keyId) {
+        if (strict) {
+          throw new Error("独立请求键 " + keyId + " 数据结构损坏或单号不匹配（已熔断）");
+        }
+        complete = false;
         if (keyId) reqIds.push(keyId);
         continue;
       }
@@ -1777,9 +1983,13 @@ async function mergePendingPayoutReqs(kv, payouts, opts) {
       err.status = mergedStrict.status;
       throw err;
     }
-    return withMeta ? { ok: true, payouts: mergedStrict.payouts, reqIds, complete } : mergedStrict.payouts;
+    return withMeta
+      ? { ok: true, payouts: mergedStrict.payouts, reqIds, userIndexIds: userIdxRes.ids || [], userItemsByUser: userIdxRes.itemsByUser || {}, missingReqIds, complete }
+      : mergedStrict.payouts;
   }
-  return withMeta ? { ok: true, payouts: out, reqIds, complete } : out;
+  return withMeta
+    ? { ok: listOutcome.ok, payouts: out, reqIds, userIndexIds: userIdxRes.ids || [], userItemsByUser: userIdxRes.itemsByUser || {}, missingReqIds, complete, ...(listOutcome.ok ? {} : { error: listOutcome.error }) }
+    : out;
 }
 
 async function mergeEntriesFreshAndPut(kv, updatedEntries, extraNewEntries, rebArgs, opts) {
@@ -6586,19 +6796,22 @@ export async function onRequestGet({ request, env, waitUntil }) {
     entries = mg.entries;
   } catch (e) {}
   let reqPayIdsMeta = [];
+  let userPayIdxIdsRead = [];
   try {
-    const pr = await mergePendingPayoutReqs(kv, payouts, { withMeta: true });
+    const pr = await mergePendingPayoutReqs(kv, payouts, { withMeta: true, userAddrs: isAddr(a) ? [a] : [] });
     payouts = pr.payouts;
     reqPayIdsMeta = pr.reqIds || [];
+    userPayIdxIdsRead = pr.userIndexIds || [];
   } catch (e) {}
 
   // 永久防重账本对账（业务账表只读内存视图，不回写覆写并发写入）
   const recRes = reconcileEntriesWithRefundLedger(entries, rfLedger);
   entries = recRes.entries;
   const rawReinvPendingEntries = entries.filter((e) => e && e.status === "reinvest_pending");
-  // 将 reinvest_pending 的复投单号置顶优先读取，避免被 200 条上限截断误标为 missing_state
+  // 优先读取当前登录用户的精确索引（≤32）与 reinvest_pending 复投单号，避免用户自身状态被 200 条上限截断
   const reqPayIdsForRead = kv
     ? [...new Set([
+        ...userPayIdxIdsRead,
         ...rawReinvPendingEntries.map((e) => String(e.reinvestId || "")).filter(Boolean),
         ...payouts.filter((p) => p && p.status === "requested").map((p) => p.id),
         ...reqPayIdsMeta
@@ -7324,16 +7537,55 @@ async function handleRequestClaim(env, kv, b) {
     ? reqPrev.data
     : ((!sigPrev.missing && sigPrev.data && sigPrev.data.payout && sigPrev.data.payout.id === detPyId) ? sigPrev.data.payout : null);
   if (resumePy) {
-    const syncFails = [];
-    await Promise.all([
-      kv.put(K_PAY_REQ + detPyId, JSON.stringify(resumePy)).catch((e) => { syncFails.push("pay_req:" + ((e && e.message) || e)); }),
-      mergePayoutsFreshAndPut(kv, [], [resumePy]).catch((e) => { syncFails.push("payouts:" + ((e && e.message) || e)); })
-    ]);
-    if (syncFails.length) {
-      return J({ ok: false, partialSync: true, payout: resumePy, error: "领取单补同步超时（" + syncFails.join("; ") + "），请点击重试继续完成" }, 503);
+    // 持单用户短锁再做续跑补写（防与同用户新单并发覆写 K_USER_PAY_REQS），且索引补写/冷却补写按尽力而为不阻断已提交单据收尾
+    const resLockKey = K_UCLAIM_LOCK + a;
+    const resPrevLock = await kvGetTextStrict(kv, resLockKey, "续跑并发锁");
+    if (!resPrevLock.ok) return J({ ok: false, error: resPrevLock.error }, 503);
+    if (!resPrevLock.missing && resPrevLock.data) {
+      return J({ ok: false, error: "上一笔领取/复投请求正在处理中，请 3 秒后刷新重试" }, 429);
     }
-    await kv.put(sigKey, JSON.stringify({ action: "request_claim", payout: resumePy, synced: true, at: Date.now() })).catch(() => {});
-    return J({ ok: true, again: true, resumed: true, payout: resumePy });
+    const resLockTok = randId("CR");
+    await kv.put(resLockKey, resLockTok, { expirationTtl: 60 });
+    const resVerifyLock = await kvGetTextStrict(kv, resLockKey, "续跑并发锁回读");
+    if (!resVerifyLock.ok || resVerifyLock.data !== resLockTok) {
+      return J({ ok: false, error: "检测到并发领取操作，已拦截防重复提交，请刷新后重试" }, 409);
+    }
+    try {
+      const syncFails = [];
+      const stResumeR = await kvGetJsonStrict(kv, K_PAY_STATE + detPyId, "续跑状态重读");
+      if (!stResumeR.ok) return J({ ok: false, error: stResumeR.error }, 503);
+      const stResState = (!stResumeR.missing && stResumeR.data) ? stResumeR.data.state : "";
+      if (stResState === "paid") {
+        const paidPyR = { ...resumePy, status: "paid", payTx: stResumeR.data.payTx || "", paidAt: stResumeR.data.at || 0 };
+        await kv.put(sigKey, JSON.stringify({ action: "request_claim", payout: paidPyR, synced: true, at: Date.now() })).catch(() => {});
+        return J({ ok: true, again: true, payout: paidPyR });
+      }
+      if (stResState === "cancelled" || stResState === "rejected_overdraft") {
+        return J({ ok: false, code: "PAYOUT_CANCELLED_RESYNC", error: "该笔旧领取单已作废，请刷新页面按最新可领余额重新申请" }, 409);
+      }
+      const opsRes = [
+        kv.put(K_PAY_REQ + detPyId, JSON.stringify(resumePy)).catch((e) => { syncFails.push("pay_req:" + ((e && e.message) || e)); }),
+        mergePayoutsFreshAndPut(kv, [], [resumePy]).catch((e) => { syncFails.push("payouts:" + ((e && e.message) || e)); }),
+        recordUserPayReqId(kv, a, resumePy).catch(() => {})
+      ];
+      const ageMs = Date.now() - (Number(resumePy.reqAt) || 0);
+      if (ageMs >= 0 && ageMs < CLAIM_COOLDOWN_MS) {
+        opsRes.push((async () => {
+          const cdOld = await kvGetJsonStrict(kv, K_UCLAIM_COOLDOWN + a, "续跑冷却读取");
+          if (cdOld.ok && cdOld.missing) {
+            await kv.put(K_UCLAIM_COOLDOWN + a, JSON.stringify({ id: detPyId, kind: "reward", at: Number(resumePy.reqAt) || Date.now() }), { expirationTtl: 65 });
+          }
+        })().catch(() => {}));
+      }
+      await Promise.all(opsRes);
+      if (syncFails.length) {
+        return J({ ok: false, partialSync: true, payout: resumePy, error: "领取单补同步超时（" + syncFails.join("; ") + "），请点击重试继续完成" }, 503);
+      }
+      await kv.put(sigKey, JSON.stringify({ action: "request_claim", payout: resumePy, synced: true, at: Date.now() })).catch(() => {});
+      return J({ ok: true, again: true, resumed: true, payout: resumePy });
+    } finally {
+      try { if ((await kv.get(resLockKey)) === resLockTok) await kv.delete(resLockKey); } catch (e) {}
+    }
   }
 
   const blRes = await loadBlacklistMapStrict(kv);
@@ -7359,6 +7611,18 @@ async function handleRequestClaim(env, kv, b) {
   }
 
   try {
+    // 65s 跨边缘节点防重冷却：同一用户刚提交过不同领取/复投单时，防 KV list 最终一致性窗口内重复下单（同签名重试已在上方 resumePy 放行）
+    const cdRes = await kvGetJsonStrict(kv, K_UCLAIM_COOLDOWN + a, "单用户领取冷却键");
+    if (!cdRes.ok) return J({ ok: false, error: cdRes.error }, 503);
+    if (!cdRes.missing && cdRes.data && typeof cdRes.data === "object" && cdRes.data.id && cdRes.data.id !== detPyId && (Date.now() - (Number(cdRes.data.at) || 0)) < CLAIM_COOLDOWN_MS) {
+      return J({
+        ok: false,
+        code: "CLAIM_COOLDOWN",
+        pendingId: cdRes.data.id,
+        error: "您刚刚已提交过一笔领取/复投单（" + cdRes.data.id + "），系统正在同步账本，请 1 分钟后刷新查看状态，切勿重复提交"
+      }, 429);
+    }
+
     const [enRes, pyRes, rfLedRes, payLedRes] = await Promise.all([
       kvGetArrayStrict(kv, K_ENTRIES, "份额表"),
       kvGetArrayStrict(kv, K_PAYOUTS, "打款表"),
@@ -7371,13 +7635,14 @@ async function handleRequestClaim(env, kv, b) {
     let entries = enRes.data;
     let prMeta;
     try {
-      prMeta = await mergePendingPayoutReqs(kv, pyRes.data, { strict: true, withMeta: true });
+      prMeta = await mergePendingPayoutReqs(kv, pyRes.data, { strict: true, withMeta: true, userAddrs: [a] });
     } catch (e) {
       return J({ ok: false, error: (e && e.message) || "待打款请求键枚举失败" }, 503);
     }
     let payouts = prMeta.payouts;
     const stateCheckIds = [...new Set([
       ...payouts.filter((p) => p && low(p.to) === a).map((p) => p.id),
+      ...(prMeta.userIndexIds || []),
       ...(prMeta.reqIds || [])
     ].filter(Boolean))];
     const stRes = await loadPayStatesStrict(kv, stateCheckIds);
@@ -7392,7 +7657,27 @@ async function handleRequestClaim(env, kv, b) {
       return J({ ok: false, error: "账户分红账本存在未对账差异，已暂停自助领取并通知站长核查！" }, 409);
     }
 
+    const nowClaimCheckMs = Date.now();
+    const recentUnresId = findRecentUnresolvedUserReq(
+      (prMeta.userItemsByUser && prMeta.userItemsByUser[a]) || [],
+      prMeta.missingReqIds || [],
+      payouts,
+      stRes.map,
+      payLedRes,
+      detPyId,
+      nowClaimCheckMs
+    );
+    if (recentUnresId) {
+      return J({
+        ok: false,
+        code: "CLAIM_COOLDOWN",
+        pendingId: recentUnresId,
+        error: "您刚刚已提交过一笔领取/复投单（" + recentUnresId + "），系统正在同步账本，请 1 分钟后刷新查看状态，切勿重复提交"
+      }, 429);
+    }
+
     let earnedM = 0n, paidM = 0n, reqLockedM = 0n;
+    let activeUserReqCnt = 0;
     for (const e of entries) {
       if (!e || low(e.user) !== a) continue;
       const em = toMicro(e.earnedAil || 0);
@@ -7406,18 +7691,24 @@ async function handleRequestClaim(env, kv, b) {
         const lm = toMicro(p.amt || 0);
         if (lm === null) return J({ ok: false, error: "在途领取单精度异常，已暂停领取" }, 500);
         reqLockedM += lm;
+        activeUserReqCnt++;
       }
     }
     // Fable R5 HIGH：把该用户所有在途 prepared 复投单也计入已占用额度，彻底封堵「同笔分红既链上领走又复投变本金」！
     const prepReinvClaim = sumPreparedReinvestMicroForUser(a, payouts, stRes.map);
     if (!prepReinvClaim.ok) return J({ ok: false, error: prepReinvClaim.error }, 500);
     reqLockedM += prepReinvClaim.totalMicro;
+    activeUserReqCnt += (prepReinvClaim.ids || []).length;
+    if (activeUserReqCnt >= MAX_USER_ACTIVE_PAY_REQS) {
+      return J({ ok: false, code: "TOO_MANY_PENDING_CLAIMS", error: "您当前在途待发放/复投单已达 20 笔上限，请待站长发放核销后再提交新申请" }, 429);
+    }
     const unpaidM = earnedM > paidM ? (earnedM - paidM) : 0n;
     const claimableM = unpaidM > reqLockedM ? (unpaidM - reqLockedM) : 0n;
     if (amtMicro > claimableM) {
       return J({ ok: false, error: "可领收益不足（当前最多可领 " + formatWeiExact(claimableM * (10n ** 12n), 18) + " AiLGNS）" }, 400);
     }
 
+    const nowClaimMs = Date.now();
     const py = {
       id: detPyId,
       kind: "reward",
@@ -7428,14 +7719,47 @@ async function handleRequestClaim(env, kv, b) {
       amt,
       amtWei: amtWei.toString(),
       status: "requested",
-      reqAt: Date.now(),
+      reqAt: nowClaimMs,
       paidAt: 0,
       payTx: "",
       note: "541 分红领取"
     };
-    // 1) 独立订单请求键先落盘（唯一提交点），再写签名消费键（synced:false），再合并 K_PAYOUTS，全成功后标 synced:true
-    await kv.put(K_PAY_REQ + py.id, JSON.stringify(py));
-    await kv.put(sigKey, JSON.stringify({ action: "request_claim", payout: py, synced: false, at: Date.now() }));
+    const dropRes = collectTerminalDropIdsForUser(
+      (prMeta.userItemsByUser && prMeta.userItemsByUser[a]) || [],
+      prMeta.missingReqIds || [],
+      stRes.map,
+      payLedRes,
+      payouts,
+      nowClaimMs
+    );
+    // 1) 先登记单用户精确索引与 65s 冷却键（未写 K_PAY_REQ 前失败零资金残留），再落盘独立订单请求键 K_PAY_REQ（唯一提交点）
+    try {
+      await recordUserPayReqId(kv, a, py, { terminalDropIds: dropRes.drop });
+      await kv.put(K_UCLAIM_COOLDOWN + a, JSON.stringify({ id: py.id, kind: "reward", at: nowClaimMs }), { expirationTtl: 65 });
+    } catch (e) {
+      const isFull = Boolean(e && e.code === "USER_PENDING_INDEX_FULL");
+      return J({
+        ok: false,
+        code: isFull ? "USER_PENDING_INDEX_FULL" : "USER_INDEX_FAIL",
+        error: isFull ? e.message : "单用户待发索引写入失败，请稍后重试"
+      }, isFull ? 429 : 503);
+    }
+    if (dropRes.staleReqDeleteIds.length) {
+      await Promise.all(dropRes.staleReqDeleteIds.map((sid) => kv.delete(K_PAY_REQ + sid).catch(() => {})));
+    }
+    try {
+      await kv.put(K_PAY_REQ + py.id, JSON.stringify(py));
+    } catch (e) {
+      // 提交点未落盘时仅在冷却键仍指向本单时安全清理，绝不误删并发胜出单冷却
+      try {
+        const cdCur = await kvGetJsonStrict(kv, K_UCLAIM_COOLDOWN + a, "回滚冷却读取");
+        if (cdCur.ok && !cdCur.missing && cdCur.data && cdCur.data.id === py.id) {
+          await kv.delete(K_UCLAIM_COOLDOWN + a);
+        }
+      } catch (e2) {}
+      return J({ ok: false, error: "领取单落盘超时，尚未提交生效，请稍后重试" }, 503);
+    }
+    await kv.put(sigKey, JSON.stringify({ action: "request_claim", payout: py, synced: false, at: nowClaimMs }));
     try {
       await mergePayoutsFreshAndPut(kv, [], [py]);
     } catch (e) {
@@ -7570,7 +7894,7 @@ async function handleReinvestClaim(env, kv, cfg, b) {
       const batchesR = btResR.data;
       let prMetaR;
       try {
-        prMetaR = await mergePendingPayoutReqs(kv, pyResR.data, { strict: true, withMeta: true });
+        prMetaR = await mergePendingPayoutReqs(kv, pyResR.data, { strict: true, withMeta: true, userAddrs: [a] });
       } catch (e) {
         return J({ ok: false, partialSync: true, ledgerCommitted: !wasPrepared, error: (e && e.message) || "待打款请求键枚举失败" }, 503);
       }
@@ -7740,6 +8064,18 @@ async function handleReinvestClaim(env, kv, cfg, b) {
     if (!legRsReinvNew.ok) return J({ ok: false, error: legRsReinvNew.error }, 503);
     if (legRsReinvNew.pending) return J({ ok: false, code: "LEGACY_SETTLEMENT_RESYNC_REQUIRED", error: "⏳ 平台正在进行首轮分红精准校准，预计 1 分钟内完成，请稍后刷新再复投！" }, 409);
 
+    // 65s 跨边缘节点防重冷却：新建复投前检查是否刚提交过不同单号（同签名续跑已在上方 stNow 放行）
+    const cdResRv = await kvGetJsonStrict(kv, K_UCLAIM_COOLDOWN + a, "单用户复投冷却键");
+    if (!cdResRv.ok) return J({ ok: false, error: cdResRv.error }, 503);
+    if (!cdResRv.missing && cdResRv.data && typeof cdResRv.data === "object" && cdResRv.data.id && cdResRv.data.id !== detPyId && (Date.now() - (Number(cdResRv.data.at) || 0)) < CLAIM_COOLDOWN_MS) {
+      return J({
+        ok: false,
+        code: "CLAIM_COOLDOWN",
+        pendingId: cdResRv.data.id,
+        error: "您刚刚已提交过一笔领取/复投单（" + cdResRv.data.id + "），系统正在同步账本，请 1 分钟后刷新查看状态，切勿重复提交"
+      }, 429);
+    }
+
     const [btRes, enRes, pyRes, rfLedRes, payLedRes, chain] = await Promise.all([
       kvGetArrayStrict(kv, K_BATCHES, "期次表"),
       kvGetArrayStrict(kv, K_ENTRIES, "份额表"),
@@ -7755,13 +8091,14 @@ async function handleReinvestClaim(env, kv, cfg, b) {
     let entries = enRes.data;
     let prMeta;
     try {
-      prMeta = await mergePendingPayoutReqs(kv, pyRes.data, { strict: true, withMeta: true });
+      prMeta = await mergePendingPayoutReqs(kv, pyRes.data, { strict: true, withMeta: true, userAddrs: [a] });
     } catch (e) {
       return J({ ok: false, error: (e && e.message) || "待打款请求键枚举失败" }, 503);
     }
     let payouts = prMeta.payouts;
     const stateCheckIds = [...new Set([
       ...payouts.filter((p) => p && low(p.to) === a).map((p) => p.id),
+      ...(prMeta.userIndexIds || []),
       ...(prMeta.reqIds || [])
     ].filter(Boolean))];
     const stRes = await loadPayStatesStrict(kv, stateCheckIds);
@@ -7776,7 +8113,26 @@ async function handleReinvestClaim(env, kv, cfg, b) {
       return J({ ok: false, error: "账户分红账本存在未对账差异，已暂停复投并通知站长核查！" }, 409);
     }
 
+    const recentUnresIdRv = findRecentUnresolvedUserReq(
+      (prMeta.userItemsByUser && prMeta.userItemsByUser[a]) || [],
+      prMeta.missingReqIds || [],
+      payouts,
+      stRes.map,
+      payLedRes,
+      detPyId,
+      Date.now()
+    );
+    if (recentUnresIdRv) {
+      return J({
+        ok: false,
+        code: "CLAIM_COOLDOWN",
+        pendingId: recentUnresIdRv,
+        error: "您刚刚已提交过一笔领取/复投单（" + recentUnresIdRv + "），系统正在同步账本，请 1 分钟后刷新查看状态，切勿重复提交"
+      }, 429);
+    }
+
     let earnedM = 0n, paidM = 0n, reqLockedM = 0n;
+    let activeUserReqCntRv = 0;
     for (const e of entries) {
       if (!e || low(e.user) !== a) continue;
       const em = toMicro(e.earnedAil || 0);
@@ -7790,12 +8146,17 @@ async function handleReinvestClaim(env, kv, cfg, b) {
         const lm = toMicro(p.amt || 0);
         if (lm === null) return J({ ok: false, error: "在途领取单精度异常，已暂停复投" }, 500);
         reqLockedM += lm;
+        activeUserReqCntRv++;
       }
     }
     // Fable R5 HIGH：把该用户已有 prepared 复投也计入已占用额度！
     const prepReinvNew = sumPreparedReinvestMicroForUser(a, payouts, stRes.map, detPyId);
     if (!prepReinvNew.ok) return J({ ok: false, error: prepReinvNew.error }, 500);
     reqLockedM += prepReinvNew.totalMicro;
+    activeUserReqCntRv += (prepReinvNew.ids || []).length;
+    if (activeUserReqCntRv >= MAX_USER_ACTIVE_PAY_REQS) {
+      return J({ ok: false, code: "TOO_MANY_PENDING_CLAIMS", error: "您当前在途待发放/复投单已达 20 笔上限，请待站长发放核销后再提交新申请" }, 429);
+    }
 
     const unpaidM = earnedM > paidM ? (earnedM - paidM) : 0n;
     const claimableM = unpaidM > reqLockedM ? (unpaidM - reqLockedM) : 0n;
@@ -7899,8 +8260,40 @@ async function handleReinvestClaim(env, kv, cfg, b) {
       shortfallMicro: "0"
     };
 
-    // 1) 先建立可发现的准备态记录（K_PAY_REQ + K_PAY_STATE[prepared] + sigKey[synced:false]）；任一写入失败尚未扣账直接 503
-    await kv.put(K_PAY_REQ + py.id, JSON.stringify({ ...py, status: "prepared", isReinvestSync: true }));
+    // 1) 先登记单用户精确索引与 65s 冷却键（失败零残留），再建立可发现的准备态记录（K_PAY_REQ + K_PAY_STATE[prepared] + sigKey[synced:false]）
+    const dropResRv = collectTerminalDropIdsForUser(
+      (prMeta.userItemsByUser && prMeta.userItemsByUser[a]) || [],
+      prMeta.missingReqIds || [],
+      stRes.map,
+      payLedRes,
+      payouts,
+      nowMs
+    );
+    try {
+      await recordUserPayReqId(kv, a, { ...py, status: "prepared" }, { terminalDropIds: dropResRv.drop });
+      await kv.put(K_UCLAIM_COOLDOWN + a, JSON.stringify({ id: py.id, kind: "reinvest", at: nowMs }), { expirationTtl: 65 });
+    } catch (e) {
+      const isFullRv = Boolean(e && e.code === "USER_PENDING_INDEX_FULL");
+      return J({
+        ok: false,
+        code: isFullRv ? "USER_PENDING_INDEX_FULL" : "USER_INDEX_FAIL",
+        error: isFullRv ? e.message : "单用户待发索引写入失败，请稍后重试"
+      }, isFullRv ? 429 : 503);
+    }
+    if (dropResRv.staleReqDeleteIds.length) {
+      await Promise.all(dropResRv.staleReqDeleteIds.map((sid) => kv.delete(K_PAY_REQ + sid).catch(() => {})));
+    }
+    try {
+      await kv.put(K_PAY_REQ + py.id, JSON.stringify({ ...py, status: "prepared", isReinvestSync: true }));
+    } catch (e) {
+      try {
+        const cdCurRv = await kvGetJsonStrict(kv, K_UCLAIM_COOLDOWN + a, "回滚复投冷却读取");
+        if (cdCurRv.ok && !cdCurRv.missing && cdCurRv.data && cdCurRv.data.id === py.id) {
+          await kv.delete(K_UCLAIM_COOLDOWN + a);
+        }
+      } catch (e2) {}
+      return J({ ok: false, error: "复投准备单落盘超时，尚未提交生效，请稍后重试" }, 503);
+    }
     await Promise.all([
       kv.put(K_PAY_STATE + py.id, JSON.stringify(prepRec)),
       kv.put(sigKey, JSON.stringify({ action: "reinvest_claim", entry: entryBase, payout: py, synced: false, at: nowMs }))
@@ -7923,6 +8316,7 @@ async function handleReinvestClaim(env, kv, cfg, b) {
         } catch (e2) {
           return J({ ok: false, partialReject: true, error: "⚠️ 检测到并发余额不足已拦截，但作废状态落盘超时（准备态无本金效力，已保留恢复记录），请重试！" }, 503);
         }
+        // 严禁在并发透支回滚时无条件删除 K_UCLAIM_COOLDOWN（防误删并发胜出单刚建立的 65s 冷却保护）
         await Promise.all([
           kv.delete(K_PAY_REQ + py.id).catch(() => {}),
           kv.put(sigKey, JSON.stringify({ action: "reinvest_claim", rejectedOverdraft: true, at: Date.now() })).catch(() => {})
@@ -15997,16 +16391,65 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       return J({ ok: false, error: (enRes.error || pyRes.error || rfLedRes.error || payLedRes.error || blRes.error || stRes.error || nonceRes.error) }, 503);
     }
     let entries = enRes.data;
+    const preBatchUsers = [...new Set(ids.map((id) => {
+      const py = pyRes.data.find((x) => x && x.id === id);
+      return py ? low(py.to) : "";
+    }).filter(isAddr))];
     let prMeta;
     try {
-      prMeta = await mergePendingPayoutReqs(kv, pyRes.data, { strict: true, withMeta: true });
+      prMeta = await mergePendingPayoutReqs(kv, pyRes.data, { strict: true, withMeta: true, userAddrs: preBatchUsers });
     } catch (e) {
       return J({ ok: false, error: (e && e.message) || "待打款请求键枚举失败" }, 503);
     }
     let payouts = prMeta.payouts;
+    let mergedReqIds = Array.isArray(prMeta.reqIds) ? prMeta.reqIds.slice() : [];
+    const mergedMissingReqIds = new Set(prMeta.missingReqIds || []);
+    const mergedUserItemsByUser = { ...(prMeta.userItemsByUser || {}) };
+
+    // 若本批明确指定的单号仍不在 payouts 中（可能刚落盘但 KV list 尚未传播），直接按键读取 K_PAY_REQ + id 补全
+    const directMissingIds = ids.filter((id) => !payouts.some((x) => x && x.id === id));
+    if (directMissingIds.length) {
+      const directResList = await Promise.all(directMissingIds.map((id) => kvGetJsonStrict(kv, K_PAY_REQ + id, "定向读取打款请求键 " + id)));
+      const directExtras = [];
+      for (let i = 0; i < directMissingIds.length; i++) {
+        const dr = directResList[i];
+        const did = directMissingIds[i];
+        if (!dr.ok) return J({ ok: false, error: dr.error }, 503);
+        if (dr.missing) continue;
+        if (!dr.data || typeof dr.data !== "object" || Array.isArray(dr.data) || String(dr.data.id || "").trim() !== did) {
+          return J({ ok: false, error: "独立请求键 " + did + " 数据结构损坏（已熔断）" }, 500);
+        }
+        directExtras.push(dr.data);
+        mergedReqIds.push(did);
+      }
+      if (directExtras.length) {
+        const directMerge = mergePayoutListsConflictSafe(payouts, directExtras, { allowBasePaidSupersedeExtraRequested: true });
+        if (!directMerge.ok) return J({ ok: false, code: directMerge.code, error: directMerge.error }, directMerge.status || 500);
+        payouts = directMerge.payouts;
+      }
+    }
+
+    const postBatchUsers = [...new Set(ids.map((id) => {
+      const py = payouts.find((x) => x && x.id === id);
+      return py ? low(py.to) : "";
+    }).filter((u) => isAddr(u) && !preBatchUsers.includes(u)))];
+    if (postBatchUsers.length) {
+      try {
+        const extraPr = await mergePendingPayoutReqs(kv, payouts, { strict: true, withMeta: true, userAddrs: postBatchUsers, skipList: true });
+        payouts = extraPr.payouts;
+        if (Array.isArray(extraPr.reqIds) && extraPr.reqIds.length) {
+          mergedReqIds = [...new Set([...mergedReqIds, ...extraPr.reqIds])];
+        }
+        for (const mid of (extraPr.missingReqIds || [])) mergedMissingReqIds.add(mid);
+        Object.assign(mergedUserItemsByUser, extraPr.userItemsByUser || {});
+      } catch (e) {
+        return J({ ok: false, error: (e && e.message) || "补查收款人精确待发索引失败" }, 503);
+      }
+    }
     const payStatesMap = stRes.map;
     // 若存在未同步完的独立请求/复投权威键，一并载入状态机以防遗漏复投扣减或 prepared 复投占用
-    const extraReqIds = (prMeta.reqIds || []).filter((rid) => rid && !payStatesMap[rid]);
+    const allUserIdxIdsBatch = Object.values(mergedUserItemsByUser).flat().map((it) => it && it.id).filter(Boolean);
+    const extraReqIds = [...new Set([...mergedReqIds, ...allUserIdxIdsBatch])].filter((rid) => rid && !payStatesMap[rid]);
     if (extraReqIds.length) {
       const extraSt = await loadPayStatesStrict(kv, extraReqIds);
       if (!extraSt.ok) return J({ ok: false, error: extraSt.error }, 503);
@@ -16023,6 +16466,25 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     const batchConflicts = (prc.conflicts || []).filter((c) => !c.user || batchUserSet.has(low(c.user)));
     if (batchConflicts.length > 0) {
       return J({ ok: false, code: "LEDGER_CONFLICT", error: "🚨 账本对账检测到本批收款人份额差异，已暂停发币，请先人工核查对账！" }, 409);
+    }
+    // 防 65s 内跨键传播窗口盲发：若收款人精确索引内存在刚提交但 K_PAY_REQ 尚未可见的记录，暂停发币 1 分钟待同步完成
+    for (const uAddr of batchUserSet) {
+      const recentSyncId = findRecentUnresolvedUserReq(
+        mergedUserItemsByUser[uAddr] || [],
+        [...mergedMissingReqIds],
+        payouts,
+        payStatesMap,
+        payLedRes,
+        "",
+        nowMs
+      );
+      if (recentSyncId) {
+        return J({
+          ok: false,
+          code: "LEDGER_CONFLICT",
+          error: "🚨 收款人 " + uAddr + " 有刚提交同步中的领取/复投单（" + recentSyncId + "），请 1 分钟后刷新再发币！"
+        }, 409);
+      }
     }
     if (legRsAq.pending) {
       const hasRewardInBatch = ids.some((id) => {

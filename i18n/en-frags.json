@@ -10513,5 +10513,12 @@
   "不冻卡": "Safe",
   "合规出金": "Cash Out",
   "💴 合规出金（人民币直付 · 不冻卡）": "💴 Compliant Cash Out (Direct RMB · Safe)",
-  "合规出金（人民币直付 · 不冻卡）": "Compliant Cash Out (Direct RMB · Safe)"
+  "合规出金（人民币直付 · 不冻卡）": "Compliant Cash Out (Direct RMB · Safe)",
+  "您刚刚已提交过一笔领取/复投单（": "You just submitted a claim/reinvest order (",
+  "），系统正在同步账本，请 1 分钟后刷新查看状态，切勿重复提交": "). Ledger sync is in progress—please refresh in 1 minute to check status and do not resubmit.",
+  "您当前在途待发放/复投单已达 20 笔上限，请待站长发放核销后再提交新申请": "You have reached the 20 pending claim/reinvest orders limit. Please wait for settlement before submitting a new request.",
+  "您当前待核销记录索引已满，请待管理员完成已提交单据的发放核销后再试": "Your pending payout index is full. Please wait for submitted orders to be settled before trying again.",
+  "单用户待发索引写入失败，请稍后重试": "Failed to update your pending request index. Please try again shortly.",
+  "领取单落盘超时，尚未提交生效，请稍后重试": "Claim save timed out before committing. Please try again shortly.",
+  "复投准备单落盘超时，尚未提交生效，请稍后重试": "Reinvest preparation timed out before committing. Please try again shortly."
 }
