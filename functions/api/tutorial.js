@@ -8,10 +8,11 @@
 // POST { action:"del", id }                 + x-key → 删除（视频分段一起删）
 // 口令只认工单后台那一个（FEEDBACK_KEY / BACKUP_KEY），放在请求头里，不进网址
 // KV：tv:list [{ id, title, size, type, n, t, ok }]；tv:<id>:<i> 视频分段（不设过期，教程长期留着）
+import { adminKeyOk, safeJsonBody, validateVideoMagic, VID_SERVE_HEADERS } from "../../lib/sec.js";
 const PART = 8 * 1024 * 1024, TOTAL = 200 * 1024 * 1024, MAX_ITEMS = 60;
 const VID_OK = /^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/i;
 const json = (o, s, h) => Response.json(o, { status: s || 200, headers: Object.assign({ "cache-control": "no-store" }, h || {}) });
-const keyOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
+const keyOk = (env, k) => adminKeyOk(env, k);
 const getList = async (kv) => (await kv.get("tv:list", "json")) || [];
 const CAT = (c) => (c === "otc" || c === "off" ? c : "");
 const pub = (x) => ({ id: x.id, title: x.title, size: x.size, t: x.t, ok: !!x.ok, cat: CAT(x.cat) });
@@ -40,7 +41,8 @@ function stream(ctx, kv, x) {
       await w.close();
     } catch (e) { try { await w.abort(e); } catch (z) { /* 客户端已经断开 */ } }
   })());
-  const h = { "content-type": type, "accept-ranges": "bytes", "cache-control": "public, max-age=86400" };
+  const safeType = VID_OK.test(type) ? type : "video/mp4";
+  const h = Object.assign({ "content-type": safeType, "accept-ranges": "bytes", "cache-control": "public, max-age=86400" }, VID_SERVE_HEADERS);
   if (partial) h["content-range"] = "bytes " + start + "-" + end + "/" + total;
   return new Response(readable, { status: partial ? 206 : 200, headers: h });
 }
@@ -57,7 +59,7 @@ export async function onRequestGet(ctx) {
   }
   const k = ctx.request.headers.get("x-key");
   if (k) {
-    if (!keyOk(ctx.env, k)) return json({ error: "口令不对" }, 403);
+    if (!(await keyOk(ctx.env, k))) return json({ error: "口令不对" }, 403);
     return json({ list: list.map(pub), admin: true, max: TOTAL });
   }
   return json({ list: list.filter((x) => x.ok).map(pub) }, 200, { "cache-control": "public, max-age=60" });
@@ -66,7 +68,7 @@ export async function onRequestGet(ctx) {
 export async function onRequestPost(ctx) {
   const kv = ctx.env.TEAM_KV, u = new URL(ctx.request.url);
   if (!kv) return new Response("no kv", { status: 503 });
-  if (!keyOk(ctx.env, ctx.request.headers.get("x-key"))) return json({ error: "口令不对" }, 403);
+  if (!(await keyOk(ctx.env, ctx.request.headers.get("x-key")))) return json({ error: "口令不对" }, 403);
   const list = await getList(kv);
   const save = () => kv.put("tv:list", JSON.stringify(list));
 
@@ -80,14 +82,32 @@ export async function onRequestPost(ctx) {
     if (Number(ctx.request.headers.get("content-length") || 0) > PART) return json({ error: "视频分段不对，请刷新页面重新传" }, 400);
     const buf = await ctx.request.arrayBuffer();
     if (buf.byteLength !== want) return json({ error: "这一段没传完整（网络断了），请再传一次", retry: 1 }, 400);
-    await kv.put("tv:" + id + ":" + i, buf);
+    if (i === 0) {
+      const vm = validateVideoMagic(buf, x.type);
+      if (!vm.ok) return json({ error: vm.error }, 400);
+    }
+    await kv.put("tv:" + id + ":" + i, buf, { metadata: { size: buf.byteLength, m0: i === 0 ? 1 : 0 } });
     if (i < x.n - 1) return json({ ok: true, i, done: false });
+    if (x.n > 1) {
+      for (let k = 0; k < x.n - 1; k++) {
+        const c = await kv.getWithMetadata("tv:" + id + ":" + k, "stream");
+        if (c && c.value && typeof c.value.cancel === "function") {
+          await c.value.cancel().catch(() => {});
+        }
+        const metaSz = c && c.metadata ? Number(c.metadata.size) : 0;
+        if (!c || !c.value || metaSz !== PART || (k === 0 && !(c.metadata && c.metadata.m0 === 1))) {
+          return json({ error: "存在未传完的视频分段，请重新上传", retry: 1 }, 400);
+        }
+      }
+    }
     x.ok = true; x.t = Date.now();
     await save();
     return json({ ok: true, i, done: true });
   }
 
-  let b; try { b = await ctx.request.json(); } catch (e) { return json({ error: "bad json" }, 400); }
+  const parsed = await safeJsonBody(ctx.request, 65536);
+  if (!parsed.ok) return json({ error: "bad json" }, 400);
+  const b = parsed.body;
   if (b.action === "new") {
     const title = String(b.title || "").trim().slice(0, 40), size = Number(b.size), type = String(b.type || "").split(";")[0].trim();
     if (!title) return json({ error: "请先写标题" }, 400);

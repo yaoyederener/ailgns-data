@@ -9,11 +9,12 @@ import { pushInbox, OWNER } from "../../lib/inbox.js";
 import { wkNeedSay, wkSayHas, wkState, loadPays, pinSet } from "../../lib/weekly.js";
 import { clientIp } from "../../lib/clientip.js";
 import { PROOF_MAX_IMG, sha256Hex, claimPrimaryOf, NEED_PRIMARY_ERR, evaluateRewardAutoPass } from "../../lib/invitereview.js";
+import { adminKeyOk, readAdminKey, safeJsonBody, validateImageDataUrl, validateVideoMagic, normRateIp, VID_SERVE_HEADERS } from "../../lib/sec.js";
 
 const KIND_CN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三" };
 const TTL = 60 * 86400, MAX_IMG = PROOF_MAX_IMG, IMG_MAX = 1200000, IMG_MIN = 4000, VID_MAX = 20 * 1024 * 1024;
 const VID_OK = /^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/i;
-const admOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
+const admOk = (env, k) => adminKeyOk(env, k);
 const isAddr = (a) => /^0x[0-9a-f]{40}$/.test(a || "");
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
 
@@ -30,7 +31,7 @@ async function mine(kv, id, a, again) {
 }
 
 async function limit(kv, ctx) {
-  const ip = clientIp(ctx.request) || "x", k = "or:proof:rl:" + ip;
+  const ip = normRateIp(clientIp(ctx.request)), k = "or:proof:rl:" + ip;
   if (Date.now() - Number((await kv.get(k)) || 0) < 8000) return json({ error: "交得太快了，请等 10 秒再试" }, 429);
   await kv.put(k, String(Date.now()), { expirationTtl: 60 });
   return null;
@@ -69,6 +70,8 @@ export async function onRequestPost(ctx) {
     const buf = await ctx.request.arrayBuffer();
     if (!buf.byteLength) return json({ error: "视频是空的，请重新选一次" }, 400);
     if (buf.byteLength > VID_MAX) return json({ error: "视频太大了（最多 20MB）。请录短一点（20 秒以内），或者改传截图" }, 400);
+    const vm = validateVideoMagic(buf, type);
+    if (!vm.ok) return json({ error: vm.error }, 400);
     await kv.put("or:proof:" + id + ":v", buf, { expirationTtl: TTL, metadata: { type, size: buf.byteLength } });
     const m2 = await mine(kv, id, a, true); if (m2.err) return m2.err;
     const now = Date.now();
@@ -106,20 +109,29 @@ export async function onRequestPost(ctx) {
     return json({ ok: true, st: m2.st(), auto: false, rv: true, why: verdict ? verdict.reason : "" });
   }
 
-  let b = {};
-  try { b = await ctx.request.json(); } catch (e) { return json({ error: "格式不对" }, 400); }
+  const parsed = await safeJsonBody(ctx.request, 8 * 1024 * 1024);
+  if (!parsed.ok) return json({ error: "格式不对" }, 400);
+  const b = parsed.body;
+  const reqKey = readAdminKey(ctx.request, b);
 
   // —— 领奖申请（本人 DeBox 昵称 + 3 位受邀好友群昵称，截图 0~5 张选传）→ 全部直进工单后台人工审核 ——
   if (b.action === "shots") {
     const a = String(b.a || "").toLowerCase(), id = String(b.id || "");
     const dbx = String(b.dbx || "").trim().slice(0, 64);
     const inv = String(b.inv || "").trim().slice(0, 200);
-    const imgs = (Array.isArray(b.imgs) ? b.imgs : []).filter((s) => typeof s === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)).slice(0, MAX_IMG);
+    const rawImgs = Array.isArray(b.imgs) ? b.imgs.slice(0, MAX_IMG) : [];
+    const imgs = [];
+    for (const s of rawImgs) {
+      if (typeof s !== "string") continue;
+      if (s.length > IMG_MAX) return json({ error: "有一张截图太大了，请换一张手机截图再试" }, 400);
+      if (s.length < IMG_MIN) return json({ error: "有截图太小（可能是白图），请重新截一张再试" }, 400);
+      const v = validateImageDataUrl(s, { maxLen: IMG_MAX, minBytes: 128 });
+      if (!v.ok) return json({ error: v.error }, 400);
+      imgs.push(v.dataUrl);
+    }
     if (!isAddr(a)) return json({ error: "请先连接钱包" }, 400);
     if (dbx.length < 2) return json({ error: "请填写你本人的 DeBox 昵称（至少 2 个字）" }, 400);
     if (inv.length < 2) return json({ error: "请填写邀请好友或邀请人的 DeBox 群昵称（至少 2 个字）" }, 400);
-    if (imgs.some((s) => s.length > IMG_MAX)) return json({ error: "有一张截图太大了，请换一张手机截图再试" }, 400);
-    if (imgs.some((s) => s.length < IMG_MIN)) return json({ error: "有截图太小（可能是白图），请重新截一张再试" }, 400);
     const m = await mine(kv, id, a); if (m.err) return m.err;
     const pri = await claimPrimaryOf(a);
     if (pri.ok === false) return json({ error: NEED_PRIMARY_ERR }, 400);
@@ -200,18 +212,20 @@ export async function onRequestPost(ctx) {
     return json({ ok: true });
   }
   if (b.action === "logs") {
-    if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
+    if (!(await admOk(ctx.env, reqKey))) return json({ error: "口令不对" }, 403);
     return json({ list: (await kv.get("or:uplog", "json")) || [] });
   }
 
   // —— 后台看凭证 ——
   if (b.action === "view") {
-    if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
+    if (!(await admOk(ctx.env, reqKey))) return json({ error: "口令不对" }, 403);
     const id = String(b.id || "");
     if (b.video) {
       const r = await kv.getWithMetadata("or:proof:" + id + ":v", "arrayBuffer");
       if (!r || !r.value) return json({ error: "视频没找到（可能已过期）" }, 404);
-      return new Response(r.value, { headers: { "content-type": (r.metadata && r.metadata.type) || "video/mp4", "cache-control": "no-store" } });
+      const rawMime = (r.metadata && r.metadata.type) || "video/mp4";
+      const safeMime = VID_OK.test(rawMime) ? rawMime : "video/mp4";
+      return new Response(r.value, { headers: Object.assign({ "content-type": safeMime, "cache-control": "no-store" }, VID_SERVE_HEADERS) });
     }
     const d = await kv.get("or:proof:" + id + ":i" + (Number(b.n) || 0));
     if (!d) return json({ error: "截图没找到（可能已过期）" }, 404);

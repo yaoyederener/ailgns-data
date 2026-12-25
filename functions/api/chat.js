@@ -1,8 +1,9 @@
 // 网站客服窗口的接口：POST { messages, a, ctx } → { answer, human, engine }。大脑在 lib/chatbot.js（DeBox 机器人共用）
 import { answer } from "../../lib/chatbot.js";
 import { clientIp } from "../../lib/clientip.js";
+import { adminKeyOk, readAdminKey, safeJsonBody, validateImageDataUrl } from "../../lib/sec.js";
 // GET ?key=FEEDBACK_KEY&log=1 → 最近 300 条问答（不含钱包地址），巡检机器人复核客服有没有答错用
-const keyOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
+const keyOk = (env, k) => adminKeyOk(env, k);
 const RL_10M_LIMIT = 30;      // 单 IP 每 10 分钟最多 30 次咨询尝试（防脚本刷爆旗舰模型账单）
 const RL_DAY_LIMIT = 150;     // 单 IP 每日（北京时间）最多 150 次咨询尝试
 const RL_GLOBAL_DAY = 4000;   // 全站每日普通访客总咨询软上限（约正常流量 20 倍，防分布式代理池攻击烧账单）
@@ -88,8 +89,8 @@ async function checkChatRateLimit(ctx, ip) {
 }
 
 export async function onRequestGet(ctx) {
-  const kv = ctx.env.TEAM_KV, u = new URL(ctx.request.url);
-  if (!kv || !keyOk(ctx.env, u.searchParams.get("key"))) return Response.json({ error: "口令不对" }, { status: 403 });
+  const kv = ctx.env.TEAM_KV;
+  if (!kv || !(await keyOk(ctx.env, readAdminKey(ctx.request)))) return Response.json({ error: "口令不对" }, { status: 403 });
   return Response.json({ list: (await kv.get("chat:recent", "json")) || [] }, { headers: { "cache-control": "no-store" } });
 }
 
@@ -106,10 +107,11 @@ export async function onRequestPost(ctx) { return post(ctx, false); }
 // forceCnHk = true：香港中转入口（chat-hk.js）来的请求，客户基本都在大陆 / 香港，跳过 Anthropic 直连 GPT-6.3 Astra（新加坡中转）→ DeepSeek V4 Pro 旗舰链路
 export async function post(ctx, forceCnHk) {
   if (!ctx.env.ANTHROPIC_API_KEY && !ctx.env.OPENAI_API_KEY && !ctx.env.DEEPSEEK_API_KEY) return new Response("ai not bound", { status: 501 });
-  let body;
-  try { body = await ctx.request.json(); } catch (e) { return new Response("bad json", { status: 400 }); }
+  const parsed = await safeJsonBody(ctx.request, 2.5 * 1024 * 1024);
+  if (!parsed.ok) return new Response("bad json", { status: 400 });
+  const body = parsed.body;
 
-  const isAdmin = keyOk(ctx.env, body.key);
+  const isAdmin = await keyOk(ctx.env, readAdminKey(ctx.request, body));
   // 🧪 DeepSeek 专项测试入口：仅带后台口令时可用，测试不计入咨询记录
   if (body.engine === "deepseek" && isAdmin) {
     const t0 = Date.now();
@@ -137,6 +139,11 @@ export async function post(ctx, forceCnHk) {
     : lang === "hi" ? "【这位客户用的是印地语版页面】请用简单、自然的现代印地语（हिन्दी，Devanagari 字母；AiLGNS、LGNS、DAI、USDT、.ailgns、OTC、DeBox 这些名称保持原样）回答；知识库里没有的不要编；答完直接结束，不要加客套结束语。"
     : lang === "hant" ? "【這位客戶用的是繁體中文版頁面】請用繁體中文簡潔回答（AiLGNS、LGNS、DAI、.ailgns 保持原樣）；知識庫裡沒有的不要編；答完直接結束，不要加客套結束語。" : "";
 
+  let validImg = "";
+  if (typeof body.img === "string" && body.img) {
+    const iv = validateImageDataUrl(body.img, { maxLen: 1.5e6, minBytes: 32 });
+    if (iv.ok) validImg = iv.dataUrl;
+  }
   const r = await answer(ctx.env, body.messages, {
     a: body.a,
     ctxLines: body.ctx,
@@ -146,7 +153,7 @@ export async function post(ctx, forceCnHk) {
     noCache: isAdmin && !!body.noCache,
     waitUntil: (p) => ctx.waitUntil(p),
     style,
-    image: typeof body.img === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(body.img) && body.img.length <= 1.5e6 ? body.img : "",
+    image: validImg,
   });
   if (r.error === "no question") return new Response("no question", { status: 400 });
   const wantDebug = isAdmin && !!body.debug;
