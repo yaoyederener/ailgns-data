@@ -3173,9 +3173,13 @@ async function scanVaultOutgoingTargeted(vaultL, minDepositAtMs, rawTargetPairs,
     return { ok: false, complete: false, scannedPages: directRes.scannedPages || 0, err: "RPC_RECENT:" + (directRes.err || "FAIL"), items: [] };
   }
 
-  // 防线 A（按目标精准查 Blockscout 历史） + 防线 B（链上最近 5,000 块权威定向 RPC） + 防线 C（Blockscout 代币流水尖端新鲜度 + 历史区块索引完整性 finished_indexing_blocks）全并发执行！
+  // 防线 A（按目标精准查 Blockscout 历史） + 防线 B（链上最近 5,000 块权威定向 RPC） + 防线 C（Blockscout 代币流水尖端新鲜度 + 历史区块索引完整性 finished_indexing_blocks）
+  // 统一走单扫描实例限速排队门（最多 2 并发 + 180ms 启停间隔 + 429 自适应退避），且防线 C 优先占前 2 槽，杜绝并发风暴触发 browser.anubispace.org HTTP 429 误判 BS_STALE
   const maxUserPages = Math.max(1, Math.min(5, Number(opts && opts.maxUserPages) || 3));
-  const BS_CONCURRENCY = 6;
+  const BS_CONCURRENCY = 2;
+  const bsPacer = createBsPacer(BS_CONCURRENCY, 180);
+  const bsProbeRetryOpts = { pacer: bsPacer, priority: 0, maxAttempts: 4, maxTotalMs: 14000 };
+  const bsBulkRetryOpts = { pacer: bsPacer, priority: 1, maxAttempts: 4, maxTotalMs: 14000 };
   const pairStates = pairs.map((p) => ({
     ...p,
     key: p.addr + ":" + p.tokenAddr,
@@ -3204,7 +3208,7 @@ async function scanVaultOutgoingTargeted(vaultL, minDepositAtMs, rawTargetPairs,
             const s = qs.toString();
             if (s) url += "&" + s;
           }
-          const data = await fetchJsonWithRetry(url, 5000);
+          const data = await fetchJsonWithRetry(url, 6000, bsBulkRetryOpts);
           if (!data || typeof data !== "object" || !Array.isArray(data.items)) {
             st.bsErr = "BAD_BLOCKSCOUT_SHAPE";
             break;
@@ -3235,8 +3239,8 @@ async function scanVaultOutgoingTargeted(vaultL, minDepositAtMs, rawTargetPairs,
   const probeBsFreshness = async () => {
     try {
       const [ttData, idxData] = await Promise.all([
-        fetchJsonWithRetry(`${BLOCKSCOUT_API}/token-transfers`, 4500),
-        fetchJsonWithRetry(`${BLOCKSCOUT_API}/main-page/indexing-status`, 4500)
+        fetchJsonWithRetry(`${BLOCKSCOUT_API}/token-transfers`, 6500, bsProbeRetryOpts),
+        fetchJsonWithRetry(`${BLOCKSCOUT_API}/main-page/indexing-status`, 6500, bsProbeRetryOpts)
       ]);
       const top = ttData && Array.isArray(ttData.items) && ttData.items[0] ? ttData.items[0] : null;
       const topBlk = Number(top && top.block_number);
@@ -3256,10 +3260,13 @@ async function scanVaultOutgoingTargeted(vaultL, minDepositAtMs, rawTargetPairs,
     }
   };
 
+  // 先将防线 C 两个轻量探针排入队首，再并发启动防线 B（直连 RPC，不同主机）与防线 A（队列后续槽位）
+  const freshPromise = probeBsFreshness();
+  const tailPromise = scanRecentVaultTailViaRpc(allFilters, 5000);
   const [, tailRes, freshRes] = await Promise.all([
     Promise.all(Array.from({ length: Math.min(BS_CONCURRENCY, pairStates.length) }, () => bsPairWorker())),
-    scanRecentVaultTailViaRpc(allFilters, 5000),
-    probeBsFreshness()
+    tailPromise,
+    freshPromise
   ]);
 
   let totalScannedPages = pairStates.reduce((s, x) => s + x.scannedPages, 0) + 1;
@@ -3271,13 +3278,21 @@ async function scanVaultOutgoingTargeted(vaultL, minDepositAtMs, rawTargetPairs,
   // 防线 C 完整性 + 新鲜度证明：
   // 1) finished_indexing_blocks === true（确保 Blockscout 无历史回补空洞）；
   // 2) 尖端代币流水块至少与防线 B 重叠 >= 300 块（~5 分钟余量）且无异常超前
+  const minOverlapBlk = Math.min(tailRes.headNum, tailRes.tailStartBlock + 300);
   const bsFreshEnough = Boolean(
     freshRes.ok &&
     freshRes.blocksComplete &&
-    freshRes.topBlk >= Math.min(tailRes.headNum, tailRes.tailStartBlock + 300) &&
+    freshRes.topBlk >= minOverlapBlk &&
     freshRes.topBlk <= (tailRes.headNum + 120) &&
     freshRes.topTsMs >= (tailRes.headTsSec - 4500) * 1000
   );
+  const bsFreshFailReason = !freshRes.ok
+    ? ("BS_PROBE:" + String(freshRes.err || "FAIL").slice(0, 32))
+    : (!freshRes.blocksComplete
+      ? "BS_INDEXING"
+      : (freshRes.topBlk < minOverlapBlk
+        ? "BS_STALE_BLK"
+        : (freshRes.topBlk > (tailRes.headNum + 120) ? "BS_AHEAD_BLK" : "BS_STALE_TS")));
 
   // 对防线 A 收集到的所有与专户匹配的观察记录做严格格式校验，并校验落在 [tailStartBlock, headNum] 重叠区间内的记录全部出现在防线 B RPC 日志中
   const tailOverlapItems = [];
@@ -3379,7 +3394,7 @@ async function scanVaultOutgoingTargeted(vaultL, minDepositAtMs, rawTargetPairs,
                 const s = qs.toString();
                 if (s) url += "&" + s;
               }
-              const data = await fetchJsonWithRetry(url, 5000);
+              const data = await fetchJsonWithRetry(url, 6000, bsBulkRetryOpts);
               if (!data || typeof data !== "object" || !Array.isArray(data.items)) break;
               totalScannedPages++;
               const list = data.items;
@@ -3430,8 +3445,8 @@ async function scanVaultOutgoingTargeted(vaultL, minDepositAtMs, rawTargetPairs,
           return { ok: true, complete: true, scannedPages: totalScannedPages, source: "targeted_hybrid_vault_fb", items: mergedFb.items };
         }
       }
-      const bsHints = fallbackStates.map((s) => s.bsErr || (s.bsOk ? "BS_INCOMPLETE" : "BS_STALE")).slice(0, 2).join(",");
-      return { ok: false, complete: false, scannedPages: totalScannedPages, err: (bsFreshEnough ? bsHints : "BS_STALE") + "|RPC:" + (fbRpc.err || "RANGE_EXCEEDED"), items: [] };
+      const bsHints = fallbackStates.map((s) => s.bsErr || (s.bsOk ? "BS_INCOMPLETE" : bsFreshFailReason)).slice(0, 2).join(",");
+      return { ok: false, complete: false, scannedPages: totalScannedPages, err: (bsFreshEnough ? bsHints : bsFreshFailReason) + "|RPC:" + (fbRpc.err || "RANGE_EXCEEDED"), items: [] };
     }
     const fbRec = reconcileObservedWithRpc(fbObsRelevant, fbRpc.items);
     if (!fbRec.ok) {
@@ -3562,33 +3577,147 @@ async function scanVaultOutgoingOnce(vaultAddr, minDepositAtMs, opts) {
   };
 }
 
-async function fetchJsonWithRetry(url, timeoutMs) {
-  const ms = timeoutMs || 7000;
-  let lastErr = null;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (attempt > 0) await new Promise((r) => setTimeout(r, 250));
-    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, ms) : null;
-    try {
-      const r = await fetch(url, {
-        headers: { "user-agent": "AiLGNS-Audit/1.0", "accept": "application/json" },
-        signal: ctrl ? ctrl.signal : undefined
+// 单次扫描共享的区块浏览器限速排队门：严格控制并发上限 + 启动间隔 + 收到 429 后全队列自适应退避
+function createBsPacer(maxConcurrent, minStartGapMs) {
+  const cap = Math.max(1, Number(maxConcurrent) || 2);
+  const gap = Math.max(0, Number(minStartGapMs) || 180);
+  let active = 0;
+  let nextStartAt = 0;
+  const queue = [];
+  let drainTimer = null;
+
+  function scheduleDrain() {
+    if (drainTimer || active >= cap || !queue.length) return;
+    const wait = nextStartAt - Date.now();
+    if (wait > 0) {
+      drainTimer = setTimeout(() => {
+        drainTimer = null;
+        drain();
+      }, wait);
+      return;
+    }
+    drain();
+  }
+
+  function drain() {
+    while (active < cap && queue.length) {
+      const now = Date.now();
+      if (now < nextStartAt) {
+        scheduleDrain();
+        return;
+      }
+      const job = queue.shift();
+      active++;
+      nextStartAt = now + gap;
+      Promise.resolve()
+        .then(() => job.fn())
+        .then(job.resolve, job.reject)
+        .finally(() => {
+          active--;
+          scheduleDrain();
+        });
+    }
+  }
+
+  return {
+    run(fn, priority) {
+      const pri = Number(priority) || 0;
+      return new Promise((resolve, reject) => {
+        const entry = { fn, pri, resolve, reject };
+        if (pri === 0) {
+          let pos = queue.length;
+          for (let i = 0; i < queue.length; i++) {
+            if (queue[i].pri > pri) { pos = i; break; }
+          }
+          queue.splice(pos, 0, entry);
+        } else {
+          queue.push(entry);
+        }
+        scheduleDrain();
       });
-      if (!r.ok) {
-        const err = new Error("HTTP_" + r.status);
-        if (r.status >= 400 && r.status < 500 && r.status !== 429) {
-          if (timer) clearTimeout(timer);
+    },
+    coolDown(waitMs) {
+      const ms = Math.max(150, Math.min(3500, Number(waitMs) || 800));
+      const until = Date.now() + ms;
+      if (until > nextStartAt) nextStartAt = until;
+    }
+  };
+}
+
+function parseRetryAfterMs(headerVal) {
+  if (!headerVal) return 0;
+  const s = String(headerVal).trim();
+  if (/^\d+(\.\d+)?$/.test(s)) {
+    const sec = Number(s);
+    if (Number.isFinite(sec) && sec > 0) return Math.max(400, Math.min(3000, Math.round(sec * 1000)));
+  }
+  const dt = Date.parse(s);
+  if (Number.isFinite(dt)) {
+    const diff = dt - Date.now();
+    if (diff > 0) return Math.max(400, Math.min(3000, diff));
+  }
+  return 0;
+}
+
+async function fetchJsonWithRetry(url, timeoutMs, retryOpts) {
+  const ms = timeoutMs || 7000;
+  const opts = (retryOpts && typeof retryOpts === "object") ? retryOpts : null;
+  const pacer = opts && opts.pacer && typeof opts.pacer.run === "function" ? opts.pacer : null;
+  const priority = opts ? (Number(opts.priority) || 0) : 0;
+  const maxAttempts = Math.max(1, Math.min(5, (opts && Number(opts.maxAttempts)) || 4));
+  const maxTotalMs = Math.max(ms, (opts && Number(opts.maxTotalMs)) || 15000);
+  const startedAt = Date.now();
+  let lastErr = null;
+  let nextBackoffMs = 0;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    if (attempt > 0) {
+      const remaining = maxTotalMs - (Date.now() - startedAt);
+      if (remaining <= 250) break;
+      const waitMs = Math.min(nextBackoffMs || (450 * attempt), Math.max(200, remaining - 200));
+      await new Promise((r) => setTimeout(r, waitMs));
+    }
+    const doOne = async () => {
+      const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      let timedOut = false;
+      const timer = ctrl ? setTimeout(() => { timedOut = true; try { ctrl.abort(); } catch (e) {} }, ms) : null;
+      try {
+        const r = await fetch(url, {
+          headers: { "user-agent": "AiLGNS-Audit/1.0", "accept": "application/json" },
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (!r.ok) {
+          const err = new Error("HTTP_" + r.status);
+          if (r.status === 429) {
+            err.retryAfterMs = parseRetryAfterMs(r.headers && r.headers.get && r.headers.get("retry-after"));
+          }
+          if (r.status >= 400 && r.status < 500 && r.status !== 429) {
+            err.noRetry = true;
+          }
           throw err;
         }
-        throw err;
+        const j = await r.json();
+        return j;
+      } catch (e) {
+        if (timedOut || (e && e.name === "AbortError")) throw new Error("HTTP_TIMEOUT");
+        throw e;
+      } finally {
+        if (timer) clearTimeout(timer);
       }
-      const j = await r.json();
-      if (timer) clearTimeout(timer);
-      return j;
+    };
+    try {
+      return pacer ? await pacer.run(doOne, priority) : await doOne();
     } catch (e) {
-      if (timer) clearTimeout(timer);
       lastErr = e;
-      if (e && /^HTTP_4\d\d$/.test(String(e.message || "")) && e.message !== "HTTP_429") break;
+      if (e && e.noRetry) break;
+      const msg = String((e && e.message) || "");
+      if (msg === "HTTP_429") {
+        const base = (e && e.retryAfterMs) ? e.retryAfterMs : Math.min(2400, 550 * (attempt + 1));
+        nextBackoffMs = base + Math.floor(Math.random() * 180);
+        if (pacer && typeof pacer.coolDown === "function") pacer.coolDown(nextBackoffMs);
+      } else {
+        nextBackoffMs = Math.min(1800, 350 * (attempt + 1));
+      }
     }
   }
   throw lastErr || new Error("FETCH_FAIL");

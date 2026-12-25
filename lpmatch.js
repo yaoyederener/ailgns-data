@@ -2476,7 +2476,7 @@
       }
     });
 
-    // 极速批量核验：每 12 笔合为 1 次后端批量 RPC+KV 核验（2 并发波次，87 笔仅需 ~8 次请求 ≈ 6–10 秒）
+    // 稳态批量核验：每 10 笔串行核验（避免多请求并行触发区块浏览器 429 限流，并隔离超老单与新单）
     function runScanList(targetList) {
       var list = targetList || items;
       modalState.phase = "scanning";
@@ -2488,7 +2488,7 @@
       var byId = {};
       list.forEach(function (x) { byId[x.id] = x; });
       var chunks = [];
-      for (var i = 0; i < list.length; i += 30) chunks.push(list.slice(i, i + 30));
+      for (var i = 0; i < list.length; i += 10) chunks.push(list.slice(i, i + 10));
       var cIdx = 0;
 
       function scanChunk(chunk, attempt) {
@@ -2540,11 +2540,11 @@
               }
             });
             if (retryNeeded.length && attempt < 1) {
-              return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return scanChunk(retryNeeded, attempt + 1); });
+              return new Promise(function (r) { setTimeout(r, 1200); }).then(function () { return scanChunk(retryNeeded, attempt + 1); });
             }
           }).catch(function (e) {
             if (attempt < 1) {
-              return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return scanChunk(chunk, attempt + 1); });
+              return new Promise(function (r) { setTimeout(r, 1200); }).then(function () { return scanChunk(chunk, attempt + 1); });
             }
             var errTxt = K().niceError(e);
             chunk.forEach(function (it) { if (it.scanState === "pending") { it.scanState = "blocked"; it.selected = false; it.err = errTxt; } });
@@ -2558,7 +2558,7 @@
         return scanChunk(ch, 0).then(function () {
           if (!modalState || modalState.kind !== "admin_batch_refund" || modalState.scanId !== scanId) return;
           modalState.doneScan = list.filter(function (x) { return x.scanState !== "pending"; }).length;
-          modalState.runLog = "⚡ 正在极速批量链上核验：" + modalState.doneScan + " / " + modalState.totalScan + " 笔…";
+          modalState.runLog = "⚡ 正在链上批量核验：" + modalState.doneScan + " / " + modalState.totalScan + " 笔…";
           var fillEl = document.getElementById("lm-br-fill");
           var txtEl = document.getElementById("lm-br-ptxt");
           var logEl = document.getElementById("lm-br-log");
@@ -2573,9 +2573,7 @@
         }).then(worker);
       }
 
-      var workers = [];
-      for (var w = 0; w < Math.min(2, chunks.length); w++) workers.push(worker());
-      return Promise.all(workers).then(function () {
+      return worker().then(function () {
         if (!modalState || modalState.kind !== "admin_batch_refund" || modalState.scanId !== scanId) return;
         modalState.phase = "ready";
         var okN = items.filter(function (x) { return x.scanState === "ok"; }).length;
