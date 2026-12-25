@@ -470,7 +470,7 @@
           }).catch(function () { if (A.isCurrent(rid)) setLive("party", "点击直接进入随机派对奖池后台", ""); });
 
         // 5) 客服工单待处理数
-        fetch("/api/feedback?pending=1&_t=" + Date.now(), { cache: "no-store" })
+        fetch("/api/feedback?pending=1&_t=" + Date.now(), { cache: "no-store", headers: { "x-key": k } })
           .then(function (r) { return r.json(); })
           .then(function (d) {
             if (!A.isCurrent(rid)) return;
