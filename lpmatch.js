@@ -116,6 +116,7 @@
   var batchPayDrafts = [];
   try { batchPayDrafts = JSON.parse(localStorage.getItem(BATCH_PAY_DRAFT_KEY) || "[]") || []; if (!Array.isArray(batchPayDrafts)) batchPayDrafts = []; } catch (e) { batchPayDrafts = []; }
   var modalState = null;
+  var arResumeCursor = "";
   var sayMsg = "", sayKind = "", sayTx = "";
 
   function syncAdminKey() {
@@ -600,6 +601,12 @@
   }
   function claimText(addr, amt, ts) { return "AiLGNS 撮合 LP · 申请领取收益\n钱包地址：" + low(addr) + "\n申请数量：" + String(amt || "") + " AiLGNS\n时间：" + ts; }
   function reinvestText(addr, amt, ts) { return "AiLGNS 撮合 LP · 收益复投拼车\n钱包地址：" + low(addr) + "\n复投数量：" + String(amt || "") + " AiLGNS\n时间：" + ts; }
+  function autoReinvestText(addr, enabled, ts) {
+    var modeLabel = enabled
+      ? "开启自动复投（每次分账满 0.005 AiLGNS 自动 0 Gas 复投拼车）"
+      : "关闭自动复投（改为手动领取到钱包）";
+    return "AiLGNS 撮合 LP · 设置自动复投偏好\n钱包地址：" + low(addr) + "\n模式：" + modeLabel + "\n时间：" + ts;
+  }
   function exitText(addr, entryId, ts) { return "AiLGNS 撮合 LP · 申请到期撤出\n钱包地址：" + low(addr) + "\n份额编号：" + String(entryId || "") + "\n时间：" + ts; }
   function cancelExitText(addr, entryId, ts) { return "AiLGNS 撮合 LP · 取消撤出继续续期\n钱包地址：" + low(addr) + "\n份额编号：" + String(entryId || "") + "\n时间：" + ts; }
   function refundReqText(addr, entryId, ts) { return "AiLGNS 撮合 LP · 发车前申请原路退回\n钱包地址：" + low(addr) + "\n份额编号：" + String(entryId || "") + "\n时间：" + ts; }
@@ -1876,6 +1883,32 @@
     }).then(function () {
       busy = false;
       say("🔁 " + T("已 0 Gas 复投") + " " + amtS + " AiLGNS " + T("进当前拼车期次，复利滚雪球已启动！"), "ok");
+      return refreshAll();
+    }).catch(function (e) {
+      busy = false; say(K().niceError(e), "bad"); paintBody();
+    });
+  }
+
+  function doToggleAutoReinvest(nextEnabled) {
+    if (myBlockedInfo()) { say("🛡️ " + T("防盗冻结保护中：已暂停操作，真实失主请提交反馈工单核实。"), "bad"); return; }
+    if (busy) return;
+    var en = !!nextEnabled;
+    busy = true; paintBody();
+    try { K().useMarket("ailgns"); } catch (e) {}
+    K().ready().then(function () {
+      account = low(K().account());
+      var ts = Date.now();
+      say(en
+        ? T("请在钱包签名恢复默认自动复投（0 Gas，不花钱）…")
+        : T("请在钱包签名关闭自动复投并改为手动领取（0 Gas，不花钱）…"), "");
+      return A.wallets.ask(A.wallet.get(), { method: "personal_sign", params: [utf8hex(autoReinvestText(account, en, ts)), account] })
+        .then(function (sig) { return postApi({ action: "set_auto_reinvest", a: account, enabled: en, ts: ts, sig: sig }); });
+    }).then(function (res) {
+      if (!res || res.ok !== true) throw new Error((res && res.error) || T("设置未生效，请重试"));
+      busy = false;
+      say(en
+        ? ("🔁 " + T("已恢复自动复投：每次 541 分账满 0.005 AiLGNS 将自动 0 Gas 复投进拼车排队！"))
+        : ("⏸️ " + T("已关闭自动复投：后续 541 分红将保留在你的可领取余额里，随时可手动领到钱包或手动复投。")), "ok");
       return refreshAll();
     }).catch(function (e) {
       busy = false; say(K().niceError(e), "bad"); paintBody();
@@ -5584,7 +5617,6 @@
       if (poolScope === "lgns" || poolScope === "glgns") payload.poolId = poolScope;
       return signAdminPayload("settle_unlock", txh.slice(0, 12), payload).then(postApi).then(function (res) { return { txh: txh, round: res.round }; });
     }).then(function (r) {
-      busy = false;
       var btNote = "";
       if (r && r.round && r.round.byBatch) {
         var parts = Object.keys(r.round.byBatch).map(function (bid) {
@@ -5593,11 +5625,90 @@
         });
         if (parts.length) btNote = "（按池与在池时长：" + parts.join(" · ") + "）";
       }
-      say("🎉 " + T("本轮 541 精确分账完成！毛") + " " + fmtNum(r.round.grossAil, 4) + " → " + T("净分") + " " + fmtNum(r.round.netAil, 4) + " AiLGNS" + btNote, "ok", r.txh);
+      var baseMsg = "🎉 " + T("本轮 541 精确分账完成！毛") + " " + fmtNum(r.round.grossAil, 4) + " → " + T("净分") + " " + fmtNum(r.round.netAil, 4) + " AiLGNS" + btNote;
+      if (adminKeyInput) {
+        return runAutoReinvestChunks({ silentEmpty: true, prefixMsg: baseMsg, prefixTx: r.txh, fromAutoChain: true });
+      }
+      busy = false;
+      say(baseMsg + " · 如需为满 0.005 达标客户自动复投，请点下方「🔁 一键执行默认自动复投」。", "ok", r.txh);
       return refreshAll();
     }).catch(function (e) {
       busy = false; say(K().niceError(e), "bad"); paintBody();
     });
+  }
+
+  function runAutoReinvestChunks(opts) {
+    var o = opts || {};
+    var totProc = 0, totAil = 0, totOptOut = 0, totBusy = 0, totReadErr = 0, rounds = 0;
+    var cursor = o.resetCursor ? "" : (o.startCursor || arResumeCursor || "");
+    var lastTargetTitle = "";
+    var hadPartial = false;
+    var lastHasMore = false;
+    var MAX_ROUNDS = 40;
+    function waitMs(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function step() {
+      if (rounds >= MAX_ROUNDS) return Promise.resolve({ stoppedByCap: true, hasMore: true });
+      rounds++;
+      var payload = cursor ? { limit: 12, cursor: cursor } : { limit: 12 };
+      var refId = "ar-" + rounds + "-" + (cursor ? cursor.slice(2, 8) : "0");
+      say((o.prefixMsg ? (o.prefixMsg + " ｜ ") : "") + "🔁 正在为满 0.005 AiLGNS 达标客户自动 0 Gas 复投（第 " + rounds + " 批，已复投 " + totProc + " 人）…", "", o.prefixTx || "");
+      return signAdminPayload("run_auto_reinvest", refId, payload).then(postApi).then(function (res) {
+        totProc += Number(res.processed) || 0;
+        totAil += Number(res.totalReinvestedAil) || 0;
+        totOptOut += Number(res.skippedOptOutCount) || 0;
+        totBusy += Number(res.skippedBusyCount) || 0;
+        totReadErr += Number(res.skippedReadErrCount) || 0;
+        if (res.targetBatchTitle) lastTargetTitle = res.targetBatchTitle;
+        if (res.partialSync) hadPartial = true;
+        var nextC = String(res.nextCursor || "").trim().toLowerCase();
+        lastHasMore = Boolean(res.hasMore && nextC && nextC !== cursor);
+        if (lastHasMore) {
+          cursor = nextC;
+          arResumeCursor = nextC;
+          if (!res.partialSync) {
+            // 留出 1.2s 批间间隔，避开 Cloudflare KV 单键 1 次/秒写入限速
+            return waitMs(1200).then(step);
+          }
+        } else if (!res.hasMore) {
+          arResumeCursor = "";
+        }
+        return res;
+      });
+    }
+    return step().then(function (lastRes) {
+      busy = false;
+      var tailParts = [];
+      if (totOptOut > 0) tailParts.push("跳过主动关闭 " + totOptOut + " 人");
+      if (totBusy > 0) tailParts.push("跳过在途/冷却 " + totBusy + " 人");
+      if (totReadErr > 0) tailParts.push("跳过读超时 " + totReadErr + " 人");
+      if ((lastRes && lastRes.stoppedByCap) || (hadPartial && lastHasMore)) tailParts.push("尚有剩余候选，已记住断点可再点一次续跑");
+      var tailStr = tailParts.length ? ("（" + tailParts.join(" · ") + "）") : "";
+      if (totProc > 0) {
+        var arDone = "🔁 已自动 0 Gas 复投 " + totProc + " 位达标客户，合计 " + fmtNum(totAil, 4) + " AiLGNS" + (lastTargetTitle ? (" → " + lastTargetTitle) : "") + tailStr;
+        say((o.prefixMsg ? (o.prefixMsg + " ｜ ") : "") + arDone + (hadPartial ? "（存在待修复准备单，请先看上方红框）" : "！"), hadPartial ? "bad" : "ok", o.prefixTx || "");
+      } else if (o.silentEmpty) {
+        say((o.prefixMsg || "✅ 分账完成") + (tailStr ? (" ｜ 自动复投检查完成" + tailStr) : "（本次无满 0.005 且开启自动复投的待入池余额）"), "ok", o.prefixTx || "");
+      } else {
+        say("✅ 自动复投扫描完成：当前暂无可立即复投的达标客户" + tailStr + "。", "ok");
+      }
+      return refreshAll();
+    }).catch(function (e) {
+      busy = false;
+      var errTxt = K().niceError(e);
+      if (cursor) arResumeCursor = cursor;
+      if (o.fromAutoChain) {
+        say((o.prefixMsg ? (o.prefixMsg + " ｜ ") : "") + "⚠️ 自动复投" + (totProc > 0 ? ("已先完成 " + totProc + " 人（" + fmtNum(totAil, 4) + " AiLGNS），后续中断/待核验：") : "中断/待核验：") + errTxt + "（请刷新查看红框是否有待核验单，切勿在未核对前盲目重复操作）", "bad", o.prefixTx || "");
+        return refreshAll();
+      }
+      say("⚠️ 自动复投" + (totProc > 0 ? ("已完成 " + totProc + " 人（" + fmtNum(totAil, 4) + " AiLGNS），后续中断/待核验：") : "中断/待核验：") + errTxt + "（请先刷新确认红框状态后再决定是否续跑）", "bad");
+      return refreshAll();
+    });
+  }
+
+  function opRunAutoReinvestManual() {
+    if (busy) return;
+    busy = true; paintBody();
+    runAutoReinvestChunks({ silentEmpty: false });
   }
 
   function opManualSettleTx() {
@@ -5617,8 +5728,12 @@
     signAdminPayload("settle_unlock", tx.slice(0, 12), payload)
       .then(postApi)
       .then(function (res) {
+        var baseMsg = "🎉 " + T("分池核验分账完成！净分") + " " + fmtNum(res.round.netAil, 4) + " AiLGNS";
+        if (adminKeyInput) {
+          return runAutoReinvestChunks({ silentEmpty: true, prefixMsg: baseMsg, prefixTx: tx, fromAutoChain: true });
+        }
         busy = false;
-        say("🎉 " + T("分池核验分账完成！净分") + " " + fmtNum(res.round.netAil, 4) + " AiLGNS。", "ok", tx);
+        say(baseMsg + "。如需为满 0.005 达标客户自动复投，请点下方「🔁 一键执行默认自动复投」。", "ok", tx);
         return refreshAll();
       }).catch(function (e) {
         busy = false; say(K().niceError(e), "bad"); paintBody();
@@ -6486,7 +6601,7 @@
       var matchCardHtml = '<div class="lm-v3-mt">' +
         '<div class="lm-v3-h"><b class="lm-v3-h-t">' + (isDualAilView ? T("AiLGNS 智能自动配池") : esc(p ? p.name : bt.poolName)) + '</b><span class="lm-v3-tag ' + (isExp ? "" : isUrgent ? "warn" : "ok") + '">' + mcTagTxt + "</span></div>" +
         '<div class="lm-v3-mt-g">' + mtRows + "</div>" + (isDualAilView || bt.poolId === "lgns" ? lgnsExcessHtml : "") +
-        '<p class="lm-v3-note">' + cdDaysB + " " + T("天拼车 + 1 天处理期（发车前可申请退款）") + " · " + T("锁") + " " + bt.lockDays + " " + T("天自动续期") + "</p></div>";
+        '<p class="lm-v3-note">' + cdDaysB + " " + T("天拼车 + 1 天处理期（发车前可申请退款）") + " · " + T("锁") + " " + bt.lockDays + " " + T("天自动续期") + " · " + T("分红默认满 0.005 AiLGNS 自动 0 Gas 复投（可随时在「我的份额」关闭改为手动领）") + "</p></div>";
 
       // 最低起投换算成客户手里这种币的数量
       var minDai = cfg.minEntryDai || 10;
@@ -6726,6 +6841,25 @@
         : "";
       // 2026-12-24：平台已全面放行 EIP-7702 智能钱包，不再在客户页展示 EIP-7702 拦截/自担横幅（保留 myBlkBanner 被盗冻结保护）
       var my7702Banner = "";
+      var myAr = (apiData && apiData.myAutoReinvest) || { ok: true, enabled: true, explicit: false, minAil: 0.005 };
+      var arOn = myAr.enabled !== false;
+      var arBarHtml = myAr.ok === false
+        ? '<div class="lm-ar-bar warn"><div class="lm-ar-info"><b>⚠️ ' + T("自动复投偏好读取超时") + '</b><p>' + T("暂时无法确认当前自动复投设置，请稍后刷新页面查看。") + "</p></div></div>"
+        : arOn
+          ? '<div class="lm-ar-bar on">' +
+              '<div class="lm-ar-info">' +
+                '<div class="lm-ar-hd"><b>🔁 ' + T("自动复投：已开启") + '</b><span class="lm-ar-pill on">' + (myAr.explicit ? T("已手动开启") : T("全员默认")) + "</span></div>" +
+                '<p>' + T("每次 541 分账后，可领分红满 0.005 AiLGNS 将自动 0 Gas 复投进拼车排队滚雪球（不足 0.005 先留在余额累加；发车前随时可 0 Gas 申请退回）。") + "</p>" +
+              "</div>" +
+              (!myBlk ? '<button type="button" class="lm-mini-btn lm-ar-btn" id="lm-ar-toggle" data-ar-next="0"' + (busy ? " disabled" : "") + '>⏸️ ' + T("关闭自动复投（改为手动领取）") + "</button>" : "") +
+            "</div>"
+          : '<div class="lm-ar-bar off">' +
+              '<div class="lm-ar-info">' +
+                '<div class="lm-ar-hd"><b>⏸️ ' + T("自动复投：已关闭") + '</b><span class="lm-ar-pill off">' + T("手动领取模式") + "</span></div>" +
+                '<p>' + T("每次 541 分账分红都会留在你的「可领取」余额里，不会自动复投，随时可点击下方手动领到钱包或手动一键复投。") + "</p>" +
+              "</div>" +
+              (!myBlk ? '<button type="button" class="lm-mini-btn hi lm-ar-btn" id="lm-ar-toggle" data-ar-next="1"' + (busy ? " disabled" : "") + '>🔁 ' + T("恢复自动复投（满 0.005 自动复投）") + "</button>" : "") +
+            "</div>";
       var canReinvest = !myBlk && openBatches().some(function (b) { return !isBatchExpired(b); }) && sm2.claimableAil >= 0.001;
       var sumHtml =
         '<div class="lm-v3-cells three tint">' +
@@ -6733,6 +6867,7 @@
           vCell(T("累计 541 分红"), fmtNum(sm2.earnedAil, 6), "AiLGNS") +
           vCell(T("已打款到钱包"), fmtNum(sm2.paidAil, 6), "AiLGNS") +
         "</div>" +
+        arBarHtml +
         (sm2.claimableAil > 0
           ? (myBlk
               ? '<p class="lm-m-note bad lm-mt8">🔒 ' + T("防盗冻结保护中：暂不可自助领取或复投分红，真实失主请提交工单核实。") + "</p>"
@@ -6740,7 +6875,7 @@
                   (canReinvest ? '<button type="button" class="en-go sub" id="lm-reinvest-me"' + (busy ? " disabled" : "") + '>🔁 ' + T("0 Gas 一键复投拼车") + "（" + fmtNum(sm2.claimableAil, 4) + " AiLGNS）</button>" : "") +
                   '<button type="button" class="en-go' + (canReinvest ? " ghost-btn" : " sub") + '" id="lm-claim-me"' + (busy ? " disabled" : "") + '>💸 ' + T("申请领取到钱包") + "（" + fmtNum(sm2.claimableAil, 4) + " AiLGNS）</button>" +
                 "</div>")
-          : '<p class="muted en-sm">' + T("每 3 天统一结算后，你的 541 分红会自动累加到这里，可 0 Gas 签名提现或一键复投拼车滚雪球。") + "</p>");
+          : '<p class="muted en-sm">' + T("每 3 天统一结算后，你的 541 分红会累加到这里；开启自动复投满 0.005 AiLGNS 自动 0 Gas 入池，关闭后随时可手动领到钱包。") + "</p>");
 
       var posHtml = estList.length ? estList.map(function (item) {
         var en = item.en, bt = item.bt, es = item.est;
@@ -6751,13 +6886,14 @@
         var nextSettleCell = (bt.nextSettleAt && bt.status === "active")
           ? fmtDay(bt.nextSettleAt)
           : (en.status === "queued" ? T("发车后每 " + es.settleDays + " 天") : "—");
-        var srcTxHtml = en.depositTx === "reinvest-compound"
-          ? ('<span>🔁 ' + T("分红复投") + "</span>")
+        var isReinvTx = Boolean(en.reinvested || en.reinvestId || (en.depositTx && String(en.depositTx).indexOf("reinvest-") === 0));
+        var srcTxHtml = isReinvTx
+          ? ('<span>🔁 ' + (en.autoReinvested ? T("默认自动复投") : T("分红复投")) + "</span>")
           : (en.depositTx && en.depositTx !== "vault-balance" ? '<a href="#/scan/' + esc(en.depositTx) + '">' + T("入场转账") + "</a>" : '<span>' + T("专户直投") + "</span>");
         var vTag = function (t) { return '<span class="lm-v3-tag">' + t + "</span>"; };
         return '<div class="lm-v3-pos">' +
           '<div class="lm-v3-pos-h"><b class="lm-v3-h-t">' + esc(batchLabel(bt)) + " · " + T("出") + " " + esc(en.tokenSym) + "</b>" +
-            (en.status === "queued" && en.side === "ail" ? vTag(T("自动配池")) : "") + (en.rolledFrom ? vTag(T("上期顺延队首")) : "") + (en.directTransfer ? vTag(T("链上自动同步")) : "") + statusTag(en.status) + "</div>" +
+            (en.autoReinvested ? vTag(T("自动复投")) : (isReinvTx ? vTag(T("分红复投")) : "")) + (en.status === "queued" && en.side === "ail" ? vTag(T("自动配池")) : "") + (en.rolledFrom ? vTag(T("上期顺延队首")) : "") + (en.directTransfer ? vTag(T("链上自动同步")) : "") + statusTag(en.status) + "</div>" +
           queueCard(en, bt) + yieldStrip(es) +
           '<div class="lm-v3-cells">' +
             vCell(T("投入单币"), esc(en.amtNum) + " " + esc(en.tokenSym), es.principalDai > 0 ? "≈ " + fmtUsdEst(es.principalDai) : "") +
@@ -6802,7 +6938,7 @@
             return '<div class="lm-pay-row"><span>' + pIco + fmtDateTime(py.reqAt) + ' · <b>' + esc(py.amt) + " " + esc(py.tokenSym) + '</b></span>' +
               (py.status === "paid"
                 ? (py.kind === "reinvest"
-                    ? '<span class="ok">✅ ' + T("已复投进拼车") + "</span>"
+                    ? '<span class="ok">✅ ' + (py.autoReinvest ? T("已自动复投进拼车") : T("已复投进拼车")) + "</span>"
                     : (py.payTx && py.payTx !== "vault-retained" ? '<a class="ok" href="#/scan/' + esc(py.payTx) + '">✅ ' + T("已打款 · 查链上") + "</a>" : '<span class="ok">✅ ' + T("已核销") + "</span>"))
                 : '<span class="warn">⏳ ' + T("待打款") + "</span>") +
             "</div>";
@@ -7541,7 +7677,7 @@
                   ? '<button type="button" class="lm-mini-btn" data-recreinv="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>🧹 清理残留占位</button>'
                   : (pr.subState === "prepared"
                       ? '<button type="button" class="lm-mini-btn hi" data-recreinv="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>✅ 核验完成入池</button><button type="button" class="lm-mini-btn" data-recreinv-rej="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>↩️ 回滚恢复可领</button>'
-                      : '<button type="button" class="lm-mini-btn hi" data-recreinv="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>🔍 尝试核验同步</button>'));
+                      : '<button type="button" class="lm-mini-btn hi" data-recreinv="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>🔍 尝试核验同步</button>' + (pr.subState === "missing_state" ? '<button type="button" class="lm-mini-btn" data-recreinv-rej="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>🧹 清理孤立准备单</button>' : '')));
             return '<div class="lm-aud-txrow warn"><span><b>' + esc(pr.payoutId) + '</b> · ' + esc(A.short(pr.user || "")) + ' · ' + esc(pr.amt || "") + ' AiLGNS' + esc(stTag) + '</span><span class="lm-rf-btns">' + btns + '</span></div>';
           }).join("") +
         "</div>"
@@ -7783,12 +7919,38 @@
         "</div>";
     }
 
+    var arSum = (apiData && apiData.autoReinvestSummary) || null;
+    var autoReinvAdmHtml = "";
+    if (!needBind && arSum) {
+      if (!arSum.ok) {
+        autoReinvAdmHtml = '<div class="lm-m-note bad lm-mt8">⚠️ <b>自动复投候选统计异常：</b>' + esc(arSum.error || "请先对账") + "</div>";
+      } else if (arSum.candidateUsers > 0) {
+        autoReinvAdmHtml =
+          '<div class="lm-m-note ok lm-mt8 lm-ar-adm">' +
+            '<div class="lm-ar-adm-txt">' +
+              '<b>🔁 全员默认自动复投（门槛 ≥ ' + esc(arSum.minAil || 0.005) + ' AiLGNS）：</b>当前有 <b>' + esc(arSum.candidateUsers) + ' 位</b>达标客户待扫查入池（合计约 <b>' + fmtNum(arSum.candidateAil || 0, 4) + ' AiLGNS</b>；已主动关闭自动复投的客户将严格跳过）' +
+              (arSum.belowThresholdUsers > 0 ? (' · 另有 ' + esc(arSum.belowThresholdUsers) + ' 位不足 0.005 门槛继续累加（共 ' + fmtNum(arSum.belowThresholdAil || 0, 4) + ' AiLGNS）') : "") +
+              (!arSum.hasOpenBatch ? ' <span class="warn">· ⚠️ 当前无开放募集期次，请先新开一期再执行</span>' : "") +
+            '</div>' +
+            '<button type="button" class="lm-mini-btn hi" id="lm-op-autoreinv"' + (busy || hasPendingResync || !arSum.hasOpenBatch ? " disabled" : "") + '>🔁 ' + (arResumeCursor ? "继续执行默认自动复投（续跑）" : ("一键执行默认自动复投（最多 " + esc(arSum.candidateUsers) + " 人）")) + '</button>' +
+          "</div>";
+      } else {
+        autoReinvAdmHtml =
+          '<div class="lm-m-note lm-mt8 lm-ar-adm calm">' +
+            '<div class="lm-ar-adm-txt">🔁 <b>全员默认自动复投（≥ 0.005 AiLGNS）：</b>当前无待归集达标客户' +
+              (arSum.belowThresholdUsers > 0 ? (' · 另有 ' + esc(arSum.belowThresholdUsers) + ' 位未满 0.005 门槛自动累加中（共 ' + fmtNum(arSum.belowThresholdAil || 0, 4) + ' AiLGNS）') : "") +
+            '</div>' +
+          "</div>";
+      }
+    }
+
     var wizSection =
       '<div class="lm-wiz">' +
         wizHeroHtml +
         recentLaunchHtml +
         resyncCardHtml +
         vaultCashflowHtml +
+        autoReinvAdmHtml +
         v2UpgradeHtml +
         prepReinvHtml +
         batchDraftTopHtml +
@@ -7950,6 +8112,8 @@
     if (cm) cm.onclick = function () { doRequestClaim((apiData && apiData.mySummary && apiData.mySummary.claimableAil) || 0); };
     var rm = document.getElementById("lm-reinvest-me");
     if (rm) rm.onclick = function () { doReinvestClaim((apiData && apiData.mySummary && apiData.mySummary.claimableAil) || 0); };
+    var arTog = document.getElementById("lm-ar-toggle");
+    if (arTog) arTog.onclick = function () { doToggleAutoReinvest(arTog.getAttribute("data-ar-next") === "1"); };
     var smBtn1 = document.getElementById("lm-sync-me"); if (smBtn1) smBtn1.onclick = doSyncMyTransfers;
     var smBtn2 = document.getElementById("lm-sync-me2"); if (smBtn2) smBtn2.onclick = doSyncMyTransfers;
     var myW7Btn = document.getElementById("lm-my-w7702");
@@ -8167,6 +8331,7 @@
     var sg = document.getElementById("lm-settle-go"); if (sg) sg.onclick = opManualSettleTx;
     var scBtn = document.getElementById("lm-op-syncclaims"); if (scBtn) scBtn.onclick = opSyncClaimLedger;
     var daBtn = document.getElementById("lm-op-disauto"); if (daBtn) daBtn.onclick = opDisableVaultAutoMatch;
+    var arRunBtn = document.getElementById("lm-op-autoreinv"); if (arRunBtn) arRunBtn.onclick = opRunAutoReinvestManual;
     var cfUnBtn = document.getElementById("lm-cf-unlock"); if (cfUnBtn) cfUnBtn.onclick = function () { if (!busy) opUnlockAndSettle("auto"); };
     var cfOtcBtn = document.getElementById("lm-cf-otc");
     if (cfOtcBtn) cfOtcBtn.onclick = function (e) {
