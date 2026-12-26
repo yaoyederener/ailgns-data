@@ -275,7 +275,7 @@ function mount(rid, init) {
   function mediaBlock(zKey, isPatronus, signKey, opts) {
     var o = opts || {}, z = ZMAP[zKey] || ZLIST[0], s = signKey ? SMAP[signKey] : null;
     var rp = resolvePoster(zKey, isPatronus);
-    var vSrc = (isPatronus && rp.ded) ? z.patronusVid : z.vid;
+    var vSrc = st.art === "crystal" ? ((isPatronus && rp.ded) ? z.patronusVid : z.vid) : "";
     var patFilter = isPatronus && !rp.ded;
     var cls = "zd-media" + (isPatronus ? " is-pat" : "") + (patFilter ? " pat-fx" : "") + (o.large ? " lg" : "") + (o.morphing ? " morphing" : "");
     return '<div class="' + cls + '" data-tilt="1">' +
@@ -594,6 +594,8 @@ function mount(rid, init) {
         var src = v.getAttribute("data-src");
         if (!src) return;
         v.dataset.loaded = "1";
+        v.muted = true;
+        v.playsInline = true;
         v.onerror = function () { v.dataset.failed = "1"; v.classList.remove("ready"); };
         v.onloadeddata = function () { v.classList.add("ready"); };
         v.src = src;
