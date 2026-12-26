@@ -843,10 +843,10 @@
           '<td class="rsq-ev-tx">' + txHtml + "</td>" +
           "</tr>";
       }).join("");
-      evFoldHtml = '<details class="rsq-ev-fold" data-ev-cid="' + esc(c.id) + '"' + (S.evOpen[c.id] ? " open" : "") + ">" +
-        "<summary>查看最近 " + evs.length + " 笔链上胜负明细（按时间倒序" + (oc.truncated ? " · 部分记录截断" : "") + "）</summary>" +
+      evFoldHtml = '<div class="rsq-ev-box" data-ev-cid="' + esc(c.id) + '">' +
+        '<div class="rsq-ev-hd">最近 ' + evs.length + ' 笔链上胜负明细（按时间倒序' + (oc.truncated ? " · 部分记录截断" : "") + "）</div>" +
         '<div class="rsq-ev-wrap"><table class="rsq-ev-tbl"><colgroup><col style="width:15%"><col style="width:14%"><col style="width:35%"><col style="width:18%"><col style="width:18%"></colgroup><thead><tr><th class="rsq-ev-t">时间</th><th class="rsq-ev-s">胜负</th><th class="rsq-ev-amt">币额与估值</th><th class="rsq-ev-to">去向</th><th class="rsq-ev-tx">链上哈希</th></tr></thead><tbody>' +
-        rowsHtml + "</tbody></table></div></details>";
+        rowsHtml + "</tbody></table></div></div>";
     }
 
     return '<div class="rsq-oc-bar">' +
@@ -1122,14 +1122,8 @@
     }
   }
 
-  function bindOutcomeFold(scope) {
-    if (!scope) return;
-    scope.querySelectorAll("[data-ev-cid]").forEach(function (det) {
-      det.addEventListener("toggle", function () {
-        var cid = det.getAttribute("data-ev-cid");
-        if (cid) S.evOpen[cid] = !!det.open;
-      });
-    });
+  function bindOutcomeFold() {
+    // 链上胜负明细默认直接展开展示，不再折叠
   }
 
   function runCaseAiDiagnose(cid) {

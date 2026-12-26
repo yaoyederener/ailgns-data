@@ -16918,16 +16918,17 @@ body.is-rescue-adm #chat-fab { display: none !important; }
 .settlement-note, .tea-kpi-s { font-size: 13px; color: var(--rsq-muted); line-height: 1.6; margin-top: auto; padding-top: 2px; }
 .rsq-oc-urgent { color: var(--rsq-bad); font-weight: 700; }
 
+.rsq-ev-box { margin-top: 12px; }
+.rsq-ev-hd,
 .rsq-ev-fold summary {
-  cursor: pointer;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--rsq-muted);
-  padding: 4px 0;
-  min-height: 44px;
+  padding: 4px 0 2px;
   display: flex;
   align-items: center;
 }
+.rsq-ev-fold summary { cursor: pointer; min-height: 44px; font-weight: 600; }
 .rsq-ev-wrap { margin-top: 8px; overflow-x: auto; }
 .rsq-ev-tbl { table-layout: fixed; width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums lining-nums; }
 .rsq-ev-tbl th, .rsq-ev-tbl td { padding: 12px 14px; border-bottom: 1px solid var(--rsq-line); vertical-align: middle; white-space: nowrap; }

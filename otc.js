@@ -247,7 +247,7 @@
     return { value: function () { return val; }, set: function (sec) { paint(sec); } };
   }
   var account = null;
-  var sweeping = false; // 正在一键扫单：不自动刷新页面
+  var sweeping = false, sweepRunSeq = 0; // 正在一键扫单：不自动刷新页面，递增 runId 防止旧定时器串扰新扫单
   // 扫单方向：扫完刷新后停在原来的「扫卖单 / 扫买单」，不跳回买入（客户反馈）。存进 sessionStorage：有的钱包浏览器成交后会整页重新加载
   var sweepSide = "buy";
   try { if (sessionStorage.getItem("otc:sw") === "sell") sweepSide = "sell"; } catch (e) { /* 忽略 */ }
@@ -763,17 +763,18 @@
   }
   function send(to, data, say, label) {
     var eth = W.get(), pk = (String(to) + ":" + String(data)).toLowerCase();
+    var chain0 = M.chain, from0 = account;
     say("正在检查交易能否成功…");
     // 先模拟一次：会失败的交易直接说明原因，不让钱包弹出一个确认不了的窗口
     // 模拟和估 Gas 同时查（以前一个接一个，钱包弹出来要多等一轮）；用本站节点估好 Gas（多留 30%）交给钱包，有些钱包自己估算会失败
     return pendCheck(pk).then(function () {
       return Promise.all([
-        W.rpcOn(M.chain, "eth_call", [{ from: account, to: to, data: data }, "latest"]).catch(function (e) { throw new Error(niceError(e)); }),
-        W.rpcOn(M.chain, "eth_estimateGas", [{ from: account, to: to, data: data }]).then(function (g) { return "0x" + (BigInt(g) * 13n / 10n).toString(16); }, function () { return null; })
+        W.rpcOn(chain0, "eth_call", [{ from: from0, to: to, data: data }, "latest"]).catch(function (e) { throw new Error(niceError(e)); }),
+        W.rpcOn(chain0, "eth_estimateGas", [{ from: from0, to: to, data: data }]).then(function (g) { return "0x" + (BigInt(g) * 13n / 10n).toString(16); }, function () { return null; })
       ]);
     }).then(function (res) {
       var gas = res[1];
-      var tx = { from: account, to: to, data: data };
+      var tx = { from: from0, to: to, data: data };
       if (gas) tx.gas = gas;
       // 这行字在手机上只显示两行：一句话说清楚这一步 + 为什么放心（站长要求）
       say(/^授权/.test(label) ? "🔒 合约开源、无管理员，只有你本人能动用。请在钱包确认授权" + (label.indexOf("只需一次") >= 0 ? "（只需一次）" : "") : "🔒 合约开源、无后门，币只按规则走。请在钱包确认" + (label.length <= 6 ? "「" + label + "」" : ""));
@@ -781,7 +782,7 @@
     }).then(function (hash) {
       if (/^0x[0-9a-f]{64}$/i.test(String(hash))) pendPut(pk, { h: String(hash), at: Date.now() });
       say(label + "已提交，等待链上确认…");
-      return W.waitOn(M.chain, hash).then(function (r) { pendPut(pk, null); return r; }, function (e) {
+      return W.waitOn(chain0, hash).then(function (r) { pendPut(pk, null); return r; }, function (e) {
         if (/还没确认/.test(String(e && e.message))) throw new Error(label + "已经提交（交易 " + String(hash).slice(0, 10) + "…），等了 3 分钟链上还没确认，多半是网络拥堵。交易已经发出去了，请别重复点；确认后会自动生效，稍后刷新页面看结果");
         pendPut(pk, null); throw e; // 链上已经有结果（失败）：可以重来
       });
@@ -2837,6 +2838,7 @@
        drawnGot = 屏幕上这份盘口最后一次和后台核对过的时间；超过 BOOK_STALE 没核对，点买入 / 卖出就先拿最新的重画，再开弹窗（见 freshFill）。
        drawnMkt = 画的时候用的参考价：挂单没变但参考价动了 1% 以上，也要重画（离谱价是按参考价标的） */
     var BOOK_STALE = 20000, drawnGot = 0, drawnAge = 0, drawnMkt = null, freshBusy = false;
+    var SW_CAP = 9000, lastPnl = null; // 必须置顶声明：老用户缓存命中时 paint() 会同步先调用 bindSweep()，避免 var 提升导致 SW_CAP 为 undefined
     clearInterval(quotePollTimer);
     function drawB(x) { drawnGot = x.got || 0; drawnAge = x.age || 0; drawnMkt = x.mkt || null; draw(id, x.orders, x.mkt, x.qinfo, x.reserves); }
     loadFills(MK, false).catch(function () {});
@@ -3161,7 +3163,7 @@
       A.fillNames(A.app); // 挂单人有 .ailgns / .lgns 主名字的，显示名字
       bind(id, orders, mkt, qRows, { buys: gRowsBuy, sells: gRowsSell, reserves: reserves });
       if (MK === "ailgns" && account) loadUserQueue(id, mkt, qinfo);
-      if (document.getElementById("otc-sweep")) bindSweep(sells, buys, mkt, function () { if (A.isCurrent(id)) { freshNext = true; renderOtc(id); } });
+      if (document.getElementById("otc-sweep")) bindSweep(sells, buys, mkt, function () { if (A.isCurrent(id)) { freshNext = true; renderOtc(id); } }, { qinfo: qinfo, reserves: reserves });
       walletCard();
       var tc = document.getElementById("otc-top-c");
       if (tc) tc.onclick = doConnect;
@@ -4770,7 +4772,7 @@
     }
 
     // ---------- 一键扫单（Opus 5.6 极简紧凑方案 A）：按价格从优到差一次吃下多张单，整卡一屏完整展示 ----------
-    var SW_CAP = 9000; // 一键扫单最多扫全部挂单的 90%：别人同时在吃的单会让整笔扫单失败（客户反馈），留 10% 余量
+    // SW_CAP = 9000 已在 renderOtc 顶部初始化，防止缓存首帧同步调用 bindSweep 时未赋值
     function sweepHtml() {
       var isSell = sweepSide === "sell";
       return '<section class="card sweep sw-v2' + (isSell ? " is-sell" : "") + '" id="otc-sweep" aria-labelledby="s2-title">' +
@@ -4793,16 +4795,16 @@
     function gasKeep(n) { return M.gas === "DAI" ? GAS_RESERVE + GAS_RESERVE / 10n * BigInt(n + 1) : 0n; } // Anubis 上 Gas 用 DAI 付：固定留 0.1，每张再留 0.01
     // 赚了多少：和同样数量在 DEX 买 / 卖比（已算 DEX 手续费、卖出税和本站 1% 手续费）。只在真的比 DEX 划算时显示，不划算就不显示（不能把亏的说成赚的）
     // buy=true：tok = 到手的币，dai = 付的 DAI；buy=false：tok = 卖出的币，dai = 到手的 DAI
-    var lastPnl = null; // 最近一次报价算出来的「比 DEX 多赚」，成交后拿去记账 + 庆祝
     function pnlOf(buy, tok, dai, mkt) {
       if (!mkt || !tok || !dai || M.lp) return null; // LP 在 DEX 没法买卖，不算「比 DEX 多赚」
       var ref = buy && M.buyRef, dex = buy ? tNum(tok) * mkt * (ref || DEX_BUY) : tNum(tok) * mkt * dexSellCmp(), mine = num(dai), d = buy ? dex - mine : mine - dex;
       return d > 0 && dex > 0 ? { d: d, dex: dex, pct: d / dex * 100, dai: buy ? mine : mine, min: !buy && !!M.liveTax } : null;
     }
     // 成交后：记一笔「比 DEX 多赚」到后台（全站合计 + 个人累计），返回庆祝文案
-    function savedRecord(tx, pnl) {
-      if (!pnl || !account || !tx || typeof tx !== "string") return Promise.resolve(null);
-      return fetch("/api/saved", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ a: account, tx: tx, d: Math.round(pnl.d * 100) / 100, dai: Math.round(pnl.dai * 100) / 100 }) }).then(function (r) { return r.json(); }).catch(function () { return null; });
+    function savedRecord(tx, pnl, who) {
+      var addr = who || account;
+      if (!pnl || !addr || !tx || typeof tx !== "string") return Promise.resolve(null);
+      return fetch("/api/saved", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ a: addr, tx: tx, d: Math.round(pnl.d * 100) / 100, dai: Math.round(pnl.dai * 100) / 100 }) }).then(function (r) { return r.json(); }).catch(function () { return null; });
     }
     function winHtml(pnl, rec) {
       if (!pnl) return "";
@@ -4827,62 +4829,459 @@
         '<div class="pn-vs"><div><i>' + who + sp + (buy ? "要付" : M.liveTax ? "最少到手" : "到手") + "</i><u>约 " + A.fmt(dex, 2) + ' DAI</u></div><div class="me"><i>✅ 本站' + (buy ? "只付" : "到手") + "</i><u>" + A.fmt(mine, 2) + " DAI</u></div></div>" +
         "<small>同样" + (buy ? "买 " : "卖 ") + tShow(tok) + " " + SYM + "。" + how + "；本站的数已扣 1% 手续费。</small></div>";
     }
-    function bindSweep(sells, buys, mkt, reload) {
+    function bindSweep(sells, buys, mkt, reload, mmMeta) {
       var box = document.getElementById("otc-sweep");
       if (!box) return;
       var side = sweepSide, r = document.getElementById("sw-r"), pv = document.getElementById("sw-pv"), out = document.getElementById("sw-out"), ladder = document.getElementById("sw-ladder"), go = document.getElementById("sw-go"), st = document.getElementById("sw-st"), guardT = document.getElementById("sw-guard-t");
-      function say(t, bad) { st.className = "note s2-st" + (bad ? " down" : ""); st.textContent = t; if (bad) errTip(t, st); }
-      /* 🛡 站长 2026-11-22 晚：「批量扫单也优化一下，差价在 -5% 到 5% 才能成交，超过部分不成交，防止客户损失太大」。
-         差价 = 盘口每一行写的那个「对比最低卖价 / 最高买价 / DEX 市价」（otcRef，和盘口同一个基准）。只扫差价在 ±5% 以内的单：
-         买入时不会一路扫到比最低卖价贵 5% 以上的卖单，卖出时不会扫到比它低 5% 以上的买单。超出的单不进扫单名单，进度条、合计、「最多扫 90%」都只按名单里的算。 */
+      var qinfo = (mmMeta && mmMeta.qinfo) || null;
+      var reserves = (mmMeta && mmMeta.reserves) || null;
+      var GLGNS_MM_TRADE_TOPIC = "0x4e8d2aa8b8af68eeba4424d2fd548da4c532fc401041dcf176921313ebf54db6";
+      var SPLIT_Q_CREATED_TOPIC = "0xf7c110a6973307f2bc91245c2c06344ada13add2c1741e83ac5c0bb332bc85d5";
+      var SPLIT_MAX_OPEN = 200;
       var SW_BAND = 0.05;
-      function inBand(o) { var rf = otcRef(mkt); if (!rf || !(rf.p > 0)) return true; var d = priceOf(o) / rf.p - 1; return d >= -SW_BAND - 1e-9 && d <= SW_BAND + 1e-9; }
-      function pool() { return (side === "buy" ? sells : buys).filter(function (o) { return o.maker !== account && !o._far && !isTrap(o, MK); }); } // 自己的单不能吃；离谱价与坑单跳过
-      function list() { return pool().filter(inBand); }
-      function updateGuard(l) {
+      function say(t, bad) { st.className = "note s2-st" + (bad ? " down" : ""); st.textContent = t; if (bad) errTip(t, st); }
+      function tokUnitFor(dec) { return 10n ** BigInt(dec != null ? dec : TD); }
+
+      // gLGNS 恒定乘积做市合约（GlgnsInstantMM.sol）精确 BigInt 数学：含 1% 做市费、2% 卖出税与 AMM 曲线冲击
+      function gmmCapTok(rsv, dec) {
+        if (!rsv || !(rsv.tok > 0n) || !(rsv.dai > 0n)) return 0n;
+        var unit = tokUnitFor(dec);
+        var cap = (rsv.tok * 5n) / 100n; // 单次至多占池子代币储备 5%，控制无 OTC 兜底时的平均曲线冲击
+        var hard = 6n * unit;
+        return cap > hard ? hard : cap;
+      }
+      function gmmBuyMaxDaiIn(rsv, capTok) {
+        if (!rsv || !(rsv.dai > 0n) || !(rsv.tok > 0n) || !(capTok > 0n) || capTok >= rsv.tok) return 0n;
+        var maxSwapDai = (rsv.dai * capTok * 1000n) / ((rsv.tok - capTok) * 997n);
+        var maxDaiIn = (maxSwapDai * 10000n) / 9900n;
+        while (maxDaiIn > 0n && v2Out(maxDaiIn - (maxDaiIn * 100n) / 10000n, rsv.dai, rsv.tok) > capTok) {
+          maxDaiIn -= maxDaiIn > 1000n ? (maxDaiIn / 1000n) : 1n;
+        }
+        return maxDaiIn;
+      }
+      function gmmNetOut(dIn, forSide, rsv) {
+        if (!(dIn > 0n) || !rsv || !(rsv.dai > 0n) || !(rsv.tok > 0n)) return { net: 0n, grossDai: 0n, feeDai: 0n };
+        if (forSide === "buy") {
+          if (dIn < GLGNS_MM_MIN_DAI) return { net: 0n, grossDai: 0n, feeDai: 0n };
+          var feeB = (dIn * 100n) / 10000n, swapD = dIn - feeB;
+          var gOut = v2Out(swapD, rsv.dai, rsv.tok);
+          return { net: gOut, grossDai: dIn, feeDai: feeB };
+        }
+        var daiOut = v2Out((dIn * 98n) / 100n, rsv.tok, rsv.dai);
+        if (daiOut < GLGNS_MM_MIN_DAI) return { net: 0n, grossDai: 0n, feeDai: 0n };
+        var feeS = (daiOut * 100n) / 10000n;
+        return { net: daiOut - feeS, grossDai: daiOut, feeDai: feeS };
+      }
+      // 精确 BigInt 边际导数判定：在累计已走机器人输入 dAt 处，机器人下一单位的边际净到手率是否严格优于普通 OTC 挂单 o
+      function gmmMarginalStrictlyBeatsOtc(dAt, o, forSide, rsv) {
+        if (!o || !(o.giveTotal > 0n) || !(o.wantTotal > 0n) || !rsv || !(rsv.dai > 0n) || !(rsv.tok > 0n)) return false;
+        if (forSide === "buy") {
+          var sB = dAt - (dAt * 100n) / 10000n;
+          var denB = 1000n * rsv.dai + 997n * sB;
+          return 997000n * rsv.dai * rsv.tok * o.wantTotal > o.giveTotal * denB * denB;
+        }
+        var sS = (dAt * 98n) / 100n;
+        var denS = 1000n * rsv.tok + 997n * sS;
+        return 98n * 997000n * rsv.tok * rsv.dai * o.wantTotal > 100n * o.giveTotal * denS * denS;
+      }
+      // BigInt 二分：求在 [lo, hi] 内机器人边际净率严格优于挂单 o 的最大输入额度
+      function gmmFindLimitBeforeOtc(o, lo, hi, forSide, rsv) {
+        if (hi <= lo || !gmmMarginalStrictlyBeatsOtc(lo, o, forSide, rsv)) return lo;
+        if (gmmMarginalStrictlyBeatsOtc(hi, o, forSide, rsv)) return hi;
+        var l = lo, h = hi;
+        for (var it = 0; it < 128 && h - l > 1n; it++) {
+          var mid = (l + h) >> 1n;
+          if (gmmMarginalStrictlyBeatsOtc(mid, o, forSide, rsv)) l = mid;
+          else h = mid;
+        }
+        return l;
+      }
+      // 卖出方向以 DAI 为预算标尺（未连钱包滑块）时，用二分求额外可投入的 gLGNS 上限使增量 grossDai <= remDai
+      function gmmSellMaxAddTokForDai(baseG, maxG, remDai, rsv) {
+        if (maxG <= baseG || !(remDai > 0n)) return baseG;
+        var baseOut = baseG > 0n ? v2Out((baseG * 98n) / 100n, rsv.tok, rsv.dai) : 0n;
+        var maxOut = v2Out((maxG * 98n) / 100n, rsv.tok, rsv.dai);
+        if (maxOut - baseOut <= remDai) return maxG;
+        var l = baseG, h = maxG;
+        for (var it = 0; it < 128 && h - l > 1n; it++) {
+          var mid = (l + h) >> 1n;
+          if (v2Out((mid * 98n) / 100n, rsv.tok, rsv.dai) - baseOut <= remDai) l = mid;
+          else h = mid;
+        }
+        return l;
+      }
+
+      // 🤖 构造当前市场与方向的官方做市机器人流动性（仅在支持批量扫单合约的 ailgns / glgns 市场启用）
+      function buildBotEntry(forSide, curMk, maxInOverride) {
+        var mkUse = curMk || MK;
+        if (!ROUTER || !ROUTER_MK[mkUse]) return null;
+        var mUse = MARKETS[mkUse] || M;
+        var unit = tokUnitFor(mUse.dec);
+        if (mkUse === "ailgns" && forSide === "sell") {
+          if (!qinfo || qinfo.paused || qinfo.openN >= SPLIT_MAX_OPEN || !(qinfo.avail >= SPLIT_MIN) || !(mkt > 0)) return null;
+          var qPx = Math.floor(mkt * DEX_SELL * 100) / 100;
+          if (!(qPx > 0)) return null;
+          var pxWeiQ = BigInt(Math.round(qPx * 1e6)) * 10n ** 12n;
+          var capTokQ = qinfo.avail;
+          if (maxInOverride !== undefined && maxInOverride !== null && maxInOverride < capTokQ) capTokQ = maxInOverride;
+          if (!(capTokQ >= SPLIT_MIN)) return null;
+          var capDaiQ = (capTokQ * pxWeiQ) / unit;
+          if (!(capDaiQ >= MIN_DAI)) return null;
+          return {
+            _bot: "splitQ", id: "BOT-Q", maker: SPLIT_Q, sellAilgns: false, open: true,
+            qPrice: qPx, pxWei: pxWeiQ, minTok: SPLIT_MIN, capTok: capTokQ, capDai: capDaiQ,
+            maxIn: capTokQ, tokUnit: unit, chunk: qinfo.chunk || SPLIT_CHUNK0,
+            giveTotal: capDaiQ, wantTotal: capTokQ, giveLeft: capDaiQ
+          };
+        }
+        if (mkUse === "glgns") {
+          if (!(mkt > 0) || !reserves || !(reserves.tok > 0n) || !(reserves.dai > 0n)) return null;
+          var gCap = gmmCapTok(reserves, mUse.dec);
+          if (!(gCap > 0n)) return null;
+          var rsvSnap = { dai: reserves.dai, tok: reserves.tok };
+          if (forSide === "buy") {
+            var maxDaiIn = gmmBuyMaxDaiIn(rsvSnap, gCap);
+            if (maxInOverride !== undefined && maxInOverride !== null && maxInOverride < maxDaiIn) maxDaiIn = maxInOverride;
+            if (maxDaiIn < GLGNS_MM_MIN_DAI) return null;
+            var gAskPx = Math.ceil((mkt / 0.997) * 100) / 100;
+            if (!(gAskPx > 0)) return null;
+            var outMaxB = gmmNetOut(maxDaiIn, "buy", rsvSnap);
+            if (!(outMaxB.net > 0n)) return null;
+            return {
+              _bot: "glgnsMM", botSide: "buy", id: "BOT-G-BUY", maker: GLGNS_MM, sellAilgns: true, open: true,
+              qPrice: gAskPx, minDai: GLGNS_MM_MIN_DAI, capTok: outMaxB.net, capDai: maxDaiIn,
+              maxIn: maxDaiIn, tokUnit: unit, reserves: rsvSnap,
+              giveTotal: outMaxB.net, wantTotal: maxDaiIn, giveLeft: outMaxB.net
+            };
+          } else {
+            var maxGIn = gCap;
+            if (maxInOverride !== undefined && maxInOverride !== null && maxInOverride < maxGIn) maxGIn = maxInOverride;
+            if (!(maxGIn > 0n)) return null;
+            var outMaxS = gmmNetOut(maxGIn, "sell", rsvSnap);
+            if (!(outMaxS.net > 0n) || outMaxS.grossDai < GLGNS_MM_MIN_DAI) return null;
+            var gBidPx = Math.floor(mkt * 0.98 * 0.997 * 100) / 100;
+            if (!(gBidPx > 0)) return null;
+            return {
+              _bot: "glgnsMM", botSide: "sell", id: "BOT-G-SELL", maker: GLGNS_MM, sellAilgns: false, open: true,
+              qPrice: gBidPx, minDai: GLGNS_MM_MIN_DAI, capTok: maxGIn, capDai: outMaxS.grossDai,
+              maxIn: maxGIn, tokUnit: unit, reserves: rsvSnap,
+              giveTotal: outMaxS.grossDai, wantTotal: maxGIn, giveLeft: outMaxS.grossDai
+            };
+          }
+        }
+        return null;
+      }
+
+      /* 🛡 站长 2026-11-22 晚 + 2026-12-26 升级：只扫差价 ±5% 以内的普通挂单，并将官方做市机器人按实时边际净价最优并入扫单池防滑点。
+         仅当 gLGNS 做市机器人当前可用时，用机器人方向价与盘口优价锚定 ±5% 参考基准，避免机器人不可用时误滤正常挂单。 */
+      function sweepRef(curMk, forSide) {
+        var mkUse = curMk || MK, sUse = forSide || side;
+        if (mkUse === "glgns" && mkt > 0 && reserves && reserves.tok > 0n && reserves.dai > 0n) {
+          if (sUse === "buy") {
+            var gAsk = Math.ceil((mkt / 0.997) * 100) / 100;
+            return { p: otcAsk > 0 ? Math.min(otcAsk, gAsk) : gAsk, n: "最低卖价" };
+          }
+          var gBid = Math.floor(mkt * 0.98 * 0.997 * 100) / 100;
+          return { p: otcBid > 0 ? Math.max(otcBid, gBid) : gBid, n: "最高买价" };
+        }
+        return otcRef(mkt);
+      }
+      function inBand(o, curMk, forSide) {
+        if (!o) return false;
+        if (o._bot) return true;
+        var rf = sweepRef(curMk, forSide);
+        if (!rf || !(rf.p > 0)) return true;
+        var d = priceOf(o) / rf.p - 1;
+        return d >= -SW_BAND - 1e-9 && d <= SW_BAND + 1e-9;
+      }
+      // 精确 BigInt 优价判定：某张普通 OTC 挂单是否应优于（或持平）机器人在指定累计投入 botAtIn 处的边际净到手率
+      function otcBeatsBotAt(o, bot, forSide, botAtIn) {
+        if (!bot) return true;
+        if (!o || !(o.giveTotal > 0n) || !(o.wantTotal > 0n)) return false;
+        if (bot._bot === "splitQ") {
+          // AiLGNS 买盘在 0.1% 价差内优先即时秒结 OTC 单（exact BigInt）
+          return o.giveTotal * bot.tokUnit * 1000n >= bot.pxWei * o.wantTotal * 999n;
+        }
+        if (bot._bot === "glgnsMM") {
+          var probe = botAtIn && botAtIn > 0n ? botAtIn : 0n;
+          // 在精确水填充平衡点 d*，d*+1n 处机器人边际率已不严格高于该档 OTC，因此允许该档及以上挂单排在机器人前
+          if (probe > 0n && probe < bot.maxIn) probe = probe + 1n;
+          return !gmmMarginalStrictlyBeatsOtc(probe, o, forSide, bot.reserves);
+        }
+        return true;
+      }
+      function otcPool(forSide, curMk, curAcct) {
+        var sUse = forSide || side, mkUse = curMk || MK, aUse = curAcct !== undefined ? curAcct : account;
+        var aLow = aUse ? String(aUse).toLowerCase() : "";
+        return (sUse === "buy" ? sells : buys).filter(function (o) {
+          return (!aLow || String(o.maker || "").toLowerCase() !== aLow) && !o._far && !isTrap(o, mkUse);
+        });
+      }
+      function otcInBand(forSide, curMk, curAcct) {
+        var mkUse = curMk || MK, sUse = forSide || side;
+        return otcPool(sUse, mkUse, curAcct).filter(function (o) { return inBand(o, mkUse, sUse); });
+      }
+      function getBookState(forSide, curMk, curAcct) {
+        var sUse = forSide || side, mkUse = curMk || MK;
+        var otcL = otcInBand(sUse, mkUse, curAcct);
+        var bot = buildBotEntry(sUse, mkUse);
+        return { otc: otcL, bot: bot, hasBot: !!bot };
+      }
+      function totalDaiOf(stBook) {
+        var t = stBook.otc.reduce(function (acc, o) { return acc + daiLeft(o, o.giveLeft); }, 0n);
+        if (stBook.bot) t += stBook.bot.capDai;
+        return t;
+      }
+      function updateGuard(stBook) {
         if (!guardT) return;
-        var n = pool().length - l.length;
-        guardT.textContent = n > 0 ? "±5% 保护 · 已滤 " + n + " 张" : "±5% 保护 · 优价先吃";
+        var n = otcPool().length - stBook.otc.length;
+        var hb = stBook.hasBot;
+        if (hb && n > 0) guardT.textContent = "±5% 保护 · 含 🤖 做市 · 已滤 " + n + " 张";
+        else if (hb) guardT.textContent = "±5% 保护 · 含 🤖 做市防滑点";
+        else guardT.textContent = n > 0 ? "±5% 保护 · 已滤 " + n + " 张" : "±5% 保护 · 优价先吃";
       }
-      function total(l) { return l.reduce(function (t, o) { return t + daiLeft(o, o.giveLeft); }, 0n); }
-      // 进度条 = 占全部挂单的比例（万分比，最细 0.01%）。连上钱包后，余额最多能扫到哪里就只能拖到哪里（右边斜纹段锁定）
+
+      // 精确分配单张普通 OTC 挂单（返回 null 表示剩余预算不够吃该单）
+      function takeOtcStep(o, rem, isBuy, budgetIsTok, hasAnyStep) {
+        if (!(rem > 0n)) return null;
+        var amount, pay;
+        if (isBuy) {
+          var fullD = daiLeft(o, o.giveLeft);
+          amount = o.giveLeft;
+          if (fullD > rem) {
+            if (hasAnyStep && rem < MIN_DAI) return null;
+            amount = rem * o.giveTotal / o.wantTotal;
+            if (amount <= 0n) return null;
+            if (amount > o.giveLeft || isDustLeft(o, o.giveLeft - amount)) amount = o.giveLeft;
+          }
+          pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
+          if (pay > rem && amount > 1n) {
+            amount = rem * o.giveTotal / o.wantTotal;
+            if (amount <= 0n) return null;
+            pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
+            while (pay > rem && amount > 1n) { amount -= 1n; pay = ceilDiv(amount * o.wantTotal, o.giveTotal); }
+            if (amount <= 0n || pay > rem || daiLeft(o, amount) < MIN_DAI) return null;
+          }
+          if (pay > rem || amount <= 0n) return null;
+          var netB = amount - amount / 100n;
+          return { o: o, amount: amount, pay: pay, netGet: netB, dai: pay, tok: amount, usedDelta: pay };
+        }
+        amount = o.giveLeft;
+        pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
+        if (budgetIsTok) {
+          if (pay > rem) {
+            amount = rem * o.giveTotal / o.wantTotal;
+            if (amount <= 0n || amount < MIN_DAI) return null;
+            pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
+            while (pay > rem && amount > 1n) { amount -= 1n; pay = ceilDiv(amount * o.wantTotal, o.giveTotal); }
+            if (amount < MIN_DAI || pay > rem) return null;
+          }
+        } else {
+          if (amount > rem) {
+            if (hasAnyStep && rem < MIN_DAI) return null;
+            amount = rem;
+            if (amount > o.giveLeft || isDustLeft(o, o.giveLeft - amount)) amount = o.giveLeft;
+          }
+          pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
+          if (amount > rem || amount < MIN_DAI) return null;
+        }
+        var netS = amount - amount / 100n;
+        return { o: o, amount: amount, pay: pay, netGet: netS, dai: amount, tok: pay, usedDelta: budgetIsTok ? pay : amount };
+      }
+
+      // 混合扫单规划器（水填充边际最优分配）：
+      // · AiLGNS splitQ（平价曲线）：先吃 0.1% 内优价 OTC（otcPre），再给 splitQ，限额吃满后余量进 otcPost；
+      // · gLGNS glgnsMM（凹 AMM 曲线）：按精确 BigInt 边际导数二分，在机器人边际价触及每档 OTC 前先给机器人，
+      //   优于当前边际价的 OTC 划入 otcPre（Phase 1），仅当机器人吃满上限后的更劣挂单划入 otcPost（Phase 3），
+      //   实现普通挂单与 AMM 池的全局净到手最大化。
+      function planMixed(otcList, bot, budget, forSide, budgetIsTok) {
+        var isBuy = forSide === "buy";
+        var steps = [], otcPre = [], botStep = null, otcPost = [];
+        var dai = 0n, tok = 0n, net = 0n, used = 0n;
+        if (!(budget > 0n)) {
+          return { steps: steps, otcPre: otcPre, botStep: null, otcPost: otcPost, dai: 0n, tok: 0n, net: 0n, avg: 0, hasBot: false, botAllocIn: 0n };
+        }
+        var listUse = otcList || [];
+        if (!bot) {
+          for (var i0 = 0; i0 < listUse.length && used < budget; i0++) {
+            var st0 = takeOtcStep(listUse[i0], budget - used, isBuy, budgetIsTok, steps.length > 0);
+            if (!st0) break;
+            steps.push(st0); otcPre.push(st0);
+            dai += st0.dai; tok += st0.tok; net += st0.netGet; used += st0.usedDelta;
+          }
+          return { steps: steps, otcPre: otcPre, botStep: null, otcPost: otcPost, dai: dai, tok: tok, net: net, avg: tok ? num(dai) / tNum(tok) : 0, hasBot: false, botAllocIn: 0n };
+        }
+        if (bot._bot === "splitQ") {
+          var preL = [], postL = [];
+          for (var iq = 0; iq < listUse.length; iq++) {
+            if (otcBeatsBotAt(listUse[iq], bot, forSide, 0n)) preL.push(listUse[iq]);
+            else postL.push(listUse[iq]);
+          }
+          for (var ip = 0; ip < preL.length && used < budget; ip++) {
+            var sp = takeOtcStep(preL[ip], budget - used, isBuy, budgetIsTok, steps.length > 0);
+            if (!sp) break;
+            steps.push(sp); otcPre.push(sp);
+            dai += sp.dai; tok += sp.tok; net += sp.netGet; used += sp.usedDelta;
+          }
+          var remQ = budget - used;
+          var qExhaustedOrBelowMin = false;
+          if (remQ > 0n) {
+            var ailAmt = budgetIsTok ? remQ : (remQ * bot.tokUnit / bot.pxWei);
+            if (ailAmt > bot.capTok) { ailAmt = bot.capTok; qExhaustedOrBelowMin = true; }
+            if (ailAmt >= SPLIT_MIN) {
+              var grossQ = (ailAmt * bot.pxWei) / bot.tokUnit;
+              var feeQ = (grossQ * 100n) / 10000n;
+              var netQ = grossQ - feeQ;
+              if (netQ > 0n) {
+                var chunksQ = Math.max(1, Number(ceilDiv(ailAmt, bot.chunk || SPLIT_CHUNK0)));
+                botStep = { o: bot, _bot: "splitQ", amount: grossQ, pay: ailAmt, netGet: netQ, dai: grossQ, tok: ailAmt, chunks: chunksQ };
+                steps.push(botStep);
+                dai += grossQ; tok += ailAmt; net += netQ;
+                used += budgetIsTok ? ailAmt : grossQ;
+              }
+            } else {
+              qExhaustedOrBelowMin = true;
+            }
+          }
+          if (qExhaustedOrBelowMin && used < budget) {
+            for (var ir = 0; ir < postL.length && used < budget; ir++) {
+              var sr = takeOtcStep(postL[ir], budget - used, isBuy, budgetIsTok, steps.length > 0);
+              if (!sr) break;
+              steps.push(sr); otcPost.push(sr);
+              dai += sr.dai; tok += sr.tok; net += sr.netGet; used += sr.usedDelta;
+            }
+          }
+          return { steps: steps, otcPre: otcPre, botStep: botStep, otcPost: otcPost, dai: dai, tok: tok, net: net, avg: tok ? num(dai) / tNum(tok) : 0, hasBot: !!botStep, botAllocIn: botStep ? botStep.pay : 0n };
+        }
+        // gLGNS 凹 AMM 边际水填充分配
+        var botIn = 0n, botUsedBudget = 0n, maxIn = bot.maxIn, rsv = bot.reserves;
+        for (var ig = 0; ig < listUse.length && used < budget; ig++) {
+          var og = listUse[ig], remNow = budget - used;
+          if (remNow <= 0n) break;
+          if (botIn < maxIn) {
+            var hiIn;
+            if (isBuy || budgetIsTok) {
+              hiIn = botIn + remNow;
+              if (hiIn > maxIn) hiIn = maxIn;
+            } else {
+              hiIn = gmmSellMaxAddTokForDai(botIn, maxIn, remNow, rsv);
+            }
+            var targetIn = gmmFindLimitBeforeOtc(og, botIn, hiIn, forSide, rsv);
+            if (targetIn > botIn) {
+              var newBotUsed = (isBuy || budgetIsTok) ? targetIn : v2Out((targetIn * 98n) / 100n, rsv.tok, rsv.dai);
+              var addU = newBotUsed > botUsedBudget ? newBotUsed - botUsedBudget : 0n;
+              if (addU > remNow) addU = remNow;
+              botIn = targetIn;
+              botUsedBudget += addU;
+              used += addU;
+            }
+          }
+          var remAfter = budget - used;
+          if (remAfter <= 0n) break;
+          var sg = takeOtcStep(og, remAfter, isBuy, budgetIsTok, steps.length > 0 || botIn > 0n);
+          if (!sg) continue;
+          if (botIn < maxIn) otcPre.push(sg); else otcPost.push(sg);
+          steps.push(sg);
+          dai += sg.dai; tok += sg.tok; net += sg.netGet; used += sg.usedDelta;
+        }
+        // 剩余预算继续由做市机器人承接（直至 maxIn）
+        if (used < budget && botIn < maxIn) {
+          var remTail = budget - used;
+          var hiTail = (isBuy || budgetIsTok) ? (botIn + remTail > maxIn ? maxIn : botIn + remTail) : gmmSellMaxAddTokForDai(botIn, maxIn, remTail, rsv);
+          if (hiTail > botIn) {
+            var newTailUsed = (isBuy || budgetIsTok) ? hiTail : v2Out((hiTail * 98n) / 100n, rsv.tok, rsv.dai);
+            var addTail = newTailUsed > botUsedBudget ? newTailUsed - botUsedBudget : 0n;
+            if (addTail > remTail) addTail = remTail;
+            botIn = hiTail;
+            botUsedBudget += addTail;
+            used += addTail;
+          }
+        }
+        if (botIn > 0n) {
+          var outG = gmmNetOut(botIn, forSide, rsv);
+          if (outG.net > 0n) {
+            if (isBuy) {
+              botStep = { o: bot, _bot: "glgnsMM", botSide: "buy", amount: outG.net, pay: botIn, netGet: outG.net, dai: botIn, tok: outG.net, feeDai: outG.feeDai };
+            } else {
+              botStep = { o: bot, _bot: "glgnsMM", botSide: "sell", amount: outG.grossDai, pay: botIn, netGet: outG.net, dai: outG.grossDai, tok: botIn, feeDai: outG.feeDai };
+            }
+            steps.push(botStep);
+            dai += botStep.dai; tok += botStep.tok; net += botStep.netGet;
+          } else {
+            // 机器人拟分配额低于 1 DAI 最小门槛：释放该尾数，纯 OTC 方案回填
+            return planMixed(listUse, null, budget, forSide, budgetIsTok);
+          }
+        }
+        return { steps: steps, otcPre: otcPre, botStep: botStep, otcPost: otcPost, dai: dai, tok: tok, net: net, avg: tok ? num(dai) / tNum(tok) : 0, hasBot: !!botStep, botAllocIn: botStep ? botStep.pay : 0n };
+      }
+
+      // 进度条：连钱包且余额小于 90% 盘口时自动切为「按可用余额 1%–100% 比例」，让小额钱包接入深池后依然丝滑可拖
       var bal = { buy: null, sell: null };
-      function full(l) { // 余额全用上能扫成什么样；没连钱包返回 null
+      function estGasReserve(stBook) {
+        return gasKeep(stBook.otc.length + (stBook.hasBot ? 2 : 0));
+      }
+      function fullFor(stBook) {
         if (bal[side] === null) return null;
-        if (side === "sell") return sweepPlanTok(l, bal.sell); // 卖出：手里的币全卖
-        var avail = bal.buy - gasKeep(l.length); // 买入：DAI 全用上，留一点付 Gas
-        return sweepPlan(l, avail > 0n ? avail : 0n);
+        if (side === "sell") return planMixed(stBook.otc, stBook.bot, bal.sell, "sell", true);
+        var avail = bal.buy - estGasReserve(stBook);
+        return planMixed(stBook.otc, stBook.bot, avail > 0n ? avail : 0n, "buy", false);
       }
-      function maxBp(l) {
-        var t = total(l), f = full(l);
-        if (!f || !t) return SW_CAP;
-        return f.dai >= t ? SW_CAP : Math.min(SW_CAP, Number(f.dai * 10000n / t));
+      function computeViewMetrics() {
+        var stBook = getBookState();
+        var tot = totalDaiOf(stBook);
+        var f = fullFor(stBook);
+        var bm = !!(f && f.steps.length && tot > 0n && f.dai < (tot * BigInt(SW_CAP) / 10000n));
+        var m;
+        if (bm) m = 10000;
+        else if (!f || !tot) m = SW_CAP;
+        else m = f.dai >= tot ? SW_CAP : Math.min(SW_CAP, Number((f.dai * 10000n) / tot));
+        return { stBook: stBook, tot: tot, full: f, bm: bm, maxBp: m };
       }
-      function plan(bp) {
-        var l = list(), m = maxBp(l);
-        if (bp >= m && m < SW_CAP && full(l)) return full(l); // 拖到头 = 余额全部用上（按币数精确算，不会差一点）
-        return sweepPlan(l, total(l) * BigInt(bp) / 10000n);
+      function planWith(bp, vm) {
+        var m = vm || computeViewMetrics();
+        var stBook = m.stBook;
+        var safeBp = Math.max(1, Math.min(10000, Math.round(Number(bp) || 1)));
+        if (m.bm) {
+          if (safeBp >= 10000) return m.full;
+          if (side === "sell") return planMixed(stBook.otc, stBook.bot, bal.sell * BigInt(safeBp) / 10000n, "sell", true);
+          var av = bal.buy - estGasReserve(stBook);
+          return planMixed(stBook.otc, stBook.bot, av > 0n ? (av * BigInt(safeBp) / 10000n) : 0n, "buy", false);
+        }
+        if (safeBp >= m.maxBp && m.maxBp < SW_CAP && m.full) return m.full;
+        return planMixed(stBook.otc, stBook.bot, m.tot * BigInt(safeBp) / 10000n, side, false);
       }
       function pctNum(bp) { return bp >= 100 ? (bp / 100).toFixed(bp % 100 ? 1 : 0) : (bp / 100).toFixed(2); }
       function pctText(bp) { return pctNum(bp) + "%"; }
       function tokSpan(sym) { return sym === "AiLGNS" ? '<span class="s2-tk"><b>Ai</b>LGNS</span>' : '<span class="s2-tk"><b>' + sym + "</b></span>"; }
+      function syncRangeMax(bm) {
+        var maxR = bm ? 10000 : SW_CAP;
+        if (Number(r.max) !== maxR) r.max = String(maxR);
+        return maxR;
+      }
       function loadBal() {
         if (!account) return;
-        if (bal.buy === null) { var bc = balCached(account); if (bc) { bal = { buy: bc.dai, sell: bc.ail }; r.value = maxBp(list()); draw(); } } // 先用上次的余额画出来，秒开
+        if (bal.buy === null) {
+          var bc = balCached(account);
+          if (bc) {
+            bal = { buy: bc.dai, sell: bc.ail };
+            if (!sweeping) { var vm0 = computeViewMetrics(); syncRangeMax(vm0.bm); r.value = vm0.maxBp; draw(); }
+          }
+        }
         balPair(account).then(function (b) {
           var first = bal.buy === null; bal = { buy: b.dai, sell: b.ail };
-          if (first) r.value = maxBp(list()); // 第一次读到余额：进度条默认拉到余额能扫的最大（站长要求）
+          if (sweeping) return;
+          if (first) { var vm1 = computeViewMetrics(); syncRangeMax(vm1.bm); r.value = vm1.maxBp; }
           draw();
         }).catch(function () {});
       }
-      function walletLine(l, m) {
-        var buy = side === "buy", b = bal[side];
+      function walletLine(vm) {
+        var buy = side === "buy", b = bal[side], hb = vm.stBook.hasBot;
         if (b === null) {
-          return '<p class="s2-wallet"><span>' + (account ? "正在读取钱包余额…" : "连上钱包按余额自动封顶") + "</span><span>最多扫 <b>90%</b></span></p>";
+          return '<p class="s2-wallet"><span>' + (account ? "正在读取钱包余额…" : "连上钱包按余额自动封顶") + "</span><span>" + (hb ? "含 🤖 做市深度 · 最多扫 <b>90%</b>" : "最多扫 <b>90%</b>") + "</span></p>";
         }
         return '<p class="s2-wallet"><span>余额 <b>' + (buy ? show(b, 2) + " DAI" : tShow(b) + " " + SYM) + "</b>" +
-          (buy && M.gas === "DAI" ? " · 留 " + show(gasKeep(l.length), 2) + " 付 Gas" : "") +
-          "</span><span>最多扫 <b>" + pctText(m) + "</b></span></p>";
+          (buy && M.gas === "DAI" ? " · 留 " + show(estGasReserve(vm.stBook), 2) + " 付 Gas" : "") +
+          "</span><span>" + (vm.bm ? (hb ? "按余额比例 · 含 🤖 做市" : "按余额比例") : ("最多扫 <b>" + pctText(vm.maxBp) + "</b>")) + "</span></p>";
       }
       function billSaveHtml(buy, pnlObj) {
         if (!pnlObj || !(pnlObj.d > 0) || !(pnlObj.dex > 0) || M.lp) return "";
@@ -4901,59 +5300,73 @@
           '<div class="s2-bar" aria-hidden="true"></div>' +
           '<p class="s2-save-note"><span>' + noteL + "</span><span>" + noteR + "</span></p></div>";
       }
+      function sweepRouteSummary(p, buy) {
+        var otcN = p.otcPre.length + p.otcPost.length;
+        var hasBot = !!p.botStep;
+        var verb = buy ? "实付" : "卖出";
+        if (!hasBot) return verb + " · 吃 " + otcN + " 张单";
+        var isSplit = p.botStep._bot === "splitQ";
+        if (otcN === 0) {
+          return verb + " · " + (isSplit ? ("🤖 做市机器人自动分批（" + fmtEta(p.botStep.chunks) + "）") : "🤖 做市机器人秒成交");
+        }
+        return verb + " · 吃 " + otcN + " 张挂单 + 🤖 做市机器人（防滑点）";
+      }
       function draw() {
-        var l = list(), m = maxBp(l), isSell = side === "sell";
-        updateGuard(l);
+        var vm = computeViewMetrics(), stBook = vm.stBook, bm = vm.bm, maxR = syncRangeMax(bm), m = vm.maxBp, isSell = side === "sell";
+        updateGuard(stBook);
         box.classList.toggle("is-sell", isSell);
-        if (Number(r.value) > m) r.value = m; // 余额不够：只能往左拖
-        var bp = Number(r.value), p = plan(bp);
+        if (Number(r.value) > m) r.value = m;
+        var bp = Number(r.value), p = planWith(bp, vm);
         pv.innerHTML = pctNum(bp) + "<small>%</small>";
-        var trackP = Math.max(0, Math.min(100, (bp - 1) / (SW_CAP - 1) * 100));
-        var trackCap = Math.max(0, Math.min(100, (m - 1) / (SW_CAP - 1) * 100));
+        var trackP = Math.max(0, Math.min(100, (bp - 1) / (maxR - 1) * 100));
+        var trackCap = Math.max(0, Math.min(100, (m - 1) / (maxR - 1) * 100));
         box.style.setProperty("--sw-p", trackP.toFixed(2));
         box.style.setProperty("--sw-cap", trackCap.toFixed(2));
         r.setAttribute("aria-valuetext", pctText(bp));
         box.querySelectorAll(".sw-quick [data-swp]").forEach(function (q) {
           var v = q.getAttribute("data-swp");
           var active = v === "max" ? (bp === m) : (Number(v) === bp && bp !== m);
-          q.disabled = v !== "max" && Number(v) > m;
+          q.disabled = sweeping || (v !== "max" && Number(v) > m);
           q.classList.toggle("on", active);
           q.classList.toggle("is-on", active);
           q.setAttribute("aria-pressed", active ? "true" : "false");
         });
         go.classList.toggle("is-sell", isSell);
-        if (!l.length) {
-          out.innerHTML = walletLine(l, m) + '<div class="s2-bill"><div class="s2-empty">现在没有可以扫的' + (side === "buy" ? "卖单" : "买单") + "</div></div>";
+        var hasAnyLiq = stBook.otc.length > 0 || stBook.hasBot;
+        if (!hasAnyLiq) {
+          out.innerHTML = walletLine(vm) + '<div class="s2-bill"><div class="s2-empty">现在没有可以扫的' + (side === "buy" ? "卖单" : "买单") + "</div></div>";
           ladder.innerHTML = "";
           go.disabled = true;
           if (!sweeping) go.innerHTML = '<span class="s2-cta-main">' + (side === "buy" ? "点击确认付款" : "点击确认卖出") + "</span>";
           return;
         }
-        go.disabled = sweeping || !p.steps.length; // 正在扫单时别把按钮点亮，防止连点两次
+        go.disabled = sweeping || !p.steps.length;
         if (!p.steps.length) {
-          out.innerHTML = walletLine(l, m) + '<div class="s2-bill"><div class="s2-empty">' + (m === 0 ? "钱包里的" + (side === "buy" ? " DAI " : " " + SYM + " ") + "不够扫一张单" : "往右拖一点，至少要吃到一张单") + "</div></div>";
+          out.innerHTML = walletLine(vm) + '<div class="s2-bill"><div class="s2-empty">' + (m === 0 ? "钱包里的" + (side === "buy" ? " DAI " : " " + SYM + " ") + "不够扫一张单" : "往右拖一点，至少要吃到一张单") + "</div></div>";
           ladder.innerHTML = "";
           if (!sweeping) go.innerHTML = '<span class="s2-cta-main">' + (side === "buy" ? "点击确认付款" : "点击确认卖出") + "</span>";
           return;
         }
-        var buy = side === "buy", fee = buy ? p.tok / 100n : p.dai / 100n, net = buy ? p.tok - fee : p.dai - fee;
+        var buy = side === "buy", net = p.net;
         lastPnl = pnlOf(buy, buy ? net : p.tok, buy ? p.dai : net, mkt);
         var saveSub = lastPnl ? " · " + (buy ? "省 " : "多拿 ") + A.fmt(lastPnl.d, 2) + " DAI" : "";
+        var botSub = p.botStep ? (p.otcPre.length + p.otcPost.length > 0 ? " · 含 🤖 做市防滑点" : " · 🤖 做市直连") : "";
         if (!sweeping) {
           go.innerHTML = buy
-            ? '<span class="s2-cta-main">点击确认付款 ' + show(p.dai, 2) + ' DAI</span><span class="s2-cta-sub">买入 ' + tShow(net) + " " + SYM + saveSub + "</span>"
-            : '<span class="s2-cta-main">点击确认卖出 ' + tShow(p.tok) + " " + SYM + '</span><span class="s2-cta-sub">到手 ' + show(net, 2) + " DAI" + saveSub + "</span>";
+            ? '<span class="s2-cta-main">点击确认付款 ' + show(p.dai, 2) + ' DAI</span><span class="s2-cta-sub">买入 ' + tShow(net) + " " + SYM + (saveSub || botSub) + "</span>"
+            : '<span class="s2-cta-main">点击确认卖出 ' + tShow(p.tok) + " " + SYM + '</span><span class="s2-cta-sub">预计到手 ' + show(net, 2) + " DAI" + (saveSub || botSub) + "</span>";
         }
         var sumHtml = '<dl class="s2-sum">' +
           "<dt>预计到手 · 已扣 1% 手续费</dt>" +
           '<dd class="s2-get"><b>' + (buy ? tShow(net) : show(net, 2)) + "</b> " + tokSpan(buy ? SYM : "DAI") + "</dd>" +
-          "<dt>" + (buy ? "实付" : "卖出") + " · 吃 " + p.steps.length + " 张单</dt>" +
+          "<dt>" + sweepRouteSummary(p, buy) + "</dt>" +
           '<dd class="s2-pay"><b>' + (buy ? show(p.dai, 2) : tShow(p.tok)) + "</b> " + (buy ? "DAI" : SYM) + "</dd></dl>";
-        out.innerHTML = walletLine(l, m) + '<div class="s2-bill">' + sumHtml + billSaveHtml(buy, lastPnl) + "</div>";
+        out.innerHTML = walletLine(vm) + '<div class="s2-bill">' + sumHtml + billSaveHtml(buy, lastPnl) + "</div>";
         ladder.innerHTML = "";
       }
       box.querySelectorAll("[data-sw]").forEach(function (b) {
         b.onclick = function () {
+          if (sweeping) return;
           side = sweepSide = b.getAttribute("data-sw");
           try { sessionStorage.setItem("otc:sw", side); } catch (e) { /* 忽略 */ }
           box.querySelectorAll("[data-sw]").forEach(function (x) {
@@ -4962,7 +5375,7 @@
             x.setAttribute("aria-pressed", on ? "true" : "false");
           });
           say("");
-          r.value = maxBp(list());
+          var vmSw = computeViewMetrics(); syncRangeMax(vmSw.bm); r.value = vmSw.maxBp;
           draw();
         };
       });
@@ -4971,266 +5384,780 @@
         x.classList.toggle("on", on);
         x.setAttribute("aria-pressed", on ? "true" : "false");
       });
-      box.querySelectorAll(".sw-quick [data-swp]").forEach(function (b) { b.onclick = function () { var v = b.getAttribute("data-swp"); r.value = v === "max" ? maxBp(list()) : v; draw(); }; });
-      r.oninput = draw;
+      box.querySelectorAll(".sw-quick [data-swp]").forEach(function (b) {
+        b.onclick = function () {
+          if (sweeping) return;
+          var v = b.getAttribute("data-swp"), vmQ = computeViewMetrics();
+          syncRangeMax(vmQ.bm);
+          r.value = v === "max" ? vmQ.maxBp : v;
+          draw();
+        };
+      });
+      r.oninput = function () { if (sweeping) return; draw(); };
       draw();
       loadBal();
-      // 市价没读到（后台没带池子数据）时对比框出不来：这里自己再读一次池子，读到就补上
-      if (!mkt && M.pair) marketPrice().then(function (v) { if (v > 0 && document.getElementById("sw-out") === out) { mkt = v; draw(); } }).catch(function () {});
-      // 一键扫单：先一次授权总额，再按价格从优到差一张一张成交（合约一次只能吃一张单，每张都要在钱包里确认一次）
+      // 市价 / 池子储备 / 队列状态未带齐时异步补读并刷新报价（扫单进行中不覆盖当前界面快照）
+      if (MK === "glgns" && (!mkt || !reserves) && M.pair) {
+        read(M.pair, "0x0902f1ac").then(function (h) {
+          if (sweeping || document.getElementById("sw-out") !== out) return;
+          var rsv = parseReserves(h, "glgns"), v = priceFromReserves(h, "glgns");
+          if (rsv) reserves = rsv;
+          if (v > 0) mkt = v;
+          if (rsv || v > 0) draw();
+        }).catch(function () {});
+      } else if (!mkt && (M.pair || M.lp)) {
+        marketPrice().then(function (v) {
+          if (!sweeping && v > 0 && document.getElementById("sw-out") === out) { mkt = v; draw(); }
+        }).catch(function () {});
+      }
+      if (MK === "ailgns" && !qinfo) {
+        readQueueInfo().then(function (qi) {
+          if (!sweeping && qi && document.getElementById("sw-out") === out) { qinfo = qi; draw(); }
+        }).catch(function () {});
+      }
+
+      // 补查链上完整交易回执（兼容部分钱包仅返回 txHash 字符串的情形）
+      function ensureReceipt(chain, rc) {
+        if (rc && typeof rc === "object" && Array.isArray(rc.logs)) return Promise.resolve(rc);
+        var txh = typeof rc === "string" ? rc : (rc && rc.transactionHash);
+        if (!/^0x[0-9a-f]{64}$/i.test(String(txh || ""))) return Promise.resolve(null);
+        function poll(tries) {
+          return W.rpcOn(chain, "eth_getTransactionReceipt", [txh]).then(function (gotRc) {
+            if (gotRc && Array.isArray(gotRc.logs)) return gotRc;
+            if (tries <= 0) return gotRc || null;
+            return new Promise(function (res) { setTimeout(res, 800); }).then(function () { return poll(tries - 1); });
+          }).catch(function () { return tries > 0 ? new Promise(function (res) { setTimeout(res, 800); }).then(function () { return poll(tries - 1); }) : null; });
+        }
+        return poll(3);
+      }
+      function rcSucceeded(rc) {
+        return !!(rc && (rc.status === "0x1" || rc.status === 1 || rc.status === true) && Array.isArray(rc.logs));
+      }
+
+      // 一键扫单执行引擎：点击瞬间冻结确认预算/净率/账户/市场上下文，优价先吃 OTC（1 笔批量），超深防滑点自动衔接官方做市机器人
       go.onclick = function () {
-        var buy = side === "buy", mk0 = MK, token = buy ? DAI : AILGNS, name = buy ? "DAI" : SYM, payDec = buy ? 18 : TD;
-        go.disabled = true; sweeping = true;
-        // 站长 2026-11-12：一点就要有反应。按钮马上变字，后面的核对一起做，钱包尽快弹出来
-        go.innerHTML = '<span class="s2-cta-main">⏳ 正在打开钱包…</span><span class="s2-cta-sub">' + (account ? "正在核对最新挂单，马上弹出钱包确认" : "请在钱包里点「连接」") + "</span>";
-        say(account ? "正在核对最新挂单和余额…" : "正在连接钱包…");
-        var p, done = 0, skipped = 0, paid = 0n, got = 0n, recs = [], rec = document.getElementById("sw-rec");
-        rec.innerHTML = "";
-        function end(msg, bad) {
-          sweeping = false; go.disabled = false; try { draw(); } catch (e) { /* 页面已经换了 */ } say(msg, bad);
-          if (done) { // 扫单记录：每张单的成交和链上交易，另附全部成交记录入口（站长要求）
-            if (A.quiet) A.quiet(12000); // 成功了：接下来 2 秒自动刷新冒出的链上读取错误不要弹「没成功」
-            var getName = buy ? SYM : "DAI", getDec = buy ? TD : 18;
-            var html = '<div class="sw-get sw-done"><span>本次扫单到手</span><b class="num">' + show(got, 4, getDec) + "</b><em>" + getName + "</em><small>成交 " + done + " 张，共付 " + show(paid, 4, payDec) + " " + name + "</small></div>" +
-              '<table class="sw-tbl"><thead><tr><th>订单</th><th>付出</th><th>到手</th><th>交易</th></tr></thead><tbody>' +
-              recs.map(function (x) { return "<tr><td>#" + x.id + "</td><td>" + show(x.pay, 4, payDec) + "</td><td><b>" + show(x.get, 4, getDec) + "</b></td><td>" + (x.tx ? '<a href="' + M.explorer + "/tx/" + x.tx + '" target="_blank" rel="noopener">查看</a>' : "") + "</td></tr>"; }).join("") +
-              "</tbody></table>";
-            var pnlNow2 = lastPnl, lastTx = (recs.filter(function (x) { return x.tx; }).slice(-1)[0] || {}).tx;
-            savedRecord(typeof lastTx === "string" ? lastTx : "", pnlNow2).then(function (rec) { var w = document.querySelector(".modal .win-slot"); if (w) w.innerHTML = winHtml(pnlNow2, rec); });
-            if (msg && /没继续|跳过/.test(msg)) html += '<p class="muted">' + A.esc(msg) + "</p>"; // 部分成交时把原因写进弹窗，不让客户猜
-            doneModal("✅ 扫单成功！", '<div class="win-slot">' + winHtml(pnlNow2, null) + "</div>" + html); // 弹窗里显示，页面刷新也不会消失，客户自己点关闭
-            setTimeout(reload, 2000);
-          }
-        }
-        // 批量扫单：一笔交易吃掉计划里的所有单，钱包只确认 1 次；结果从合约的 Swept 事件读
-        /* 🛟 候补单与逐单价格封顶（站长 2026-12-14 要求：不再弹「挂单刚换了价」确认框，前端不提示，内部在 ±5% 保护带内直接顺延扫下一张）：
-           批量扫单合约「最多付 maxPay，按顺序吃，没了的跳过，钱花完就停，没花完原样退回」；
-           所有主单与候补单均强制逐张经 orderInCap(o, p0.dai, p0.tok, maxPct) 精确 BigInt 校验（主单 ≤10%、候补 ≤5%），即使任意部分订单撤单导致部分成交，单笔与累计均价仍数学保证绝不突破 10% 上限。 */
-        var ROUTER_MAX = 40;
-        function ownList() { return (buy ? sells : buys).filter(function (o) { return o.maker !== account && !o._far && !isTrap(o, mk0); }).filter(inBand); }
-        function orderInCap(o, baseDai, baseTok, maxPct) {
-          if (!o || o.maker === account || o._far || isTrap(o, mk0) || !inBand(o) || !(o.giveTotal > 0n) || !(o.wantTotal > 0n) || !(baseDai > 0n) || !(baseTok > 0n)) return false;
-          return buy
-            ? (o.wantTotal * baseTok * 100n <= baseDai * o.giveTotal * BigInt(100 + maxPct))
-            : (o.giveTotal * baseTok * 100n >= baseDai * o.wantTotal * BigInt(100 - maxPct));
-        }
-        function stepInCap(amount, pay, baseDai, baseTok, maxPct) {
-          if (!(amount > 0n) || !(pay > 0n) || !(baseDai > 0n) || !(baseTok > 0n)) return false;
-          return buy
-            ? (pay * baseTok * 100n <= baseDai * amount * BigInt(100 + maxPct))
-            : (amount * baseTok * 100n >= baseDai * pay * BigInt(100 - maxPct));
-        }
-        function cappedList(maxPct) {
-          if (!(p0 && p0.dai > 0n && p0.tok > 0n)) return [];
-          return ownList().filter(function (o) { return orderInCap(o, p0.dai, p0.tok, maxPct); });
-        }
-        function capPlanToBudget(pl, maxPay) {
-          if (!pl || !pl.steps.length || !(maxPay > 0n) || !(p0 && p0.dai > 0n && p0.tok > 0n)) return { steps: [], dai: 0n, tok: 0n, avg: 0 };
-          var out = [], usedPay = 0n, totDai = 0n, totTok = 0n;
-          for (var i = 0; i < pl.steps.length; i++) {
-            var s = pl.steps[i], rem = maxPay - usedPay;
-            if (rem <= 0n) break;
-            if (s.pay <= rem) {
-              if (!stepInCap(s.amount, s.pay, p0.dai, p0.tok, 10)) continue;
-              out.push(s); usedPay += s.pay;
-              if (s.o.sellAilgns) { totDai += s.pay; totTok += s.amount; } else { totDai += s.amount; totTok += s.pay; }
-            } else {
-              if (!(s.o.wantTotal > 0n) || !(s.o.giveTotal > 0n)) break;
-              var partAmt = rem * s.o.giveTotal / s.o.wantTotal;
-              if (partAmt > s.o.giveLeft) partAmt = s.o.giveLeft;
-              if (partAmt <= 0n) break;
-              var pay2 = ceilDiv(partAmt * s.o.wantTotal, s.o.giveTotal);
-              while (pay2 > rem && partAmt > 1n) { partAmt -= 1n; pay2 = ceilDiv(partAmt * s.o.wantTotal, s.o.giveTotal); }
-              if (partAmt <= 0n || pay2 > rem || daiLeft(s.o, partAmt) < MIN_DAI || !stepInCap(partAmt, pay2, p0.dai, p0.tok, 10)) break;
-              out.push({ o: s.o, amount: partAmt, pay: pay2 }); usedPay += pay2;
-              if (s.o.sellAilgns) { totDai += pay2; totTok += partAmt; } else { totDai += partAmt; totTok += pay2; }
-              break;
+        if (sweeping) return;
+        var myRunId = ++sweepRunSeq;
+        var mkSnap = MK, sideSnap = side, buySnap = sideSnap === "buy";
+
+        // 未连钱包时：先连接钱包并按真实余额刷新页面报价，请用户核对具体金额后再二次点击确认（绝不盲目用新余额直接扣款）
+        if (!account) {
+          sweeping = true; go.disabled = true; r.disabled = true;
+          box.querySelectorAll("[data-sw], .sw-quick [data-swp]").forEach(function (el) { el.disabled = true; });
+          go.innerHTML = '<span class="s2-cta-main">⏳ 正在连接钱包…</span><span class="s2-cta-sub">请在钱包里点「连接」</span>';
+          say("正在连接钱包，连上后按余额刷新精确报价…");
+          ready().then(function () {
+            walletCard();
+            if (MK !== mkSnap) return null;
+            var extraInit = mkSnap === "glgns"
+              ? read(M.pair, "0x0902f1ac").then(function (h) { return parseReserves(h, "glgns"); }).catch(function () { return null; })
+              : (mkSnap === "ailgns" && !buySnap ? readQueueInfo().catch(function () { return null; }) : Promise.resolve(null));
+            return Promise.all([balance(DAI, account), balance(AILGNS, account), extraInit]);
+          }).then(function (x) {
+            if (myRunId === sweepRunSeq) {
+              sweeping = false; r.disabled = false;
+              box.querySelectorAll("[data-sw], .sw-quick [data-swp]").forEach(function (el) { el.disabled = false; });
             }
-          }
-          return { steps: out, dai: totDai, tok: totTok, avg: totTok ? num(totDai) / tNum(totTok) : 0 };
+            if (!x || MK !== mkSnap) { if (myRunId === sweepRunSeq) go.disabled = false; return; }
+            if (mkSnap === "glgns" && x[2]) { reserves = x[2]; mkt = num(x[2].dai) / tNum(x[2].tok); }
+            if (mkSnap === "ailgns" && !buySnap && x[2]) qinfo = x[2];
+            bal = { buy: x[0], sell: x[1] };
+            var vmAfter = computeViewMetrics(); syncRangeMax(vmAfter.bm); r.value = vmAfter.maxBp;
+            draw();
+            say("✅ 钱包已连接并按余额更新最新报价，请核对金额后再点一次确认" + (buySnap ? "付款" : "卖出"));
+          }, function (e) {
+            if (myRunId === sweepRunSeq) {
+              sweeping = false; r.disabled = false; go.disabled = false;
+              box.querySelectorAll("[data-sw], .sw-quick [data-swp]").forEach(function (el) { el.disabled = false; });
+            }
+            try { draw(); } catch (err) {}
+            say(niceError(e), true);
+          });
+          return;
         }
-        function spares() {
-          var out = [], used = {}, last = p.steps[p.steps.length - 1];
-          // 原始基准 p0 不完整时禁用候补（绝不混用不同报价的分子分母）
-          if (!(p0 && p0.dai > 0n && p0.tok > 0n)) return out;
-          p.steps.forEach(function (x) { used[x.o.id] = 1; });
+
+        // 已连钱包：同步冻结用户此刻在界面上看到的确认快照（绝对预算上限 maxPay0 + 净到手率锚点 p0 + 账户与市场上下文）
+        var vmShown = computeViewMetrics();
+        var shownPlan = planWith(Number(r.value), vmShown);
+        if (!shownPlan || !shownPlan.steps.length || !(shownPlan.dai > 0n) || !(shownPlan.tok > 0n) || !(shownPlan.net > 0n)) {
+          say("没有可以扫的单，请先确认滑块比例与盘口深度", true);
+          return;
+        }
+        var ctx = {
+          runId: myRunId,
+          side: sideSnap,
+          buy: buySnap,
+          mk: mkSnap,
+          m: M,
+          chain: M.chain,
+          explorer: M.explorer,
+          gas: M.gas,
+          sym: SYM,
+          td: TD,
+          tokUnit: tokUnitFor(TD),
+          otc: String(OTC).toLowerCase(),
+          otcRaw: OTC,
+          router: String(ROUTER || "").toLowerCase(),
+          routerRaw: ROUTER,
+          useRouter: useRouter(),
+          token: buySnap ? DAI : AILGNS,
+          daiAddr: DAI,
+          tokAddr: AILGNS,
+          payName: buySnap ? "DAI" : SYM,
+          getName: buySnap ? SYM : "DAI",
+          payDec: buySnap ? 18 : TD,
+          getDec: buySnap ? TD : 18,
+          acct: String(account).toLowerCase(),
+          acctRaw: account,
+          mkt0: mkt,
+          lp: !!M.lp,
+          buyRef: M.buyRef || 0,
+          dexBuy: DEX_BUY,
+          dexSellCmp0: dexSellCmp(),
+          liveTax: !!M.liveTax,
+          p0: { dai: shownPlan.dai, tok: shownPlan.tok, net: shownPlan.net },
+          maxPay0: buySnap ? shownPlan.dai : shownPlan.tok,
+          hadBot0: !!vmShown.stBook.hasBot
+        };
+
+        sweeping = true; go.disabled = true; r.disabled = true;
+        box.querySelectorAll("[data-sw], .sw-quick [data-swp]").forEach(function (el) { el.disabled = true; });
+        go.innerHTML = '<span class="s2-cta-main">⏳ 正在打开钱包…</span><span class="s2-cta-sub">正在核对最新挂单与机器人报价，马上弹出钱包确认</span>';
+        say("正在核对最新挂单、做市额度与余额…");
+
+        var p, done = 0, skipped = 0, instantPaid = 0n, splitPaid = 0n, got = 0n, recs = [], splitDone = null, hasUnverified = false;
+        var rec = document.getElementById("sw-rec");
+        rec.innerHTML = "";
+        function totalUsed() { return instantPaid + splitPaid; }
+
+        function assertCtx() {
+          if (myRunId !== sweepRunSeq || MK !== ctx.mk || M !== ctx.m || String(OTC).toLowerCase() !== ctx.otc || String(account || "").toLowerCase() !== ctx.acct) {
+            throw new Error((done || splitDone || hasUnverified) ? "账户或市场已切换，剩余部分已暂停（已提交交易不受影响）" : "账户或市场已切换，已暂停扫单（没有扣你的币）");
+          }
+        }
+        function pnlFromCtx(tokWei, daiWei) {
+          if (!ctx.mkt0 || !(tokWei > 0n) || !(daiWei > 0n) || ctx.lp) return null;
+          var tokF = Number(tokWei) / Math.pow(10, ctx.td);
+          var ref = ctx.buy && ctx.buyRef;
+          var dex = ctx.buy ? tokF * ctx.mkt0 * (ref || ctx.dexBuy) : tokF * ctx.mkt0 * ctx.dexSellCmp0;
+          var mine = num(daiWei), d = ctx.buy ? dex - mine : mine - dex;
+          return d > 0 && dex > 0 ? { d: d, dex: dex, pct: d / dex * 100, dai: mine, min: !ctx.buy && ctx.liveTax } : null;
+        }
+        function scheduleReload(ms) {
+          setTimeout(function () {
+            if (!sweeping && myRunId === sweepRunSeq && MK === ctx.mk) reload();
+          }, ms);
+        }
+        function end(msg, bad) {
+          if (myRunId === sweepRunSeq) {
+            sweeping = false;
+            r.disabled = false;
+            box.querySelectorAll("[data-sw], .sw-quick [data-swp]").forEach(function (el) { el.disabled = false; });
+            go.disabled = false;
+          }
+          try { if (MK === ctx.mk) draw(); } catch (e) { /* 页面已经换了 */ }
+          say(msg, bad);
+          if (done || splitDone || hasUnverified) {
+            if (A.quiet) A.quiet(12000);
+            var headHtml = "";
+            if (got > 0n) {
+              headHtml = '<div class="sw-get sw-done"><span>本次即时到手</span><b class="num">' + show(got, 4, ctx.getDec) + "</b><em>" + ctx.getName + "</em><small>即时成交 " + done + " 笔，即时实付 " + show(instantPaid, 4, ctx.payDec) + " " + ctx.payName + (splitDone ? ("（另存入 " + show(splitDone.ail, 4, ctx.td) + " " + ctx.sym + " 分批卖出）") : "") + "</small></div>";
+            } else if (splitDone) {
+              headHtml = '<div class="sw-get sw-done"><span>已提交 🤖 做市机器人卖出</span><b class="num">' + show(splitDone.ail, 4, ctx.td) + "</b><em>" + ctx.sym + "</em><small>预计实到手约 " + show(splitDone.estNetDai, 2) + " DAI · " + fmtEta(splitDone.chunks) + "完成，每笔 DAI 秒到钱包</small></div>";
+            } else if (hasUnverified) {
+              headHtml = '<div class="sw-get sw-done"><span>⚠️ 交易已上链，成交额待核对</span><b class="num">' + show(totalUsed(), 4, ctx.payDec) + "</b><em>" + ctx.payName + "</em><small>已暂停后续扣款，请点下方链接或稍后刷新核对钱包余额</small></div>";
+            }
+            var splitNoteHtml = splitDone
+              ? '<p class="note" style="margin:8px 0">🤖 做市机器人自动分批卖出：已存入 <b>' + show(splitDone.ail, 4, ctx.td) + " " + ctx.sym + "</b>（预计另到手约 <b>" + show(splitDone.estNetDai, 2) + " DAI</b>，" + fmtEta(splitDone.chunks) + '全部完成，每笔成交 DAI 秒到你的钱包，未成交部分随时可在页面一键撤回）。</p>'
+              : "";
+            var unvNoteHtml = hasUnverified
+              ? '<p class="note down" style="margin:8px 0">⚠️ 有机器人交易已上链但暂未解析到链上成交事件，已立即停止后续扣款。请点击下方「查看」或刷新页面核对钱包实际到账。</p>'
+              : "";
+            var tblHtml = '<table class="sw-tbl"><thead><tr><th>订单</th><th>付出</th><th>到手</th><th>交易</th></tr></thead><tbody>' +
+              recs.map(function (x) {
+                var idLb = typeof x.id === "string" && (x.id.indexOf("🤖") === 0 || x.id.indexOf("批量") === 0) ? x.id : ("#" + x.id);
+                var getLb = x.unverified ? "待核对" : (x.isSplitQ ? ("约 " + show(x.get, 2, ctx.getDec) + "（分批）") : show(x.get, 4, ctx.getDec));
+                return "<tr><td>" + A.esc(idLb) + "</td><td>" + show(x.pay, 4, ctx.payDec) + "</td><td><b>" + getLb + "</b></td><td>" + (x.tx ? '<a href="' + ctx.explorer + "/tx/" + x.tx + '" target="_blank" rel="noopener">查看</a>' : "") + "</td></tr>";
+              }).join("") +
+              "</tbody></table>";
+            // R3-2：严格使用真实链上已确权的即时成交 instantPaid / got 与冻结基准市价 mkt0 重算节省额（有待核对交易时延后记账）
+            var actualPnl = (got > 0n && instantPaid > 0n && !hasUnverified)
+              ? pnlFromCtx(ctx.buy ? got : instantPaid, ctx.buy ? instantPaid : got)
+              : null;
+            var lastTx = (recs.filter(function (x) { return x.tx && !x.isSplitQ && !x.unverified; }).slice(-1)[0] || {}).tx;
+            if (actualPnl && lastTx) {
+              savedRecord(typeof lastTx === "string" ? lastTx : "", actualPnl, ctx.acctRaw).then(function (rcSaved) { var w = document.querySelector(".modal .win-slot"); if (w) w.innerHTML = winHtml(actualPnl, rcSaved); });
+            }
+            var extraMsg = (msg && /没继续|跳过|未成交|待核对/.test(msg)) ? '<p class="muted">' + A.esc(msg) + "</p>" : "";
+            var modalTitle = hasUnverified && !(got > 0n) ? "⚠️ 交易已上链，请核对到账" : (splitDone && !(got > 0n) ? "✅ 已提交做市机器人卖出！" : "✅ 扫单成功！");
+            doneModal(modalTitle, '<div class="win-slot">' + winHtml(actualPnl, null) + "</div>" + headHtml + splitNoteHtml + unvNoteHtml + tblHtml + extraMsg);
+            scheduleReload(2000);
+          }
+        }
+
+        var ROUTER_MAX = 40;
+        var tried = 0, NONE = "挂单刚被撤走或成交完了，现在没有可以扫的单，你的币没有动；稍等几秒再点一次";
+        function ownOtcList() { return otcInBand(ctx.side, ctx.mk, ctx.acct); }
+        // 统一净到手率 BigInt 防滑点硬顶（以冻结的 ctx.p0 为唯一锚点，覆盖 OTC + 机器人全路径）
+        function orderInCap(o, maxPct) {
+          if (!o || o._bot || String(o.maker || "").toLowerCase() === ctx.acct || o._far || isTrap(o, ctx.mk) || !inBand(o, ctx.mk, ctx.side) || !(o.giveTotal > 0n) || !(o.wantTotal > 0n)) return false;
+          return ctx.buy
+            ? (o.wantTotal * ctx.p0.net * 100n * 100n <= ctx.p0.dai * o.giveTotal * 99n * BigInt(100 + maxPct))
+            : (o.giveTotal * 99n * ctx.p0.tok * 100n >= ctx.p0.net * o.wantTotal * 100n * BigInt(100 - maxPct));
+        }
+        function stepInCap(amount, pay, maxPct) {
+          if (!(amount > 0n) || !(pay > 0n)) return false;
+          var netStep = amount - amount / 100n;
+          if (!(netStep > 0n)) return false;
+          return ctx.buy
+            ? (pay * ctx.p0.net * 100n <= ctx.p0.dai * netStep * BigInt(100 + maxPct))
+            : (netStep * ctx.p0.tok * 100n >= ctx.p0.net * pay * BigInt(100 - maxPct));
+        }
+        function botRateInCap(botPay, botNetGet, maxPct) {
+          if (!(botPay > 0n) || !(botNetGet > 0n)) return false;
+          return ctx.buy
+            ? (botPay * ctx.p0.net * 100n <= ctx.p0.dai * botNetGet * BigInt(100 + maxPct))
+            : (botNetGet * ctx.p0.tok * 100n >= ctx.p0.net * botPay * BigInt(100 - maxPct));
+        }
+        // R1-2：用 BigInt 向上取整计算 10% 硬顶对应的链上最低净输出 / 最低保护单价
+        function botHardMinOut(botIn) {
+          return ctx.buy
+            ? ceilDiv(botIn * ctx.p0.net * 100n, ctx.p0.dai * 110n)
+            : ceilDiv(ctx.p0.net * botIn * 90n, ctx.p0.tok * 100n);
+        }
+        function splitQHardMinP18() {
+          return ceilDiv(ctx.p0.net * 90n * ctx.tokUnit, ctx.p0.tok * 100n);
+        }
+        // gLGNS 机器人若因大额曲线冲击导致整段超 10% 硬顶，用 BigInt 二分裁剪至满足硬顶的最大合规输入额
+        function gmmFindMaxInWithinCap(loMin, hiMax, rsv) {
+          if (hiMax < loMin) return 0n;
+          var outHi = gmmNetOut(hiMax, ctx.side, rsv);
+          if (outHi.net > 0n && botRateInCap(hiMax, outHi.net, 10)) return hiMax;
+          var outLo = gmmNetOut(loMin, ctx.side, rsv);
+          if (!(outLo.net > 0n) || !botRateInCap(loMin, outLo.net, 10)) return 0n;
+          var l = loMin, h = hiMax;
+          for (var it = 0; it < 128 && h - l > 1n; it++) {
+            var mid = (l + h) >> 1n;
+            var om = gmmNetOut(mid, ctx.side, rsv);
+            if (om.net > 0n && botRateInCap(mid, om.net, 10)) l = mid;
+            else h = mid;
+          }
+          return l;
+        }
+        function cappedOtcList(maxPct, beatBot, beatAtIn) {
+          return ownOtcList().filter(function (o) {
+            if (!orderInCap(o, maxPct)) return false;
+            if (beatBot && !otcBeatsBotAt(o, beatBot, ctx.side, beatAtIn)) return false;
+            return true;
+          });
+        }
+        // R1-4：机器人不满足 10% 硬顶时，按硬顶二分裁剪机器人额度并严格保留优价/后置分组，绝不把劣于机器人的后置挂单提升进 Phase 1
+        function buildCappedMixedPlan(budget) {
+          var capBudget = budget > ctx.maxPay0 ? ctx.maxPay0 : budget;
+          var otcOk = cappedOtcList(10, null, 0n);
+          var bot = buildBotEntry(ctx.side, ctx.mk);
+          if (!bot) return { plan: planMixed(otcOk, null, capBudget, ctx.side, !ctx.buy), bot: null };
+          var pl = planMixed(otcOk, bot, capBudget, ctx.side, !ctx.buy);
+          if (pl.botStep && !botRateInCap(pl.botStep.pay, pl.botStep.netGet, 10)) {
+            if (bot._bot === "glgnsMM") {
+              var minInG = ctx.buy ? GLGNS_MM_MIN_DAI : 1n;
+              var shrunkMax = gmmFindMaxInWithinCap(minInG, pl.botStep.pay, bot.reserves);
+              if (shrunkMax > 0n) {
+                var shrunkBot = buildBotEntry(ctx.side, ctx.mk, shrunkMax);
+                if (shrunkBot) {
+                  var plShrunk = planMixed(otcOk, shrunkBot, capBudget, ctx.side, !ctx.buy);
+                  if (!plShrunk.botStep || botRateInCap(plShrunk.botStep.pay, plShrunk.botStep.netGet, 10)) {
+                    return { plan: plShrunk, bot: shrunkBot };
+                  }
+                }
+              }
+            }
+            // 机器人哪怕最小单笔也超出 10% 硬顶：仅保留严格优于机器人起始价的 otcPre，严禁把劣于机器人的后置单提升进 Phase 1
+            var preOnly = otcOk.filter(function (o) { return otcBeatsBotAt(o, bot, ctx.side, 0n); });
+            return { plan: planMixed(preOnly, null, capBudget, ctx.side, !ctx.buy), bot: bot };
+          }
+          return { plan: pl, bot: bot };
+        }
+        function sparesFor(steps, beatBot, beatAtIn) {
+          var outSp = [], usedMap = {}, last = steps[steps.length - 1];
+          steps.forEach(function (x) { usedMap[x.o.id] = 1; });
           var spareOk = function (o, amt) {
-            if (!(amt > 0n) || !orderInCap(o, p0.dai, p0.tok, 5)) return false;
+            if (!(amt > 0n) || !orderInCap(o, 5)) return false;
+            if (beatBot && !otcBeatsBotAt(o, beatBot, ctx.side, beatAtIn)) return false;
             var spPay = ceilDiv(amt * o.wantTotal, o.giveTotal);
-            return stepInCap(amt, spPay, p0.dai, p0.tok, 5);
+            return stepInCap(amt, spPay, 5);
           };
-          if (last && last.amount < last.o.giveLeft && spareOk(last.o, last.o.giveLeft - last.amount)) {
-            out.push({ id: last.o.id, amount: last.o.giveLeft - last.amount });
+          if (last && last.amount < last.o.giveLeft && steps.length < ROUTER_MAX && spareOk(last.o, last.o.giveLeft - last.amount)) {
+            outSp.push({ id: last.o.id, amount: last.o.giveLeft - last.amount });
           }
-          cappedList(5).forEach(function (o) {
-            if (used[o.id] || p.steps.length + out.length >= ROUTER_MAX || !spareOk(o, o.giveLeft)) return;
-            out.push({ id: o.id, amount: o.giveLeft });
+          cappedOtcList(5, beatBot, beatAtIn).forEach(function (o) {
+            if (usedMap[o.id] || steps.length + outSp.length >= ROUTER_MAX || !spareOk(o, o.giveLeft)) return;
+            outSp.push({ id: o.id, amount: o.giveLeft });
           });
-          return out;
+          return outSp;
         }
-        function viaRouter() {
-          if (MK !== mk0) return Promise.reject(new Error(done ? "市场已切换，剩余部分已暂停（已成交部分已到账）" : "市场已切换，已暂停扫单（没有扣你的币）"));
-          if (!(p0 && p0.dai > 0n && p0.tok > 0n) || !(target > 0n) || paid >= target) return Promise.reject(new Error(NONE));
-          var safeSteps = p.steps.filter(function (x) { return orderInCap(x.o, p0.dai, p0.tok, 10) && stepInCap(x.amount, x.pay, p0.dai, p0.tok, 10); });
-          if (!safeSteps.length) return Promise.reject(new Error("盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点"));
-          var ids = safeSteps.map(function (x) { return x.o.id; }), amts = safeSteps.map(function (x) { return x.amount; }), n0 = ids.length;
-          var max = safeSteps.reduce(function (t, x) { return t + x.pay; }, 0n), arr = function (a) { return u256(a.length) + a.map(u256).join(""); };
-          if (max > target - paid) max = target - paid; // 严格不超过客户点头的剩余总预算上限
-          if (!(max > 0n)) return Promise.reject(new Error(NONE));
-          try { if (n0 < ROUTER_MAX) spares().forEach(function (x) { ids.push(x.id); amts.push(x.amount); }); } catch (e) { ids.length = amts.length = n0; }
-          var data = "0x934a9456" + u256(OTC) + u256(buy ? 1 : 0) + u256(6 * 32) + u256((7 + ids.length) * 32) + u256(max) + u256(0) + arr(ids) + arr(amts);
-          return send(ROUTER, data, function (t) { say("一次吃 " + n0 + " 张：" + t); }, "批量扫单").then(function (rc) {
-            var lg = (rc && rc.logs || []).filter(function (l) { return l.address.toLowerCase() === ROUTER && l.topics[0] === "0x2dd220c0a634108812dcd2bfb91b386e16d5da52969e771d2a9bb90eb2995257"; })[0];
-            if (!lg) throw new Error("扫单交易成功了，但没读到结果，请刷新看看钱包余额");
-            var w = function (i) { return BigInt("0x" + lg.data.slice(2 + i * 64, 66 + i * 64)); };
-            var n = Number(w(1)), pd = w(2), gt = w(3), hit = [];
-            // 真正吃到了哪几张：读托管合约的成交记录（吃单人 = 批量扫单合约；数据 4 格）。读不出来就按名单前几张写
-            try {
-              (rc.logs || []).forEach(function (l) {
-                if (String(l.address).toLowerCase() !== String(OTC).toLowerCase() || !l.topics || l.topics.length !== 3 || String(l.data).length !== 258) return;
-                if (String(l.topics[2]).slice(-40).toLowerCase() !== ROUTER.slice(2)) return;
-                var id = Number(BigInt(l.topics[1])); if (hit.indexOf(id) < 0) hit.push(id);
-              });
-            } catch (e) { hit = []; }
-            done += n; paid += pd; got += gt;
-            recs.push({ id: (hit.length ? hit : ids.slice(0, n)).join(" #"), pay: pd, get: gt, tx: rc.transactionHash });
-          });
-        }
-        // 🔄 站长 2026-12-14：发交易前重读链上最新挂单，在 ±5% 保护带与 10% 逐单封顶内静默顺延下一张单直接扫，绝不再弹浏览器确认框、前端不提示换价
-        var p0 = null, tried = 0, NONE = "挂单刚被撤走或成交完了，现在没有可以扫的单，你的币没有动；稍等几秒再点一次";
         function setBook(b) {
-          if (!b || MK !== mk0) return; // 读不到或市场已切换则不覆盖
+          if (!b || MK !== ctx.mk) return;
           var now = Date.now() / 1000, live = b.orders.filter(function (o) { return o.open && o.expiry > now && o.giveLeft > 0n && !isDust(o); });
           sells = live.filter(function (o) { return o.sellAilgns; }).sort(function (x, y) { return priceOf(x) - priceOf(y); });
           buys = live.filter(function (o) { return !o.sellAilgns; }).sort(function (x, y) { return priceOf(y) - priceOf(x); });
-          markFar(sells, buys, b.mkt || mkt || 0);
+          if (b.mkt > 0) mkt = b.mkt;
+          if (b.reserves) reserves = b.reserves;
+          if (b.qinfo) qinfo = b.qinfo;
+          markFar(sells, buys, mkt || 0);
         }
-        function refreshPlan(msg, bk) {
-          return (bk || loadBook(true, true)).then(setBook, function () { /* 读不到就用页面上的 */ }).then(function () {
-            if (MK !== mk0) throw new Error("市场已切换，已暂停扫单（没有扣你的币）");
-            if (!(p0 && p0.dai > 0n && p0.tok > 0n)) throw new Error(NONE);
-            // 严格按客户点头时的绝对预算 + 逐单 ≤10% 精确 BigInt 上限重排（绝不超花一分钱，绝不弹 confirm 弹窗）
-            var budget0 = buy ? p0.dai : p0.tok;
-            var cand = cappedList(10);
-            if (!cand.length) throw new Error(ownList().length ? "盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点" : NONE);
-            var rawP = buy ? sweepPlan(cand, budget0) : sweepPlanTok(cand, budget0);
-            p = capPlanToBudget(rawP, budget0);
-            if (!p.steps.length || !(p.dai > 0n) || !(p.tok > 0n)) throw new Error(NONE);
-            var same = p.steps.length === p0.steps.length && p.steps.every(function (x, i) { return x.o.id === p0.steps[i].o.id && x.amount === p0.steps[i].amount; });
-            if (same) return;
-            var shock = buy ? (p.dai * p0.tok * 100n > p0.dai * p.tok * 110n) : (p.dai * p0.tok * 100n < p0.dai * p.tok * 90n);
-            if (shock) throw new Error("盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点");
-            if (msg) say(msg);
-            draw();
-          });
-        }
-        // 「交易被链上拒绝」= 钱包里确认的那几秒，名单上的单全被撤换了（合约一张都没吃到就整笔作废，币没动）：静默顺延下一张再来
         function retryable(e) { return /NOTHING_FILLED|CLOSED|EXPIRED|抢先|已经成交完|交易被链上拒绝/.test(String((e && e.message) || e)); }
-        /* 批量扫单合约走这条：客户只管点一次。
-           整笔没成或只成了一部分 → 内部按 ±5% 保护带 + 逐单 ≤10% 上限静默换下一张继续扫（不弹确认框、前端不提示换价），最多 3 笔交易。 */
-        var MAX_TX = 3, target = 0n, stop = "";
-        function restNote(left) { return "（还有 " + (buy ? show(left, 2) + " DAI" : tShow(left) + " " + SYM) + " 未成交，仍在你钱包里；想接着扫再点一次）"; }
-        function round(n) {
-          return viaRouter().then(function () {
-            var left = target - paid;
-            if (left * 200n <= target) return; // 差不到 0.5%：算吃完
-            if (n >= MAX_TX) { stop = restNote(left); return; }
-            return again(n + 1, left);
-          }, function (e) {
-            if (!retryable(e) || n >= MAX_TX) throw e;
-            return again(n + 1, target - paid);
+        function restNote(left) { return "（还有 " + (ctx.buy ? show(left, 2) + " DAI" : show(left, 4, ctx.td) + " " + ctx.sym) + " 未成交，仍在你钱包里；想接着扫再点一次）"; }
+
+        var target = 0n, stop = "", activeBotRef = null;
+
+        function ensureExactBotAllowance(tokAddr, need, spender, labelPrefix, actName) {
+          assertCtx();
+          return allowance(tokAddr, ctx.acctRaw, spender).then(function (liveAllow) {
+            assertCtx();
+            if (liveAllow >= need) return;
+            return send(tokAddr, SEL.approve + u256(spender) + u256(need), function (t) { say((labelPrefix || "") + t); }, actName).then(function () {
+              assertCtx();
+              return allowance(tokAddr, ctx.acctRaw, spender).then(function (afterAllow) {
+                assertCtx();
+                if (afterAllow < need) throw new Error("授权额度核验未达标，已暂停发单（没有扣你的币），请重试");
+              });
+            });
           });
         }
-        function again(n, left) {
+
+        function execOtcRouterBatch(steps, maxPayCap, beatBot, beatAtIn, stepTag) {
+          try { assertCtx(); } catch (e) { return Promise.reject(e); }
+          // R1-4：onlyBeatBot(beatBot!=null) 时，主单 safeSteps 与候补单 sparesFor 统一强制执行 otcBeatsBotAt 优价校验，且主单不超过 ROUTER_MAX(40)
+          var safeSteps = steps.filter(function (x) {
+            if (!x || x._bot || !orderInCap(x.o, 10) || !stepInCap(x.amount, x.pay, 10)) return false;
+            if (beatBot && !otcBeatsBotAt(x.o, beatBot, ctx.side, beatAtIn)) return false;
+            return true;
+          }).slice(0, ROUTER_MAX);
+          if (!safeSteps.length) {
+            if (beatBot) return Promise.resolve({ paid: 0n, skippedToBot: true });
+            return Promise.reject(new Error("盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点"));
+          }
+          var ids = safeSteps.map(function (x) { return x.o.id; }), amts = safeSteps.map(function (x) { return x.amount; }), n0 = ids.length;
+          var max = safeSteps.reduce(function (t, x) { return t + x.pay; }, 0n);
+          var remGlobal = target - totalUsed();
+          if (max > maxPayCap) max = maxPayCap;
+          if (max > remGlobal) max = remGlobal;
+          if (!(max > 0n)) return Promise.resolve({ paid: 0n, skippedToBot: false });
+          var arr = function (a) { return u256(a.length) + a.map(u256).join(""); };
+          try { if (n0 < ROUTER_MAX) sparesFor(safeSteps, beatBot, beatAtIn).forEach(function (x) { ids.push(x.id); amts.push(x.amount); }); } catch (e) { ids.length = amts.length = n0; }
+          var data = "0x934a9456" + u256(ctx.otcRaw) + u256(ctx.buy ? 1 : 0) + u256(6 * 32) + u256((7 + ids.length) * 32) + u256(max) + u256(0) + arr(ids) + arr(amts);
+          return ensureAllowance(ctx.token, max, say, ctx.payName, undefined, ctx.routerRaw).then(function () {
+            assertCtx();
+            return send(ctx.routerRaw, data, function (t) { say((stepTag || ("一次吃 " + n0 + " 张")) + "：" + t); }, "批量扫单");
+          }).then(function (rawRc) {
+            return ensureReceipt(ctx.chain, rawRc);
+          }).then(function (rc) {
+            if (!rcSucceeded(rc)) throw new Error("扫单交易未读到成功回执，请刷新看看钱包余额");
+            var lg = (rc.logs || []).filter(function (l) {
+              return l && String(l.address || "").toLowerCase() === ctx.router &&
+                Array.isArray(l.topics) && l.topics.length >= 3 &&
+                String(l.topics[0] || "").toLowerCase() === SWEPT_TOPIC &&
+                ("0x" + String(l.topics[1] || "").slice(-40)).toLowerCase() === ctx.otc &&
+                ("0x" + String(l.topics[2] || "").slice(-40)).toLowerCase() === ctx.acct &&
+                typeof l.data === "string" && l.data.length >= 2 + 64 * 4;
+            })[0];
+            if (!lg) throw new Error("扫单交易成功了，但没读到结果，请刷新看看钱包余额");
+            var w = function (i) { return BigInt("0x" + lg.data.slice(2 + i * 64, 66 + i * 64)); };
+            var n = Number(w(1)), pd = w(2), gt = w(3), hit = [];
+            try {
+              (rc.logs || []).forEach(function (l) {
+                if (String(l.address || "").toLowerCase() !== ctx.otc || !l.topics || l.topics.length !== 3 || String(l.data || "").length !== 258) return;
+                if (("0x" + String(l.topics[2] || "").slice(-40)).toLowerCase() !== ctx.router) return;
+                var id = Number(BigInt(l.topics[1])); if (hit.indexOf(id) < 0) hit.push(id);
+              });
+            } catch (e) { hit = []; }
+            done += n; instantPaid += pd; got += gt;
+            recs.push({ id: hit.length ? hit.join(" #") : ("批量 " + n + " 笔"), pay: pd, get: gt, tx: rc.transactionHash });
+            return { paid: pd, skippedToBot: false };
+          });
+        }
+
+        // 执行官方做市机器人阶段（严格链上实时复核，结构化区分 filled/cap_exhausted/below_min/unverified，RPC 失败直接中止绝不误落 Phase 3）
+        function execBotLeg(remBudget, stepPrefix) {
+          try { assertCtx(); } catch (e) { return Promise.reject(e); }
+          if (!(remBudget > 0n)) return Promise.resolve({ status: "below_min" });
+          if (ctx.mk === "ailgns" && !ctx.buy) {
+            say((stepPrefix || "") + "正在核对官方做市机器人实时额度与行情…");
+            return Promise.all([
+              balance(ctx.tokAddr, ctx.acctRaw),
+              gasBalance(ctx.acctRaw),
+              readQueueInfo(),
+              read(ctx.m.pair, "0x0902f1ac").then(function (h) { return priceFromReserves(h, "ailgns"); })
+            ]).then(function (rs) {
+              assertCtx();
+              var liveBal = rs[0], liveGas = rs[1], liveQ = rs[2], liveMkt = rs[3];
+              if (!liveQ || !(liveMkt > 0)) {
+                throw new Error("无法读取做市机器人实时额度或行情，已暂停剩余扫单以防砸穿低价挂单（未扣剩余币），请稍后重试");
+              }
+              if (liveQ.paused || liveQ.openN >= SPLIT_MAX_OPEN) {
+                throw new Error("官方做市机器人当前暂停或队列单数已满，已暂停剩余扫单以防砸穿低价挂单（未扣剩余币）");
+              }
+              if (liveQ.avail < SPLIT_MIN) return { status: "cap_exhausted" };
+              var botAil = remBudget;
+              if (botAil > liveBal) botAil = liveBal;
+              var hitCap = false;
+              if (botAil > liveQ.avail) { botAil = liveQ.avail; hitCap = true; }
+              if (botAil < SPLIT_MIN) return { status: "below_min" };
+              if (liveGas < GAS_RESERVE / 10n) throw new Error("钱包里的 DAI 不够付 Gas（至少留 0.01 DAI）");
+              var livePx = Math.floor(liveMkt * DEX_SELL * 100) / 100;
+              if (!(livePx > 0)) throw new Error("无法计算做市机器人实时单价，已暂停剩余扫单（未扣剩余币）");
+              var livePxWei = BigInt(Math.round(livePx * 1e6)) * 10n ** 12n;
+              var estGross = (botAil * livePxWei) / ctx.tokUnit;
+              var estNet = estGross - (estGross * 100n) / 10000n;
+              if (!botRateInCap(botAil, estNet, 10)) {
+                throw new Error("实时行情波动超过 10%，已暂停提交做市机器人（未扣剩余币），请确认最新价格后再试");
+              }
+              // R1-2：链上 minPrice18 为扣 1% 费后净单价，取「估价 3% 缓冲」与「p0 10% 硬顶向上取整」的较严者，确保链上永不突破 10%
+              var capMinP18 = splitQHardMinP18();
+              var slipMinP18 = (estNet * 97n * ctx.tokUnit) / (botAil * 100n);
+              var minP18 = capMinP18 > slipMinP18 ? capMinP18 : slipMinP18;
+              if (estNet * ctx.tokUnit < botAil * minP18) {
+                throw new Error("实时行情接近 10% 滑点保护上限，已暂停提交做市机器人（未扣剩余币），请确认最新价格后再试");
+              }
+              var chunks = Math.max(1, Number(ceilDiv(botAil, liveQ.chunk || SPLIT_CHUNK0)));
+              return ensureExactBotAllowance(ctx.tokAddr, botAil, SPLIT_Q, stepPrefix, "授权 " + ctx.sym + " 给做市机器人").then(function () {
+                assertCtx();
+                return send(SPLIT_Q, SPLIT_SEL.create + u256(botAil) + u256(minP18), function (t) { say((stepPrefix || "") + t); }, "提交做市机器人自动卖出");
+              }).then(function (rawRc) {
+                return ensureReceipt(ctx.chain, rawRc).then(function (rc) {
+                  var txh = (rc && rc.transactionHash) || (typeof rawRc === "string" ? rawRc : (rawRc && rawRc.transactionHash) || "");
+                  var splitAddr = String(SPLIT_Q).toLowerCase();
+                  var createdOk = false, qOrdId = null;
+                  if (rcSucceeded(rc)) {
+                    var lgC = (rc.logs || []).filter(function (l) {
+                      return l && String(l.address || "").toLowerCase() === splitAddr &&
+                        Array.isArray(l.topics) && l.topics.length >= 3 &&
+                        String(l.topics[0] || "").toLowerCase() === SPLIT_Q_CREATED_TOPIC &&
+                        ("0x" + String(l.topics[2] || "").slice(-40)).toLowerCase() === ctx.acct &&
+                        typeof l.data === "string" && l.data.length === 2 + 64 * 2;
+                    })[0];
+                    if (lgC) {
+                      var evAil = BigInt("0x" + lgC.data.slice(2, 66));
+                      if (evAil === botAil) {
+                        createdOk = true;
+                        qOrdId = Number(BigInt(lgC.topics[1]));
+                      }
+                    }
+                  }
+                  splitPaid += botAil; // 无论是否解析到事件均保守扣除已提交预算，防止 Phase 3 超花
+                  if (!createdOk) {
+                    hasUnverified = true;
+                    recs.push({ id: "🤖 做市机器人", pay: botAil, get: 0n, tx: txh, isSplitQ: true, unverified: true });
+                    return { status: "unverified", tx: txh };
+                  }
+                  splitDone = { id: qOrdId, ail: botAil, estNetDai: estNet, chunks: chunks, tx: txh };
+                  recs.push({ id: "🤖 做市 #" + qOrdId, pay: botAil, get: estNet, tx: txh, isSplitQ: true });
+                  return { status: "filled", fullyUsedCap: hitCap };
+                });
+              });
+            });
+          }
+          if (ctx.mk === "glgns") {
+            say((stepPrefix || "") + "正在核对 gLGNS 官方做市机器人实时报价…");
+            return Promise.all([
+              balance(ctx.token, ctx.acctRaw),
+              gasBalance(ctx.acctRaw),
+              read(ctx.m.pair, "0x0902f1ac").then(function (h) { return parseReserves(h, "glgns"); })
+            ]).then(function (rs) {
+              assertCtx();
+              var liveBal = rs[0], liveGas = rs[1], liveRes = rs[2];
+              if (!liveRes || !(liveRes.dai > 0n) || !(liveRes.tok > 0n)) {
+                throw new Error("无法读取 gLGNS 池子实时储备，已暂停剩余扫单以防吃高滑点挂单（未扣剩余币），请稍后重试");
+              }
+              reserves = liveRes;
+              mkt = num(liveRes.dai) / (Number(liveRes.tok) / Math.pow(10, ctx.td));
+              var liveCapTok = gmmCapTok(liveRes, ctx.td);
+              if (!(liveCapTok > 0n)) return { status: "cap_exhausted" };
+              var liveMaxIn = ctx.buy ? gmmBuyMaxDaiIn(liveRes, liveCapTok) : liveCapTok;
+              if (!(liveMaxIn > 0n)) return { status: "cap_exhausted" };
+              var usableBal = ctx.buy ? (liveBal > GAS_RESERVE / 2n ? liveBal - GAS_RESERVE / 2n : 0n) : liveBal;
+              var botIn = remBudget > usableBal ? usableBal : remBudget;
+              var hitCap = false;
+              if (botIn > liveMaxIn) { botIn = liveMaxIn; hitCap = true; }
+              if (ctx.buy) {
+                if (botIn < GLGNS_MM_MIN_DAI) return { status: "below_min" };
+              } else {
+                if (liveGas < GAS_RESERVE / 10n) throw new Error("钱包里的 DAI 不够付 Gas（至少留 0.01 DAI）");
+                if (!(botIn > 0n)) return { status: "below_min" };
+                var preDai = v2Out((botIn * 98n) / 100n, liveRes.tok, liveRes.dai);
+                if (preDai < GLGNS_MM_MIN_DAI) return { status: "below_min" };
+              }
+              var estObj = gmmNetOut(botIn, ctx.side, liveRes);
+              if (!(estObj.net > 0n)) return { status: "below_min" };
+              // 若满额因曲线冲击略超 10% 硬顶，先二分裁剪到满足硬顶的最大合规额度（不直接浪费机器人流动性）
+              if (!botRateInCap(botIn, estObj.net, 10)) {
+                var minTry = ctx.buy ? GLGNS_MM_MIN_DAI : 1n;
+                var shrunkIn = gmmFindMaxInWithinCap(minTry, botIn, liveRes);
+                if (!(shrunkIn > 0n)) {
+                  throw new Error("实时行情波动超过 10%，已暂停做市成交（未扣剩余币），请确认最新价格后再试");
+                }
+                botIn = shrunkIn;
+                estObj = gmmNetOut(botIn, ctx.side, liveRes);
+                hitCap = false; // 因硬顶裁剪而非额度耗尽，后续绝不落入更差挂单
+              }
+              // R1-2：链上 minOut 取「报价 1% 滑点下限」与「p0 10% 硬顶向上取整下限」的较大值，链上 100% 强制守住 10% 红线
+              var capMinOut = botHardMinOut(botIn);
+              var slipMinOut = (estObj.net * 9900n) / 10000n;
+              var minOut = capMinOut > slipMinOut ? capMinOut : slipMinOut;
+              if (!(minOut > 0n)) minOut = 1n;
+              if (estObj.net < minOut) {
+                throw new Error("实时行情接近 10% 滑点保护上限，已暂停做市成交（未扣剩余币），请确认最新价格后再试");
+              }
+              var callSel = ctx.buy ? GLGNS_MM_SEL.buy : GLGNS_MM_SEL.sell;
+              var actLabel = ctx.buy ? "做市机器人秒买 gLGNS" : "做市机器人秒卖 gLGNS";
+              return ensureExactBotAllowance(ctx.token, botIn, GLGNS_MM, stepPrefix, "授权 " + ctx.payName + " 给做市机器人").then(function () {
+                assertCtx();
+                var dl = BigInt(Math.floor(Date.now() / 1000) + 600);
+                return send(GLGNS_MM, callSel + u256(botIn) + u256(minOut) + u256(dl), function (t) { say((stepPrefix || "") + t); }, actLabel);
+              }).then(function (rawRc) {
+                return ensureReceipt(ctx.chain, rawRc).then(function (rc) {
+                  var txh = (rc && rc.transactionHash) || (typeof rawRc === "string" ? rawRc : (rawRc && rawRc.transactionHash) || "");
+                  var mmAddr = String(GLGNS_MM).toLowerCase();
+                  var verified = false, realPay = 0n, realGot = 0n;
+                  // R1-6 & R3-1：严格校验交易成功、合约地址小写匹配、trader==ctx.acct、isBuy 方向一致、实付==botIn、到手>=minOut；严禁用预估值入账
+                  if (rcSucceeded(rc)) {
+                    try {
+                      var lg = (rc.logs || []).filter(function (l) {
+                        return l && String(l.address || "").toLowerCase() === mmAddr &&
+                          Array.isArray(l.topics) && l.topics.length >= 3 &&
+                          String(l.topics[0] || "").toLowerCase() === GLGNS_MM_TRADE_TOPIC &&
+                          ("0x" + String(l.topics[1] || "").slice(-40)).toLowerCase() === ctx.acct &&
+                          BigInt(l.topics[2]) === (ctx.buy ? 1n : 0n) &&
+                          typeof l.data === "string" && l.data.length === 2 + 64 * 3;
+                      })[0];
+                      if (lg) {
+                        var w = function (i) { return BigInt("0x" + lg.data.slice(2 + i * 64, 66 + i * 64)); };
+                        var gAmt = w(0), dGross = w(1), dFee = w(2);
+                        if (ctx.buy && dGross === botIn && gAmt >= minOut && gAmt > 0n && dFee <= dGross) {
+                          realPay = dGross; realGot = gAmt; verified = true;
+                        } else if (!ctx.buy && gAmt === botIn && dGross >= dFee && (dGross - dFee) >= minOut && (dGross - dFee) > 0n) {
+                          realPay = gAmt; realGot = dGross - dFee; verified = true;
+                        }
+                      }
+                    } catch (e) { verified = false; }
+                  }
+                  if (!verified) {
+                    // 未核验到链上事件：保守按 botIn 扣减已用预算（防 Phase 3 超花），绝不写入 got/done，立即终止后续阶段
+                    instantPaid += botIn;
+                    hasUnverified = true;
+                    recs.push({ id: "🤖 做市机器人", pay: botIn, get: 0n, tx: txh, unverified: true });
+                    return { status: "unverified", tx: txh };
+                  }
+                  done += 1; instantPaid += realPay; got += realGot;
+                  recs.push({ id: "🤖 做市机器人", pay: realPay, get: realGot, tx: txh });
+                  return { status: "filled", fullyUsedCap: hitCap };
+                });
+              });
+            });
+          }
+          return Promise.resolve({ status: "cap_exhausted" });
+        }
+
+        // 纯 OTC 市场或无机器人时的多轮补扫逻辑
+        var MAX_TX = 3;
+        function roundOtc(n, stepsNow, capLimit, beatBot, beatAtIn, stepTag) {
+          return execOtcRouterBatch(stepsNow, capLimit, beatBot, beatAtIn, stepTag).then(function () {
+            if (beatBot) return; // 带机器人时，Phase 1 未吃满部分直接顺延进 Phase 2 机器人，不往下砸低价单
+            var left = target - totalUsed();
+            if (left * 200n <= target) return;
+            if (n >= MAX_TX) { stop = restNote(left); return; }
+            return againOtc(n + 1, left);
+          }, function (e) {
+            if (beatBot && retryable(e)) return; // Phase 1 优价 OTC 刚被抢完 → 静默顺延给 Phase 2 机器人承接
+            if (!retryable(e) || n >= MAX_TX) throw e;
+            return againOtc(n + 1, target - totalUsed());
+          });
+        }
+        function againOtc(n, left) {
           say("正在成交…");
-          return loadBook(true, true).then(setBook, function () { /* 读不到就用手上的 */ }).then(function () {
-            if (MK !== mk0) { if (done) { stop = restNote(left > 0n ? left : 0n); return; } throw new Error("市场已切换，已暂停扫单（没有扣你的币）"); }
-            if (!(p0 && p0.dai > 0n && p0.tok > 0n) || !(left > 0n)) { if (done) { stop = restNote(left > 0n ? left : 0n); return; } throw new Error(NONE); }
-            var l = cappedList(10);
-            if (!l.length) {
+          return loadBook(true, true).then(function (bk) {
+            assertCtx();
+            if (!bk) throw new Error(done ? "刷新最新盘口失败，已暂停剩余扫单（已成交部分已到账）" : "刷新最新盘口失败，已暂停扫单（没有扣你的币），请稍后重试");
+            setBook(bk);
+            if (!(left > 0n)) { if (done) { stop = restNote(0n); return; } throw new Error(NONE); }
+            var l2 = cappedOtcList(10, null, 0n);
+            if (!l2.length) {
               if (done) { stop = restNote(left); return; }
-              throw new Error(ownList().length ? "盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点" : NONE);
+              throw new Error(ownOtcList().length ? "盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点" : NONE);
             }
-            var rawP2 = buy ? sweepPlan(l, left) : sweepPlanTok(l, left), p2 = capPlanToBudget(rawP2, left);
-            if (!p2.steps.length || p2.dai < MIN_DAI || !(p2.tok > 0n)) { if (done) { stop = restNote(left); return; } throw new Error(NONE); }
-            // 因每一张候选单均已通过 orderInCap(10%)，再复核整笔 p2 均价确保 100% 闭合
-            var shockLeg = buy ? (p2.dai * p0.tok * 100n > p0.dai * p2.tok * 110n) : (p2.dai * p0.tok * 100n < p0.dai * p2.tok * 90n);
+            var p2 = planMixed(l2, null, left, ctx.side, !ctx.buy);
+            if (!p2.otcPre.length || p2.dai < MIN_DAI || !(p2.tok > 0n)) { if (done) { stop = restNote(left); return; } throw new Error(NONE); }
+            var shockLeg = ctx.buy ? (p2.dai * ctx.p0.net * 100n > ctx.p0.dai * p2.net * 110n) : (p2.net * ctx.p0.tok * 100n < ctx.p0.net * p2.tok * 90n);
             if (shockLeg) {
               if (done) { stop = restNote(left); return; }
               throw new Error("盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点");
             }
-            p = p2;
             say("请在钱包确认…");
-            var need = p.steps.reduce(function (t, x) { return t + x.pay; }, 0n);
-            return ensureAllowance(token, need, say, name, undefined, ROUTER).then(function () { return round(n); });
+            return roundOtc(n, p2.otcPre, left, null, 0n, "");
           });
         }
+
+        function refreshPlan(bkPromise) {
+          return (bkPromise || loadBook(true, true)).then(function (bk) {
+            assertCtx();
+            if (!bk) throw new Error("刷新最新挂单失败，已暂停扫单（没有扣你的币），请稍后重试");
+            setBook(bk);
+            // R1-1：始终严格以点击瞬间冻结的 ctx.maxPay0 与 ctx.p0 为唯一上限与锚点（绝不因余额或深度增加而放大预算）
+            var built = buildCappedMixedPlan(ctx.maxPay0);
+            p = built.plan;
+            activeBotRef = built.bot;
+            if (!p.steps.length || !(p.dai > 0n) || !(p.tok > 0n) || !(p.net > 0n)) {
+              throw new Error((ownOtcList().length || activeBotRef) ? "盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点" : NONE);
+            }
+            var payNow = ctx.buy ? p.dai : p.tok;
+            if (payNow > ctx.maxPay0) throw new Error("重算预算超出已确认上限，已暂停扫单（没有扣你的币）");
+            var shock = ctx.buy ? (p.dai * ctx.p0.net * 100n > ctx.p0.dai * p.net * 110n) : (p.net * ctx.p0.tok * 100n < ctx.p0.net * p.tok * 90n);
+            if (shock) throw new Error("盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点");
+          });
+        }
+
         ready().then(function () {
+          assertCtx();
           walletCard();
-          say("正在核对最新挂单和余额…");
-          var spender = useRouter() ? ROUTER : undefined;
-          // 余额、最新挂单、授权额度一起查（以前一个接一个要等 5 轮），查到的数直接用，不再重读
-          return Promise.all([balance(DAI, account), balance(AILGNS, account),
-            loadBook(true, true).catch(function () { return null; }),
-            allowance(token, account, spender).catch(function () { return undefined; })]).then(function (x) {
-            bal = { buy: x[0], sell: x[1] }; draw();
-            p0 = plan(Number(r.value));
-            if (!p0.steps.length) throw new Error("没有可以扫的单");
-            return refreshPlan(null, Promise.resolve(x[2])).then(function () {
-              var need = p.steps.reduce(function (t, s) { return t + s.pay; }, 0n), b = buy ? x[0] : x[1];
-              var reserve = buy ? gasKeep(p.steps.length) : 0n; // Anubis 上 Gas 用 DAI 付，留一点
-              if (b < need + reserve) throw new Error("余额不足：扫这么多要 " + show(need, 4, payDec) + " " + name + (reserve ? "（另留一点 DAI 付 Gas）" : "") + "，钱包里有 " + show(b, 4, payDec) + "。把滑块往左拉一点");
-              if (!buy && M.gas === "DAI" && x[0] < gasKeep(p.steps.length) - GAS_RESERVE) throw new Error("钱包里的 DAI 不够付 Gas：Anubis 链 Gas 用 DAI 付，请先转一点 DAI（约 " + show(gasKeep(p.steps.length), 2) + "）进来");
-              return Promise.resolve(M.gas === "POL" ? checkPol() : null).then(function () { return ensureAllowance(token, need, say, name, x[3], spender); });
+          say("正在核对最新挂单、做市额度与余额…");
+          var extraRead = ctx.mk === "glgns"
+            ? read(ctx.m.pair, "0x0902f1ac").then(function (h) {
+                var rsv = parseReserves(h, "glgns");
+                if (!rsv) throw new Error("无法读取 gLGNS 池子实时储备，已暂停扫单（没有扣你的币），请稍后重试");
+                return rsv;
+              })
+            : (ctx.mk === "ailgns" && !ctx.buy
+                ? readQueueInfo().then(function (qi) {
+                    if (!qi && ctx.hadBot0) throw new Error("无法读取官方做市机器人实时额度，已暂停扫单（没有扣你的币），请稍后重试");
+                    return qi;
+                  })
+                : Promise.resolve(null));
+          return Promise.all([
+            balance(ctx.daiAddr, ctx.acctRaw),
+            balance(ctx.tokAddr, ctx.acctRaw),
+            loadBook(true, true),
+            extraRead
+          ]).then(function (x) {
+            assertCtx();
+            if (ctx.mk === "glgns" && x[3]) { reserves = x[3]; mkt = num(x[3].dai) / (Number(x[3].tok) / Math.pow(10, ctx.td)); }
+            if (ctx.mk === "ailgns" && !ctx.buy && x[3]) qinfo = x[3];
+            bal = { buy: x[0], sell: x[1] };
+            return refreshPlan(Promise.resolve(x[2])).then(function () {
+              assertCtx();
+              var need = ctx.buy ? p.dai : p.tok, b = ctx.buy ? x[0] : x[1];
+              var reserve = ctx.buy ? estGasReserve(getBookState(ctx.side, ctx.mk, ctx.acct)) : 0n;
+              if (b < need + reserve) throw new Error("余额不足：扫这么多要 " + show(need, 4, ctx.payDec) + " " + ctx.payName + (reserve ? "（另留一点 DAI 付 Gas）" : "") + "，钱包里有 " + show(b, 4, ctx.payDec) + "。把滑块往左拉一点");
+              if (!ctx.buy && ctx.gas === "DAI" && x[0] < GAS_RESERVE / 2n) throw new Error("钱包里的 DAI 不够付 Gas：Anubis 链 Gas 用 DAI 付，请先转一点 DAI（至少 0.05 DAI）进来");
+              return ctx.gas === "POL" ? checkPol() : null;
             });
           });
         }).then(function () {
-          if (useRouter()) { target = p.steps.reduce(function (t, x) { return t + x.pay; }, 0n); return round(1); }
-          // 没有批量扫单合约的市场：照旧一张一张吃，整笔没成静默换新单再试 1 次（保留原始 p0 基准）
-          return seq().catch(function (e) {
-            if (!retryable(e) || tried || done) throw e;
-            tried = 1;
-            return refreshPlan("正在成交…").then(function () {
-              if (MK !== mk0) throw new Error("市场已切换，已暂停扫单（没有扣你的币）");
-              var need2 = p.steps.reduce(function (t, x) { return t + x.pay; }, 0n);
-              return ensureAllowance(token, need2, say, name);
-            }).then(seq);
-          });
-          function seq() {
-          if (MK !== mk0) return Promise.reject(new Error(done ? "市场已切换，剩余部分已暂停（已成交部分已到账）" : "市场已切换，已暂停扫单（没有扣你的币）"));
-          if (!(p0 && p0.dai > 0n && p0.tok > 0n)) return Promise.reject(new Error(NONE));
-          return ((M.pair || M.lp) ? marketPrice().catch(function () { return mkt || 0; }) : Promise.resolve(0)).then(function (liveMp) {
-          var i = 0;
-          function next() {
-            if (i >= p.steps.length) return;
-            if (MK !== mk0) return Promise.reject(new Error(done ? "市场已切换，剩余部分已暂停（已成交部分已到账）" : "市场已切换，已暂停扫单（没有扣你的币）"));
-            var s = p.steps[i++], tag = "第 " + i + " / " + p.steps.length + " 张（#" + s.o.id + "）";
-            // 成交前重读这张单：可能已经被别人吃掉一部分
-            return read(OTC, SEL.getOrders + u256(s.o.id) + u256(1)).then(function (h) {
-              if (MK !== mk0) throw new Error(done ? "市场已切换，剩余部分已暂停（已成交部分已到账）" : "市场已切换，已暂停扫单（没有扣你的币）");
-              var o = parseOrders(h, s.o.id)[0];
-              if (!o || !o.open || o.giveLeft === 0n) { skipped++; return next(); }
-              if (isTrap(o, mk0) || !sameOrder(o, s.o) || fillPriceBad(o, liveMp, mk0) || !orderInCap(o, p0.dai, p0.tok, 10)) { skipped++; return next(); } // 工单 #661 + 逐单 10% BigInt 硬顶
-              var amount = s.amount > o.giveLeft ? o.giveLeft : s.amount, pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
-              if (!stepInCap(amount, pay, p0.dai, p0.tok, 10)) { skipped++; return next(); } // 复核 ceilDiv 向上取整后的实际成交单价
-              return send(OTC, SEL.fill + u256(o.id) + u256(amount) + u256(pay), function (t) { say(tag + "：" + t); }, "成交").then(function (rc) {
-                done++; paid += pay; got += amount - amount / 100n; // 到手 = 吃下的数量扣 1% 手续费
-                recs.push({ id: o.id, pay: pay, get: amount - amount / 100n, tx: rc && rc.transactionHash });
-                return next();
+          assertCtx();
+          target = ctx.buy ? p.dai : p.tok;
+          if (target > ctx.maxPay0) target = ctx.maxPay0;
+          if (ctx.useRouter) {
+            var botNow = activeBotRef || buildBotEntry(ctx.side, ctx.mk);
+            var hasBotNow = !!botNow;
+            var botAlloc0 = p.botAllocIn || 0n;
+            var wantBot = !!(p.botStep || (hasBotNow && p.otcPre.length > 0));
+            var twoStep = !!(p.otcPre.length > 0 && p.botStep);
+            // Phase 1：先吃价格优于/持平机器人的普通 OTC 挂单（主单与候补单均受 otcBeatsBotAt 严格约束）
+            var phase1 = p.otcPre.length > 0
+              ? (function () {
+                  var preBudget = p.otcPre.reduce(function (t, x) { return t + x.pay; }, 0n);
+                  if (preBudget > target) preBudget = target;
+                  return roundOtc(1, p.otcPre, preBudget, hasBotNow ? botNow : null, botAlloc0, twoStep ? "第 1/2 步（优价挂单）" : "");
+                })()
+              : Promise.resolve();
+            // Phase 2：未吃完部分交由官方做市机器人承接（绝不往下砸低价单）
+            return phase1.then(function () {
+              assertCtx();
+              var left2 = target - totalUsed();
+              if (!(left2 > 0n) || left2 * 200n <= target) return { status: "done" };
+              if (!wantBot) return { status: "no_bot" };
+              return execBotLeg(left2, twoStep ? "第 2/2 步（🤖 做市机器人）：" : "🤖 ");
+            }).then(function (botRes) {
+              // R1-5 & R1-6：仅当机器人明确证明「限额已满」或「尾数低于起卖门槛」时才允许进入 Phase 3 补齐；待核对或异常一律立即停手
+              if (!botRes || botRes.status === "unverified" || botRes.status === "done" || botRes.status === "no_bot") return;
+              var allowPhase3 = botRes.status === "cap_exhausted" || botRes.status === "below_min" || (botRes.status === "filled" && botRes.fullyUsedCap);
+              if (!allowPhase3) return;
+              var left3 = target - totalUsed();
+              if (!(left3 > 0n) || left3 * 200n <= target) return;
+              if (!hasBotNow) return;
+              assertCtx();
+              return loadBook(true, true).then(function (bk3) {
+                assertCtx();
+                if (!bk3) { if (done || splitDone) stop = restNote(left3); return; }
+                setBook(bk3);
+                var l3 = cappedOtcList(10, null, 0n);
+                if (!l3.length) { if (done || splitDone) stop = restNote(left3); return; }
+                var p3 = planMixed(l3, null, left3, ctx.side, !ctx.buy);
+                if (!p3.otcPre.length || p3.dai < MIN_DAI || !(p3.tok > 0n)) { if (done || splitDone) stop = restNote(left3); return; }
+                var shock3 = ctx.buy ? (p3.dai * ctx.p0.net * 100n > ctx.p0.dai * p3.net * 110n) : (p3.net * ctx.p0.tok * 100n < ctx.p0.net * p3.tok * 90n);
+                if (shock3) { if (done || splitDone) stop = restNote(left3); return; }
+                return execOtcRouterBatch(p3.otcPre, left3, null, 0n, "尾单补齐").catch(function (e) {
+                  if (done || splitDone) { stop = restNote(target - totalUsed()); return; }
+                  throw e;
+                });
               });
             });
           }
-          return next();
+          // 没有批量扫单合约的市场（Polygon / LP / RM / fLGNS）：照旧一张一张吃（buildBotEntry 在这些市场恒为 null）
+          return ensureAllowance(ctx.token, target, say, ctx.payName).then(function () {
+            assertCtx();
+            return seq().catch(function (e) {
+              if (!retryable(e) || tried || done) throw e;
+              tried = 1;
+              return refreshPlan().then(function () {
+                assertCtx();
+                var need2 = ctx.buy ? p.dai : p.tok;
+                if (need2 > ctx.maxPay0) need2 = ctx.maxPay0;
+                return ensureAllowance(ctx.token, need2, say, ctx.payName);
+              }).then(function () { assertCtx(); return seq(); });
+            });
           });
+          function seq() {
+            try { assertCtx(); } catch (e) { return Promise.reject(e); }
+            var otcSeq = p.otcPre.concat(p.otcPost);
+            return ((ctx.m.pair || ctx.m.lp) ? marketPrice().catch(function () { return mkt || 0; }) : Promise.resolve(0)).then(function (liveMp) {
+              assertCtx();
+              var i = 0;
+              function next() {
+                if (i >= otcSeq.length) return;
+                try { assertCtx(); } catch (e) { return Promise.reject(e); }
+                var s = otcSeq[i++], tag = "第 " + i + " / " + otcSeq.length + " 张（#" + s.o.id + "）";
+                return read(ctx.otcRaw, SEL.getOrders + u256(s.o.id) + u256(1)).then(function (h) {
+                  assertCtx();
+                  var o = parseOrders(h, s.o.id)[0];
+                  if (!o || !o.open || o.giveLeft === 0n) { skipped++; return next(); }
+                  if (isTrap(o, ctx.mk) || !sameOrder(o, s.o) || fillPriceBad(o, liveMp, ctx.mk) || !orderInCap(o, 10)) { skipped++; return next(); }
+                  var amount = s.amount > o.giveLeft ? o.giveLeft : s.amount, pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
+                  if (totalUsed() + pay > ctx.maxPay0 || !stepInCap(amount, pay, 10)) { skipped++; return next(); }
+                  return send(ctx.otcRaw, SEL.fill + u256(o.id) + u256(amount) + u256(pay), function (t) { say(tag + "：" + t); }, "成交").then(function (rc) {
+                    done++; instantPaid += pay; got += amount - amount / 100n;
+                    recs.push({ id: o.id, pay: pay, get: amount - amount / 100n, tx: rc && rc.transactionHash });
+                    return next();
+                  });
+                });
+              }
+              return next();
+            });
           }
         }).then(function () {
-          if (!done) { end("⚠️ 挂单换得太快，连着几次都没赶上，没有扣你的币。正在刷新最新挂单，请再点一次", true); setTimeout(reload, 800); return; } // 以前这里也说「扫单完成」，客户以为点了没反应
-          end("✅ 扫单完成，已到你的钱包" + (stop || (skipped ? "（有 " + skipped + " 张刚被撤走或成交完，跳过了）" : "")));
+          if (!done && !splitDone && !hasUnverified) {
+            end("⚠️ 挂单换得太快，连着几次都没赶上，没有扣你的币。正在刷新最新挂单，请再点一次", true);
+            scheduleReload(800);
+            return;
+          }
+          var okText = hasUnverified
+            ? "⚠️ 交易已上链，成交额待核对，已暂停后续扣款"
+            : ((splitDone && !(got > 0n) ? "✅ 已提交做市机器人自动卖出" : "✅ 扫单完成，已到你的钱包") + (stop || (skipped ? "（有 " + skipped + " 张刚被撤走或成交完，跳过了）" : "")));
+          end(okText, hasUnverified && !(got > 0n));
         }, function (e) {
-          // 工单 #60：已经成交了几张再出错，不再整块飘红（客户以为全失败了）；成功弹窗照出，提示写明「前面的已到账，后面那张没继续」
-          end((done ? "✅ 前 " + done + " 张已成交到账；后面那张没继续：" : "") + niceError(e), !done);
-          // 单被撤换 / 已关闭：页面上的挂单是旧的，马上重读最新挂单（以前不刷新，客户再点还是吃同一张旧单，一直报错）
-          if (retryable(e)) setTimeout(function () { sweeping = false; reload(); }, 1500);
+          var hadAny = !!(done || splitDone || hasUnverified);
+          end((hadAny ? "✅ 前面已成交/已提交部分已生效；后面没继续：" : "") + niceError(e), !hadAny);
+          if (retryable(e)) scheduleReload(1500);
         });
       };
     }
