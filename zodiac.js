@@ -43,9 +43,9 @@ var VERSIONS = [
   { key: "c", short: "C · 星轨空间", title: "星轨空间 · 空间玻璃专业交易台", desc: "浅紫磨砂空间玻璃 · 旋转全息星盘 · 5 列稀有度盘口 · 批量扫货" }
 ];
 var DEFAULT_ARTS = [
-  { key: "jade", name: "御窑玄玉", desc: "翡翠玄玉 × 24K 鎏金星轮（12 生肖全套）", overrides: {} },
-  { key: "dunhuang", name: "敦煌珐琅", desc: "青金石 × 掐丝珐琅金线 × 飞天仙绸", overrides: { dragon: "media/zodiac/img/dh_dragon.jpg", horse: "media/zodiac/img/dh_horse.jpg", tiger: "media/zodiac/img/dh_tiger.jpg", patronus_dragon: "media/zodiac/img/dh_patronus_dragon.jpg" } },
-  { key: "crystal", name: "星穹琉璃", desc: "钻石切面水晶 × 紫金极光折射 × 陀螺星轨", overrides: { dragon: "media/zodiac/img/cr_dragon.jpg", horse: "media/zodiac/img/cr_horse.jpg", tiger: "media/zodiac/img/cr_tiger.jpg", patronus_dragon: "media/zodiac/img/cr_patronus_dragon.jpg" } }
+  { key: "crystal", name: "星穹琉璃（定版）", desc: "全套 12 生肖 + 守护神 · 钻石切面光学水晶 × 五行光脉 × 星轨仪", overrides: {} },
+  { key: "jade", name: "御窑玄玉", desc: "翡翠玄玉 × 24K 鎏金星轮（12 生肖全套对照）", overrides: { dragon: "media/zodiac/img/dragon.jpg", horse: "media/zodiac/img/horse.jpg", tiger: "media/zodiac/img/tiger.jpg", monkey: "media/zodiac/img/monkey.jpg", rooster: "media/zodiac/img/rooster.jpg", snake: "media/zodiac/img/snake.jpg", rat: "media/zodiac/img/rat.jpg", ox: "media/zodiac/img/ox.jpg", rabbit: "media/zodiac/img/rabbit.jpg", goat: "media/zodiac/img/goat.jpg", dog: "media/zodiac/img/dog.jpg", pig: "media/zodiac/img/pig.jpg", patronus_dragon: "media/zodiac/img/patronus_dragon.jpg", patronus_horse: "media/zodiac/img/patronus_horse.jpg" } },
+  { key: "dunhuang", name: "敦煌珐琅", desc: "青金石 × 掐丝珐琅金线 × 飞天仙绸", overrides: { dragon: "media/zodiac/img/dh_dragon.jpg", horse: "media/zodiac/img/dh_horse.jpg", tiger: "media/zodiac/img/dh_tiger.jpg", patronus_dragon: "media/zodiac/img/dh_patronus_dragon.jpg" } }
 ];
 
 var SYNERGY_HIGH = {
@@ -264,6 +264,7 @@ function mount(rid, init) {
     var ov = (art && art.overrides) || {};
     if (isPatronus) {
       if (z.key === "dragon" && ov.patronus_dragon) return { src: ov.patronus_dragon, ded: true };
+      if (z.key === "horse" && ov.patronus_horse) return { src: ov.patronus_horse, ded: true };
       if (z.key === "dragon" || z.key === "horse") return { src: z.patronusImg, ded: true };
       return { src: ov[z.key] || z.img, ded: false };
     }
