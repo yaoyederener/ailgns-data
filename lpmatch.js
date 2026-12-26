@@ -103,6 +103,8 @@
   var domainCheck = null;
   var userBals = { ailgns: 0n, glgns: 0n, lgns: 0n, dai: 0n };
   var vaultLocks = null;
+  var vaultLocksSeq = 0;
+  var vaultLocksFailedVault = "";
   var showAdminTab = false;
   var adminKeyInput = "";
   var draft = {};
@@ -1109,39 +1111,130 @@
 
   function loadVaultTurbine() {
     var vault = apiData && apiData.cfg && apiData.cfg.vault;
-    if (!vault || !showAdminTab) { vaultLocks = null; return Promise.resolve(); }
-    return A.rpcMany([
-      ["eth_call", [{ to: TURBINE, data: SEL.turbClaimed + u(vault) }, "latest"]],
-      ["eth_call", [{ to: TURBINE, data: SEL.turbLocksOf + u(vault) }, "latest"]]
-    ]).then(function (rs) {
-      var waitAmt = bi(rs[0]);
-      var hex = rs[1] || "", n = hex.length >= 130 ? Number(bi(word(hex, 1))) : 0, ids = [];
-      for (var i = Math.max(0, n - 25); i < n; i++) ids.push(bi(word(hex, 2 + i)));
-      var calls = ids.map(function (id) { return ["eth_call", [{ to: TURBINE, data: SEL.turbLockOf + u(id) }, "latest"]]; });
-      if (waitAmt > 0n) calls.push(["eth_call", [{ to: TURBINE, data: SEL.turbQuote + u(waitAmt) }, "latest"]]);
-      if (!calls.length) { vaultLocks = { waitAmt: waitAmt, readyIds: [], readyAmt: 0n, lockedAmt: 0n, lockedCount: 0, nextUnlockAt: 0, quote: null }; return; }
-      return A.rpcMany(calls).then(function (lr) {
-        var now = Math.floor(Date.now() / 1000), readyIds = [], readyAmt = 0n, lockedAmt = 0n, lockedCount = 0, nextUnlockAt = 0;
-        for (var j = 0; j < ids.length; j++) {
-          var h = lr[j] || ""; if (h.length < 258) continue;
-          var amt = bi(word(h, 1)), at = Number(bi(word(h, 2))), done = bi(word(h, 3)) > 0n;
-          if (done || amt <= 0n) continue;
-          if (at <= now) { readyIds.push(ids[j]); readyAmt += amt; }
-          else {
-            lockedCount++;
-            lockedAmt += amt;
-            var atMs = at * 1000;
-            if (!nextUnlockAt || atMs < nextUnlockAt) nextUnlockAt = atMs;
-          }
+    var mySeq = ++vaultLocksSeq;
+    if (!vault || !showAdminTab) { vaultLocks = null; vaultLocksFailedVault = ""; return Promise.resolve(); }
+    var targetVault = low(vault);
+    var isStale = function () {
+      var curV = apiData && apiData.cfg && apiData.cfg.vault;
+      return mySeq !== vaultLocksSeq || low(curV || "") !== targetVault;
+    };
+    // EIP-1898 规范区块哈希快照：先获取单一 latest 区块头并校验 number/hash/timestamp，全轮全部 eth_call 强制绑定 { blockHash, requireCanonical: true }，发布前复核该高度规范哈希未发生重组
+    return A.rpcMany([["eth_getBlockByNumber", ["latest", false]]]).then(function (br) {
+      if (isStale()) return;
+      var blkObj = Array.isArray(br) ? br[0] : null;
+      var blockNumHex = blkObj && typeof blkObj === "object" ? blkObj.number : "";
+      var blockHash = blkObj && typeof blkObj === "object" ? blkObj.hash : "";
+      var tsHex = blkObj && typeof blkObj === "object" ? blkObj.timestamp : "";
+      if (typeof blockNumHex !== "string" || !/^0x[0-9a-fA-F]+$/.test(blockNumHex)) throw new Error("BAD_BLOCK_NUM");
+      if (typeof blockHash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(blockHash)) throw new Error("BAD_BLOCK_HASH");
+      if (typeof tsHex !== "string" || !/^0x[0-9a-fA-F]+$/.test(tsHex)) throw new Error("BAD_BLOCK_TS");
+      var blockHashNorm = blockHash.toLowerCase();
+      var snapTsBig = BigInt(tsHex);
+      if (snapTsBig <= 0n || snapTsBig > 8640000000000n) throw new Error("BAD_BLOCK_TS");
+      var snapTs = Number(snapTsBig);
+      var callTag = { blockHash: blockHashNorm, requireCanonical: true };
+      return A.rpcMany([
+        ["eth_call", [{ to: TURBINE, data: SEL.turbClaimed + u(vault) }, callTag]],
+        ["eth_call", [{ to: TURBINE, data: SEL.turbLocksOf + u(vault) }, callTag]]
+      ]).then(function (rs) {
+        if (isStale()) return;
+        if (!Array.isArray(rs) || rs.length < 2) throw new Error("RPC_SHORT");
+        var wHex = rs[0], hex = rs[1];
+        if (typeof wHex !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(wHex)) throw new Error("BAD_WAIT");
+        if (typeof hex !== "string" || !/^0x[0-9a-fA-F]{128,}$/.test(hex)) throw new Error("BAD_LOCKS_HDR");
+        var waitAmt = bi(wHex);
+        var arrOff = bi(word(hex, 0));
+        var nBig = bi(word(hex, 1));
+        if (arrOff !== 32n || nBig > 10000n) throw new Error("BAD_LOCKS_ABI");
+        var n = Number(nBig);
+        var expectedExactLen = 2 + (2 + n) * 64;
+        if (!Number.isSafeInteger(n) || hex.length !== expectedExactLen) throw new Error("BAD_LOCKS_LEN");
+        var ids = [], seenIds = new Set();
+        for (var i = 0; i < n; i++) {
+          var lid = bi(word(hex, 2 + i));
+          var lidKey = lid.toString();
+          if (seenIds.has(lidKey)) throw new Error("DUPLICATE_LOCK_ID");
+          seenIds.add(lidKey);
+          ids.push(lid);
         }
-        var q = null;
-        if (waitAmt > 0n) {
-          var qh = lr[ids.length] || "";
-          if (qh.length >= 194) q = { buy: bi(word(qh, 0)), fee: bi(word(qh, 1)), total: bi(word(qh, 2)) };
-        }
-        vaultLocks = { waitAmt: waitAmt, readyIds: readyIds, readyAmt: readyAmt, lockedAmt: lockedAmt, lockedCount: lockedCount, nextUnlockAt: nextUnlockAt, quote: q };
+        // 不跨快照缓存已领取状态（防链重组/旧块漏计）；每批 20 条全量在同一 blockHash 快照下核验全部锁仓 ID
+        var CHUNK = 20, lockRaw = new Array(ids.length);
+        var fetchLockChunks = function (startIdx) {
+          if (isStale()) return Promise.resolve(false);
+          if (startIdx >= ids.length) return Promise.resolve(true);
+          var slice = ids.slice(startIdx, startIdx + CHUNK);
+          var cBatch = slice.map(function (id) { return ["eth_call", [{ to: TURBINE, data: SEL.turbLockOf + u(id) }, callTag]]; });
+          return A.rpcMany(cBatch).then(function (part) {
+            if (isStale()) return false;
+            if (!Array.isArray(part) || part.length !== slice.length) throw new Error("LOCK_BATCH_MISMATCH");
+            for (var k = 0; k < slice.length; k++) {
+              var item = part[k];
+              if (typeof item !== "string" || !/^0x[0-9a-fA-F]{256}$/.test(item)) throw new Error("LOCK_ITEM_INVALID");
+              lockRaw[startIdx + k] = item;
+            }
+            return fetchLockChunks(startIdx + CHUNK);
+          });
+        };
+        var parseQuoteSafe = function (rawHex) {
+          if (typeof rawHex !== "string" || !/^0x[0-9a-fA-F]{192}$/.test(rawHex)) return null;
+          return { buy: bi(word(rawHex, 0)), fee: bi(word(rawHex, 1)), total: bi(word(rawHex, 2)) };
+        };
+        var withTimeout = function (p, ms) {
+          return new Promise(function (resolve) {
+            var done = false;
+            var t = setTimeout(function () { if (!done) { done = true; resolve(null); } }, ms);
+            Promise.resolve(p).then(function (v) { if (!done) { done = true; clearTimeout(t); resolve(v); } }, function () { if (!done) { done = true; clearTimeout(t); resolve(null); } });
+          });
+        };
+        var pWaitQ = waitAmt > 0n
+          ? withTimeout(A.rpcMany([["eth_call", [{ to: TURBINE, data: SEL.turbQuote + u(waitAmt) }, callTag]]]).then(function (qr) {
+              return parseQuoteSafe(qr && qr[0]);
+            }).catch(function () { return null; }), 5000)
+          : Promise.resolve(null);
+        var pUnitQ = withTimeout(A.rpcMany([["eth_call", [{ to: TURBINE, data: SEL.turbQuote + u(10n ** 18n) }, callTag]]]).then(function (ur) {
+          return parseQuoteSafe(ur && ur[0]);
+        }).catch(function () { return null; }), 4000);
+        return Promise.all([fetchLockChunks(0), pWaitQ, pUnitQ]).then(function (allRes) {
+          if (allRes[0] !== true || isStale()) return;
+          // 发布快照前复核同一区块高度的规范区块哈希未因重组发生变化
+          return A.rpcMany([["eth_getBlockByNumber", [blockNumHex, false]]]).then(function (vr) {
+            if (isStale()) return;
+            var vBlk = Array.isArray(vr) ? vr[0] : null;
+            var vHash = vBlk && typeof vBlk === "object" && typeof vBlk.hash === "string" ? vBlk.hash.toLowerCase() : "";
+            if (vHash !== blockHashNorm) throw new Error("BLOCK_REORG_DETECTED");
+            var readyIds = [], readyAmt = 0n, lockedAmt = 0n, lockedCount = 0, nextUnlockAt = 0;
+            for (var j = 0; j < ids.length; j++) {
+              var h = lockRaw[j];
+              if (typeof h !== "string" || h.length !== 258) throw new Error("LOCK_SLOT_MISSING");
+              var ownerWord = word(h, 0).replace(/^0x/, "").toLowerCase();
+              if (!/^0{24}[0-9a-f]{40}$/.test(ownerWord) || ("0x" + ownerWord.slice(24)) !== targetVault) throw new Error("LOCK_OWNER_MISMATCH");
+              var amt = bi(word(h, 1));
+              var atBig = bi(word(h, 2));
+              if (atBig > 8640000000000n) throw new Error("BAD_LOCK_AT");
+              var at = Number(atBig);
+              var doneRaw = bi(word(h, 3));
+              if (doneRaw !== 0n && doneRaw !== 1n) throw new Error("BAD_LOCK_DONE");
+              if (doneRaw === 1n) continue;
+              if (amt <= 0n) continue;
+              if (at <= snapTs) { readyIds.push(ids[j]); readyAmt += amt; }
+              else {
+                lockedCount++;
+                lockedAmt += amt;
+                var atMs = at * 1000;
+                if (!nextUnlockAt || atMs < nextUnlockAt) nextUnlockAt = atMs;
+              }
+            }
+            vaultLocksFailedVault = "";
+            vaultLocks = { ok: true, vault: targetVault, blockNum: blockNumHex, blockHash: blockHashNorm, snapTs: snapTs, totalLocks: n, waitAmt: waitAmt, readyIds: readyIds, readyAmt: readyAmt, lockedAmt: lockedAmt, lockedCount: lockedCount, nextUnlockAt: nextUnlockAt, quote: allRes[1], unitQuote: allRes[2] };
+          });
+        });
       });
-    }, function () { vaultLocks = null; });
+    }).catch(function () {
+      if (!isStale()) {
+        vaultLocks = null;
+        vaultLocksFailedVault = targetVault;
+      }
+    });
   }
 
   function loadDomainVerify() {
@@ -5461,7 +5554,7 @@
         }
       }
       busy = false;
-      say("✅ " + T("涡轮已激活！等量市价 AiLGNS 已回到专户（可在下方安全额度区卖回 DAI 继续循环），24h 后点一下「一键解锁并 541 分账」。"), "ok", txh);
+      say("✅ " + T("涡轮已激活！等量市价 AiLGNS 已回到专户（请在下方看板一键去 OTC 零税挂卖单回笼 DAI，切勿走分批队列砸 DEX），24h 后点「一键解锁并 541 分账」。"), "ok", txh);
       return refreshAll();
     }).catch(function (e) {
       busy = false; say(K().niceError(e), "bad"); paintBody();
@@ -7496,21 +7589,133 @@
       : "";
 
     var vcCash = (apiData && apiData.vaultCashflow) || null;
-    var vaultCashflowHtml = (!needBind && vcCash && vcCash.ok)
-      ? '<div class="lm-m-note ' + ((vcCash.autoMatchVault || vcCash.vaultAutoQueuedAil > 0) ? "warn" : "ok") + ' lm-mt8">' +
-          '<div>💰 <b>专户涡轮周转安全看板（绝不挪用客户 1 毫币）：</b>专户现有 <b>' + fmtNum(vcCash.vaultAil, 4) + ' AiLGNS</b> − 客户保留底线（排队本金+待领分红）<b>' + fmtNum(vcCash.customerReservedAil, 4) + ' AiLGNS</b> = ' +
+    var vaultCashflowHtml = "";
+    if (!needBind && vcCash && vcCash.ok) {
+      var paCf = pa || { earned: 0, paid: 0, recouped: 0 };
+      var cfgCf = cfg || {};
+      var ailPxCf = (poolInfo && Number(poolInfo.ailPx) > 0) ? Number(poolInfo.ailPx) : ((apiData && apiData.chain && Number(apiData.chain.ailPx) > 0) ? Number(apiData.chain.ailPx) : 0);
+      var hasVaultDaiCf = Boolean(vc && !vc.rpcFailed && vc.daiBal !== undefined && vc.daiBal !== null && isFinite(Number(vc.daiBal)));
+      var vaultDaiCf = hasVaultDaiCf ? Number(vc.daiBal) : 0;
+      // 严格纯字符串向下截断至 4 位小数：拒绝布尔/科学计数/非规范格式，绝不回退 Math.floor 进位
+      var safeSellStr = (function (v) {
+        if (typeof v !== "string" && typeof v !== "number") return "";
+        if (typeof v === "number" && (!isFinite(v) || v < 0)) return "";
+        var s = String(v).trim();
+        var m = /^(\d+)(?:\.(\d+))?$/.exec(s);
+        if (!m) return "";
+        var intP = m[1].replace(/^0+(?=\d)/, "");
+        var decP = (m[2] || "").slice(0, 4).replace(/0+$/, "");
+        var out = decP ? (intP + "." + decP) : intP;
+        return Number(out) >= 0.0001 ? out : "";
+      })(vcCash.safeSellNowAil);
+      var safeSellNum = safeSellStr ? Number(safeSellStr) : 0;
+      var curVaultL = low(cfgCf.vault || "");
+      var locksCur = (vaultLocks && vaultLocks.ok === true && curVaultL && vaultLocks.vault === curVaultL) ? vaultLocks : null;
+      var locksLoaded = Boolean(locksCur);
+      var locksFailed = !locksLoaded && Boolean(curVaultL && vaultLocksFailedVault === curVaultL);
+      var readyAilCf = (locksLoaded && locksCur.readyAmt > 0n) ? Number(locksCur.readyAmt) / 1e18 : 0;
+      var lockedAilCf = (locksLoaded && locksCur.lockedAmt > 0n) ? Number(locksCur.lockedAmt) / 1e18 : 0;
+      var totalLockAilCf = readyAilCf + lockedAilCf;
+      var unitTurbDai = (locksLoaded && locksCur.unitQuote && locksCur.unitQuote.total > 0n)
+        ? (Number(locksCur.unitQuote.total) / 1e18)
+        : (ailPxCf > 0 ? ailPxCf * 1.0281 : 0);
+      var rawPrem = (ailPxCf > 0 && unitTurbDai > 0) ? ((unitTurbDai / ailPxCf - 1) * 100) : 2.81;
+      var turbPremPct = (rawPrem > 0 && rawPrem < 20) ? rawPrem : 2.81;
+      var rawSettlesCf = (Array.isArray(apiData && apiData.settles) ? apiData.settles : []).filter(function (x) {
+        return x && typeof x === "object" && !Array.isArray(x);
+      });
+      rawSettlesCf.sort(function (a, b) { return (Number(b.at) || 0) - (Number(a.at) || 0); });
+      var recentSettlesCf = rawSettlesCf.slice(0, 6);
+      var waitAilCf = (locksLoaded && locksCur.waitAmt > 0n) ? Number(locksCur.waitAmt) / 1e18 : 0;
+      var refRoundAil = waitAilCf > 0
+        ? waitAilCf
+        : (readyAilCf > 0
+            ? readyAilCf
+            : (lockedAilCf > 0
+                ? (locksCur.lockedCount > 1 ? lockedAilCf / locksCur.lockedCount : lockedAilCf)
+                : (recentSettlesCf[0] ? (Number(recentSettlesCf[0].grossAil) || 0) : 0)));
+      var estCycleDai = (locksLoaded && locksCur.quote && locksCur.quote.total > 0n)
+        ? (Number(locksCur.quote.total) / 1e18)
+        : (refRoundAil > 0 && unitTurbDai > 0 ? refRoundAil * unitTurbDai : 0);
+      var daiRounds = (hasVaultDaiCf && estCycleDai > 0) ? (vaultDaiCf / estCycleDai) : 0;
+      var targetBufDai = estCycleDai > 0 ? Math.ceil((estCycleDai * 2.5) / 1000) * 1000 : 15000;
+      var parseBpsSafe = function (v) {
+        var n = (typeof v === "number" || (typeof v === "string" && /^\d+$/.test(v.trim()))) ? Number(v) : NaN;
+        return (Number.isInteger(n) && n >= 0 && n <= 10000) ? n : null;
+      };
+      var recoupBpsCur = parseBpsSafe(cfgCf.recoupBps);
+      var recoupPctNow = (recoupBpsCur !== null ? recoupBpsCur : 600) / 100;
+      var buyFactor = 1 + turbPremPct / 100;
+      var otcLossMidPct = (1 - (0.978 / buyFactor)) * 100; // 涡轮 ~2.81% + OTC 挂单贴卖一折价 ~2.2%（0% DEX 税 + 0% 挂单费）
+      var splitLossPct = (1 - ((0.97 * 0.997 * 0.99) / buyFactor)) * 100; // 涡轮 ~2.81% + 分批队列砸 DEX 3% 卖税 × 0.3% 池费 × 1% 队列费 ≈ 6.88%
+      var bufLow = hasVaultDaiCf && estCycleDai > 0 && daiRounds < 1.8;
+      var cfTone = (vcCash.autoMatchVault || vcCash.vaultAutoQueuedAil > 0) ? "warn" : "ok";
+      var lockKpiVal = locksLoaded
+        ? (fmtNum(totalLockAilCf, 4) + ' 币')
+        : (locksFailed ? '读链失败' : '同步中…');
+      var lockKpiSub = locksLoaded
+        ? (readyAilCf > 0 ? ('🎉 已有 ' + fmtNum(readyAilCf, 4) + ' 到点待领') : (lockedAilCf > 0 ? ('24h 锁仓中 · 约 ' + fmtNum(lockedAilCf * ailPxCf, 0) + ' DAI') : '当前无在途锁仓'))
+        : (locksFailed ? '请刷新页面重读链上锁仓' : '正在全量读取专户锁仓记录…');
+      var settlesTblHtml = recentSettlesCf.length
+        ? '<div class="lm-cf-tbl-wrap">' +
+            '<div class="lm-cf-tbl-hd"><b>📊 近 ' + recentSettlesCf.length + ' 轮涡轮结算与周转回收明细</b><span class="muted">累计回收 ' + fmtNum(paCf.recouped || 0, 4) + ' · 累计纯利 ' + fmtNum(paCf.earned || 0, 4) + ' AiLGNS' + (ailPxCf > 0 ? ('（合计约 ' + fmtNum(((Number(paCf.recouped) || 0) + (Number(paCf.earned) || 0)) * ailPxCf, 0) + ' DAI）') : "") + '</span></div>' +
+            '<div class="lm-cf-scroll"><table class="lm-cf-tbl"><thead><tr><th>时间</th><th>毛产 AiLGNS</th><th>回收率</th><th>已提回收</th><th>平台纯利</th><th>覆盖状态</th></tr></thead><tbody>' +
+            recentSettlesCf.map(function (st) {
+              var gA = Number(st.grossAil) || 0;
+              var bpsN = parseBpsSafe(st.recoupBps);
+              var rA = Number(st.recoupAil) || 0;
+              var pA = Number(st.platTotal) || 0;
+              var bpsTxt = bpsN !== null ? ((bpsN / 100).toFixed(1).replace(/\.0$/, "") + "%") : "—";
+              var stTag = bpsN === null
+                ? '<span class="lm-cf-tag">—</span>'
+                : bpsN >= 700
+                  ? '<span class="lm-cf-tag ok">✅ 盈余</span>'
+                  : bpsN >= 500
+                    ? '<span class="lm-cf-tag warn">🟡 OTC可平</span>'
+                    : '<span class="lm-cf-tag bad">⚠️ 偏低曾倒贴</span>';
+              return '<tr>' +
+                '<td>' + esc(st.at ? fmtDateTime(st.at).slice(5) : "—") + '</td>' +
+                '<td><b>' + fmtNum(gA, 4) + '</b></td>' +
+                '<td>' + bpsTxt + '</td>' +
+                '<td>' + fmtNum(rA, 4) + (ailPxCf > 0 ? ('<small>≈' + fmtNum(rA * ailPxCf, 0) + '</small>') : "") + '</td>' +
+                '<td class="ok">+' + fmtNum(pA, 4) + (ailPxCf > 0 ? ('<small>≈' + fmtNum(pA * ailPxCf, 0) + '</small>') : "") + '</td>' +
+                '<td>' + stTag + '</td>' +
+              '</tr>';
+            }).join("") +
+            '</tbody></table></div>' +
+          '</div>'
+        : "";
+
+      vaultCashflowHtml =
+        '<div class="lm-m-note ' + cfTone + ' lm-mt8 lm-cf-box">' +
+          '<div>💰 <b>专户涡轮周转与零税盈亏看板（绝不挪用客户 1 毫币）：</b>专户现有 <b>' + fmtNum(vcCash.vaultAil, 4) + ' AiLGNS</b> − 客户保留底线（排队本金+待领分红）<b>' + fmtNum(vcCash.customerReservedAil, 4) + ' AiLGNS</b> = ' +
             (vcCash.vaultAutoQueuedAil > 0
               ? ('撤回专户自动排队后可安全卖回 DAI <b>' + fmtNum(vcCash.safeSellAfterUnfillAil, 4) + ' AiLGNS</b>（当前有 <b>' + fmtNum(vcCash.vaultAutoQueuedAil, 4) + ' AiLGNS</b> 正被自动参团占坑！）')
-              : ('立即可安全去 OTC 卖回 DAI <b>' + fmtNum(vcCash.safeSellNowAil, 4) + ' AiLGNS</b>')) +
+              : ('立即可安全零税挂卖回 DAI <b>' + fmtNum(vcCash.safeSellNowAil, 4) + ' AiLGNS</b>' + (ailPxCf > 0 && safeSellNum > 0 ? ('（约 ' + fmtNum(safeSellNum * ailPxCf, 0) + ' DAI）') : ""))) +
+          '</div>' +
+          '<div class="lm-cf-grid">' +
+            '<div class="lm-cf-kpi"><span>专户周转 DAI 缓冲</span><b class="' + (!hasVaultDaiCf ? "warn" : bufLow ? "warn" : "ok") + '">' + (hasVaultDaiCf ? (fmtNum(vaultDaiCf, 2) + ' DAI') : '读链中…') + '</b><small>' + (!hasVaultDaiCf ? '余额同步完成后自动测算' : estCycleDai > 0 ? ('够顶约 ' + daiRounds.toFixed(1) + ' 轮' + (bufLow ? (' · 建议补至 ~' + fmtNum(targetBufDai, 0) + ' 便于慢卖高价') : ' · 缓冲充足')) : '建议常备 ~15,000 DAI 缓冲') + '</small></div>' +
+            '<div class="lm-cf-kpi"><span>在途涡轮锁仓（全量）</span><b class="' + (locksFailed ? "bad" : readyAilCf > 0 ? "ok" : "") + '">' + lockKpiVal + '</b><small>' + lockKpiSub + '</small></div>' +
+            '<div class="lm-cf-kpi"><span>回收率 vs 真实损耗</span><b class="' + (recoupBpsCur === null ? "warn" : recoupPctNow >= splitLossPct ? "ok" : recoupPctNow >= otcLossMidPct ? "warn" : "bad") + '">' + (recoupBpsCur === null ? '默认 ' : '收 ') + recoupPctNow.toFixed(1).replace(/\.0$/, "") + '%</b><small>OTC零税约 ' + otcLossMidPct.toFixed(1) + '%（省3.3%税）· 队列砸盘约 ' + splitLossPct.toFixed(1) + '%</small></div>' +
+            '<div class="lm-cf-kpi"><span>平台累计回收 + 纯利</span><b class="ok">' + fmtNum((Number(paCf.recouped) || 0) + (Number(paCf.earned) || 0), 4) + ' 币</b><small>回收 ' + fmtNum(paCf.recouped || 0, 2) + ' + 10%利 ' + fmtNum(paCf.earned || 0, 2) + '</small></div>' +
           '</div>' +
           '<div class="lm-act-row lm-mt8">' +
             ((vcCash.autoMatchVault || vcCash.vaultAutoQueuedAil > 0)
               ? ('<button type="button" class="lm-mini-btn hi" id="lm-op-disauto"' + (busy ? " disabled" : "") + '>🛑 一键关闭专户自动参团并撤回排队' + (vcCash.vaultAutoQueuedAil > 0 ? ('（释放 ' + fmtNum(vcCash.vaultAutoQueuedAil, 4) + ' AiLGNS）') : "") + '</button>')
               : "") +
-            (vcCash.safeSellNowAil >= 0.01 ? '<a class="lm-mini-btn" href="#/otc">💱 去 OTC 卖回 DAI 循环涡轮 →</a>' : "") +
+            (locksLoaded && locksCur.readyAmt > 0n
+              ? ('<button type="button" class="lm-mini-btn hi" id="lm-cf-unlock"' + (busy ? " disabled" : "") + '>🎉 先解锁到期涡轮（+' + fmtNum(readyAilCf, 4) + ' 币释平台收益）</button>')
+              : "") +
+            (safeSellNum >= 0.01 && !vcCash.autoMatchVault && /^0x[0-9a-fA-F]{40}$/.test(cfgCf.vault || "")
+              ? ('<a class="lm-mini-btn hi" id="lm-cf-otc" href="#/otc/ailgns/sell" data-cf-qty="' + esc(safeSellStr) + '" data-cf-vault="' + esc(cfgCf.vault || "") + '">⚡ 去 OTC 零税挂卖单（预填 ' + esc(safeSellStr) + ' AiLGNS · 0税0挂单费）→</a>')
+              : (vcCash.autoMatchVault
+                  ? '<span class="lm-cf-empty">⚠️ 请先关闭上方「专户自动参团」再一键零税挂卖，防止额度并发占用</span>'
+                  : '<span class="lm-cf-empty">⏳ 当前安全可卖不足 0.01 币，解锁到期涡轮或激活回币后即可一键零税挂卖</span>')) +
           '</div>' +
-        '</div>'
-      : "";
+          '<div class="lm-cf-tip">💡 <b>省钱铁律：</b>回笼 DAI 优先走上方 <b>OTC 挂卖单（Maker 0% DEX 税 · 0% 挂单费，买家 1% 费回自家钱包）</b> 或由主账户按现价内部置换，<b>切勿走做市机器人分批卖出队列</b>（会直接砸 DEX 白交 3.3% 卖出税，每卖 6 币多亏 ~186 DAI）。</div>' +
+          settlesTblHtml +
+        '</div>';
+    }
 
     var wizHeroHtml = needBind
       ? '<div class="lm-wiz-hero active"><div class="lm-wh-body"><b>先绑定官方普通专户钱包地址</b><p>绑定后，系统就会自动用 1 → 2 → 3 → 4 步骤引导您操作。</p></div></div>'
@@ -7962,6 +8167,33 @@
     var sg = document.getElementById("lm-settle-go"); if (sg) sg.onclick = opManualSettleTx;
     var scBtn = document.getElementById("lm-op-syncclaims"); if (scBtn) scBtn.onclick = opSyncClaimLedger;
     var daBtn = document.getElementById("lm-op-disauto"); if (daBtn) daBtn.onclick = opDisableVaultAutoMatch;
+    var cfUnBtn = document.getElementById("lm-cf-unlock"); if (cfUnBtn) cfUnBtn.onclick = function () { if (!busy) opUnlockAndSettle("auto"); };
+    var cfOtcBtn = document.getElementById("lm-cf-otc");
+    if (cfOtcBtn) cfOtcBtn.onclick = function (e) {
+      e.preventDefault();
+      var q = String(cfOtcBtn.getAttribute("data-cf-qty") || "").trim();
+      var v = String(cfOtcBtn.getAttribute("data-cf-vault") || "").trim().toLowerCase();
+      if (!/^\d+(?:\.\d{1,4})?$/.test(q) || !(Number(q) >= 0.01) || !/^0x[0-9a-f]{40}$/.test(v)) {
+        location.hash = "#/otc/ailgns/sell";
+        return;
+      }
+      var ts = Date.now();
+      var nonce = ts.toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+      var ticketKey = "otc:lp_ticket:" + nonce;
+      var stored = false;
+      try {
+        sessionStorage.setItem(ticketKey, JSON.stringify({
+          nonce: nonce, qty: q, vault: v, market: "ailgns", side: "sell", ts: ts, used: false
+        }));
+        stored = sessionStorage.getItem(ticketKey) !== null;
+      } catch (err) { stored = false; }
+      if (!stored) {
+        // 存储不可用时严格 fail-closed：仅跳转纯卖单页，绝不传递可重放预填参数
+        location.hash = "#/otc/ailgns/sell";
+        return;
+      }
+      location.hash = "#/otc/ailgns/sell?from=lpmatch&ts=" + ts + "&nonce=" + encodeURIComponent(nonce) + "&vault=" + encodeURIComponent(v) + "&qty=" + encodeURIComponent(q);
+    };
     Array.prototype.forEach.call(root.querySelectorAll("[data-resync-prev]"), function (b) {
       b.onclick = function () { opPreviewResync(b.getAttribute("data-resync-prev")); };
     });

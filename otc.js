@@ -249,7 +249,7 @@
   var account = null;
   var sweeping = false, sweepRunSeq = 0; // 正在一键扫单：不自动刷新页面，递增 runId 防止旧定时器串扰新扫单
   // 扫单方向：扫完刷新后停在原来的「扫卖单 / 扫买单」，不跳回买入（客户反馈）。存进 sessionStorage：有的钱包浏览器成交后会整页重新加载
-  var sweepSide = "buy";
+  var sweepSide = "buy", routePrefillDone = false, pendingLpTicket = null;
   try { if (sessionStorage.getItem("otc:sw") === "sell") sweepSide = "sell"; } catch (e) { /* 忽略 */ }
   // 指导价：要比 DEX 对买卖双方都划算，才容易成交（DEX 到手价 / 成本见上面各市场的 dexSell、dexBuy）
   // 吃单方付 1% 手续费，所以：卖单价 ≤ 市价 × dexBuy × 99% 买家才划算；买单价 ≥ 市价 × dexSell ÷ 99% 卖家才划算
@@ -3383,17 +3383,32 @@
       var c = document.getElementById("otc-connect");
       if (c) c.onclick = function () { connect().then(reload, function (e) { say(niceError(e), true); }); };
 
-      // 从「营销广告」点「我要卖 / 我要买」进来（#/otc/sell、#/otc/buy）：切到对应方向，滚到挂单表单
-      var hp = location.hash.split("/"), go = MARKETS[hp[2]] ? hp[3] : hp[2]; // #/otc/sell 或 #/otc/plgns/sell
-      if (go === "sell" || go === "buy") setTimeout(function () {
-        var t = document.querySelector('#otc-side [data-side="' + go + '"]');
-        if (t) t.click();
-        scrollToForm(document.getElementById("otc-form"));
-      }, 0);
+      // 从「营销广告 / LP 拼车安全看板」点「我要卖 / 我要买」进来（#/otc/sell、#/otc/ailgns/sell?qty=...&from=lpmatch&ts=...&nonce=...）：切到对应方向，安全一次性预填并清除 URL 参数
+      var hRaw = location.hash || "", hQi = hRaw.indexOf("?");
+      var hBase = hQi >= 0 ? hRaw.slice(0, hQi) : hRaw, hQs = hQi >= 0 ? hRaw.slice(hQi + 1) : "";
+      var hp = hBase.split("/"), go = MARKETS[hp[2]] ? hp[3] : hp[2]; // #/otc/sell 或 #/otc/ailgns/sell
+      var preQty = "", preFrom = "", preTs = 0, preNonce = "", preVault = "", preHadQuery = false;
+      if (hQs) {
+        try {
+          var usp = new URLSearchParams(hQs);
+          var qRaw = String(usp.get("qty") || "").trim();
+          if (/^\d+(?:\.\d{1,6})?$/.test(qRaw) && Number(qRaw) > 0 && Number(qRaw) < 1e9) preQty = qRaw;
+          preFrom = String(usp.get("from") || "").trim();
+          var tsRaw = String(usp.get("ts") || "").trim();
+          if (/^\d{13}$/.test(tsRaw)) preTs = Number(tsRaw);
+          var nRaw = String(usp.get("nonce") || "").trim();
+          if (/^[a-zA-Z0-9_-]{4,40}$/.test(nRaw)) preNonce = nRaw;
+          var vRaw = String(usp.get("vault") || "").trim();
+          if (/^0x[0-9a-fA-F]{40}$/.test(vRaw)) preVault = vRaw.toLowerCase();
+          preHadQuery = Boolean(preQty || preFrom === "lpmatch");
+        } catch (e) {}
+      }
 
       // ⚡ 一键挂单 / 📝 经典自定价双模式（已下架市场没有表单，整段跳过）
       if (document.getElementById("otc-qty")) {
-      var formMk = MK, side = savedFormSide === "buy" ? "buy" : "sell", classicMode = getOrderMode() === "classic", smartLock = !classicMode, autoManual = false, submitState = "IDLE", qSeq = 0, lastFastWei = 0n, lastPriceChangeAt = 0, driftPausedN = 0, lastLockTagMode = null, formTouched = false, pendingPollSnap = null;
+      var wantRouteGo = !routePrefillDone && (go === "sell" || go === "buy");
+      if (wantRouteGo) { savedFormSide = go; }
+      var formMk = MK, side = wantRouteGo ? go : (savedFormSide === "buy" ? "buy" : "sell"), classicMode = getOrderMode() === "classic", smartLock = !classicMode, autoManual = false, submitState = "IDLE", qSeq = 0, lastFastWei = 0n, lastPriceChangeAt = 0, driftPausedN = 0, lastLockTagMode = null, formTouched = false, pendingPollSnap = null;
       var formMaxDec = Math.max(PD, PX_MAX_DEC), TEN_18_PD_F = 10n ** BigInt(18 - PD);
       var liveSnap = {
         mk: formMk, M: M, orders: orders, mkt: mkt || 0,
@@ -3942,6 +3957,70 @@
       if (account) { var bc = balCached(account); if (bc) bal = bc; }
       relabel();
       guide(false);
+      // 统一一次性票据校验（严格 fail-closed：必须存在安全看板写入的 sessionStorage 票据、全字段逐项一致、3 分钟内有效、已连钱包且精确等于专户地址，先持久化标记 used=true 成功后再写入表单）
+      function tryConsumeLpTicket(tk) {
+        if (!tk || MK !== "ailgns" || side !== "sell") return "reject";
+        if (!tk.nonce || !tk.vault || !tk.qty || !(tk.ts > 0)) return "reject";
+        if (!/^0x[0-9a-f]{40}$/.test(tk.vault) || !/^\d+(?:\.\d{1,6})?$/.test(tk.qty) || !(Number(tk.qty) > 0 && Number(tk.qty) < 1e9)) return "reject";
+        var nowP = Date.now();
+        if ((nowP - tk.ts) > 180000 || (tk.ts - nowP) > 30000) return "reject";
+        var key = "otc:lp_ticket:" + tk.nonce;
+        var rawRec = null, rec = null;
+        try {
+          rawRec = sessionStorage.getItem(key);
+          if (!rawRec) return "reject";
+          rec = JSON.parse(rawRec);
+        } catch (e) { return "reject"; }
+        if (!rec || typeof rec !== "object" || rec.used !== false) return "reject";
+        if (rec.nonce !== tk.nonce || rec.market !== "ailgns" || rec.side !== "sell" || String(rec.vault || "").toLowerCase() !== tk.vault || String(rec.qty || "") !== tk.qty || Number(rec.ts) !== tk.ts) {
+          return "reject";
+        }
+        // 未连接钱包时暂缓（不消费票据、不填表单），待连接专户钱包后自动复核消费；若已连其他钱包则直接拒绝
+        if (!account || !/^0x[0-9a-fA-F]{40}$/.test(String(account))) return "wait_wallet";
+        if (String(account).toLowerCase() !== rec.vault) return "reject";
+        if (qty.value) return "skip_filled";
+        // 先同步持久化消费态并回读确认，存储失败一律中止预填（绝不降级放行）
+        try {
+          rec.used = true;
+          rec.usedAt = nowP;
+          sessionStorage.setItem(key, JSON.stringify(rec));
+          var verifyObj = JSON.parse(sessionStorage.getItem(key) || "null");
+          if (!verifyObj || verifyObj.used !== true) return "reject";
+        } catch (e) { return "reject"; }
+        qty.value = rec.qty;
+        lastEd = "qty";
+        syncFrom("qty");
+        guide(false);
+        return "applied";
+      }
+      if (wantRouteGo) {
+        routePrefillDone = true;
+        var lpOutcome = "none";
+        if (preFrom === "lpmatch") {
+          var candTk = { nonce: preNonce, vault: preVault, qty: preQty, ts: preTs };
+          lpOutcome = tryConsumeLpTicket(candTk);
+          if (lpOutcome === "wait_wallet") pendingLpTicket = candTk;
+          else pendingLpTicket = null;
+        } else {
+          pendingLpTicket = null;
+        }
+        if (preHadQuery) {
+          try { history.replaceState(history.state, "", location.pathname + location.search + hBase); } catch (e) {}
+        }
+        if (lpOutcome === "applied") {
+          say("✅ 已从 LP 拼车安全看板预填零税挂卖 " + preQty + " " + SYM + "（0% DEX 卖出税 · 0% 挂单费），核对最快价后点上方按钮一键挂单。", false);
+        } else if (lpOutcome === "wait_wallet") {
+          say("🔒 检测到来自 LP 拼车安全看板的零税预填单，请先连接专户钱包（" + A.short(preVault) + "）核验身份后自动填入。", false);
+        }
+        setTimeout(function () { scrollToForm(document.getElementById("otc-form")); }, 0);
+      } else if (pendingLpTicket && account && MK === "ailgns" && side === "sell") {
+        var waitTk = pendingLpTicket;
+        var waitOut = tryConsumeLpTicket(waitTk);
+        if (waitOut !== "wait_wallet") pendingLpTicket = null;
+        if (waitOut === "applied") {
+          say("✅ 已核验专户钱包并预填零税挂卖 " + waitTk.qty + " " + SYM + "（0% DEX 卖出税 · 0% 挂单费），核对最快价后点上方按钮一键挂单。", false);
+        }
+      }
       calc();
       pick();
       loadBalances();
@@ -6621,8 +6700,11 @@
     }
   };
   A.pages.otc = function (id) {
-    // #/otc · #/otc/lgns · #/otc/plgns · #/otc/glgns（后面可再跟 /sell、/buy）；部署页 #/otc/deploy/<市场>
-    var parts = location.hash.split("/"), sub = parts[2] || "";
+    // #/otc · #/otc/lgns · #/otc/plgns · #/otc/glgns（后面可再跟 /sell、/buy 及 ?qty=）；部署页 #/otc/deploy/<市场>
+    routePrefillDone = false;
+    pendingLpTicket = null;
+    var hashBase = (location.hash || "").split("?")[0];
+    var parts = hashBase.split("/"), sub = parts[2] || "";
     useMarket(sub === "deploy" ? parts[3] : sub);
     renderOtc(id, sub);
   };
