@@ -46,8 +46,9 @@ GROUPS = {
     "ddz":      ["ddz-engine.js", "ddz-play-call.js", "ddz-sound.js", "ddz-wallet.js", "ddz-room-wallet.js", "ddz-room.js", "ddz.js"],
     "gd":       ["gd.js"],
     "gxlight":  ["gx-light.js"],
-    # 2026-12-08（10x 扩容秒开优化）：原 misc.js 632 KB 巨包按业务域拆分为 5 个独立小包，点哪个功能只下几十 KB
-    "helix":    ["turbine.js", "power.js", "earn.js", "lpmatch.js"],
+    # 2026-12-08（10x 扩容秒开优化）：原 misc.js 632 KB 巨包按业务域拆分为独立小包；2026-12-26 将 lpmatch.js 拆出 helix 独立懒加载，首屏立省 130 KB
+    "helix":    ["turbine.js", "power.js", "earn.js"],
+    "lpmatch":  ["lpmatch.js"],
     "bridge":   ["usdt.js", "gale.js"],
     "checkin":  ["checkin.js"],
     "revoke":   ["revoke.js"],

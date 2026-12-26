@@ -51,6 +51,9 @@
   var BATCH_RF_DRAFT_KEY = "lpmatch-brfdraft-v1";
   var BATCH_PAY_DRAFT_KEY = "lpmatch-bpaydraft-v1";
   var SWR_KEY = "lpmatch-swr-v2";
+  var SWR_PUB_KEY = "lpmatch-swr-pub-v3";
+  var SWR_POOL_KEY = "lpmatch-swr-pool-v3";
+  var EPOCH_CACHE_K = "ailgns-gauge-epoch-v1";
   var KEY_CACHE = "lpmatch-akey";
   var CFG_GUARD_KEY = "lpmatch-cfg-guard-v1";
   var CLAIM_TX_CACHE_KEY = "lpmatch-claim-txs-v1";
@@ -73,8 +76,13 @@
     try { localStorage.setItem(key, JSON.stringify(arr.slice(-40))); } catch (e) {}
   }
   var cachedEpoch = { val: 0, at: 0 };
+  try {
+    var ep0s = JSON.parse(localStorage.getItem(EPOCH_CACHE_K) || "null");
+    if (ep0s && ep0s.val > 0 && ep0s.at && (Date.now() - ep0s.at < 600000)) cachedEpoch = ep0s;
+  } catch (e) {}
 
   var pageId = 0, account = null, hooked = false, busy = false;
+  var apiReqSeq = 0, apiDoneSeq = 0;
   var tab = "match"; // match | mine | admin
   var selCoin = ""; // "ailgns" | "glgns" | "lgns"
   var selBatchId = "";
@@ -803,22 +811,135 @@
     pickCoin(pool[0]);
   }
 
-  function loadApi() {
-    var admRoute = isAdminRoute();
+  function biDec(v) {
+    if (typeof v === "bigint") return v;
+    var s = String(v == null ? "" : v).trim();
+    if (!s) return 0n;
+    try { return BigInt(s); } catch (e) { return 0n; }
+  }
+  function hydratePoolInfo(raw) {
+    if (!raw || !raw.pools || typeof raw.pools !== "object") return null;
+    var map = {};
+    POOLS.forEach(function (p) {
+      var s = raw.pools[p.id];
+      if (!s) return;
+      map[p.id] = {
+        id: p.id,
+        r0: biDec(s.r0),
+        r1: biDec(s.r1),
+        sup: biDec(s.sup),
+        bPx: Number(s.bPx) || 0,
+        tvl: Number(s.tvl) || 0,
+        stakedTvl: Number(s.stakedTvl) || 0,
+        dailyAil: Number(s.dailyAil) || 0,
+        apr: Number(s.apr) || 0,
+        active: !!s.active,
+        realEmit: !!s.realEmit
+      };
+    });
+    if (!map.glgns && !map.lgns) return null;
+    return {
+      at: Number(raw.at) || 0,
+      ailPx: Number(raw.ailPx) || 900,
+      distDay: Number(raw.distDay) || 0,
+      pools: map
+    };
+  }
+  function serializePoolInfo(pi) {
+    if (!pi || !pi.pools) return null;
+    var out = {};
+    Object.keys(pi.pools).forEach(function (k) {
+      var m = pi.pools[k];
+      if (!m) return;
+      out[k] = {
+        id: m.id,
+        r0: String(m.r0 || 0n),
+        r1: String(m.r1 || 0n),
+        sup: String(m.sup || 0n),
+        bPx: m.bPx, tvl: m.tvl, stakedTvl: m.stakedTvl,
+        dailyAil: m.dailyAil, apr: m.apr, active: m.active, realEmit: m.realEmit
+      };
+    });
+    return { at: pi.at || Date.now(), ailPx: pi.ailPx, distDay: pi.distDay, pools: out };
+  }
+  function savePoolSwr(pi) {
+    var ser = serializePoolInfo(pi);
+    if (!ser) return;
+    try { localStorage.setItem(SWR_POOL_KEY, JSON.stringify(ser)); } catch (e) {}
+    try { sessionStorage.setItem(SWR_KEY + ":pool2", JSON.stringify(ser)); } catch (e) {}
+  }
+  function savePublicSwr(api, reqAcct) {
+    // 严格仅从匿名公开响应写入跨会话 localStorage，并投影剔除 thanksBoard.me 等一切个人化字段
+    if (reqAcct || !api || !api.ok || api.isAdmin) return;
+    try {
+      var tb = api.thanksBoard && typeof api.thanksBoard === "object"
+        ? {
+            totalAil: api.thanksBoard.totalAil,
+            activeAil: api.thanksBoard.activeAil,
+            contributorCount: api.thanksBoard.contributorCount,
+            top: Array.isArray(api.thanksBoard.top) ? api.thanksBoard.top : [],
+            me: null
+          }
+        : null;
+      var pub = {
+        ok: true, v: api.v, open: api.open, noKv: api.noKv,
+        cfg: api.cfg, chain: api.chain, poolInfo: api.poolInfo || null,
+        matchSummary: api.matchSummary, quota: api.quota,
+        batches: api.batches, stats: api.stats, settles: api.settles,
+        thanksBoard: tb, isAdmin: false,
+        myBlocked: null, myEntries: [], myEip7702: null, mySummary: null, myPayouts: []
+      };
+      localStorage.setItem(SWR_PUB_KEY, JSON.stringify({ at: Date.now(), api: pub }));
+    } catch (e) {}
+  }
+  function hasFreshServerPools(api) {
+    var pi = api && api.poolInfo;
+    if (!pi || !pi.pools || !pi.pools.glgns || !pi.pools.lgns) return false;
+    var at = Number(pi.at) || 0;
+    if (!(at > 0)) return false;
+    var age = Date.now() - at;
+    // 兼容设备本地时钟偏差（允许快 10 分钟内、慢 5 分钟内），按两池有效 TVL 判断完整性（兼容合法 0 APR）
+    return age > -600000 && age < 300000 && Number(pi.pools.glgns.tvl) > 0 && Number(pi.pools.lgns.tvl) > 0;
+  }
+  function invalidateApiInFlight() {
+    apiReqSeq++;
+    apiDoneSeq = apiReqSeq;
+  }
+
+  function loadApi(opts) {
+    var allowPub = !!(opts && opts.allowPublicCache);
+    var reqPid = pageId;
+    var reqAcct = account || "";
+    var reqAdm = isAdminRoute();
+    var reqSeq = ++apiReqSeq;
     var hdrs = {};
-    if (admRoute) {
+    if (reqAdm) {
       syncAdminKey();
       if (adminKeyInput) hdrs["x-key"] = adminKeyInput;
     } else {
       adminKeyInput = "";
     }
-    var qs = "?_t=" + Date.now() + (account ? "&a=" + account : "");
-    return fetch("/api/lpmatch" + qs, { cache: "no-store", headers: hdrs })
+    var usePub = allowPub && !reqAdm && !reqAcct && !hdrs["x-key"];
+    var qs = usePub ? "" : ("?_t=" + Date.now() + (reqAcct ? "&a=" + encodeURIComponent(reqAcct) : ""));
+    var reqOpts = usePub ? { headers: hdrs } : { cache: "no-store", headers: hdrs };
+    return fetch("/api/lpmatch" + qs, reqOpts)
       .then(function (r) { return r.json(); })
       .then(function (j) {
+        // R1-1/R3-1 防乱序覆盖：校验请求发出时的页面/账户/路由与单调序号仍有效，过期或异账户回包直接丢弃
+        if (!A.isCurrent(reqPid) || isAdminRoute() !== reqAdm || (account || "") !== reqAcct || reqSeq < apiDoneSeq) {
+          return apiData;
+        }
+        apiDoneSeq = reqSeq;
         if (j && j.ok) {
           apiData = applyGuardToApi(j);
-          if (admRoute) {
+          if (apiData.poolInfo) {
+            var hp = hydratePoolInfo(apiData.poolInfo);
+            if (hp && (!poolInfo || !poolInfo.at || (hp.at > 0 && hp.at >= poolInfo.at))) {
+              poolInfo = hp;
+              savePoolSwr(hp);
+            }
+          }
+          if (reqAdm) {
             if (apiData.isAdmin) {
               showAdminTab = true;
               tab = "admin";
@@ -828,15 +949,16 @@
               if (modalState && (modalState.running || modalState.deploying)) return apiData;
               adminKeyInput = "";
               try { sessionStorage.removeItem(KEY_CACHE); localStorage.removeItem("fbKey"); } catch (e) {}
-              if (A.isCurrent(pageId)) renderAdminLogin(pageId, "口令不对或已失效，请重新输入");
+              if (A.isCurrent(reqPid)) renderAdminLogin(reqPid, "口令不对或已失效，请重新输入");
               return apiData;
             }
           } else {
             showAdminTab = false;
             previewCustomer = false;
             if (tab === "admin") tab = "match";
+            savePublicSwr(apiData, reqAcct);
             try {
-              sessionStorage.setItem(SWR_KEY, JSON.stringify({ at: Date.now(), a: account || "", api: apiData }));
+              sessionStorage.setItem(SWR_KEY, JSON.stringify({ at: Date.now(), a: reqAcct, api: apiData }));
             } catch (e) {}
           }
         }
@@ -932,6 +1054,7 @@
       var wBase = 4 + POOLS.length * 6;
       var finish = function (ws, dailyMap) {
         cachedEpoch = { val: epoch, at: Date.now() };
+        try { localStorage.setItem(EPOCH_CACHE_K, JSON.stringify(cachedEpoch)); } catch (e) {}
         var map = {};
         POOLS.forEach(function (p, i) {
           var b = 4 + i * 6;
@@ -955,16 +1078,8 @@
           var apr = (dailyAil > 0 && stakedTvl > 1000) ? ((dailyAil * 365 * ailPx) / stakedTvl * 100) : 0;
           map[p.id] = { id: p.id, r0: r0, r1: r1, sup: sup, bPx: bPx, tvl: tvl, stakedTvl: stakedTvl, dailyAil: dailyAil, apr: apr, active: status === 1, realEmit: realDaily > 0 };
         });
-        poolInfo = { ailPx: ailPx, distDay: distDay, pools: map };
-        try {
-          sessionStorage.setItem(SWR_KEY + ":pool2", JSON.stringify({
-            at: Date.now(), ailPx: ailPx, distDay: distDay,
-            pools: Object.keys(map).reduce(function (o, k) {
-              o[k] = { id: map[k].id, bPx: map[k].bPx, tvl: map[k].tvl, stakedTvl: map[k].stakedTvl, dailyAil: map[k].dailyAil, apr: map[k].apr, active: map[k].active, realEmit: map[k].realEmit };
-              return o;
-            }, {})
-          }));
-        } catch (e) {}
+        poolInfo = { at: Date.now(), ailPx: ailPx, distDay: distDay, pools: map };
+        savePoolSwr(poolInfo);
         return poolInfo;
       };
       var pDaily = loadRealDailyEmit(distDay, headNum, headTs);
@@ -1039,25 +1154,34 @@
     });
   }
 
-  function refreshAll() {
+  function refreshAll(opts) {
     var curPid = pageId;
+    var initial = !!(opts && opts.initial);
+    var admRoute = isAdminRoute();
     var repaint = function () { if (A.isCurrent(curPid) && apiData) paintAll(); };
-    // 非阻塞并发加载：API 一返回立即首屏渲染，不再苦等全部 5 轮 RPC 完成才出画面
-    var pApi = loadApi().then(function () {
-      if (!A.isCurrent(curPid) || !apiData) return;
+    // 非阻塞并发加载：首屏允许匿名公开走边缘短缓存，且后端已内嵌实时池子年化快照时跳过浏览器端 eth_getLogs 阻塞
+    var pApi = loadApi({ allowPublicCache: initial && !admRoute && !account }).then(function (resApi) {
+      if (!A.isCurrent(curPid)) return;
+      if (!resApi) {
+        return loadPools().then(repaint);
+      }
       autoPickDefaultCoin();
       paintAll();
       // 涡轮与域名核验在后台静默补齐，绝不卡首屏
       loadVaultTurbine().then(repaint);
       loadDomainVerify().then(repaint);
+      if (!initial || admRoute || !hasFreshServerPools(resApi)) {
+        return loadPools().then(repaint);
+      }
+    }, function () {
+      if (A.isCurrent(curPid)) return loadPools().then(repaint);
     });
-    var pPools = loadPools().then(repaint);
     var pBals = loadUserBals().then(function () {
       if (!A.isCurrent(curPid) || !apiData) return;
       autoPickDefaultCoin();
       paintAll();
     });
-    return Promise.all([pApi, pPools, pBals]);
+    return Promise.all([pApi, pBals]);
   }
 
   // ---------- 2. 辅助计算 ----------
@@ -1499,7 +1623,9 @@
     busy = true; paintBody();
     try { K().useMarket("ailgns"); } catch (e) {}
     K().ready().then(function () {
+      var prevAccJ = account;
       account = low(K().account());
+      if (account !== prevAccJ) invalidateApiInFlight();
       if (draft.by && low(draft.by) !== account) { draft = {}; saveDraft(); }
       if (draft.tx && draft.batchId === bt.id && draft.side === selSide) return draft.tx;
 
@@ -7572,7 +7698,7 @@
     var root = document.getElementById("lm-root"); if (!root) return;
     var doConn = function () {
       try { K().useMarket("ailgns"); } catch (e) {}
-      K().connect().then(function (a) { account = low(a); return refreshAll(); }, function (e) { say(K().niceError(e), "bad"); });
+      K().connect().then(function (a) { invalidateApiInFlight(); account = low(a); return refreshAll(); }, function (e) { say(K().niceError(e), "bad"); });
     };
     var c1 = document.getElementById("lm-conn"), c2 = document.getElementById("lm-conn2"), rf = document.getElementById("lm-ref");
     if (c1) c1.onclick = doConn;
@@ -7957,9 +8083,10 @@
       try {
         A.wallets.onAccounts(function (a) {
           if (location.hash.indexOf("#/lpmatch") === 0) {
-            var na = a && a[0] ? low(a[0]) : "";
+            var na = a && a[0] ? low(a[0]) : null;
             if (na !== account) {
-              account = na || null;
+              invalidateApiInFlight();
+              account = na;
               if (A.isCurrent(pageId) && !(modalState && (modalState.kind === "admin_batch_refund" || modalState.kind === "admin_batch_pay" || modalState.running || modalState.deploying))) refreshAll();
             }
           }
@@ -8021,28 +8148,45 @@
         '<div class="modal" id="lm-modal" hidden></div>' +
       "</div>";
 
-    // 0ms 秒开缓存（仅前台客户页使用 sessionStorage SWR 快照，同时后台立刻静默刷新最新链上数据）
+    // 0ms 秒开缓存（仅前台客户页使用：同标签 sessionStorage 按账户严格匹配；跨会话脱敏公开 localStorage 仅匿名未连钱包时启用）
     if (!admRoute) {
       try {
         var swrP = JSON.parse(sessionStorage.getItem(SWR_KEY + ":pool2") || "null");
-        if (swrP && swrP.at && (Date.now() - swrP.at < 300000) && swrP.pools && !poolInfo) {
-          poolInfo = swrP;
+        if (!(swrP && swrP.at && (Date.now() - swrP.at < 300000) && swrP.pools)) {
+          swrP = JSON.parse(localStorage.getItem(SWR_POOL_KEY) || "null");
+        }
+        if (swrP && swrP.at && (Date.now() - swrP.at < 1800000) && swrP.pools && !poolInfo) {
+          var hp0 = hydratePoolInfo(swrP);
+          if (hp0) poolInfo = hp0;
         }
         var swrA = JSON.parse(sessionStorage.getItem(SWR_KEY) || "null");
-        if (swrA && swrA.at && (Date.now() - swrA.at < 300000) && swrA.api && swrA.api.ok) {
-          apiData = applyGuardToApi(swrA.api);
+        var swrHit = (swrA && swrA.at && (Date.now() - swrA.at < 300000) && swrA.api && swrA.api.ok && !swrA.api.isAdmin && String(swrA.a || "") === String(account || ""))
+          ? swrA.api
+          : null;
+        if (!swrHit && !account) {
+          var swrPub = JSON.parse(localStorage.getItem(SWR_PUB_KEY) || "null");
+          if (swrPub && swrPub.at && (Date.now() - swrPub.at < 1800000) && swrPub.api && swrPub.api.ok && !swrPub.api.isAdmin) {
+            swrHit = swrPub.api;
+          }
+        }
+        if (swrHit) {
+          apiData = applyGuardToApi(swrHit);
+          if (!poolInfo && apiData.poolInfo) {
+            var hp1 = hydratePoolInfo(apiData.poolInfo);
+            if (hp1) poolInfo = hp1;
+          }
           autoPickDefaultCoin();
           paintAll();
         }
       } catch (e) {}
     }
 
-    // 钱包检测最多等 220ms 就不阻塞首屏请求；若稍后检测到已连接钱包再自动补刷个人数据
+    // 钱包检测最多等 220ms 就不阻塞首屏请求；若稍后检测到已连接钱包则立即作废在途匿名请求并补刷个人数据
     var started = false;
     var kick = function () {
       if (started || !A.isCurrent(id)) return;
       started = true;
-      refreshAll();
+      refreshAll({ initial: true });
     };
     var sa = K() && K().silentAccount ? K().silentAccount() : Promise.resolve();
     var fastT = setTimeout(kick, 220);
@@ -8050,9 +8194,10 @@
       clearTimeout(fastT);
       var na = low(K().account() || "") || null;
       var changed = na !== account;
+      if (changed) invalidateApiInFlight();
       account = na;
       if (!started) kick();
-      else if (changed && A.isCurrent(id)) refreshAll();
+      else if (changed && A.isCurrent(id)) refreshAll({ initial: true });
     }, function () {
       clearTimeout(fastT);
       kick();

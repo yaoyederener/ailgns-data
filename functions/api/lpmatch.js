@@ -6578,21 +6578,340 @@ async function readVaultChain(vault) {
 }
 
 const CHAIN_CACHE_TTL_MS = 15000;
-async function readVaultChainCached(kv, vault, forceFresh) {
-  const key = "lpmatch:chain_cache:" + (low(vault) || "none");
+const CHAIN_SWR_MAX_MS = 60000;
+async function readVaultChainCached(kv, vault, forceFresh, runBg, allowPubSwr) {
+  const vKey = low(vault) || "none";
+  // R1-2 隔离：匿名公开 SWR 使用独立只读键，严禁与权威额度键 lpmatch:chain_cache:<vault> 互相覆写
+  const key = (allowPubSwr ? "lpmatch:chain_cache_pub:" : "lpmatch:chain_cache:") + vKey;
   if (kv && !forceFresh) {
     try {
       const hit = await kv.get(key, "json");
-      if (hit && hit.at && (Date.now() - Number(hit.at) < CHAIN_CACHE_TTL_MS) && hit.data) {
-        return hit.data;
+      if (hit && hit.at && hit.data && !(hit.data.vault && hit.data.vault.rpcFailed)) {
+        const age = Date.now() - Number(hit.at);
+        if (age < CHAIN_CACHE_TTL_MS) {
+          return hit.data;
+        }
+        if (allowPubSwr && typeof runBg === "function" && age < CHAIN_SWR_MAX_MS) {
+          const hitAt = Number(hit.at);
+          runBg(
+            readVaultChain(vault).then(async (freshBg) => {
+              if (!freshBg || (freshBg.vault && freshBg.vault.rpcFailed)) return;
+              const cur = await kv.get(key, "json").catch(() => null);
+              if (cur && Number(cur.at) > hitAt) return;
+              await kv.put(key, JSON.stringify({ at: Date.now(), data: freshBg }), { expirationTtl: 120 }).catch(() => {});
+            }).catch(() => {})
+          );
+          return hit.data;
+        }
       }
     } catch (e) {}
   }
   const fresh = await readVaultChain(vault);
-  if (kv && fresh) {
-    kv.put(key, JSON.stringify({ at: Date.now(), data: fresh }), { expirationTtl: 60 }).catch(() => {});
+  if (kv && fresh && !(fresh.vault && fresh.vault.rpcFailed)) {
+    const putP = kv.put(key, JSON.stringify({ at: Date.now(), data: fresh }), { expirationTtl: 120 }).catch(() => {});
+    if (typeof runBg === "function") runBg(putP);
   }
   return fresh;
+}
+
+const POOL_M_ADDR = {
+  clock:     "0x6c5352e15a8327c3f44898fe220100edc2989c58",
+  gaugeReg:  "0x8b52b9e85f7ce788c2c141cc2eb98965c705abb0",
+  gaugeVot:  "0x81a42a20f754dbecf7aee69685d844a880dea618",
+  gaugeHlt:  "0xb8bc3c6b90aadd9aff393ecb4297b7fd6876f510",
+  gaugeDist: "0xdb752f219a79c8d9d6f6674e5ea295c2c5431d1f"
+};
+const POOL_M_SEL = {
+  curEpoch:    "0x76671808",
+  distDay:     "0x80bc7175",
+  totalSupply: "0x18160ddd",
+  statusOf:    "0x97a5d5b5",
+  hltLatest:   "0x4a4aac1a",
+  totalActive: "0x5ce84e86",
+  weightOf:    "0x8935ced5"
+};
+const TOPIC_GAUGE_DIST = "0x9ab1f227ac68ed053b161511ab619ab07a2cfba0b4918c5eccc252150aa1da3c";
+const CLOCK_START_SEC = 1790524800;
+const EPOCH_BUDGET_AIL = 2019.230769;
+const K_POOL_METRICS = "lpmatch:pool_metrics_v1";
+const K_DAILY_EMIT   = "lpmatch:daily_emit_v1";
+const POOL_METRICS_TTL_MS = 60000;
+const POOL_METRICS_SWR_MS = 300000;
+const PUB_CACHE_PATH = "/api/lpmatch?__pub=v1";
+// 严控客户端 3s / 共享边缘与代理 5s 新鲜上限（不设 stale-while-revalidate 避免浏览器超窗复用）
+const PUB_CACHE_CTL = "public, max-age=3, s-maxage=5";
+const TARGET_POOL_PAIRS = [low(LPMATCH.pools.glgns.pair), low(LPMATCH.pools.lgns.pair)];
+
+function hasBothTargetPairs(map) {
+  if (!map || typeof map !== "object") return false;
+  return Number(map[TARGET_POOL_PAIRS[0]] || 0) > 0 && Number(map[TARGET_POOL_PAIRS[1]] || 0) > 0;
+}
+function hasAnyTargetPair(map) {
+  if (!map || typeof map !== "object") return false;
+  return Number(map[TARGET_POOL_PAIRS[0]] || 0) > 0 || Number(map[TARGET_POOL_PAIRS[1]] || 0) > 0;
+}
+function uHex64(n) {
+  const v = BigInt(Math.max(0, Math.floor(Number(n) || 0)));
+  return v.toString(16).padStart(64, "0");
+}
+function toNumF(wei, dec) {
+  const b = BigInt(wei || 0n);
+  if (b <= 0n) return 0;
+  return Number(b) / Math.pow(10, dec);
+}
+function parseDistLogsMap(logs, out) {
+  if (!Array.isArray(logs)) return;
+  for (const lg of logs) {
+    if (!lg || !lg.topics || lg.topics.length < 2 || !lg.data || lg.data.length < 130) continue;
+    const pr = ("0x" + String(lg.topics[1]).slice(-40)).toLowerCase();
+    if (pr !== TARGET_POOL_PAIRS[0] && pr !== TARGET_POOL_PAIRS[1]) continue;
+    let netLp = toNumF(bi(word(lg.data, 1)), 18);
+    if (!(netLp > 0)) netLp = toNumF(bi(word(lg.data, 0)), 18);
+    if (netLp > 0) out[pr] = netLp;
+  }
+}
+async function fetchDailyEmitLogs(day, headNum, headTs) {
+  const dayTopic = "0x" + uHex64(day);
+  const estFrom = Math.max(1, headNum - Math.max(0, headTs - (CLOCK_START_SEC + day * 86400)) - 300);
+  const estTo = Math.min(headNum, estFrom + 4500);
+  const qWin = (f, t, tp) => rpc("eth_getLogs", [{
+    address: LPMATCH.contracts.gaugeMgr,
+    fromBlock: "0x" + f.toString(16),
+    toBlock: "0x" + t.toString(16),
+    topics: [TOPIC_GAUGE_DIST, null, tp]
+  }]).catch(() => null);
+  const curMap = {};
+  const r1 = await qWin(estFrom, estTo, dayTopic);
+  parseDistLogsMap(r1, curMap);
+  if (hasBothTargetPairs(curMap)) {
+    return { map: curMap, exactDay: true };
+  }
+  const curExtras = [];
+  if (estTo < headNum) curExtras.push(qWin(estTo + 1, Math.min(headNum, estTo + 4500), dayTopic));
+  if (estFrom > 1) curExtras.push(qWin(Math.max(1, estFrom - 4500), estFrom - 1, dayTopic));
+  if (curExtras.length) {
+    const rCur = await Promise.all(curExtras);
+    for (const ls of rCur) parseDistLogsMap(ls, curMap);
+  }
+  if (hasBothTargetPairs(curMap)) {
+    return { map: curMap, exactDay: true };
+  }
+  // 当日目标池未齐全时，仅用前一日单独补齐缺失池子（绝不覆写已查到的当日值，且不标为当日完整缓存）
+  const out = { ...curMap };
+  if (day > 1) {
+    const pf = Math.max(1, headNum - Math.max(0, headTs - (CLOCK_START_SEC + (day - 1) * 86400)) - 300);
+    const prevLogs = await qWin(pf, Math.min(headNum, pf + 4500), "0x" + uHex64(day - 1));
+    const prevMap = {};
+    parseDistLogsMap(prevLogs, prevMap);
+    for (const pr of TARGET_POOL_PAIRS) {
+      if (!(Number(out[pr] || 0) > 0) && Number(prevMap[pr] || 0) > 0) out[pr] = prevMap[pr];
+    }
+  }
+  return { map: out, exactDay: false };
+}
+async function readDailyEmitCached(kv, day, headNum, headTs, runBg) {
+  let cached = null;
+  if (kv) {
+    try { cached = await kv.get(K_DAILY_EMIT, "json"); } catch (e) {}
+  }
+  if (!(day > 0 && headNum > 0 && headTs > 0)) {
+    return (cached && cached.map) ? cached.map : null;
+  }
+  if (cached && Number(cached.day) === day && cached.map) {
+    if (cached.exactDay === true && hasBothTargetPairs(cached.map)) {
+      return cached.map;
+    }
+    if (cached.nextCheckAt && Date.now() < Number(cached.nextCheckAt) && hasAnyTargetPair(cached.map)) {
+      return cached.map;
+    }
+  }
+  const fetchTask = fetchDailyEmitLogs(day, headNum, headTs).then(async (res) => {
+    const out = (res && res.map) ? res.map : {};
+    const exactDay = Boolean(res && res.exactDay && hasBothTargetPairs(out));
+    if (kv && hasAnyTargetPair(out)) {
+      const ttl = exactDay ? 86400 : 600;
+      const rec = {
+        day,
+        at: Date.now(),
+        exactDay,
+        ...(exactDay ? {} : { nextCheckAt: Date.now() + 300000 }),
+        map: out
+      };
+      await kv.put(K_DAILY_EMIT, JSON.stringify(rec), { expirationTtl: ttl }).catch(() => {});
+    }
+    return hasAnyTargetPair(out) ? out : ((cached && cached.map) ? cached.map : null);
+  }).catch(() => (cached && cached.map) ? cached.map : null);
+  let timedOut = false;
+  let timerId = null;
+  const raceRes = await Promise.race([
+    fetchTask.finally(() => { if (timerId) clearTimeout(timerId); }),
+    new Promise((resolve) => { timerId = setTimeout(() => { timedOut = true; resolve(null); }, 2200); })
+  ]);
+  if (timedOut) {
+    if (typeof runBg === "function") runBg(fetchTask);
+    return (cached && cached.map) ? cached.map : null;
+  }
+  return raceRes;
+}
+async function readPoolMetricsFresh(kv, runBg) {
+  const poolList = [LPMATCH.pools.glgns, LPMATCH.pools.lgns];
+  const calls = [
+    { method: "eth_call", params: [{ to: POOL_M_ADDR.clock, data: POOL_M_SEL.curEpoch }, "latest"] },
+    { method: "eth_call", params: [{ to: LPMATCH.contracts.pairDai, data: SEL.reserves }, "latest"] },
+    { method: "eth_call", params: [{ to: POOL_M_ADDR.gaugeDist, data: POOL_M_SEL.distDay }, "latest"] },
+    { method: "eth_getBlockByNumber", params: ["latest", false] }
+  ];
+  for (const p of poolList) {
+    calls.push({ method: "eth_call", params: [{ to: p.pair, data: SEL.reserves }, "latest"] });
+    calls.push({ method: "eth_call", params: [{ to: p.pair, data: POOL_M_SEL.totalSupply }, "latest"] });
+    calls.push({ method: "eth_call", params: [{ to: POOL_M_ADDR.gaugeReg, data: POOL_M_SEL.statusOf + padRaw(p.pair) }, "latest"] });
+    calls.push({ method: "eth_call", params: [{ to: POOL_M_ADDR.gaugeHlt, data: POOL_M_SEL.hltLatest + padRaw(p.pair) }, "latest"] });
+    calls.push({ method: "eth_call", params: [{ to: LPMATCH.contracts.gaugeMgr, data: POOL_M_SEL.totalActive + padRaw(p.pair) }, "latest"] });
+    calls.push({ method: "eth_call", params: [{ to: p.pair, data: SEL.bal + padRaw(LPMATCH.contracts.gaugeMgr) }, "latest"] });
+  }
+  const rs = await rpcBatch(calls);
+  const epochRaw = bi(rs[0]);
+  const rDai0 = bi(word(rs[1], 0)), rDai1 = bi(word(rs[1], 1));
+  if (!(epochRaw > 0n && rDai0 > 0n && rDai1 > 0n)) return null;
+  const epoch = Number(epochRaw);
+  const ailPx = toNumF(rDai1, 18) / toNumF(rDai0, 18);
+  const distDay = Number(bi(rs[2]) || 0n);
+  const headBlk = (rs[3] && typeof rs[3] === "object") ? rs[3] : {};
+  const headNum = headBlk.number ? Number(bi(headBlk.number)) : 0;
+  const headTs = headBlk.timestamp ? Number(bi(headBlk.timestamp)) : 0;
+  const wCalls = [];
+  for (const p of poolList) {
+    wCalls.push({ method: "eth_call", params: [{ to: POOL_M_ADDR.gaugeVot, data: POOL_M_SEL.weightOf + uHex64(epoch) + padRaw(p.pair) }, "latest"] });
+    wCalls.push({ method: "eth_call", params: [{ to: POOL_M_ADDR.gaugeVot, data: POOL_M_SEL.weightOf + uHex64(Math.max(1, epoch - 1)) + padRaw(p.pair) }, "latest"] });
+  }
+  const [ws, dailyMap] = await Promise.all([
+    rpcBatch(wCalls),
+    readDailyEmitCached(kv, distDay, headNum, headTs, runBg)
+  ]);
+  const isStrictU256 = (h) => typeof h === "string" && /^0x[0-9a-fA-F]{64}$/.test(h);
+  const map = {};
+  for (let i = 0; i < poolList.length; i++) {
+    const p = poolList[i];
+    const b = 4 + i * 6;
+    const r0 = bi(word(rs[b], 0)), r1 = bi(word(rs[b], 1));
+    const sup = bi(rs[b + 1]);
+    if (!(r0 > 0n && r1 > 0n && sup > 0n && isStrictU256(rs[b + 2]))) return null;
+    const status = Number(bi(rs[b + 2]));
+    const hlt = rs[b + 3] || "";
+    const capBps = hlt.length >= 194 ? Number(bi(word(hlt, 2))) : 5000;
+    const activeLp = bi(rs[b + 4]), gaugeLp = bi(rs[b + 5]);
+    const wCur = Number(bi(ws[i * 2])), wPrev = Number(bi(ws[i * 2 + 1]));
+    const weightBps = wCur > 0 ? wCur : wPrev;
+    const aNum = toNumF(r0, 18), bNum = toNumF(r1, p.tokBDec);
+    const bPx = bNum > 0 ? (aNum * ailPx / bNum) : 0;
+    const tvl = aNum * ailPx * 2;
+    const stakedLp = activeLp > 0n ? activeLp : gaugeLp;
+    const stakedTvl = sup > 0n ? tvl * Math.min(1, toNumF(stakedLp, 18) / toNumF(sup, 18)) : 0;
+    const realDaily = dailyMap ? Number(dailyMap[low(p.pair)] || 0) : 0;
+    const dailyAil = (status === 1 && realDaily > 0)
+      ? realDaily
+      : ((status === 1 && weightBps > 0 && capBps > 0) ? (EPOCH_BUDGET_AIL * (weightBps / 10000) * (capBps / 10000) / 7) : 0);
+    const apr = (dailyAil > 0 && stakedTvl > 1000) ? ((dailyAil * 365 * ailPx) / stakedTvl * 100) : 0;
+    map[p.id] = {
+      id: p.id,
+      r0: r0.toString(),
+      r1: r1.toString(),
+      sup: sup.toString(),
+      bPx,
+      tvl,
+      stakedTvl,
+      dailyAil,
+      apr,
+      active: status === 1,
+      realEmit: realDaily > 0
+    };
+  }
+  return { at: Date.now(), epoch, ailPx, distDay, pools: map };
+}
+async function readPoolMetricsCached(kv, forceFresh, runBg) {
+  let staleHit = null;
+  if (kv && !forceFresh) {
+    try {
+      const hit = await kv.get(K_POOL_METRICS, "json");
+      if (hit && hit.at && hit.pools && hit.pools.glgns && hit.pools.lgns && hit.pools.glgns.tvl > 0 && hit.pools.lgns.tvl > 0) {
+        staleHit = hit;
+        const age = Date.now() - Number(hit.at);
+        const hasReal = !!(hit.pools.glgns.realEmit && hit.pools.lgns.realEmit);
+        const freshWin = hasReal ? POOL_METRICS_TTL_MS : 30000;
+        if (age < freshWin) return hit;
+        if (age < POOL_METRICS_SWR_MS && typeof runBg === "function") {
+          const hitAt = Number(hit.at);
+          runBg(
+            readPoolMetricsFresh(kv, runBg).then(async (freshBg) => {
+              if (!freshBg || !freshBg.pools || !freshBg.pools.glgns || !freshBg.pools.lgns || !(freshBg.pools.glgns.tvl > 0) || !(freshBg.pools.lgns.tvl > 0)) return;
+              const cur = await kv.get(K_POOL_METRICS, "json").catch(() => null);
+              if (cur && Number(cur.at) > hitAt) return;
+              const ttlBg = (freshBg.pools.glgns.realEmit && freshBg.pools.lgns.realEmit) ? 600 : 120;
+              await kv.put(K_POOL_METRICS, JSON.stringify(freshBg), { expirationTtl: ttlBg }).catch(() => {});
+            }).catch(() => {})
+          );
+          return hit;
+        }
+      }
+    } catch (e) {}
+  }
+  const fresh = await readPoolMetricsFresh(kv, runBg).catch(() => null);
+  if (fresh && fresh.pools && fresh.pools.glgns && fresh.pools.lgns && fresh.pools.glgns.tvl > 0 && fresh.pools.lgns.tvl > 0) {
+    if (kv) {
+      const ttl = (fresh.pools.glgns.realEmit && fresh.pools.lgns.realEmit) ? 600 : 120;
+      const putP = kv.put(K_POOL_METRICS, JSON.stringify(fresh), { expirationTtl: ttl }).catch(() => {});
+      if (typeof runBg === "function") runBg(putP);
+    }
+    return fresh;
+  }
+  return staleHit;
+}
+function withSoftTimeout(promise, ms, runBg) {
+  let timedOut = false;
+  let tid = null;
+  const wrapped = Promise.resolve(promise).catch(() => null);
+  return Promise.race([
+    wrapped.finally(() => { if (tid) clearTimeout(tid); }),
+    new Promise((resolve) => { tid = setTimeout(() => { timedOut = true; resolve(null); }, ms); })
+  ]).then((res) => {
+    if (timedOut && typeof runBg === "function") runBg(wrapped);
+    return res;
+  });
+}
+function slimPublicBatch(bt) {
+  if (!bt || typeof bt !== "object") return bt;
+  const out = { ...bt };
+  delete out.launchPlanId;
+  delete out.launchOpId;
+  delete out.launchPlanStatus;
+  delete out.launchVaultNonceBefore;
+  delete out.pendingAddLpTx;
+  delete out.pendingStakeTx;
+  delete out.planExecutingAt;
+  delete out.planExpiresAt;
+  delete out.planLockedAt;
+  delete out.createdByLaunchOp;
+  delete out.exitPlan;
+  return out;
+}
+function slimPublicSettle(st) {
+  if (!st || typeof st !== "object") return st;
+  return {
+    id: st.id,
+    poolId: st.poolId,
+    at: st.at,
+    entryCount: st.entryCount,
+    posCount: st.posCount,
+    grossAil: st.grossAil,
+    netAil: st.netAil,
+    recoupBps: st.recoupBps,
+    recoupAil: st.recoupAil,
+    ailSideTotal: st.ailSideTotal,
+    tokBSideTotal: st.tokBSideTotal,
+    platTotal: st.platTotal,
+    unlockTx: st.unlockTx,
+    ...(st.resynced ? { resynced: true } : {})
+  };
 }
 
 function sumTransfer(rc, tokenAddr, fromAddr, toAddr) {
@@ -6897,11 +7216,35 @@ export async function onRequestGet({ request, env, waitUntil }) {
   const u = new URL(request.url);
   const a = low(u.searchParams.get("a"));
   const forceFresh = u.searchParams.get("fresh") === "1" || u.searchParams.get("sync") === "1";
+  const hasKeyHdr = request.headers.has("x-key");
+  const hdrKey = request.headers.get("x-key") || "";
+  const runBg = typeof waitUntil === "function" ? (p) => { try { waitUntil(p); } catch (e) {} } : null;
+  // 严格仅限无参数且无 x-key 头部的匿名公开 GET 允许命中短期边缘缓存（5s），带 ?a= / ?fresh= / ?_t= 或 x-key 一律直通不走缓存
+  const isPublicCacheable = request.method === "GET" && u.search === "" && !hasKeyHdr;
+  const pubCacheKey = isPublicCacheable ? new Request(u.origin + PUB_CACHE_PATH, { method: "GET" }) : null;
+  if (pubCacheKey && typeof caches !== "undefined" && caches.default) {
+    try {
+      const hit = await caches.default.match(pubCacheKey);
+      if (hit && hit.ok) {
+        const hdrs = new Headers(hit.headers);
+        hdrs.set("content-type", "application/json");
+        hdrs.set("cache-control", PUB_CACHE_CTL);
+        hdrs.set("vary", "x-key");
+        hdrs.set("x-lpm-cache", "HIT");
+        return new Response(hit.body, { status: 200, headers: hdrs });
+      }
+    } catch (e) {}
+  }
   const kv = env.TEAM_KV;
   const cfg = await loadCfg(kv);
+  const keyOk = adminKeyMatch(env, hdrKey);
+  // Astra W7：敏感管理全表视图严格仅凭已验证管理口令放行（绝不信任未签名 query ?a=<owner>）！
+  const isAdmin = Boolean(keyOk);
 
-  const [chain, batches0, entries0, settles0, payouts0, accts, rfLedger, payLedger, blMap, myCodeRaw, myWaiverRaw] = await Promise.all([
-    readVaultChainCached(kv, cfg.vault, forceFresh).catch(() => null),
+  const [chain, poolInfoSrv, batches0, entries0, settles0, payouts0, accts, rfLedger, payLedger, blMap, myCodeRaw, myWaiverRaw] = await Promise.all([
+    readVaultChainCached(kv, cfg.vault, forceFresh, runBg, isPublicCacheable).catch(() => null),
+    // 展示用池子年化始终走缓存（禁止未鉴权 ?fresh=1 放大 RPC）并加 2.0s 外层软超时，超时不拖慢主体响应且后台补齐 KV
+    withSoftTimeout(readPoolMetricsCached(kv, Boolean(forceFresh && isAdmin), runBg), 2000, runBg),
     kv ? kv.get(K_BATCHES, "json") : [],
     kv ? kv.get(K_ENTRIES, "json") : [],
     kv ? kv.get(K_SETTLES, "json") : [],
@@ -6985,11 +7328,6 @@ export async function onRequestGet({ request, env, waitUntil }) {
     totalDistributedNetAil = r6(totalDistributedNetAil + (Number(st.netAil) || 0));
   }
 
-  const hdrKey = request.headers.get("x-key") || "";
-  const keyOk = adminKeyMatch(env, hdrKey);
-  // Astra W7：敏感管理全表视图严格仅凭已验证管理口令放行（绝不信任未签名 query ?a=<owner>）！
-  const isAdmin = Boolean(keyOk);
-
   const vaultAil = (chain && chain.vault) ? chain.vault.ailBal : 0;
   const availableMatchAil = r6(Math.max(0, vaultAil - unpaidRewardAil));
 
@@ -7023,10 +7361,11 @@ export async function onRequestGet({ request, env, waitUntil }) {
     noKv: !kv,
     cfg,
     chain,
+    poolInfo: poolInfoSrv || null,
     matchSummary: reb.summary,
     // 兼容 #/labs 实时状态读取
     quota: { vaultAilBal: vaultAil, unpaidRewardAil, availableMatchAil },
-    batches: batches.slice(0, 40),
+    batches: isAdmin ? batches.slice(0, 40) : batches.slice(0, 40).map(slimPublicBatch),
     stats: {
       openBatches,
       activeBatches,
@@ -7042,7 +7381,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
       unpaidRewardAil,
       platformAcct: { earned: accts.platform.earned, paid: accts.platform.paid, recouped: accts.platform.recouped }
     },
-    settles: settles.slice(0, 30),
+    settles: isAdmin ? settles.slice(0, 30) : settles.slice(0, 20).map(slimPublicSettle),
     thanksBoard: (() => { try { return buildAilThanksBoard(entries, rfLedger, a); } catch (e) { return null; } })(),
     isAdmin,
     myBlocked: (() => {
@@ -7185,6 +7524,48 @@ export async function onRequestGet({ request, env, waitUntil }) {
     resp.batchTransferV2Bytecode = BATCH_TRANSFER_V2.bytecode;
     resp.batchTransferV2MaxChunk = BATCH_TRANSFER_V2.maxChunk;
     resp.batchTransferV2MaxPayoutChunk = BATCH_TRANSFER_V2.maxPayoutChunk;
+  }
+  if (
+    isPublicCacheable &&
+    !isAdmin &&
+    !hasKeyHdr &&
+    !isAddr(a) &&
+    resp.ok === true &&
+    !resp.noKv &&
+    resp.isAdmin === false &&
+    resp.chain &&
+    !(resp.chain.vault && resp.chain.vault.rpcFailed) &&
+    Array.isArray(resp.myEntries) && resp.myEntries.length === 0 &&
+    Array.isArray(resp.myPayouts) && resp.myPayouts.length === 0 &&
+    resp.mySummary == null &&
+    resp.myBlocked == null &&
+    !resp.allEntries &&
+    !resp.allPayouts
+  ) {
+    const bodyStr = JSON.stringify(resp);
+    const pubResp = new Response(bodyStr, {
+      status: 200,
+      headers: {
+        "content-type": "application/json",
+        "cache-control": PUB_CACHE_CTL,
+        "vary": "x-key",
+        "x-lpm-cache": "MISS"
+      }
+    });
+    if (pubCacheKey && typeof caches !== "undefined" && caches.default) {
+      const storeResp = new Response(bodyStr, {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "cache-control": "public, max-age=5, s-maxage=5",
+          "vary": "x-key"
+        }
+      });
+      const putP = caches.default.put(pubCacheKey, storeResp).catch(() => {});
+      if (runBg) runBg(putP);
+      else await putP;
+    }
+    return pubResp;
   }
   return J(resp);
 }
@@ -18179,16 +18560,36 @@ export async function onRequestPost(context) {
     if (!b || !b.action) return J({ ok: false, error: "缺少 action" }, 400);
 
     const cfg = await loadCfg(kv);
-    if (b.action === "join") return await handleJoin(env, kv, cfg, b);
-    if (b.action === "sync_user") return await handleSyncUser(env, kv, cfg, b);
-    if (b.action === "request_claim") return await handleRequestClaim(env, kv, b);
-    if (b.action === "reinvest_claim") return await handleReinvestClaim(env, kv, cfg, b);
-    if (b.action === "request_exit") return await handleExitToggle(env, kv, b, false);
-    if (b.action === "cancel_exit") return await handleExitToggle(env, kv, b, true);
-    if (b.action === "request_refund") return await handleRefundToggle(env, kv, cfg, b, false);
-    if (b.action === "cancel_refund") return await handleRefundToggle(env, kv, cfg, b, true);
-    if (b.action === "confirm_7702_waiver") return await handleConfirm7702Waiver(env, kv, b);
-    return await handleAdmin(env, kv, cfg, b, request.headers.get("x-key") || "", runBg);
+    let res;
+    if (b.action === "join") res = await handleJoin(env, kv, cfg, b);
+    else if (b.action === "sync_user") res = await handleSyncUser(env, kv, cfg, b);
+    else if (b.action === "request_claim") res = await handleRequestClaim(env, kv, b);
+    else if (b.action === "reinvest_claim") res = await handleReinvestClaim(env, kv, cfg, b);
+    else if (b.action === "request_exit") res = await handleExitToggle(env, kv, b, false);
+    else if (b.action === "cancel_exit") res = await handleExitToggle(env, kv, b, true);
+    else if (b.action === "request_refund") res = await handleRefundToggle(env, kv, cfg, b, false);
+    else if (b.action === "cancel_refund") res = await handleRefundToggle(env, kv, cfg, b, true);
+    else if (b.action === "confirm_7702_waiver") res = await handleConfirm7702Waiver(env, kv, b);
+    else res = await handleAdmin(env, kv, cfg, b, request.headers.get("x-key") || "", runBg);
+    // 任意成功写操作后立即异步失效本 PoP 公开边缘缓存及金库链缓存键，保障最新余额与状态快速可见
+    if (res && res.status >= 200 && res.status < 300) {
+      try {
+        const vKeyPost = low(cfg && cfg.vault) || "none";
+        const invTasks = [];
+        if (typeof caches !== "undefined" && caches.default) {
+          invTasks.push(caches.default.delete(new Request(new URL(request.url).origin + PUB_CACHE_PATH, { method: "GET" })).catch(() => {}));
+        }
+        if (kv) {
+          invTasks.push(kv.delete("lpmatch:chain_cache:" + vKeyPost).catch(() => {}));
+          invTasks.push(kv.delete("lpmatch:chain_cache_pub:" + vKeyPost).catch(() => {}));
+        }
+        if (invTasks.length) {
+          const allInv = Promise.all(invTasks);
+          if (runBg) runBg(allInv);
+        }
+      } catch (e) {}
+    }
+    return res;
   } catch (err) {
     return J({ ok: false, error: "服务端异常（交易若已上链请勿重发，请点一键核销）：" + ((err && err.message) || String(err)) }, 500);
   }

@@ -618,7 +618,8 @@
   var LAZY = (function () {
     var m = {}, G = { names: ["names", "genesis"], oracle: ["oracle"], topics: ["topics"], trade: ["trade"], lend: ["lend"], lp: ["lp"], aiswap: ["aiswap"], stocks: ["stocks"], perp: ["perp"], feedback: ["feedback"], mj: ["mj"], gd: ["gd"], ddz: ["ddz"], gxlight: ["gxlight"],
       games: ["farm", "br"],
-      helix: ["turbine", "power", "earn", "lpmatch"],
+      helix: ["turbine", "power", "earn"],
+      lpmatch: ["lpmatch"],
       bridge: ["usdt", "gale"],
       checkin: ["checkin"],
       revoke: ["revoke", "butter"],
@@ -699,7 +700,7 @@
       var nc = navigator.connection;
       if (nc && (nc.saveData || /^(slow-2g|2g)$/.test(nc.effectiveType || ""))) return;
     } catch (e) {}
-    var order = ["helix", "bridge"], i = 0;
+    var order = ["lpmatch", "bridge"], i = 0;
     (function next() { if (i >= order.length || document.hidden) return; var k = order[i++]; loadBundle(k).catch(function () {}).then(function () { setTimeout(next, 600); }); })();
   }
   (function () {
