@@ -27252,6 +27252,23 @@ html.night .stl-tok-ic img.an { border-color: #1b1533; }
   color: #F4F1FF; font-size: 11px; font-weight: 700;
 }
 .zd-live-chip i { width: 6px; height: 6px; border-radius: 50%; background: #53E5AA; box-shadow: 0 0 6px #53E5AA; }
+.zd-snd-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 4; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 36px; height: 36px; padding: 0 10px; border-radius: 999px; cursor: pointer;
+  background: rgba(9,11,21,0.72); border: 1px solid rgba(255,255,255,0.2); color: #F4F1FF;
+  font-size: 12px; font-weight: 700; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transition: transform .16s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.zd-snd-btn:active { transform: scale(0.95); }
+.zd-snd-btn.on {
+  background: rgba(109,93,252,0.82); border-color: rgba(245,209,132,0.72); color: #FFF9E6;
+  box-shadow: 0 0 16px rgba(139,92,246,0.52);
+}
+.zd-snd-ic { font-size: 14px; line-height: 1; }
+.zd-snd-txt { white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 720px) {
+  .zd-snd-btn { min-width: 44px; min-height: 44px; padding: 0 12px; }
+}
 
 @keyframes zdSheen { 0%, 100% { background-position: 0% 0%; } 50% { background-position: 100% 100%; } }
 @keyframes zdSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }

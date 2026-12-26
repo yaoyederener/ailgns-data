@@ -277,6 +277,8 @@ function mount(rid, init) {
     var rp = resolvePoster(zKey, isPatronus);
     var vSrc = st.art === "crystal" ? ((isPatronus && rp.ded) ? z.patronusVid : z.vid) : "";
     var patFilter = isPatronus && !rp.ded;
+    var sndLabel = isPatronus ? "守护神星穹共鸣" : (z.soundLabel || (z.name + "生肖原声"));
+    var fullSnd = !!(o.large || o.showMotionTag);
     var cls = "zd-media" + (isPatronus ? " is-pat" : "") + (patFilter ? " pat-fx" : "") + (o.large ? " lg" : "") + (o.morphing ? " morphing" : "");
     return '<div class="' + cls + '" data-tilt="1">' +
       '<img class="zd-poster" src="' + esc(rp.src) + '" alt="' + esc(z.title) + '" loading="' + (o.eager ? "eager" : "lazy") + '">' +
@@ -284,7 +286,8 @@ function mount(rid, init) {
       (isPatronus ? '<div class="zd-pat-rim"></div>' : '<div class="zd-sheen"></div>') +
       (o.astrolabe ? astrolabeSvg(s ? s.color : "#ACE2FF", s ? s.sym : "", "zd-astro" + (o.burst ? " burst" : "")) : "") +
       '<div class="zd-holo"></div>' +
-      (o.showMotionTag ? ('<div class="zd-live-chip"><i></i><span>' + (vSrc ? "1080P 循环视频 NFT" : "3D 视差动态预览") + '</span></div>') : "") +
+      (vSrc ? ('<button type="button" class="zd-snd-btn' + (fullSnd ? " full" : "") + '" data-snd-lbl="' + esc(sndLabel) + '" aria-pressed="false" aria-label="切换生肖原声" title="点击开启/关闭生肖原声"><span class="zd-snd-ic">🔇</span>' + (fullSnd ? ('<span class="zd-snd-txt">开启原声</span>') : "") + '</button>') : "") +
+      (o.showMotionTag ? ('<div class="zd-live-chip"><i></i><span>' + (vSrc ? "1080P 有声视频 NFT" : "3D 视差动态预览") + '</span></div>') : "") +
       '</div>';
   }
 
@@ -579,38 +582,77 @@ function mount(rid, init) {
   function hydrateMediaAndTilt(root) {
     var box = root || A.app;
     var coarse = isTouch();
+    var setBtnState = function (btn, on) {
+      if (!btn) return;
+      btn.classList.toggle("on", !!on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      var ic = btn.querySelector(".zd-snd-ic"); if (ic) ic.textContent = on ? "🔊" : "🔇";
+      var tx = btn.querySelector(".zd-snd-txt"); if (tx) tx.textContent = on ? (btn.getAttribute("data-snd-lbl") || "原声播放中") : "开启原声";
+    };
+    var muteAllVideos = function (exceptV) {
+      [].forEach.call(D.querySelectorAll("video.zd-vid"), function (ov) {
+        if (ov === exceptV) return;
+        try { ov.muted = true; } catch (e) {}
+        var p = ov.parentNode;
+        var ob = p && p.querySelector ? p.querySelector(".zd-snd-btn") : null;
+        setBtnState(ob, false);
+      });
+    };
     if (!vidObs && typeof IntersectionObserver !== "undefined") {
       vidObs = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           var v = en.target;
-          if (!en.isIntersecting) { try { v.pause(); } catch (e) {} }
-          else if (v.hasAttribute("autoplay") && v.dataset.loaded === "1") { v.play().catch(function () {}); }
+          if (!en.isIntersecting) {
+            try { v.muted = true; v.pause(); } catch (e) {}
+            var ob = v.parentNode && v.parentNode.querySelector ? v.parentNode.querySelector(".zd-snd-btn") : null;
+            setBtnState(ob, false);
+          } else if (v.hasAttribute("autoplay") && v.dataset.loaded === "1") {
+            v.play().catch(function () {});
+          }
         });
       }, { rootMargin: "120px" });
     }
-    var loadVid = function (v) {
+    var loadVid = function (v, unmute) {
       if (!v || v.dataset.failed === "1") return;
       if (v.dataset.loaded !== "1") {
         var src = v.getAttribute("data-src");
         if (!src) return;
         v.dataset.loaded = "1";
-        v.muted = true;
+        v.muted = !unmute;
         v.playsInline = true;
         v.onerror = function () { v.dataset.failed = "1"; v.classList.remove("ready"); };
         v.onloadeddata = function () { v.classList.add("ready"); };
         v.src = src;
         v.load();
       }
+      v.muted = !unmute;
+      if (unmute) { try { v.volume = 0.85; } catch (e) {} }
       v.play().catch(function () {});
     };
     [].forEach.call(box.querySelectorAll(".zd-media"), function (el) {
       var v = el.querySelector("video.zd-vid");
+      var sb = el.querySelector(".zd-snd-btn");
       if (v) {
         if (vidObs) vidObs.observe(v);
-        if (v.hasAttribute("autoplay")) loadVid(v);
+        if (v.hasAttribute("autoplay")) loadVid(v, false);
+        if (sb) {
+          sb.onclick = function (ev) {
+            ev.stopPropagation();
+            ev.preventDefault();
+            var wantOn = v.muted || v.paused;
+            if (wantOn) {
+              muteAllVideos(v);
+              loadVid(v, true);
+              setBtnState(sb, true);
+            } else {
+              try { v.muted = true; } catch (e) {}
+              setBtnState(sb, false);
+            }
+          };
+        }
         var hoverT = 0;
-        el.onmouseenter = function () { hoverT = setTimeout(function () { loadVid(v); }, 120); };
-        el.onmouseleave = function () { clearTimeout(hoverT); if (!v.hasAttribute("autoplay")) { try { v.pause(); } catch (e) {} } };
+        el.onmouseenter = function () { hoverT = setTimeout(function () { if (v.paused) loadVid(v, !v.muted); }, 120); };
+        el.onmouseleave = function () { clearTimeout(hoverT); if (!v.hasAttribute("autoplay") && v.muted) { try { v.pause(); } catch (e) {} } };
       }
       if (!coarse && el.getAttribute("data-tilt") === "1") {
         el.onmousemove = function (ev) {
