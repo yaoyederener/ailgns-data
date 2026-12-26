@@ -56,6 +56,7 @@ GROUPS = {
     "cnh":      ["cnh-guard.js", "cnh.js"],
     "promo":    ["airdrop.js", "bonus.js", "posters.js", "tutorial.js", "weekly.js"],
     "viptools": ["calc.js", "funds.js", "square.js", "fast.js", "cover.js", "chart.js", "rpcpage.js", "ainews.js"],
+    "zodiac":   ["zodiac.js"],
     "admin":    ["trades.js", "arb.js", "updates.js", "orders.js", "med.js", "partner.js", "settle.js", "growth.js", "ops.js", "offramp.js", "teahouse.js", "rescue.js"],
 }
 
