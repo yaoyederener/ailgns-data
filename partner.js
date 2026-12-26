@@ -738,7 +738,9 @@ var PARTNER_BUILD = "2026-12-21"; // 2026-12-21 CNH 合规出金 1.7% 净收入�
     var cnhWarnRow = j.split && j.split.cnhPendingOk === false
       ? '<div class="ptn-rr"><span><b>⚠️ 待归集 CNH 客户本金核验波动</b><small>D1 或链上节点暂未核全在途归集状态，请稍后刷新后再决定是否转冷钱包</small></span><span class="m">暂勿动用 DAI</span></div>'
       : "";
-    var ratio = '<h3 class="ad-h">' + (j.canWrite ? "💼 分配比例（仅站长可见）" : "💼 待分配总览") + '</h3><div class="ptn-l">' +
+    var ratio = '<div class="ptn-fhd" style="margin:14px 0 6px"><h3 class="ad-h" style="margin:0">' + (j.canWrite ? "💼 分配比例（仅站长可见）" : "💼 待分配总览") + '</h3>' +
+      (j.canWrite ? '<a class="ptn-qtx pri" href="#/partner/settle">💸 打开独立结算与高频互转台 →</a>' : "") +
+      '</div><div class="ptn-l">' +
       '<div class="ptn-rr top"><span><b>现在待分配</b><small>谷歌社交账号钱包里的 AiLGNS + DAI' + (j.split && j.split.cnhPendingDai > 0 ? "（已自动扣除待归集 CNH 客户本金）" : "") + '</small></span><span class="m">' + (j.split.totalOk === false ? "余额读取波动<small>请点上方实时刷新</small>" : ("≈ " + fm(j.split.total, 0) + " DAI<small>折 " + (j.price ? fm(j.split.total / j.price, 4) : "—") + " AiLGNS</small>")) + "</span></div>" +
       cnhResRow + cnhWarnRow +
       ratioPartsHtml +
@@ -2293,6 +2295,7 @@ var PARTNER_BUILD = "2026-12-21"; // 2026-12-21 CNH 合规出金 1.7% 净收入�
   }
   A.pages.partner = function (rid, sub) {
     var p1 = String(sub || location.hash.replace(/^#\/?/, "").split("/")[1] || "").toLowerCase();
+    if (p1 === "settle" && A.pages.settle) return A.pages.settle(rid);
     if (p1 === "growth" && A.renderGrowthHub) return A.renderGrowthHub(rid);
     if (p1 === "swap") return loadSwapReport(rid, false);
     load(rid);

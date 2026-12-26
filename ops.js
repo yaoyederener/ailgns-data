@@ -280,11 +280,12 @@
   // 🧭 站长统一后台总控台（#/admin）：按重要程度与收入高低排布——第一梯队 OTC后台 / LP拼车后台 / CNY出金后台（未来爆款），其余按收入降序分类
   var HUB_SECTIONS = [
     {
-      title: "🔥 第一梯队 · 核心创收三大支柱",
-      sub: "最重要与最高收入引擎：OTC 现金牛 → LP 拼车高息大池 → CNY 合规出金（未来爆款）",
-      cols: 3,
+      title: "🔥 第一梯队 · 核心创收与资金调度",
+      sub: "最重要与最高收入引擎：OTC 总盘 → 独立结算互转 → LP 拼车高息大池 → CNY 合规出金（未来爆款）",
+      cols: 4,
       items: [
         { id: "partner", icon: "📊", name: "OTC 后台总盘（数据面板）", href: "#/partner", route: "#/partner", desc: "第一大核心收入：OTC 7 市场 1% 手续费、域名/借贷/会员净营收总盘、日/周/月曲线与合伙人分账。", live: 1 },
+        { id: "settle", icon: "💸", name: "独立结算与高频互转台", href: "#/partner/settle", route: "#/partner/settle", desc: "站长专属高频互转与分账台：自定义增删常用账户、五币实时查链余额、动态比例分账与安全直转。" },
         { id: "lpmatch", icon: "🤝", name: "LP 拼车专户后台", href: "#/lpmatch/admin", route: "#/lpmatch/admin", desc: "核心持续收益引擎：541 分账 10% 平台净留存、开期管理、单币撮合发车、退款核验与每 3 天自动分红。", live: 1 },
         { id: "cnh", icon: "💴", name: "CNY 合规出金后台（未来爆款）", href: "#/cnh/admin", route: "#/cnh/admin", desc: "未来最大增量引擎：Anubis DAI 合规结汇 1.7% 净费（300 万美金/日架构）、7×24 自动打款监控与跨链归集。", live: 1 }
       ]
@@ -372,7 +373,7 @@
       A.app.innerHTML =
         '<section class="card ops adm-hub" data-nolang="1">' +
           '<div class="adm-hd">' +
-            '<div><h2>🧭 站长后台总控台 <small class="adm-pill">全站 21 个后台合一</small></h2>' +
+            '<div><h2>🧭 站长后台总控台 <small class="adm-pill">全站 22 个后台合一</small></h2>' +
             '<p class="muted adm-sub">收藏这一个入口（<code>https://ailgns.dev/#/admin</code>）即可一键进入 LP 拼车、CNY 出金、空投/派对奖池及全部后台，免重复输口令。</p></div>' +
             '<div class="adm-hd-acts">' +
               '<button type="button" class="lab-btn pri" id="hub-ref">🔄 刷新实时状态</button>' +
