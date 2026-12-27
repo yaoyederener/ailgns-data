@@ -89,11 +89,27 @@
   // app.js 的自动换新版靠它判断「客户是不是正在钱包里确认」——这种时候绝不能刷新页面。只记要客户动手的请求，查账户 / 查链号这种不记
   var WS = window.AIL_WALLET = window.AIL_WALLET || { n: 0, t: 0 };
   var WS_SKIP = /^(eth_accounts|eth_chainId|net_version|wallet_getCapabilities|wallet_getCallsStatus)$/;
+  /* 欧易（OKX）弹「此交易存在风险……请确认 AiLGNS 使用的网络是否正确」（站长 2026-12-27：点每日签到就弹，要全站去掉）。
+     钱包停在 Anubis 这种自己加的网络上、网站又没说过自己用哪条链时，欧易拿不准就弹。所以签名 / 发交易前，网站先明确要一次 Anubis（欧易没有公开说明，这是按现象推的；11-30 站长的欧易上这样签不弹，但那次直接签也没弹）。
+     只对欧易做，而且只在钱包已经停在 Anubis 时做：不会改客户的网络，也不多弹窗。拒绝、报错、不回话都照样往下走，绝不挡签名和交易；两次不回话就不再问。
+     全站的签名和交易都从 ask() 过；新页面别直接 eth.request，tools/build.py 会提醒 */
+  function isOkx(p) { try { return !!(p && (p.isOkxWallet || p.isOKExWallet || p === window.okxwallet)) || /OKApp|OKEx/i.test(navigator.userAgent || ""); } catch (e) { return false; } }
+  var NET_ASK = /^(personal_sign|eth_signTypedData(_v[34])?|eth_sendTransaction)$/, netAt = 0, netMute = 0;
+  function sayNet(eth) {
+    if (!isOkx(eth) || netMute > 1 || Date.now() - netAt < 5000) return null;
+    var LATE = {}, quiet = function (m, ms) {
+      return Promise.race([Promise.resolve().then(function () { return eth.request(m); }), new Promise(function (ok) { setTimeout(function () { ok(LATE); }, ms); })]).catch(function () { return null; });
+    };
+    return quiet({ method: "eth_chainId" }, 2500).then(function (id) {
+      if (Number(id) !== 6714) return null;
+      return quiet({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x1a3a" }] }, 4000).then(function (r) { if (r === LATE) netMute++; else netAt = Date.now(); });
+    });
+  }
   function ask(eth, a) {
     if (a && WS_SKIP.test(a.method || "")) return ask0(eth, a);
     WS.n++; WS.t = Date.now();
     var fin = function () { WS.n = Math.max(0, WS.n - 1); WS.t = Date.now(); }, p;
-    try { p = ask0(eth, a); } catch (e) { fin(); throw e; }
+    try { var net = a && NET_ASK.test(a.method || "") ? sayNet(eth) : null; p = net ? net.then(function () { return ask0(eth, a); }) : ask0(eth, a); } catch (e) { fin(); throw e; }
     return p.then(function (v) { fin(); return v; }, function (e) { fin(); throw e; });
   }
   function ask0(eth, a) {
@@ -332,6 +348,7 @@
     list: list,
     choose: choose,
     ask: ask,
+    sayNet: function (eth) { return Promise.resolve(sayNet(eth)); }, // 没法走 ask() 的地方（斗地主牌桌）签名 / 发交易前先调一下
     openIn: noWallet, // 弹出「在钱包 App 里打开」
     standalone: standalone,
     silent: silent,

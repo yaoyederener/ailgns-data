@@ -63,8 +63,24 @@
       "AiLGNS 每日签到领金币\n" +
       "钱包：" + lc(wallet) + "\n" +
       "日期：" + String(day || "") + "（北京时间）\n" +
-      "仅用于确认本人每日签到领取农场金币，不转账、不授权、0 Gas。"
+      "签一次管 30 天，仅用于本人每日签到领取农场金币，不转账、不授权、0 Gas。"
     );
+  }
+  // 签一次管 30 天：每个钱包各记各的（会员多半有好几个账户）。到期、服务器不认才再请客户签；存不进去就当天签当天用
+  var SIG_KEY = "chk:sig";
+  function sigs() {
+    var m = {}, o = {};
+    try { m = JSON.parse(localStorage.getItem(SIG_KEY) || "{}") || {}; } catch (e) {}
+    Object.keys(m).forEach(function (w) {
+      var s = m[w], age = s && Date.now() - Date.parse(s.d + "T00:00:00+08:00");
+      if (isAddr(w) && s && /^0x[0-9a-f]{130}$/i.test(s.s || "") && age > -3600e3 && age < 29.5 * 86400e3) o[w] = s; // 比服务器早半天到期，免得刚好卡在边上
+    });
+    return o;
+  }
+  function keepSig(w, s) {
+    var m = sigs(); delete m[w]; if (s) m[w] = s;
+    var ks = Object.keys(m); while (ks.length > 12) delete m[ks.shift()];
+    try { localStorage.setItem(SIG_KEY, JSON.stringify(m)); } catch (e) {}
   }
   function buildShareLines(me, todayAmt, checked) {
     if (checked && me) {
@@ -207,21 +223,21 @@
         });
     }
 
-    function doClaim() {
+    function doClaim(again) {
       if (state.busy || !state.data) return;
       if (!isAddr(state.wallet)) { connectWallet(); return; }
       var me = state.data.me;
       if (!me || !me.eligible || me.checkedToday) return;
       var day = state.data.day;
       var text = me.signText || buildSignText(state.wallet, day);
+      var who = state.wallet, old = sigs()[who], sd = old ? old.d : day; // 30 天内签过：直接签到，不再弹钱包
 
       state.busy = true;
-      state.msg = "请在钱包确认 0 Gas 免费签名…";
+      state.msg = old ? "正在链上核验主域名并发放农场金币…" : "请在钱包确认 0 Gas 免费签名…";
       state.msgType = "info";
       draw();
 
-      var pEth = state.eth ? Promise.resolve(state.eth) : A.wallets.choose();
-      pEth
+      (old ? Promise.resolve(old.s) : (state.eth ? Promise.resolve(state.eth) : A.wallets.choose())
         .then(function (p) {
           state.eth = p;
           return A.wallets.ask(p, { method: "eth_requestAccounts" }).then(function (accs) {
@@ -234,9 +250,10 @@
           });
         })
         .then(function (p) {
-          return A.wallets.ask(p, { method: "personal_sign", params: [utf8hex(text), state.wallet] });
-        })
+          return A.wallets.ask(p, { method: "personal_sign", params: [utf8hex(text), who] });
+        }))
         .then(function (sig) {
+          if (!old) keepSig(who, { d: day, s: sig });
           if (!alive()) return null;
           state.msg = "签名已确认，正在链上核验主域名并发放农场金币…";
           state.msgType = "info";
@@ -244,12 +261,14 @@
           return fetch("/api/checkin", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ wallet: state.wallet, day: day, sig: sig })
+            body: JSON.stringify({ wallet: who, day: day, sd: sd, sig: sig })
           }).then(function (r) { return r.json(); });
         })
         .then(function (j) {
           if (!alive() || !j) return;
           state.busy = false;
+          if (state.wallet !== who) return loadData(state.wallet, false); // 等结果时换了账户：读新账户的，别把结果显示到别人名下
+          if (j.resign) { keepSig(who, null); if (old && again !== 1) return doClaim(1); } // 存着的签名不认了：删掉，马上请客户重签一次
           if (!j.ok) {
             state.msg = j.error || "签到未完成，请稍后重试";
             state.msgType = "bad";
@@ -481,9 +500,9 @@
       } else if (me && me.eligible) {
         ctaHtml =
           '<button type="button" class="chk-cta" id="chk-btn-claim"' + (state.busy ? " disabled" : "") + ">" +
-            (state.busy ? "⏳ 签到入账中…" : "✍️ 0 Gas 签名签到（+" + fmtShortCoins(todayAmt) + " 金币）") +
+            (state.busy ? "⏳ 签到入账中…" : sigs()[state.wallet] ? "✅ 一键签到（+" + fmtShortCoins(todayAmt) + " 金币）" : "✍️ 0 Gas 签名签到（+" + fmtShortCoins(todayAmt) + " 金币）") +
           "</button>" +
-          '<p class="chk-cta-sub">免费签名确认 · 秒入「🏡 开心农场」账户</p>';
+          (sigs()[state.wallet] ? '<p class="chk-cta-sub">已签过名，点一下就领，不用再签</p>' : '<p class="chk-cta-sub">免费签名，签一次管 30 天 · 秒入「🏡 开心农场」账户</p>');
       } else if (me && !me.verifyOk) {
         ctaHtml =
           '<button type="button" class="chk-cta" id="chk-btn-retry">🔄 重新核验链上资格</button>' +

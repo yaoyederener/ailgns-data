@@ -134,6 +134,16 @@ def service_button_check():
     if bad: print("⚠️ 客服按钮又被藏掉 / 挪走了（站长 2026-12-27：全站每一页都要在左下角）：\n   " + "\n   ".join(bad))
     else: print("service button ok: 客服按钮每一页都在")
 
+def wallet_entry_check():
+    """🔑 钱包入口查漏（站长 2026-12-27）：欧易在 Anubis 上签名会弹「此交易存在风险」，wallets.js 的 ask() 会先说明网络再签。
+    新页面直接 eth.request 签名 / 发交易就绕过了它，打印提醒（不拦打包）。改用 A.wallets.ask，或先调 A.wallets.sayNet。
+    例外：cnh.js 那处只在没有公共入口时才用。"""
+    import glob, re
+    pat = re.compile(r"""\.request\(\s*\{\s*method:\s*["'](personal_sign|eth_sendTransaction|eth_signTypedData)""")
+    bad = [f for f in sorted(glob.glob("*.js") + ["play/arcade-shell.js"]) if f not in ("wallets.js", "cnh.js") and pat.search(read(f)) and "sayNet" not in read(f)]
+    if bad: print("⚠️ 这些文件直接叫钱包签名 / 发交易，欧易会弹风险提示，请改走 A.wallets.ask：" + "、".join(bad))
+    else: print("wallet entry ok: 签名和交易都走公共入口")
+
 def registry_check():
     """📍 地址查漏（站长 2026-11-09）：源码里出现的每个 0x 地址都要在 lib/addresses.js 登记（我们部署的进 ADDRESSES，第三方进 THIRD_PARTY），
     没登记的打印警告，防止部署了新合约 / 新钱包却没人盯余额。客户示例地址所在的文件（会员赠送名单、审核员名单、第三方库）不查。"""
@@ -598,6 +608,7 @@ def main():
     gen_domains()
     registry_check()
     service_button_check()
+    wallet_entry_check()
     gen_rules()
     gen_code_facts()
     gen_faq()

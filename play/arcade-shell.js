@@ -303,6 +303,15 @@
     });
   }
 
+  // 欧易（OKX）在 Anubis 上签名 / 付款前会弹「请确认使用的网络是否正确」：先明确要一次 Anubis 再签（和主站 wallets.js 的 sayNet 同一个办法，2026-12-27）。
+  // 只对欧易、只在钱包已经停在 Anubis 时做；拒绝、报错、4 秒不回话都照样往下走
+  function sayNet(eth) {
+    var okx = false; try { okx = !!(eth && (eth.isOkxWallet || eth.isOKExWallet || eth === window.okxwallet)) || /OKApp|OKEx/i.test(navigator.userAgent || ""); } catch (e) {}
+    if (!okx) return Promise.resolve();
+    var quiet = function (m, ms) { return Promise.race([Promise.resolve().then(function () { return eth.request(m); }), new Promise(function (ok) { setTimeout(ok, ms); })]).catch(function () { return null; }); };
+    return quiet({ method: "eth_chainId" }, 2500).then(function (id) { return Number(id) === 6714 ? quiet({ method: "wallet_switchEthereumChain", params: [{ chainId: ANUBIS_HEX }] }, 4000) : null; });
+  }
+
   function connectAndSign() {
     var eth = getProvider();
     if (!eth) { toast(T("noWallet"), "err"); return Promise.reject(new Error("no_wallet")); }
@@ -312,7 +321,7 @@
       var day = todayBJ();
       var msg = "AiLGNS Arcade\nWallet: " + addr + "\nSign to save coins & scores (0 Gas, no transfer).\nDate: " + day;
       toast(T("signTip"));
-      return eth.request({ method: "personal_sign", params: [utf8hex(msg), addr] }).catch(function () {
+      return sayNet(eth).then(function () { return eth.request({ method: "personal_sign", params: [utf8hex(msg), addr] }); }).catch(function () {
         return eth.request({ method: "personal_sign", params: [msg, addr] });
       }).then(function (sig) {
         return apiPost({ act: "login", addr: addr, day: day, sig: sig }).then(function (res) {
@@ -450,6 +459,7 @@
           stEl.textContent = T("paying") + " (" + q.show + " " + q.sym + ")";
           return eth.request({ method: "eth_call", params: [{ from: me, to: q.token, data: data }, "latest"] })
             .catch(function () { throw new Error(q.sym + " 余额不足（需 " + q.show + "），或缺少少量 DAI 付 Gas"); })
+            .then(function () { return sayNet(eth); })
             .then(function () { return eth.request({ method: "eth_sendTransaction", params: [{ from: me, to: q.token, data: data }] }); });
         })
         .then(function (txHash) {

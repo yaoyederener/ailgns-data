@@ -288,7 +288,7 @@
 
   function ensureAnubis(p) {
     return p.request({ method: "eth_chainId" }).then(function (cid) {
-      if (String(cid || "").toLowerCase() === CHAIN_ID_HEX) return;
+      if (String(cid || "").toLowerCase() === CHAIN_ID_HEX) { var w = window.AIL && window.AIL.wallets; return w && w.sayNet ? w.sayNet(p) : undefined; } // 欧易：先说明用的是 Anubis，免得弹「网络是否正确」
       return p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_ID_HEX }] }).catch(function (e) {
         var msg = String((e && e.message) || "");
         if ((e && e.code === 4902) || msg.indexOf("4902") >= 0 || msg.indexOf("Unrecognized") >= 0) {

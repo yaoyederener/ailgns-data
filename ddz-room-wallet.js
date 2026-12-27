@@ -119,8 +119,11 @@
     if (!Array.isArray(accounts) || !address(accounts[0])) throw new Error("请解锁钱包并选择账户。");
     return accounts[0].toLowerCase();
   }
+  // 欧易的「请确认使用的网络是否正确」提示：签名 / 发交易前先说明本站用 Anubis（wallets.js 的公共办法，出错不挡）
+  async function sayNet(eth) { try { const w = window.AIL && window.AIL.wallets; if (w && w.sayNet) await w.sayNet(eth); } catch (_) {} }
   async function signText(eth, message, who) {
     const payload = "0x" + Array.from(new TextEncoder().encode(message), b => b.toString(16).padStart(2, "0")).join("");
+    await sayNet(eth);
     try {
       return await eth.request({method: "personal_sign", params: [payload, who]});
     } catch (e) {
@@ -227,7 +230,7 @@
       throw new Error("交易等待确认。再次点击锁定将先检查已有交易。");
     }
     async function send(kind, to, data) {
-      await checkWallet();
+      await checkWallet(); await sayNet(eth);
       const h = await eth.request({method: "eth_sendTransaction", params: [{from: account, to, data, chainId: chainHex}]});
       if (!hash(h)) throw new Error("钱包没有返回有效交易哈希，请刷新核对。");
       const pending = {kind, hash: h};
