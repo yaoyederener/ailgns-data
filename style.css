@@ -27168,7 +27168,8 @@ html.night .stl-tok-ic img.an { border-color: #1b1533; }
   padding: 10px 14px; border-radius: 16px;
   background: var(--card-bg); border: 1px solid var(--rim); box-shadow: var(--shadow);
 }
-.zd-sb-left { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: nowrap; }
+.zd-sb-left { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.zd-sb-acts { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .zd-sb-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .zd-nw { white-space: nowrap; }
 .zd-sb-dot { width: 8px; height: 8px; border-radius: 50%; background: #53E5AA; box-shadow: 0 0 8px #53E5AA; }
@@ -27187,9 +27188,12 @@ html.night .stl-tok-ic img.an { border-color: #1b1533; }
 .zd-page[data-zd-ver="a"] .zd-seg button.on { background: #F4D487; color: #151004; }
 .zd-page[data-zd-ver="c"] .zd-seg button.on { background: linear-gradient(115deg, #6B3CE0, #4897E8); color: #fff; }
 .zd-reset-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   min-height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--rim-soft);
   background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  text-decoration: none; white-space: nowrap;
 }
+@media (hover: hover) { .zd-reset-btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; } }
 
 /* ==================== Hero 三大独立架构 ==================== */
 .zd-hero {

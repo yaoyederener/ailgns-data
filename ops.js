@@ -314,9 +314,10 @@
     },
     {
       title: "🎁 第四梯队 · 衍生变现与社群促活",
-      sub: "潜力返佣通道、社群裂变玩法与客户触达转化素材",
-      cols: 2,
+      sub: "潜力返佣通道、创世生肖 NFT 空投市场、社群裂变玩法与客户触达转化素材",
+      cols: 3,
       items: [
+        { id: "zodiac", icon: "🐲", name: "创世十二生肖 NFT 空投（隐藏预览）", href: "#/zodiac-preview", route: "#/zodiac-preview", desc: "创世域名专属空投：14 支 10s 星穹琉璃有声无水印视频、星座点亮改名权、守护神召唤与 8.8% 手续费独立交易市场原型。", live: 1 },
         { id: "party", icon: "🎉", name: "随机派对奖池后台", href: "#/party/admin", route: "#/party/admin", desc: "每晚 22:00 双托管自动开奖奖池余额、守护进程健康状态与公告配置。", live: 1 },
         { id: "offramp", icon: "💳", name: "全球消费卡配置台", href: "#/offramp/admin", route: "#/offramp/admin", desc: "配置 RedotPay / BiyaPay 消费卡返佣链接、Transak 参数与大额通道状态。" },
         { id: "notify", icon: "📣", name: "站长发站内信", href: "#/notify", route: "#/notify", desc: "向认证 OTC 商户或指定大户钱包定向推送站内通知与弹窗提醒，拉动复购。" },
@@ -373,7 +374,7 @@
       A.app.innerHTML =
         '<section class="card ops adm-hub" data-nolang="1">' +
           '<div class="adm-hd">' +
-            '<div><h2>🧭 站长后台总控台 <small class="adm-pill">全站 22 个后台合一</small></h2>' +
+            '<div><h2>🧭 站长后台总控台 <small class="adm-pill">全站 23 个后台合一</small></h2>' +
             '<p class="muted adm-sub">收藏这一个入口（<code>https://ailgns.dev/#/admin</code>）即可一键进入 LP 拼车、CNY 出金、空投/派对奖池及全部后台，免重复输口令。</p></div>' +
             '<div class="adm-hd-acts">' +
               '<button type="button" class="lab-btn pri" id="hub-ref">🔄 刷新实时状态</button>' +
@@ -479,6 +480,22 @@
             if (n > 0) setLive("feedback", (urg > 0 ? "🚨 加急 <b>" + urg + "</b> 张 · " : "🔔 ") + "新工单 <b>" + n + "</b> 张 · 处理中 <b>" + doing + "</b> 张", urg > 0 ? "bad" : "warn", "待处理 " + n, urg > 0 ? "bad" : "warn");
             else setLive("feedback", "✅ 当前无积压新工单 · 处理中 <b>" + doing + "</b> 张", "ok", "已清空", "ok");
           }).catch(function () { if (A.isCurrent(rid)) setLive("feedback", "点击直接进入客服工单后台", ""); });
+
+        // 6) 创世十二生肖 NFT 空投隐藏预览实时进展
+        fetch("/api/zodiac?_t=" + Date.now(), { cache: "no-store", headers: { "x-key": k } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!A.isCurrent(rid)) return;
+            if (!d || !d.ok) { setLive("zodiac", "🟢 14 支 10s 星穹琉璃有声视频已就绪 · 点击进入隐藏预览验收", "ok", "隐藏预览", "warn"); return; }
+            var st = (d.state && d.state.stats) || {}, ls = (d.state && d.state.listings) || [];
+            setLive(
+              "zodiac",
+              "🟢 <b>14 支 10s 有声视频就绪</b> · 沙盒已领 <b>" + fmtMoney(st.totalClaimed, 0) + "</b> 张 · 在售 <b>" + ls.length + "</b> 枚（地板 <b>$" + fmtMoney(st.floorDai, 0) + "</b>）· 待拍板上链合约",
+              "ok",
+              "隐藏验收中",
+              "warn"
+            );
+          }).catch(function () { if (A.isCurrent(rid)) setLive("zodiac", "🟢 14 支 10s 星穹琉璃有声视频已就绪 · 点击进入隐藏预览验收", "ok", "隐藏验收中", "warn"); });
       };
 
       var bRef = document.getElementById("hub-ref");

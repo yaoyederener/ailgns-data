@@ -1378,6 +1378,7 @@
       ["lucky", "#/lucky/admin", "🎲 空投奖池"]
     ]],
     ["衍生变现", [
+      ["zodiac", "#/zodiac-preview", "🐲 空投NFT"],
       ["party", "#/party/admin", "🎉 派对奖池"],
       ["offramp", "#/offramp/admin", "💳 消费卡"],
       ["notify", "#/notify", "📣 发站内信"],
@@ -1397,6 +1398,7 @@
       if (h.indexOf("#/cnh/admin") === 0) return "cnh";
       if (h.indexOf("#/party/admin") === 0 || h.indexOf("#/teahouse/admin") === 0) return "party";
       if (h.indexOf("#/offramp/admin") === 0) return "offramp";
+      if (h.indexOf("#/zodiac-preview") === 0 || h.indexOf("#/zodiac") === 0) return "zodiac";
       if (h.indexOf("#/orders") === 0) return "orders";
       if (h.indexOf("#/arb") === 0) return "arb";
     }
@@ -1405,7 +1407,7 @@
   function adNav(cur, opts) {
     opts = opts || {};
     cur = resolveAdCur(cur);
-    var labN = 0; // 当前内测待审核数量（有新产品进内测可同步改这里）
+    var labN = 1; // 当前内测待审核数量（创世十二生肖视频 NFT 隐藏预览待站长验收）
     var inner = AD_GROUPS.map(function (g) {
       var kind = g[2] || "";
       var cntCls = g[1].length >= 5 ? " n5" : (g[1].length >= 4 ? " n4" : "");

@@ -23,8 +23,8 @@ var tm = function (t) {
   var x = new Date(Number(t) + 8 * 3600e3);
   return (x.getUTCMonth() + 1) + "/" + x.getUTCDate() + " " + String(x.getUTCHours()).padStart(2, "0") + ":" + String(x.getUTCMinutes()).padStart(2, "0");
 };
-var ownerKey = function () { try { return localStorage.getItem("fbKey") || ""; } catch (e) { return ""; } };
-var saveOwnerKey = function (v) { try { if (v) localStorage.setItem("fbKey", v); else localStorage.removeItem("fbKey"); } catch (e) {} };
+var ownerKey = function () { try { return localStorage.getItem("fbKey") || localStorage.getItem("ptnKey") || ""; } catch (e) { return ""; } };
+var saveOwnerKey = function (v) { try { if (v) { localStorage.setItem("fbKey", v); localStorage.setItem("ptnKey", v); } else { localStorage.removeItem("fbKey"); localStorage.removeItem("ptnKey"); } } catch (e) {} };
 var mkReqId = function () { return "rq_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10); };
 var isTouch = function () { try { return window.matchMedia && (window.matchMedia("(pointer: coarse)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } };
 var copyText = function (txt) {
@@ -780,7 +780,7 @@ function mount(rid, init) {
     return '<div class="zd-studio-bar">' +
       '<div class="zd-sb-left">' +
         '<div class="zd-sb-meta"><span class="zd-sb-dot"></span><span class="zd-sb-label">隐藏多版验收台</span><span class="zd-sb-sub">' + esc(curV.title) + '</span></div>' +
-        '<button type="button" class="zd-reset-btn" id="zd-reset" title="重置预览沙盒">重置沙盒</button>' +
+        '<div class="zd-sb-acts"><a class="zd-reset-btn" href="#/admin">← 返回后台</a><a class="zd-reset-btn" href="#/labs">🧪 开发进度</a><button type="button" class="zd-reset-btn" id="zd-reset" title="重置预览沙盒">重置沙盒</button></div>' +
       '</div>' +
       '<div class="zd-sb-controls">' +
         '<div class="zd-seg" id="zd-ver-seg" role="tablist" aria-label="切换世界级页面版本">' +
