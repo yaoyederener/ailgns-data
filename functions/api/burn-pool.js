@@ -294,19 +294,35 @@ const biStrict = (hex, label) => {
 };
 const padAddr = (a) => a.slice(2).toLowerCase().padStart(64, "0");
 const padU256 = (n) => BigInt(n).toString(16).padStart(64, "0");
+const fnSel = (sig) => "0x" + toHex(keccak256(enc.encode(sig)).slice(0, 4));
+
+const SEL = {
+  currentDay:       fnSel("currentDay()"),       // 0x5c9302c9
+  currentEpoch:     fnSel("currentEpoch()"),     // 0x76671808
+  dayStart:         fnSel("dayStart(uint256)"),  // 0x65b09d2d
+  dailyOpensAfter:  fnSel("DAILY_OPENS_AFTER()"),// 0xa4b5c200
+  dailyMaxLgns:     fnSel("dailyMaximumLgns()"), // 0x020bb577
+  burnedLgnsToday:  fnSel("burnedLgnsToday()"),  // 0xcb9ebaf2
+  minimumStake:     fnSel("minimumStake()"),     // 0xec5ffac2
+  successFeeWei:    fnSel("successFeeWei()"),    // 0x68caa9cd
+  stakeOf:          fnSel("stakeOf(address)"),   // 0x42623360
+  balanceOf:        fnSel("balanceOf(address)"), // 0x70a08231
+  burnEpochOf:      fnSel("burnEpochOf(address)"),// 0x99e02c2d
+  poolBalances:     fnSel("balances(address)"),  // 0x27e235e3
+};
 
 async function readChainSchedule(poolAddr) {
   const b1Calls = [
-    ["eth_call", [{ to: CLOCK, data: "0x5c9302c9" }, "latest"]], // currentDay()
-    ["eth_call", [{ to: CLOCK, data: "0x76671808" }, "latest"]], // currentEpoch()
-    ["eth_call", [{ to: GATE,  data: "0x270827ef" }, "latest"]], // DAILY_OPENS_AFTER()
-    ["eth_call", [{ to: GATE,  data: "0x0ea2d586" }, "latest"]], // dailyMaximumLgns()
-    ["eth_call", [{ to: GATE,  data: "0x154d94c1" }, "latest"]], // burnedLgnsToday()
-    ["eth_call", [{ to: GATE,  data: "0x90d49b9d" }, "latest"]], // minimumStake()
+    ["eth_call", [{ to: CLOCK, data: SEL.currentDay }, "latest"]],
+    ["eth_call", [{ to: CLOCK, data: SEL.currentEpoch }, "latest"]],
+    ["eth_call", [{ to: GATE,  data: SEL.dailyOpensAfter }, "latest"]],
+    ["eth_call", [{ to: GATE,  data: SEL.dailyMaxLgns }, "latest"]],
+    ["eth_call", [{ to: GATE,  data: SEL.burnedLgnsToday }, "latest"]],
+    ["eth_call", [{ to: GATE,  data: SEL.minimumStake }, "latest"]],
     ["eth_getBlockByNumber", ["latest", false]],
   ];
   if (isAddr(poolAddr)) {
-    b1Calls.push(["eth_call", [{ to: poolAddr, data: "0xb9d601e0" }, "latest"]]); // successFeeWei()
+    b1Calls.push(["eth_call", [{ to: poolAddr, data: SEL.successFeeWei }, "latest"]]);
   }
   const b1 = await rpcBatch(b1Calls);
   const curDay = biStrict(b1[0], "currentDay");
@@ -327,8 +343,8 @@ async function readChainSchedule(poolAddr) {
   }
 
   const b2 = await rpcBatch([
-    ["eth_call", [{ to: CLOCK, data: "0xc2f1bc28" + padU256(curDay) }, "latest"]],      // dayStart(curDay)
-    ["eth_call", [{ to: CLOCK, data: "0xc2f1bc28" + padU256(curDay + 1n) }, "latest"]], // dayStart(curDay + 1)
+    ["eth_call", [{ to: CLOCK, data: SEL.dayStart + padU256(curDay) }, "latest"]],
+    ["eth_call", [{ to: CLOCK, data: SEL.dayStart + padU256(curDay + 1n) }, "latest"]],
   ]);
   const todayStart = Number(biStrict(b2[0], "dayStart(curDay)"));
   const nextStart = Number(biStrict(b2[1], "dayStart(curDay+1)"));
@@ -833,12 +849,12 @@ export async function onRequestPost({ request, env }) {
     // 链上实时核验：老质押 ≥ 2万、余额 ≥ 500 LGNS、本周期未烧、池内押金 >= maxTotalCostWei、EOA Nonce 与委托状态匹配
     const pUser = padAddr(user);
     const onchain = await rpcBatch([
-      ["eth_call", [{ to: GATE, data: "0x42623360" + pUser }, "latest"]],        // stakeOf
-      ["eth_call", [{ to: LGNS, data: "0x70a08231" + pUser }, "latest"]],        // LGNS balanceOf
-      ["eth_call", [{ to: GATE, data: "0x99e02c2d" + pUser }, "latest"]],        // burnEpochOf
-      ["eth_getTransactionCount", [user, "latest"]],                             // chainNonce
-      ["eth_call", [{ to: cfg.poolAddr, data: "0x27e235e3" + pUser }, "latest"]],// pool.balances(user)
-      ["eth_getCode", [user, "latest"]],                                         // EOA delegation check
+      ["eth_call", [{ to: GATE, data: SEL.stakeOf + pUser }, "latest"]],
+      ["eth_call", [{ to: LGNS, data: SEL.balanceOf + pUser }, "latest"]],
+      ["eth_call", [{ to: GATE, data: SEL.burnEpochOf + pUser }, "latest"]],
+      ["eth_getTransactionCount", [user, "latest"]],
+      ["eth_call", [{ to: cfg.poolAddr, data: SEL.poolBalances + pUser }, "latest"]],
+      ["eth_getCode", [user, "latest"]],
     ]);
     const stakeLgns = biStrict(onchain[0], "stakeOf");
     const lgnsBal = biStrict(onchain[1], "lgnsBal");

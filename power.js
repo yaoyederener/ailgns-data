@@ -1093,7 +1093,7 @@
     var day = (burnPool && burnPool.schedule && burnPool.schedule.targetDay) || "";
     var dl  = (burnPool && burnPool.schedule && burnPool.schedule.targetDeadline) || "";
     var nn  = (burnUser && burnUser.nonce !== undefined) ? String(burnUser.nonce) : "";
-    return "/burn7702-signer.html#pool=" + encodeURIComponent(poolAddr) +
+    return "/burn7702-signer#pool=" + encodeURIComponent(poolAddr) +
       "&delegate=" + encodeURIComponent(delAddr) +
       "&day=" + encodeURIComponent(String(day)) +
       "&deadline=" + encodeURIComponent(String(dl)) +
