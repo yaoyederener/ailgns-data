@@ -19,6 +19,7 @@
   var PROBE_DATA = "0x61696c67";
   var PROBE_RES = "0x61696c676e732d70726976";
   var walRpcState = "init", walGuideOpen = false, walGuideTab = "", walHookedEth = null;
+  var BURN_PUBLIC = false, burnPreview = false;
   var activeTab = "dai"; // "dai" | "burn"
   var burnPool = null, burnUser = null, burnBusy = false, burnPresetId = "p130", burnDepStr = "425", burnSayMsg = "", burnSayKind = "", burnSayTx = "", privPingMs = null;
   var BURN_PRESETS = [
@@ -256,8 +257,8 @@
     burnUser = null;
     if (A.isCurrent(pageId)) {
       paintUserAndForm();
-      if (account) { fetchUser(); fetchBurnUser(); }
-      paintBurnPane();
+      if (account) { fetchUser(); if (burnPreview) fetchBurnUser(); }
+      if (burnPreview) paintBurnPane();
     }
   }
 
@@ -672,7 +673,7 @@
     if (!A.isCurrent(pageId)) { clearInterval(tickT); clearTimeout(pollT); return; }
     var ms = nowSync(), w = winOf(ms), open = isWindowOpen();
     paintClockDom(ms, w, open);
-    paintBurnClock();
+    if (burnPreview) paintBurnClock();
     // 刚跨过 00:00:00 / 12:00:00（+500ms 确保最新区块时间戳已过整点，不会提前 1 块回滚）
     if (ms - w.startMs >= 500 && ms - w.startMs <= 3500 && firedSlot !== w.slot) {
       firedSlot = w.slot;
@@ -1511,7 +1512,7 @@
   }
 
   function switchPwTab(tab) {
-    activeTab = tab === "burn" ? "burn" : "dai";
+    activeTab = (burnPreview && tab === "burn") ? "burn" : "dai";
     var dPane = document.getElementById("pw-pane-dai");
     var bPane = document.getElementById("pw-pane-burn");
     if (dPane) dPane.hidden = activeTab !== "dai";
@@ -1676,18 +1677,23 @@
         '</button>';
     }).join("");
 
-    activeTab = (location.hash.indexOf("burn") !== -1) ? "burn" : "dai";
+    burnPreview = BURN_PUBLIC || /[?&]burn_preview=1(?:&|$)/i.test(location.hash);
+    activeTab = (burnPreview && location.hash.indexOf("burn") !== -1) ? "burn" : "dai";
     burnBusy = false; burnSayMsg = ""; burnSayKind = ""; burnSayTx = "";
 
+    var tabsHtml = burnPreview
+      ? ('<div class="pw-tabs" role="tablist" aria-label="' + T("抢算力通道切换") + '">' +
+          '<button type="button" role="tab" class="pw-tab' + (activeTab === "dai" ? " on" : "") + '" data-pwtab="dai" aria-selected="' + (activeTab === "dai" ? "true" : "false") + '">' +
+            '<b>⚡ ' + T("DAI 抢算力") + '</b><small>00:00 / 12:00</small>' +
+          '</button>' +
+          '<button type="button" role="tab" class="pw-tab' + (activeTab === "burn" ? " on" : "") + '" data-pwtab="burn" aria-selected="' + (activeTab === "burn" ? "true" : "false") + '">' +
+            '<b>🔥 ' + T("LGNS 销毁拼车") + '</b><small>11:59 · ' + T("400 名额") + '</small>' +
+          '</button>' +
+        '</div>')
+      : "";
+
     A.app.innerHTML = '<div class="u2d pw" id="pw-root">' +
-      '<div class="pw-tabs" role="tablist" aria-label="' + T("抢算力通道切换") + '">' +
-        '<button type="button" role="tab" class="pw-tab' + (activeTab === "dai" ? " on" : "") + '" data-pwtab="dai" aria-selected="' + (activeTab === "dai" ? "true" : "false") + '">' +
-          '<b>⚡ ' + T("DAI 抢算力") + '</b><small>00:00 / 12:00</small>' +
-        '</button>' +
-        '<button type="button" role="tab" class="pw-tab' + (activeTab === "burn" ? " on" : "") + '" data-pwtab="burn" aria-selected="' + (activeTab === "burn" ? "true" : "false") + '">' +
-          '<b>🔥 ' + T("LGNS 销毁拼车") + '</b><small>11:59 · ' + T("400 名额") + '</small>' +
-        '</button>' +
-      '</div>' +
+      tabsHtml +
 
       '<div id="pw-pane-dai"' + (activeTab !== "dai" ? ' hidden' : '') + '>' +
       '<header class="pw-hero" id="pw-hero">' +
@@ -1800,20 +1806,22 @@
         '</details>' +
       '</section>' +
       '</div>' +
-      '<div id="pw-pane-burn"' + (activeTab !== "burn" ? ' hidden' : '') + '></div>' +
+      (burnPreview ? '<div id="pw-pane-burn"' + (activeTab !== "burn" ? ' hidden' : '') + '></div>' : '') +
     '</div>';
 
     bindEvents();
     walRpcState = "init"; walGuideOpen = false;
     paintLive();
     paintUserAndForm();
-    paintBurnPane();
     fetchCap(true);
-    fetchBurnPool();
-    fetchLgnsPrice();
+    if (burnPreview) {
+      paintBurnPane();
+      fetchBurnPool();
+      fetchLgnsPrice();
+    }
     pingPrivateRpc();
     refreshWalletRpc(false);
-    if (account) { fetchUser(); fetchBurnUser(); }
+    if (account) { fetchUser(); if (burnPreview) fetchBurnUser(); }
 
     if (!known) {
       Promise.resolve().then(function () { return K().silentAccount(); }).then(function () {
