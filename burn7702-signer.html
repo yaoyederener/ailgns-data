@@ -48,8 +48,8 @@ textarea{min-height:130px;resize:vertical;word-break:break-all}
       <label>目标链上交易日 (targetDay)<input id="fDay" type="number" step="1" placeholder="如 92"></label>
       <label>截止时间戳 (deadline, ≤ 开闸+15秒)<input id="fDeadline" type="number" step="1" placeholder="Unix 秒"></label>
       <label>当前钱包 Nonce (链上已确认数)<input id="fNonce" type="number" step="1" min="0" placeholder="如 42"></label>
-      <label>最高可接受 Gas 价 (万 gwei，≥50)<input id="fMaxGwei" type="number" step="1" value="130"></label>
-      <label>单号成功最高扣费封顶 (DAI，含成功服务费)<input id="fMaxCost" type="number" step="1" value="425"></label>
+      <label>最高可接受 Gas 价 (万 gwei，50–150)<input id="fMaxGwei" type="number" step="1" min="50" max="150" value="130"></label>
+      <label>单号成功最高扣费封顶 (DAI，50–500，含成功服务费)<input id="fMaxCost" type="number" step="1" min="50" max="500" value="425"></label>
       <label>最高可接受成功服务费比例上限 (% ，默认 10%，失败 0%)<input id="fMaxFeePct" type="text" inputmode="decimal" value="10"></label>
     </div>
     <p id="effGasHint" style="margin-top:8px;color:#5b21b6;font-weight:700"></p>
@@ -404,8 +404,8 @@ document.getElementById("btnSign").addEventListener("click", () => {
     const maxGwei = parseFixedDecimal(document.getElementById("fMaxGwei").value, 2, "最高 Gas 价") * 100n;
     const maxCostCents = parseFixedDecimal(document.getElementById("fMaxCost").value, 2, "最高扣费封顶");
     const maxFeeBps = parseFixedDecimal(document.getElementById("fMaxFeePct").value, 2, "成功服务费比例上限");
-    if (maxGwei < 500000n || maxGwei > 3000000n) throw new Error("Gas 上限需在 50 ~ 300 万 gwei 之间（防低价毒化）");
-    if (maxCostCents < 5000n || maxCostCents > 100000n) throw new Error("单号最高封顶需在 50 ~ 1,000 DAI 之间");
+    if (maxGwei < 500000n || maxGwei > 1500000n) throw new Error("Gas 上限需在 50 ~ 150 万 gwei 之间（防低价毒化与盲目无限抬价亏损）");
+    if (maxCostCents < 5000n || maxCostCents > 50000n) throw new Error("单号最高封顶需在 50 ~ 500 DAI 之间（每号 7 天仅烧 1 次，严禁无限超额投入）");
     if (maxFeeBps < 0n || maxFeeBps > 2000n) throw new Error("成功服务费比例上限需在 0% ~ 20% 之间");
 
     rawPk = pkEl.value.trim().replace(/^0x/i, "");

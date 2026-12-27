@@ -22,10 +22,11 @@
   var BURN_PUBLIC = false, burnPreview = false;
   var activeTab = "dai"; // "dai" | "burn"
   var burnPool = null, burnUser = null, burnBusy = false, burnPresetId = "p130", burnDepStr = "425", burnSayMsg = "", burnSayKind = "", burnSayTx = "", privPingMs = null;
+  var BURN_MAX_DEP_DAI = 500, BURN_MIN_DEP_DAI = 50;
   var BURN_PRESETS = [
-    { id: "p120", gweiWan: 120, costDai: 395, label: "稳健档", sub: "120万 gwei · 封顶 395 DAI（含10%服务费）" },
-    { id: "p130", gweiWan: 130, costDai: 425, label: "推荐档", sub: "130万 gwei · 封顶 425 DAI（含10%服务费）" },
-    { id: "p140", gweiWan: 140, costDai: 460, label: "冲刺档", sub: "140万 gwei · 封顶 460 DAI（含10%服务费）" }
+    { id: "p120", gweiWan: 120, costDai: 395, estMin: 245, estMax: 300, label: "稳健档", sub: "120万 gwei · 封顶 395 DAI（含10%服务费）" },
+    { id: "p130", gweiWan: 130, costDai: 425, estMin: 265, estMax: 325, label: "推荐档", sub: "130万 gwei · 封顶 425 DAI（含10%服务费）" },
+    { id: "p140", gweiWan: 140, costDai: 460, estMin: 285, estMax: 350, label: "冲刺档", sub: "140万 gwei · 封顶 460 DAI（含10%服务费）" }
   ];
   var SEL = {
     bal: "0x70a08231",
@@ -45,7 +46,9 @@
     burnEpochOf: "0x99e02c2d",
     poolDeposit: "0xb6b55f25",
     poolWithdraw: "0x2e1a7d4d",
-    poolBal: "0x27e235e3"
+    poolBal: "0x27e235e3",
+    claimProtocolFee: "0x7018ce3e",
+    setFeeBps: "0x72c27b62"
   };
   var SLOT_MS = 12 * 3600 * 1000;
   var BJ_OFF  = 8 * 3600 * 1000;
@@ -971,6 +974,15 @@
     for (var i = 0; i < BURN_PRESETS.length; i++) if (BURN_PRESETS[i].id === burnPresetId) return BURN_PRESETS[i];
     return BURN_PRESETS[1];
   }
+  function burnMaxDepDai() {
+    var m = Number(burnPool && burnPool.maxDepositDai);
+    return (isFinite(m) && m >= 100 && m <= 1000) ? Math.floor(m) : BURN_MAX_DEP_DAI;
+  }
+  function burnMaxDepWei() { return BigInt(burnMaxDepDai()) * 10n ** 18n; }
+  function burnRemDepWei() {
+    var mx = burnMaxDepWei(), cur = (burnUser && burnUser.poolBal) ? burnUser.poolBal : 0n;
+    return mx > cur ? (mx - cur) : 0n;
+  }
 
   function burnSay(msg, kind, tx) {
     burnSayMsg = msg || ""; burnSayKind = kind || ""; burnSayTx = tx || "";
@@ -1186,13 +1198,41 @@
       '</tr>';
     }).join("");
 
-    // 封顶档位按钮
+    // 封顶档位按钮（同时告知实耗远低于封顶、余款可提）
+    var curPre = curBurnPreset();
+    var maxDepDai = burnMaxDepDai();
+    var maxDepWei = burnMaxDepWei();
+    var curPoolBal = (burnUser && burnUser.poolBal) ? burnUser.poolBal : 0n;
+    var remDepWei = burnRemDepWei();
+    var preNeedWei = BigInt(curPre.costDai) * 10n ** 18n;
+    var gapNeedWei = preNeedWei > curPoolBal ? (preNeedWei - curPoolBal) : 0n;
+    if (gapNeedWei > remDepWei) gapNeedWei = remDepWei;
+    var capPct = maxDepWei > 0n ? Math.min(100, Number((curPoolBal * 1000n) / maxDepWei) / 10) : 0;
+    var atCap = curPoolBal >= maxDepWei;
+
     var presetHtml = BURN_PRESETS.map(function (p) {
       return '<button type="button" class="pwb-preset' + (p.id === burnPresetId ? " on" : "") + '" data-bpre="' + p.id + '">' +
-        '<b>' + T(p.label) + '</b><small>' + A.esc(T(p.sub)) + '</small></button>';
+        '<b>' + T(p.label) + '</b><small>' + A.esc(T(p.sub)) + '</small>' +
+        '<em>' + T("实际约扣") + ' ' + p.estMin + '–' + p.estMax + ' DAI</em></button>';
     }).join("");
 
-    var poolBalTxt = burnUser ? (f(burnUser.poolBal, 2) + " DAI") : (poolReady ? "0.00 DAI" : T("待部署"));
+    var capBarHtml = '<div class="pwb-cap-bar' + (atCap ? " full" : "") + '">' +
+      '<div class="pwb-cap-top">' +
+        '<b>🛡️ ' + T("单钱包建议限存（页面限额）：") + maxDepDai + ' DAI</b>' +
+        '<span>' + (account ? (T("还可存入 ") + '<b>' + f(remDepWei, 2) + ' DAI</b>') : (T("最高档封顶 ") + '460 DAI · ' + T("签名封顶硬顶 500 DAI"))) + '</span>' +
+      '</div>' +
+      '<div class="pwb-cap-prog"><i style="width:' + capPct.toFixed(1) + '%"></i></div>' +
+      '<div class="pwb-cap-foot">' +
+        '<span>' + T("每号每 7 天仅限烧 1 次 500 LGNS，页面限存与单票签名封顶均以") + ' ' + maxDepDai + ' DAI ' + T("为上限；") + T("当前所选") + '「' + T(curPre.label) + '」' + T("实耗预计仅扣约") + ' ' + curPre.estMin + '–' + curPre.estMax + ' DAI，' + T("余款随时秒提") + '。</span>' +
+        (account && poolReady && burnUser
+          ? (gapNeedWei > 0n
+            ? '<button type="button" class="pwb-cap-fill" id="pwb-fill-need" data-need="' + A.esc(fPlain(gapNeedWei)) + '">⚡ ' + T("一键补齐本档") + ' ' + f(gapNeedWei, 2) + ' DAI</button>'
+            : '<span class="pwb-cap-ok">✅ ' + T("池内押金已覆盖当前档位，无需多存") + '</span>')
+          : '') +
+      '</div>' +
+    '</div>';
+
+    var poolBalTxt = burnUser ? (f(burnUser.poolBal, 2) + " / " + maxDepDai + " DAI") : (poolReady ? ("0.00 / " + maxDepDai + " DAI") : T("待部署"));
     var myT = bp && bp.myTicket;
     var ticketStatusHtml = "";
     if (myT && myT.state === "queued") {
@@ -1291,12 +1331,13 @@
           '<div class="pwb-shd"><span class="pwb-snum">' + T("第一步") + '</span><b>' + T("充入可随时秒提的 DAI Gas 押金，并选定个人封顶红线") + '</b></div>' +
           '<p class="pwb-sd">' + T("押金存于开源不可升级拼车合约中，仅成功为您抢中 +1,000 DAI 算力时按实耗 Gas + 10% 平台服务费结账（严格不超过您的封顶价，余款原地保留随时可提）；若全网 400 名额已被首块抢光触发满额早退，由合约两阶段 12 gwei 按全队人数均摊极低早退实耗（50 户约 8–9 DAI、0% 服务费）；未执行尾单 0 扣费；除每日 11:58:15–11:59:30 75 秒发车锁窗外随时全额秒提。") + '</p>' +
           '<div class="pwb-presets">' + presetHtml + '</div>' +
+          capBarHtml +
           '<div class="pwb-dep-row">' +
-            '<div class="pwb-bal-pill"><span>' + T("池内可提押金") + '</span><b>' + poolBalTxt + '</b></div>' +
-            '<div class="u2d-box pw-inp-box pwb-dinp"><input id="pwb-dep-amt" type="text" inputmode="decimal" autocomplete="off" value="' + A.esc(burnDepStr) + '" placeholder="425"><span class="pw-unit">DAI</span></div>' +
+            '<div class="pwb-bal-pill"><span>' + T("池内可提押金") + ' · ' + T("上限") + ' ' + maxDepDai + ' DAI</span><b>' + poolBalTxt + '</b></div>' +
+            '<div class="u2d-box pw-inp-box pwb-dinp"><input id="pwb-dep-amt" type="text" inputmode="decimal" autocomplete="off" value="' + A.esc(burnDepStr) + '" placeholder="' + T("最高可存 ") + maxDepDai + '"><span class="pw-unit">DAI</span></div>' +
           '</div>' +
           '<div class="pwb-acts">' +
-            '<button type="button" class="pwb-cta' + (poolReady ? '' : ' wait') + '" id="pwb-dep-btn"' + (poolReady && !burnBusy ? '' : ' disabled') + '>🔓 ' + (poolReady ? T("存入 DAI 押金（非锁窗随时可提）") : T("合约待部署 · 部署后开启存入")) + '</button>' +
+            '<button type="button" class="pwb-cta' + ((poolReady && !atCap) ? '' : ' wait') + '" id="pwb-dep-btn"' + (poolReady && !atCap && !burnBusy ? '' : ' disabled') + '>🔓 ' + (!poolReady ? T("合约待部署 · 部署后开启存入") : (atCap ? (T("已达单钱包 ") + maxDepDai + T(" DAI 最高限额（无需继续存入）")) : (T("存入 DAI 押金（单钱包最高 ") + maxDepDai + T(" DAI · 非锁窗随时可提）")))) + '</button>' +
             (poolReady && burnUser && burnUser.poolBal > 0n ? '<button type="button" class="pw-node-btn ghost" id="pwb-wd-btn">💸 ' + T("一键全额提现押金") + '</button>' : '') +
           '</div>' +
         '</div>' +
@@ -1308,7 +1349,7 @@
             (poolReady
               ? ('<span>Pool: <a class="mono" href="#/scan/address/' + A.esc(bp.poolAddr) + '">' + A.short(bp.poolAddr) + '</a> · Delegate: <a class="mono" href="#/scan/address/' + A.esc(bp.delegateAddr) + '">' + A.short(bp.delegateAddr) + '</a></span>')
               : ('<span>' + T("合约源码已开源：contracts/AilgnsBurn7702Pool.sol（零存储 · 不可升级 · 无转币函数）") + '</span>')) +
-            '<span class="mono">Signer SHA256: ' + A.esc((bp && bp.signerSha256 ? bp.signerSha256 : "5c83117152d07cf9").slice(0, 16)) + '…</span>' +
+            '<span class="mono">Signer SHA256: ' + A.esc((bp && bp.signerSha256 ? bp.signerSha256 : "140faf17c32e0997").slice(0, 16)) + '…</span>' +
           '</div>' +
           '<div class="pwb-acts">' +
             '<a class="pw-node-btn" id="pwb-dl-signer" href="' + A.esc(buildSignerHref()) + '" download="ailgns-7702-offline-signer.html">⬇️ ' + T("下载开源断网离线签名器 (.html)") + '</a>' +
@@ -1364,21 +1405,64 @@
     });
   }
 
+  // 严格十进制定点金额解析（拒绝 1,50 等歧义逗号、科学计数法、负号及超 18 位小数）
+  function parseStrictDaiWei(raw) {
+    var s = String(raw == null ? "" : raw).trim();
+    if (!s) return null;
+    if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,18})?$/.test(s)) return null;
+    var clean = s.replace(/,/g, "");
+    var parts = clean.split(".");
+    var whole = parts[0];
+    var frac = (parts[1] || "").padEnd(18, "0");
+    try { return BigInt(whole) * 10n ** 18n + BigInt(frac); } catch (e) { return null; }
+  }
+
+  function weiToExactDec(weiVal) {
+    var w = 0n;
+    try { w = BigInt(weiVal || 0); } catch (e) { return "0"; }
+    if (w <= 0n) return "0";
+    var whole = w / (10n ** 18n);
+    var frac = (w % (10n ** 18n)).toString().padStart(18, "0").replace(/0+$/, "");
+    return frac ? (whole.toString() + "." + frac) : whole.toString();
+  }
+
   function doPoolDeposit() {
     if (burnBusy || !burnPool || !burnPool.poolReady) return;
-    var amtWei = 0n;
-    try { amtWei = BigInt(K().toWei(String(burnDepStr || "").replace(/,/g, "").trim(), 18)); } catch (e) {}
-    if (amtWei < 50n * 10n ** 18n) { burnSay(T("最少存入 50 DAI 押金（须存足您所选档位封顶额，实扣仅按真实耗气、余款与未抢中 0 扣费随时可提）"), "bad"); return; }
-    burnBusy = true; burnSay(T("正在准备存入 DAI 押金至开源拼车池合约…"), "");
+    var amtWei = parseStrictDaiWei(burnDepStr);
+    var maxDepDai = burnMaxDepDai();
+    var maxDepWei = burnMaxDepWei();
+    var minDepWei = BigInt(BURN_MIN_DEP_DAI) * 10n ** 18n;
+    if (amtWei === null || amtWei <= 0n) { burnSay(T("请输入有效的 DAI 数字金额（支持小数点，禁用逗号小数，单钱包最高 ") + maxDepDai + " DAI）", "bad"); return; }
+    if (amtWei > maxDepWei) { burnSay(T("单钱包最高押金限额为 ") + maxDepDai + T(" DAI（每号 7 天仅限烧 1 次，严禁无限多存）"), "bad"); return; }
+    burnBusy = true; burnSay(T("正在核验链上池内余额并准备存入 DAI 押金…"), "");
     var poolAddr = burnPool.poolAddr;
+    var checkPoolLimit = function (curA) {
+      return A.rpcMany([["eth_call", [{ to: poolAddr, data: SEL.poolBal + curA.slice(2).padStart(64, "0") }, "latest"]]]).then(function (rs) {
+        if (!rs || typeof rs[0] !== "string" || !/^0x[0-9a-fA-F]+$/.test(rs[0])) {
+          throw new Error(T("链上池内余额读取失败，请稍后重试"));
+        }
+        var livePoolBal = bi(rs[0]);
+        var remWei = maxDepWei > livePoolBal ? (maxDepWei - livePoolBal) : 0n;
+        if (livePoolBal + amtWei > maxDepWei) {
+          throw new Error(T("超出单钱包最高押金限额 ") + maxDepDai + T(" DAI（当前池内已有 ") + f(livePoolBal, 2) + T(" DAI，最多还可存入 ") + f(remWei, 2) + " DAI）");
+        }
+        if (livePoolBal + amtWei < minDepWei) {
+          throw new Error(T("存入后池内押金总额需满 ") + BURN_MIN_DEP_DAI + T(" DAI 起步（建议按所选档位存足封顶额）"));
+        }
+      });
+    };
     try { K().useMarket("ailgns"); } catch (e) {}
     K().ready().then(function () {
       var curA = String(K().account() || "").toLowerCase();
       if (curA && curA !== account) setAcct(curA);
-      return K().allowance(DAI, curA, poolAddr).then(function (al) {
-        if (al >= amtWei) return;
-        burnSay(T("第 1/2 步：授权拼车池合约转入 DAI 押金…"), "");
-        return K().send(DAI, SEL.approve + u(poolAddr) + u(amtWei), function (m) { burnSay(m, ""); }, T("授权 DAI 给拼车池合约"));
+      // 链上实时重读池内已有押金，若触发第 1 步 approve 则确认后再次复核防并发多存超 500 DAI
+      return checkPoolLimit(curA).then(function () {
+        return K().allowance(DAI, curA, poolAddr).then(function (al) {
+          if (al >= amtWei) return;
+          burnSay(T("第 1/2 步：授权拼车池合约转入 DAI 押金…"), "");
+          return K().send(DAI, SEL.approve + u(poolAddr) + u(amtWei), function (m) { burnSay(m, ""); }, T("授权 DAI 给拼车池合约"))
+            .then(function () { return checkPoolLimit(curA); });
+        });
       });
     }).then(function () {
       burnSay(T("第 2/2 步：确认存入 DAI 押金（非 75 秒锁窗随时可全额提现）…"), "");
@@ -1557,8 +1641,21 @@
       var bpre = e.target.closest("[data-bpre]");
       if (bpre) {
         burnPresetId = bpre.getAttribute("data-bpre") || "p130";
-        burnDepStr = String(curBurnPreset().costDai);
+        var wantWei = BigInt(curBurnPreset().costDai) * 10n ** 18n;
+        var curP = (burnUser && burnUser.poolBal) ? burnUser.poolBal : 0n;
+        var remW = burnRemDepWei();
+        var sugWei = curP > 0n ? (wantWei > curP ? wantWei - curP : 0n) : wantWei;
+        if (sugWei > remW) sugWei = remW;
+        burnDepStr = sugWei > 0n ? fPlain(sugWei) : "";
         paintBurnPane();
+        return;
+      }
+      var fillNeed = e.target.closest("#pwb-fill-need");
+      if (fillNeed) {
+        burnDepStr = fillNeed.getAttribute("data-need") || "";
+        var dinp = document.getElementById("pwb-dep-amt");
+        if (dinp) dinp.value = burnDepStr;
+        burnSay("✅ " + T("已按当前档位精准填入待补齐差额，确认即可存入"), "ok");
         return;
       }
       if (e.target.closest("#pwb-hero-cta")) {
@@ -1636,11 +1733,416 @@
     });
   }
 
+  // ---------- 🔥 站长后台监控与冷钱包操作台（#/power/admin） ----------
+  function renderBurnAdmin(rid) {
+    var nav = A.adNav ? A.adNav("power") : "";
+    var savedKey = "";
+    try { savedKey = localStorage.getItem("fbKey") || ""; } catch (e) {}
+    var curDayQ = 0, admData = null, admBusy = false, admSeq = 0, admAgeTimer = 0;
+
+    A.app.innerHTML =
+      nav +
+      '<div class="u2d pw pwb-adm" id="pwb-adm-root" data-nolang="1">' +
+        '<section class="u2d-card pw-card pwb-adm-top">' +
+          '<div class="pwb-adm-hd">' +
+            '<div>' +
+              '<h2>🔥 11:59 LGNS 销毁拼车 · 站长后台</h2>' +
+              '<p class="muted">全自动发车（新加坡私有节点 24×7 盯盘 + 自动报销）· 零私钥托管 · 冷钱包直提 10% 收益</p>' +
+            '</div>' +
+            '<div class="pwb-adm-hacts">' +
+              '<a class="pw-node-btn ghost" href="#/power?burn_preview=1">👀 内部预览页</a>' +
+              '<button type="button" class="pw-node-btn" id="pwb-adm-ref">🔄 刷新</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="pwb-adm-auth" id="pwb-adm-auth"' + (savedKey ? ' hidden' : '') + '>' +
+            '<input type="password" id="pwb-adm-key" placeholder="输入站长后台口令（同工单后台 · 勿填发车机密钥）" value="' + A.esc(savedKey) + '" autocomplete="current-password">' +
+            '<button type="button" class="pwb-cta" id="pwb-adm-unlock">🔓 解锁后台监控</button>' +
+          '</div>' +
+          '<div class="pw-say" id="pwb-adm-msg" hidden></div>' +
+        '</section>' +
+        '<div id="pwb-adm-body"></div>' +
+      '</div>';
+
+    var sayA = function (t, kind, tx) {
+      var m = document.getElementById("pwb-adm-msg"); if (!m) return;
+      if (!t) { m.hidden = true; m.innerHTML = ""; return; }
+      m.hidden = false;
+      m.className = "pw-say" + (kind ? " " + kind : "");
+      m.innerHTML = "<span>" + A.esc(t) + "</span>" + (tx ? ' <a class="pw-txa" href="#/scan/tx/' + A.esc(tx) + '">查看链上凭证 →</a>' : "");
+    };
+    var readKeyInput = function () {
+      var inp = document.getElementById("pwb-adm-key");
+      return String((inp && inp.value) || savedKey || "").trim();
+    };
+    var cpTxt = function (txt, btn) {
+      if (!txt) { sayA("暂无可复制的地址", "bad"); return; }
+      var markOk = function () {
+        if (!btn) return;
+        if (!btn.dataset.orig) btn.dataset.orig = btn.textContent;
+        btn.textContent = "✅ 已复制";
+        clearTimeout(Number(btn.dataset.tid || 0));
+        btn.dataset.tid = String(setTimeout(function () { if (btn && btn.dataset.orig) btn.textContent = btn.dataset.orig; }, 1600));
+      };
+      var markFail = function () {
+        sayA("剪贴板复制失败，请手动核对并复制地址：" + txt, "bad");
+      };
+      var fallbackCopy = function () {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = txt;
+          ta.setAttribute("readonly", "");
+          ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          if (ok) markOk(); else markFail();
+        } catch (e) { markFail(); }
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(txt).then(markOk, fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    };
+    var n2 = function (v) {
+      var x = Number(v);
+      return isFinite(x) ? x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—";
+    };
+    var stBadge = function (st) {
+      var map = {
+        queued: ["排队中", "q"],
+        claimed: ["已认领待发", "cl"],
+        won: ["已中标", "ok"],
+        aborted: ["早退均摊", "ab"],
+        skipped: ["已跳过(0扣)", "sk"],
+        failed: ["临阵违约", "bad"],
+        canceled: ["已撤单", "sk"]
+      };
+      var it = map[st] || [String(st || "—"), "sk"];
+      return '<span class="pwb-ast pwb-ast-' + it[1] + '">' + A.esc(it[0]) + '</span>';
+    };
+
+    function loadAdmin(dayOverride, opts) {
+      var keepMsg = !!(opts && opts.keepMsg);
+      var k = readKeyInput();
+      if (!k) {
+        var ab = document.getElementById("pwb-adm-auth"); if (ab) ab.hidden = false;
+        sayA("请先输入站长后台口令", "bad");
+        return;
+      }
+      if (dayOverride !== undefined && dayOverride !== null) curDayQ = Number(dayOverride) || 0;
+      var mySeq = ++admSeq;
+      if (!keepMsg) sayA("正在同步主网合约账目与新加坡引擎心跳…", "");
+      var qs = "?admin=panel" + (curDayQ > 0 ? ("&day=" + curDayQ) : "");
+      fetch("/api/burn-pool" + qs, { cache: "no-store", headers: { "x-key": k } })
+        .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
+        .then(function (res) {
+          if (!A.isCurrent(rid) || mySeq !== admSeq) return;
+          if (res.status === 401 || !res.j || !res.j.ok) {
+            var ab2 = document.getElementById("pwb-adm-auth"); if (ab2) ab2.hidden = false;
+            throw new Error((res.j && res.j.error) || "口令无效或读取失败");
+          }
+          // 仅在 200 验证通过后才写入共享 fbKey，避免输错覆盖工单后台有效口令
+          savedKey = k;
+          try { localStorage.setItem("fbKey", k); } catch (e) {}
+          var ab3 = document.getElementById("pwb-adm-auth"); if (ab3) ab3.hidden = true;
+          if (!keepMsg) sayA("", "");
+          admData = res.j;
+          admData._loadedAt = Date.now();
+          paintAdmin(res.j);
+        })
+        .catch(function (e) {
+          if (!A.isCurrent(rid) || mySeq !== admSeq) return;
+          sayA((e && e.message) || "加载失败", "bad");
+        });
+    }
+
+    function computeHbView(d) {
+      var hb = d.hb || null;
+      var elapsed = Math.max(0, Date.now() - Number(d._loadedAt || Date.now()));
+      var nowMs = Number(d.serverNowMs || Date.now()) + elapsed;
+      var hbAgeSec = (hb && hb.ts) ? Math.max(0, Math.round((nowMs - Number(hb.ts)) / 1000)) : -1;
+      var hbOnline = hbAgeSec >= 0 && hbAgeSec <= 420;
+      var hasAlert = !!(hb && (hb.manualRevokes > 0 || hb.needsReconcile > 0 || hb.claimFailStreak >= 2));
+      var hbTone = !hbOnline ? "bad" : (hb.dryRun || hasAlert ? "warn" : "ok");
+      var hbHeadline = !hb
+        ? "⚠️ 尚未收到新加坡发车引擎心跳（部署更新后 3 分钟内自动上线）"
+        : (!hbOnline
+          ? ("🔴 新加坡发车节点心跳已失联 " + hbAgeSec + " 秒，请立即检查发车守护服务状态！")
+          : (hb.dryRun
+            ? ("🟡 新加坡发车节点在线（" + hbAgeSec + " 秒前 · 演练模式 DRY_RUN=1，不会真实发车）")
+            : (hb.manualRevokes > 0
+              ? ("🚨 发车节点在线（" + hbAgeSec + " 秒前）但存在 " + hb.manualRevokes + " 笔需人工解绑告警！")
+              : (hb.needsReconcile > 0
+                ? ("🚨 发车节点在线（" + hbAgeSec + " 秒前）但存在 " + hb.needsReconcile + " 场待人工对账！")
+                : (hb.claimFailStreak >= 2
+                  ? ("🟡 发车节点在线（" + hbAgeSec + " 秒前 · 自动报销连续失败 " + hb.claimFailStreak + " 次，已暂停退避）")
+                  : ("🟢 新加坡私有发车节点在线（" + hbAgeSec + " 秒前心跳 · 实盘自动发车 + 自动报销运行中）"))))));
+      return { hbTone: hbTone, hbHeadline: hbHeadline };
+    }
+
+    function paintAdmin(d) {
+      var box = document.getElementById("pwb-adm-body"); if (!box) return;
+      clearInterval(admAgeTimer);
+      var p = d.pool || null, hb = d.hb || null, capInfo = d.capacity || null, sched = d.schedule || {};
+      var poolErr = (p && p.rpcError) ? String(p.rpcError) : (!p ? "合约未就绪或链上暂不可读" : "");
+      var hbV = computeHbView(d);
+
+      var maxU = capInfo ? Number(capInfo.maxUsers || 0) : 0;
+      var refGwei = capInfo ? Number(capInfo.refGwei || 1202099) : 1202099;
+      var tiersHtml = (capInfo && capInfo.tiers) ? capInfo.tiers.map(function (tr) {
+        var okT = tr.shortfallDai <= 0;
+        return '<span class="pwb-atier ' + (okT ? "ok" : "") + '">' + tr.users + ' 户需 ' + Math.ceil(tr.needDai) + ' DAI' + (okT ? " ✓" : ("（差 " + Math.ceil(tr.shortfallDai) + "）")) + '</span>';
+      }).join("") : "";
+
+      var connA = String((K() && K().account && K().account()) || "").toLowerCase();
+      var ownerAddr = String((p && p.owner) || "").toLowerCase();
+      var isOwnerWallet = !!(connA && ownerAddr && connA === ownerAddr);
+
+      var tList = Array.isArray(d.tickets) ? d.tickets : [];
+      var targetDay = Number(sched.targetDay || d.day || 0);
+      var showDay = Number(d.day || targetDay);
+      var dayBtns = [targetDay, targetDay - 1, targetDay - 2].filter(function (x) { return x > 0; }).map(function (dy) {
+        return '<button type="button" class="pwb-aday' + (dy === showDay ? " on" : "") + '" data-adm-day="' + dy + '">Day ' + dy + (dy === targetDay ? "（当前）" : "") + '</button>';
+      }).join("");
+
+      var tRows = d.ticketsReadError
+        ? '<tr><td colspan="8" class="bad-txt" style="text-align:center;padding:18px">⚠️ 当日票据列表读取失败，请点击右上角刷新重试</td></tr>'
+        : (tList.length ? tList.map(function (t) {
+          var res = t.result || null;
+          var activeRow = (t.state === "queued" || t.state === "claimed");
+          var depHtml = "—";
+          if (t.poolBalDai !== undefined) {
+            if (!activeRow) {
+              depHtml = '<span>' + n2(t.poolBalDai) + ' DAI</span>';
+            } else if (t.depositOk === true) {
+              depHtml = '<b class="ok-txt">' + n2(t.poolBalDai) + ' DAI</b> ✓';
+            } else if (t.depositOk === false) {
+              depHtml = '<b class="bad-txt">' + n2(t.poolBalDai) + ' DAI</b> ✗不足';
+            } else {
+              depHtml = '<span>' + n2(t.poolBalDai) + ' DAI</span> <span class="muted">（未知）</span>';
+            }
+          }
+          var chgHtml = res && res.chargedDai !== null && res.chargedDai !== undefined ? (n2(res.chargedDai) + " DAI") : "—";
+          var eoaHtml = res ? (res.revokedClean ? "✅ 0x" : "—") : "—";
+          var txLinks = [];
+          if (res && res.execTx) txLinks.push('<a href="#/scan/tx/' + A.esc(res.execTx) + '">发车TX</a>');
+          if (res && res.settleTx) txLinks.push('<a href="#/scan/tx/' + A.esc(res.settleTx) + '">结算TX</a>');
+          return '<tr>' +
+            '<td><a class="mono" href="#/scan/address/' + A.esc(t.user) + '">' + A.short(t.user) + '</a></td>' +
+            '<td>' + stBadge(t.state) + '</td>' +
+            '<td>' + fmtGweiWan(t.maxGasPriceGwei) + '</td>' +
+            '<td>' + n2(t.maxTotalCostDai) + ' DAI</td>' +
+            '<td>' + depHtml + '</td>' +
+            '<td>' + chgHtml + '</td>' +
+            '<td>' + eoaHtml + '</td>' +
+            '<td class="pwb-anote">' + (txLinks.length ? txLinks.join(" · ") + " " : "") + A.esc((res && res.note) || ("Nonce " + t.nonce)) + '</td>' +
+          '</tr>';
+        }).join("") : '<tr><td colspan="8" class="muted" style="text-align:center;padding:18px">Day ' + showDay + ' 暂无排队或发车记录</td></tr>');
+
+      var runsRows = (d.recentRuns && d.recentRuns.length) ? d.recentRuns.map(function (r) {
+        return '<div class="pwb-run"><b>Day ' + Number(r.day) + '</b><span>中标 <b>' + Number(r.won || 0) + '/' + Number(r.submitted || 0) + '</b></span><span>' + fmtGweiWan(r.gasPriceGwei) + '</span><span>总实扣 <b>' + n2(r.totalChargedDai || 0) + ' DAI</b></span>' +
+          (r.execTx ? '<a href="#/scan/tx/' + A.esc(r.execTx) + '">链上凭证 →</a>' : '<span class="muted">' + A.esc(r.note || "") + '</span>') + '</div>';
+      }).join("") : '<p class="muted pwb-empty-run">暂无实盘发车记录（首班发车后自动汇总每一场哈希、中标数与实扣）</p>';
+
+      var addrs = [
+        { k: "拼车池主合约 (Pool)", a: d.poolAddr || "" },
+        { k: "白名单 7702 委托 (Delegate)", a: d.delegateAddr || "" },
+        { k: "热中继钱包 (Relayer · 充 Gas)", a: (p && p.relayer) || "" },
+        { k: "冷管理员钱包 (Owner · 提收益)", a: (p && p.owner) || "" }
+      ];
+
+      var invHtml = poolErr
+        ? '<span class="muted">⚠️ 链上读取暂不可用（' + A.esc(poolErr) + '）</span>'
+        : (p.invariantOk === true
+          ? ('<span class="ok-txt">✅ 账目 100% 守恒</span>' + (p.blockNumber ? (' <span class="muted">#' + p.blockNumber + '</span>') : ''))
+          : (p.invariantOk === false ? '<span class="bad-txt">🚨 守恒异常</span>' : '<span class="muted">⚠️ 核验状态未知</span>'));
+      var lockHtml = poolErr
+        ? '<span class="muted">未知</span>'
+        : (p.isLockWindow === true ? '<b class="bad-txt">锁窗中</b>' : (p.isLockWindow === false ? '<b class="ok-txt">开放存取</b>' : '<span class="muted">未知</span>'));
+      var exactClaimDefault = (!poolErr && p && p.protocolFeeCreditWei) ? weiToExactDec(p.protocolFeeCreditWei) : "0";
+      var hasClaimable = !poolErr && p && bi(p.protocolFeeCreditWei || "0") > 0n;
+
+      box.innerHTML =
+        // 1) 新加坡自动发车引擎实时心跳条
+        '<section class="u2d-card pw-card pwb-adm-hb ' + hbV.hbTone + '" id="pwb-adm-hb">' +
+          '<div class="pwb-adm-hbt"><b id="pwb-adm-hbt">' + hbV.hbHeadline + '</b>' +
+            (hb && hb.lastClaimTx ? ('<a class="pw-lk" href="#/scan/tx/' + A.esc(hb.lastClaimTx) + '">最近自动报销 ' + n2(hb.lastClaimDai) + ' DAI →</a>') : '') +
+          '</div>' +
+          '<div class="pwb-adm-flow">' +
+            '<span>11:57:30 截单</span><i>→</i><span>11:58:15 锁窗</span><i>→</i><span>11:58:28 自动认领</span><i>→</i><span>11:58:46 7702 绑定</span><i>→</i><span>11:58:59.65 自动发车</span><i>→</i><span>11:59:05 自动解绑 + 报销</span>' +
+          '</div>' +
+          (hb ? ('<div class="pwb-adm-hstats">' +
+            '<span>在途场次：<b>' + Number(hb.activeRuns || 0) + '</b></span>' +
+            '<span>待解绑队列：<b>' + Number(hb.pendingRevokes || 0) + '</b></span>' +
+            '<span>需人工解绑：<b class="' + (hb.manualRevokes > 0 ? "bad-txt" : "ok-txt") + '">' + Number(hb.manualRevokes || 0) + '</b></span>' +
+            '<span>待人工对账：<b class="' + (hb.needsReconcile > 0 ? "bad-txt" : "ok-txt") + '">' + Number(hb.needsReconcile || 0) + '</b></span>' +
+            '<span>待上报 Outbox：<b>' + Number(hb.pendingOutbox || 0) + '</b></span>' +
+            '<span>早退结算气价：<b>' + Number(hb.settleGwei || 12) + ' gwei</b></span>' +
+            '<span>自动报销：<b>' + (hb.autoClaimEnabled === false ? "已关闭" : ("≥ " + n2(hb.autoClaimMinDai || 5) + " DAI")) + '</b></span>' +
+          '</div>') : '') +
+        '</section>' +
+
+        // 2) 四大资金与承载力核心 KPI 卡
+        '<section class="pwb-adm-kpis">' +
+          '<div class="u2d-card pw-card pwb-akpi">' +
+            '<span class="pwb-ak-l">⛽ 热中继 Gas 备付余额</span>' +
+            '<b class="pwb-ak-v">' + (!poolErr && p.relayerDai !== undefined ? n2(p.relayerDai) + ' DAI' : '—') + '</b>' +
+            '<p class="pwb-ak-s ' + (poolErr ? "muted" : (maxU < 1 ? "bad-txt" : "ok-txt")) + '">' +
+              (poolErr ? ('链上余额暂不可用') : ('按 ' + fmtGweiWan(refGwei) + ' 实算：<b>当前最多可发 ' + maxU + ' 户</b>' +
+              (maxU < 1 && capInfo && capInfo.tiers[0] ? ('（距发 1 户差 ' + Math.ceil(capInfo.tiers[0].shortfallDai) + ' DAI）') : ''))) + '</p>' +
+            '<div class="pwb-atiers">' + tiersHtml + '</div>' +
+            (!poolErr && p.relayer ? '<div class="pwb-ak-acts"><button type="button" class="pw-wchk" data-adm-cp="' + A.esc(p.relayer) + '">📋 复制热中继充值地址</button><a class="pw-lk" href="#/scan/address/' + A.esc(p.relayer) + '">查账本 →</a></div>' : '') +
+          '</div>' +
+          '<div class="u2d-card pw-card pwb-akpi">' +
+            '<span class="pwb-ak-l">💰 平台 10% 净收益（冷钱包可提）</span>' +
+            '<b class="pwb-ak-v ok-txt">' + (!poolErr && p.protocolFeeCreditDai !== undefined ? n2(p.protocolFeeCreditDai) + ' DAI' : '—') + '</b>' +
+            '<p class="pwb-ak-s">当前成功服务费率：<b>' + (!poolErr && p.feePct !== undefined ? p.feePct + '%' : '—') + '</b>（失败/早退恒为 0%）</p>' +
+            '<p class="pwb-ak-s muted">冷管理员余额：' + (!poolErr && p.ownerDai !== undefined ? n2(p.ownerDai) + ' DAI' : '—') + '</p>' +
+          '</div>' +
+          '<div class="u2d-card pw-card pwb-akpi">' +
+            '<span class="pwb-ak-l">🔄 待报销 Gas 回款（自动提回热中继）</span>' +
+            '<b class="pwb-ak-v">' + (!poolErr && p.relayerCreditDai !== undefined ? n2(p.relayerCreditDai) + ' DAI' : '—') + '</b>' +
+            '<p class="pwb-ak-s">满 5 DAI 且非发车窗平静期时，新加坡引擎自动以低 Gas（≤500 gwei）预演并提回热中继钱包，无需手工提取。</p>' +
+          '</div>' +
+          '<div class="u2d-card pw-card pwb-akpi">' +
+            '<span class="pwb-ak-l">🏦 客户押金池 & 链上守恒核验</span>' +
+            '<b class="pwb-ak-v">' + (!poolErr && p.totalUserBalancesDai !== undefined ? n2(p.totalUserBalancesDai) + ' DAI' : '—') + '</b>' +
+            '<p class="pwb-ak-s">合约实持：<b>' + (!poolErr && p.poolDai !== undefined ? n2(p.poolDai) + ' DAI' : '—') + '</b> · ' + invHtml + '</p>' +
+            '<p class="pwb-ak-s muted">单户页面/签名上限：<b>' + Number(d.maxDepositDai || 500) + ' DAI</b> · 锁窗：' + lockHtml + '</p>' +
+          '</div>' +
+        '</section>' +
+
+        // 3) 当日 / 历史排期排队明细表（零原始签名脱敏视图）
+        '<section class="u2d-card pw-card">' +
+          '<div class="pwb-adm-hd">' +
+            '<div><b>📋 排队与发车明细（Day ' + showDay + ' · 共 ' + tList.length + ' 户 · 零私钥脱敏视图）</b></div>' +
+            '<div class="pwb-adays">' + dayBtns + '</div>' +
+          '</div>' +
+          '<div class="pwb-tblw"><table class="pwb-tbl pwb-atbl"><thead><tr><th>钱包</th><th>状态</th><th>Gas 上限</th><th>签名封顶</th><th>池内实存</th><th>实扣</th><th>EOA 还原</th><th>凭证 / 说明</th></tr></thead><tbody>' + tRows + '</tbody></table></div>' +
+        '</section>' +
+
+        // 4) 冷钱包直签管理操作（提取 10% 收益 / 调整费率）+ 主网核心地址
+        '<section class="u2d-card pw-card pwb-adm-owner">' +
+          '<div class="pwb-adm-hd">' +
+            '<div><b>🔐 冷管理员链上操作（仅冷钱包 ' + (!poolErr && p.owner ? A.short(p.owner) : '—') + ' 可签名 · 服务器无权限）</b><p class="muted">提现收益与改费率均由您本地连接冷钱包直签链上合约，无托管风险。</p></div>' +
+            '<button type="button" class="pw-node-btn ghost" id="pwb-adm-conn">' + (connA ? (isOwnerWallet ? ("✅ 已连冷钱包 " + A.short(connA)) : ("⚠️ 当前钱包非 Owner (" + A.short(connA) + ")")) : "🔗 连接冷管理员钱包") + '</button>' +
+          '</div>' +
+          '<div class="pwb-adm-forms">' +
+            '<div class="pwb-aform">' +
+              '<b>1. 提取平台 10% 净收益（claimProtocolFee）</b>' +
+              '<label><span>收款地址（默认冷钱包）</span><input id="pwb-adm-to" type="text" value="' + A.esc((!poolErr && p.owner) || "") + '" spellcheck="false"></label>' +
+              '<label><span>提取金额（DAI · 可提 ' + (!poolErr ? exactClaimDefault : "—") + '）</span><input id="pwb-adm-amt" type="text" inputmode="decimal" value="' + A.esc(exactClaimDefault) + '"></label>' +
+              '<button type="button" class="pwb-cta" id="pwb-adm-claim"' + (admBusy || !hasClaimable ? ' disabled' : '') + '>💰 冷钱包签名提取收益</button>' +
+            '</div>' +
+            '<div class="pwb-aform">' +
+              '<b>2. 调整成功服务费率（setFeeBps · 合约硬顶 20%）</b>' +
+              '<label><span>新成功服务费比例（0% ~ 20%，最多 2 位小数，当前 ' + (!poolErr && p.feePct !== undefined ? p.feePct : "—") + '%）</span><input id="pwb-adm-fee" type="text" inputmode="decimal" value="' + A.esc(!poolErr && p.feePct !== undefined ? String(p.feePct) : "") + '"></label>' +
+              '<p class="muted" style="margin:0;font-size:12px">仅对成功抢中算力的用户实耗 Gas 加收，满额早退与失败恒为 0%；不会超过用户已签 maxFeeBps。</p>' +
+              '<button type="button" class="pwb-cta sec" id="pwb-adm-setfee"' + (admBusy || !!poolErr || (p && p.isLockWindow === true) ? ' disabled' : '') + '>' + (p && p.isLockWindow === true ? '⏳ 锁窗期内暂禁改费率' : '⚙️ 冷钱包签名更新费率') + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="pwb-aaddrs">' + addrs.map(function (it) {
+            return '<div class="pwb-aaddr"><span>' + A.esc(it.k) + '</span>' +
+              (it.a ? ('<div><a class="mono" href="#/scan/address/' + A.esc(it.a) + '">' + A.short(it.a) + '</a> <button type="button" class="pw-wchk" data-adm-cp="' + A.esc(it.a) + '">复制</button></div>') : '<span class="muted">—</span>') +
+            '</div>';
+          }).join("") + '</div>' +
+        '</section>' +
+
+        // 5) 近期实盘发车记录
+        '<section class="u2d-card pw-card">' +
+          '<div class="pw-sec-h"><b>🚀 近期实盘发车记录</b><span class="pw-sec-tip">每场发车结算后自动回传</span></div>' +
+          runsRows +
+        '</section>';
+
+      admAgeTimer = setInterval(function () {
+        if (!A.isCurrent(rid) || !admData) { clearInterval(admAgeTimer); return; }
+        var v2 = computeHbView(admData);
+        var hbBox = document.getElementById("pwb-adm-hb");
+        var hbTxt = document.getElementById("pwb-adm-hbt");
+        if (hbBox) hbBox.className = "u2d-card pw-card pwb-adm-hb " + v2.hbTone;
+        if (hbTxt) hbTxt.textContent = v2.hbHeadline;
+      }, 15000);
+
+      Array.prototype.forEach.call(box.querySelectorAll("[data-adm-cp]"), function (b) {
+        b.onclick = function () { cpTxt(b.getAttribute("data-adm-cp") || "", b); };
+      });
+      Array.prototype.forEach.call(box.querySelectorAll("[data-adm-day]"), function (b) {
+        b.onclick = function () { loadAdmin(Number(b.getAttribute("data-adm-day"))); };
+      });
+      var connBtn = document.getElementById("pwb-adm-conn");
+      if (connBtn) connBtn.onclick = function () {
+        try { K().useMarket("ailgns"); } catch (e) {}
+        K().connect().then(function () { if (admData) paintAdmin(admData); }).catch(function (e) { sayA(K().niceError(e), "bad"); });
+      };
+      var claimBtn = document.getElementById("pwb-adm-claim");
+      if (claimBtn) claimBtn.onclick = function () {
+        if (admBusy || !d.poolAddr || !p || !p.owner) return;
+        var toA = String((document.getElementById("pwb-adm-to") || {}).value || "").trim();
+        var amtStrA = String((document.getElementById("pwb-adm-amt") || {}).value || "").trim();
+        if (!/^0x[0-9a-fA-F]{40}$/.test(toA) || toA.toLowerCase() === d.poolAddr.toLowerCase() || /^0x0{40}$/.test(toA)) {
+          sayA("收款地址无效（不可为零地址或拼车池自身地址）", "bad"); return;
+        }
+        var amtW = parseStrictDaiWei(amtStrA);
+        var availW = bi(p.protocolFeeCreditWei || "0");
+        if (amtW === null || amtW <= 0n) { sayA("提取金额格式无效（禁用逗号小数，须为合法正数）", "bad"); return; }
+        if (amtW > availW) { sayA("提取金额超过当前可提收益（最多 " + weiToExactDec(availW) + " DAI）", "bad"); return; }
+        admBusy = true; sayA("正在调用冷钱包签名提取 " + weiToExactDec(amtW) + " DAI 平台收益至 " + A.short(toA) + "…", "");
+        try { K().useMarket("ailgns"); } catch (e) {}
+        K().ready().then(function () {
+          var curW = String(K().account() || "").toLowerCase();
+          if (curW !== ownerAddr) throw new Error("请先切换至冷管理员钱包 " + A.short(ownerAddr) + " 再执行提取");
+          return K().send(d.poolAddr, SEL.claimProtocolFee + u(toA) + u(amtW), function (m) { sayA(m, ""); }, "提取销毁拼车 10% 平台收益");
+        }).then(function (h) {
+          admBusy = false;
+          sayA("🎉 平台收益提取 " + weiToExactDec(amtW) + " DAI 已链上确认！", "ok", h || "");
+          loadAdmin(showDay, { keepMsg: true });
+        }).catch(function (e) { admBusy = false; sayA(K().niceError(e), "bad"); });
+      };
+      var feeBtn = document.getElementById("pwb-adm-setfee");
+      if (feeBtn) feeBtn.onclick = function () {
+        if (admBusy || !d.poolAddr || !p || !p.owner) return;
+        if (p.isLockWindow === true) { sayA("当前正处于发车锁窗期内，请锁窗结束后再调整费率", "bad"); return; }
+        var rawFee = String((document.getElementById("pwb-adm-fee") || {}).value || "").trim();
+        // 严格定点正则校验：空字符串绝不转 0，禁用超 2 位小数静默舍入
+        if (!/^\d{1,2}(?:\.\d{1,2})?$/.test(rawFee)) {
+          sayA("请输入明确的服务费比例（0 ~ 20，最多 2 位小数；清空输入框禁止提交）", "bad");
+          return;
+        }
+        var fp = rawFee.split(".");
+        var bps = parseInt(fp[0], 10) * 100 + parseInt((fp[1] || "").padEnd(2, "0"), 10);
+        if (!Number.isSafeInteger(bps) || bps < 0 || bps > 2000) {
+          sayA("服务费比例须在 0% ~ 20%（合约硬顶）之间", "bad");
+          return;
+        }
+        admBusy = true; sayA("正在调用冷钱包签名更新成功服务费率为 " + (bps / 100).toFixed(2) + "%…", "");
+        try { K().useMarket("ailgns"); } catch (e) {}
+        K().ready().then(function () {
+          var curW = String(K().account() || "").toLowerCase();
+          if (curW !== ownerAddr) throw new Error("请先切换至冷管理员钱包 " + A.short(ownerAddr) + " 再修改费率");
+          return K().send(d.poolAddr, SEL.setFeeBps + u(BigInt(bps)), function (m) { sayA(m, ""); }, "更新销毁拼车成功服务费比例");
+        }).then(function (h) {
+          admBusy = false;
+          sayA("✅ 成功服务费率已更新为 " + (bps / 100).toFixed(2) + "%！", "ok", h || "");
+          loadAdmin(showDay, { keepMsg: true });
+        }).catch(function (e) { admBusy = false; sayA(K().niceError(e), "bad"); });
+      };
+    }
+
+    var refB = document.getElementById("pwb-adm-ref"); if (refB) refB.onclick = function () { loadAdmin(); };
+    var unB = document.getElementById("pwb-adm-unlock"); if (unB) unB.onclick = function () { loadAdmin(); };
+    var kIn = document.getElementById("pwb-adm-key");
+    if (kIn) kIn.onkeydown = function (e) { if (e.key === "Enter") loadAdmin(); };
+    if (savedKey) loadAdmin();
+  }
+
   A.pages.power = function (id) {
     pageId = id;
     clearInterval(tickT); clearTimeout(pollT);
-    busy = false; sayMsg = ""; sayKind = ""; sayTx = ""; autoFire = false; lastSec = -1;
     try { K().useMarket("ailgns"); } catch (e) {}
+    if (/^#\/power\/admin\b/i.test(location.hash)) { renderBurnAdmin(id); return; }
+    busy = false; sayMsg = ""; sayKind = ""; sayTx = ""; autoFire = false; lastSec = -1;
     try {
       var st = localStorage.getItem("pw:tier2");
       if (st && TIERS.some(function (x) { return x.id === st; })) tierId = st;

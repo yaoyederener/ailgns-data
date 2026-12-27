@@ -11,6 +11,7 @@ import { RPCS } from "../../lib/teamlib.js";
 
 const CHAIN_ID = 6714n;
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
+const DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
 const LGNS = "0x4d1d808a081fdac440703b3765fc61f8028c06b8";
 const LEDGER = "0x9e68f61e2615cc1d2c4a2d0026bfc1ebfdf68c1b";
 const GATE = "0xb975fd9b03ff440d6a43a52a7f072154cb520a4b";
@@ -19,8 +20,11 @@ const FIXED_LGNS = 500000000000n;
 const MAX_WINDOW_SEC = 15n;
 const MAX_BILLED_GAS = 295000n;
 const MIN_GAS_PRICE_WEI = 500000n * 1000000000n;       // 50 万 gwei 防低价毒化底线
+const MAX_SUBMIT_GAS_PRICE_WEI = 1500000n * 1000000000n; // 150 万 gwei 合理竞价上限（防止无限盲卷亏本）
 const HARD_MAX_GAS_PRICE = 3000000n * 1000000000n;     // 300 万 gwei 合约硬顶
 const MIN_TOTAL_COST_WEI = 50n * 1000000000000000000n; // 50 DAI 最低合理封顶
+const MAX_DEPOSIT_DAI = 500;                           // 单钱包池内最高押金限额 500 DAI（每号 7 天仅烧 1 次，严禁无限多存）
+const MAX_TOTAL_COST_WEI = BigInt(MAX_DEPOSIT_DAI) * 1000000000000000000n;
 const DEFAULT_FEE_BPS = 1000n;                         // 默认成功加收实耗 Gas 的 10%（满额早退/失败 0%）
 const HARD_MAX_FEE_BPS = 2000n;                        // 合约硬顶 20%
 const CUTOFF_BEFORE_OPEN_SEC = 90;                     // 开闸前 90 秒（11:57:30）停止入队与撤单
@@ -29,7 +33,7 @@ const COMPETITIVE_FLOOR_BPS = 9500n;                   // 与守护进程对齐�
 const MAX_BATCH_SIZE = 55;
 const SECP256K1N_HALF = 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0n;
 const UINT256_MAX = (1n << 256n) - 1n;
-const SIGNER_SHA256_DEFAULT = "5c83117152d07cf903f244d8d92f31e654df16e991a4624a15dcb47b29d06dda";
+const SIGNER_SHA256_DEFAULT = "140faf17c32e099710cf0e18f04245a15b37157bdbb688f40301a02281d3f461";
 
 const DEFAULT_BATTLE_STATS = {
   updatedAt: 1798387200000,
@@ -48,6 +52,7 @@ const CLAIM_PREFIX = "bp:claim:";
 const CFG_KEY = "bp:cfg";
 const STATS_KEY = "bp:stats";
 const RUNS_KEY = "bp:runs";
+const HB_KEY = "bp:hb";
 const TICKET_TTL = 7 * 86400;
 
 const enc = new TextEncoder();
@@ -228,11 +233,11 @@ function verifyBurnIntent(intent, poolAddr, delegateAddr) {
   }
   if (targetDay <= 0n || targetDay > 1000000n) return { ok: false, err: "targetDay 非法" };
   if (deadline <= 0n || deadline > 4102444800n) return { ok: false, err: "deadline 非法" };
-  if (maxGas < MIN_GAS_PRICE_WEI || maxGas > HARD_MAX_GAS_PRICE) {
-    return { ok: false, err: "maxGasPriceWei 须在 50 万 ~ 300 万 gwei 之间" };
+  if (maxGas < MIN_GAS_PRICE_WEI || maxGas > MAX_SUBMIT_GAS_PRICE_WEI || maxGas > HARD_MAX_GAS_PRICE) {
+    return { ok: false, err: "maxGasPriceWei 须在 50 万 ~ 150 万 gwei 之间（严防盲目无限抬价亏损）" };
   }
-  if (maxCost < MIN_TOTAL_COST_WEI) {
-    return { ok: false, err: "maxTotalCostWei 最低需设 50 DAI（防低价毒化或押金不足）" };
+  if (maxCost < MIN_TOTAL_COST_WEI || maxCost > MAX_TOTAL_COST_WEI) {
+    return { ok: false, err: "单号封顶额须在 50 ~ " + String(MAX_DEPOSIT_DAI) + " DAI 之间（每号 7 天仅烧 1 次，严禁无限超额投入）" };
   }
   if (maxFeeBps > HARD_MAX_FEE_BPS) {
     return { ok: false, err: "maxFeeBps 超过合约硬顶 20% (2000 bps)" };
@@ -336,9 +341,71 @@ const SEL = {
   balanceOf:        fnSel("balanceOf(address)"), // 0x70a08231
   burnEpochOf:      fnSel("burnEpochOf(address)"),// 0x99e02c2d
   poolBalances:     fnSel("balances(address)"),           // 0x27e235e3
+  owner:            fnSel("owner()"),                     // 0x8da5cb5b
+  pendingOwner:     fnSel("pendingOwner()"),              // 0xe30c3978
+  relayer:          fnSel("relayer()"),                   // 0x8406c079
+  totalUserBalances:fnSel("totalUserBalances()"),         // 0x74a6d16e
+  relayerCredit:    fnSel("relayerCredit()"),             // 0x0fd6c5fa
+  protocolFeeCredit:fnSel("protocolFeeCredit()"),         // 0xefb52a35
+  isLockWindow:     fnSel("isLockWindow()"),              // 0x06ea408f
+  lastExecutedDay:  fnSel("lastExecutedDay()"),           // 0xbf29ba1f
   usedIntentNonce:  fnSel("usedIntentNonce(address,uint256)"),
   dayStatus:        fnSel("dayStatus(uint256,address)"),
 };
+
+function wordToAddr(hex, allowZero) {
+  if (typeof hex !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(hex)) {
+    throw new Error("ABI address word 格式异常");
+  }
+  const addr = "0x" + hex.slice(26).toLowerCase();
+  if (!allowZero && addr === ZERO_ADDR) {
+    throw new Error("链上关键地址异常为零地址");
+  }
+  return addr;
+}
+
+function publicRunView(r) {
+  if (!r || typeof r !== "object") return null;
+  const n0 = (v) => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? x : 0; };
+  return {
+    day: Math.floor(n0(r.day)),
+    submitted: Math.floor(n0(r.submitted)),
+    won: Math.floor(n0(r.won)),
+    gasPriceGwei: Math.floor(n0(r.gasPriceGwei)),
+    totalChargedDai: Number(n0(r.totalChargedDai).toFixed(4)),
+    execTx: (typeof r.execTx === "string" && isHex32(r.execTx)) ? r.execTx.toLowerCase() : "",
+    note: String(r.note || "").slice(0, 180),
+    ts: Math.floor(n0(r.ts)),
+  };
+}
+
+function calcLaunchNeedWei(n, gpGwei) {
+  const cnt = Math.max(1, Math.min(MAX_BATCH_SIZE, Math.floor(Number(n) || 1)));
+  const gp = BigInt(Math.max(1, Math.floor(Number(gpGwei) || 1202099)));
+  const gasLim = BigInt(Math.min(17500000, 250000 + 300000 * cnt));
+  const settleRes = BigInt(Math.min(4500000, 180000 + 55000 * cnt)) * 12n * 1000000000n;
+  const maintRes = BigInt(200000 + 70000 * cnt) * 50000n * 1000000000n + settleRes + 20n * 1000000000000000000n;
+  return gasLim * gp * 1000000000n + maintRes;
+}
+
+function calcRelayerCapacity(relayerDaiWei, refGwei) {
+  const gp = Math.max(500000, Math.floor(Number(refGwei) || 1202099));
+  let maxUsers = 0;
+  for (let n = 1; n <= MAX_BATCH_SIZE; n++) {
+    if (relayerDaiWei >= calcLaunchNeedWei(n, gp)) maxUsers = n;
+    else break;
+  }
+  const tiers = [1, 3, 10, 25, 55].map((n) => {
+    const need = calcLaunchNeedWei(n, gp);
+    const short = need > relayerDaiWei ? (need - relayerDaiWei) : 0n;
+    return {
+      users: n,
+      needDai: weiToDaiNumber(need.toString()),
+      shortfallDai: weiToDaiNumber(short.toString()),
+    };
+  });
+  return { refGwei: gp, maxUsers, tiers };
+}
 
 async function readChainSchedule(poolAddr) {
   const b1Calls = [
@@ -416,12 +483,20 @@ function safeEq(a, b) {
   return diff === 0;
 }
 
-// 仅接受专属 BURN7702_KEY 且只从请求头读取，彻底阻断旁路密钥与 URL 日志泄露
+// 仅接受专属 BURN7702_KEY 且只从请求头读取，彻底阻断旁路密钥与 URL 日志泄露（所有写操作与原始票据读取独占）
 function keyOk(req, env) {
   const want = env && env.BURN7702_KEY ? String(env.BURN7702_KEY) : "";
   if (!want) return false;
   const got = req.headers.get("x-burn-key") || "";
   return safeEq(got, want);
+}
+
+// 站长只读后台面板鉴权（仅用于 GET ?admin=panel 脱敏视图，严禁放行任何写操作或原始签名票据）
+function panelKeyOk(req, env) {
+  if (keyOk(req, env)) return true;
+  const fbWant = env && env.FEEDBACK_KEY ? String(env.FEEDBACK_KEY) : "";
+  const got = req.headers.get("x-key") || "";
+  return !!(fbWant && safeEq(got, fbWant));
 }
 
 async function getConfig(env) {
@@ -433,7 +508,9 @@ async function getConfig(env) {
   }
   const poolAddr = envPool || (stored && isAddr(stored.poolAddr) ? stored.poolAddr.toLowerCase() : "");
   const delegateAddr = envDel || (stored && isAddr(stored.delegateAddr) ? stored.delegateAddr.toLowerCase() : "");
-  const signerSha256 = (stored && stored.signerSha256) || SIGNER_SHA256_DEFAULT;
+  const envSignerSha = (env && typeof env.BURN7702_SIGNER_SHA256 === "string" && /^[0-9a-fA-F]{64}$/.test(env.BURN7702_SIGNER_SHA256.trim()))
+    ? env.BURN7702_SIGNER_SHA256.trim().toLowerCase() : "";
+  const signerSha256 = envSignerSha || SIGNER_SHA256_DEFAULT;
   return {
     poolAddr,
     delegateAddr,
@@ -528,9 +605,9 @@ function publicTicketView(t) {
     state: t.state,
     queuedAt: t.queuedAt,
     nonce: t.authBind ? t.authBind.nonce : null,
-    intentNonce: t.intent ? String(t.intent.intentNonce) : null,
-    maxGasPriceGwei: t.intent ? Math.round(Number(BigInt(t.intent.maxGasPriceWei) / 1000000000n)) : 0,
-    maxTotalCostDai: t.intent ? Number((Number(BigInt(t.intent.maxTotalCostWei) / 10000000000000000n) / 100).toFixed(2)) : 0,
+    intentNonce: t.intent && t.intent.intentNonce !== undefined ? String(t.intent.intentNonce) : null,
+    maxGasPriceGwei: (t.intent && /^[0-9]{1,78}$/.test(String(t.intent.maxGasPriceWei || ""))) ? Math.round(Number(BigInt(t.intent.maxGasPriceWei) / 1000000000n)) : 0,
+    maxTotalCostDai: (t.intent && /^[0-9]{1,78}$/.test(String(t.intent.maxTotalCostWei || ""))) ? Number((Number(BigInt(t.intent.maxTotalCostWei) / 10000000000000000n) / 100).toFixed(2)) : 0,
     maxFeeBps: t.intent && t.intent.maxFeeBps !== undefined ? Number(t.intent.maxFeeBps) : Number(DEFAULT_FEE_BPS),
     result: pubResult,
   };
@@ -540,7 +617,179 @@ export async function onRequestGet({ request, env }) {
   try {
     const url = new URL(request.url);
     const addrQ = String(url.searchParams.get("a") || "").toLowerCase();
+    const adminMode = String(url.searchParams.get("admin") || "").toLowerCase();
     const isAdmin = keyOk(request, env);
+
+    // 站长后台只读总控面板（严守零原始签名：全部票据经 publicTicketView 脱敏，并实时读链上池内余额/收益/守恒/热中继承载力）
+    if (adminMode === "panel") {
+      if (!panelKeyOk(request, env)) return jres({ ok: false, error: "后台口令无效，请重新验证" }, 401);
+      const cfgP = await getConfig(env);
+      let schedP = null;
+      try { schedP = await readChainSchedule(cfgP.poolAddr); } catch (e) {}
+      let statsP = DEFAULT_BATTLE_STATS, runsP = [], hbP = null;
+      if (env && env.KV) {
+        try { const s = await env.KV.get(STATS_KEY, "json"); if (s && Array.isArray(s.days) && s.days.length) statsP = s; } catch (e) {}
+        try { const rr = await env.KV.get(RUNS_KEY, "json"); if (Array.isArray(rr)) runsP = rr.slice(0, 20); } catch (e) {}
+        try { hbP = await env.KV.get(HB_KEY, "json"); } catch (e) {}
+      }
+      const battleP = summarizeBattle(statsP);
+      const defDay = schedP ? schedP.targetDay : Number((battleP.latest && battleP.latest.day) || 1);
+      const rawDayQ = Number(url.searchParams.get("day") || 0);
+      const reqDay = (Number.isSafeInteger(rawDayQ) && rawDayQ >= Math.max(1, defDay - 14) && rawDayQ <= defDay + 1) ? rawDayQ : defDay;
+      let rawTicketsP = [];
+      let ticketsReadError = false;
+      if (env && env.KV && reqDay > 0) {
+        try { rawTicketsP = await listDayTickets(env.KV, reqDay); } catch (e) { ticketsReadError = true; }
+      }
+      const sortStable = (a, b) => (Number(a.queuedAt || 0) - Number(b.queuedAt || 0)) || String(a.user).localeCompare(String(b.user));
+      const sortedRawP = rawTicketsP.slice().sort(sortStable);
+      const pubTickets = [];
+      const rowNeedWeiList = [];
+      for (let i = 0; i < sortedRawP.length; i++) {
+        const rt = sortedRawP[i];
+        const pv = publicTicketView(rt);
+        if (!pv) continue;
+        let needWei = null;
+        if (rt && rt.intent && typeof rt.intent.maxTotalCostWei === "string" && /^[0-9]{1,78}$/.test(rt.intent.maxTotalCostWei)) {
+          try {
+            const parsed = BigInt(rt.intent.maxTotalCostWei);
+            if (parsed > 0n) needWei = parsed;
+          } catch (e) {}
+        }
+        pubTickets.push(pv);
+        rowNeedWeiList.push(needWei);
+      }
+
+      let poolInfo = null;
+      let capacity = null;
+      if (cfgP.poolReady && isAddr(cfgP.poolAddr)) {
+        try {
+          const pHex = padAddr(cfgP.poolAddr);
+          const pinnedNum = (schedP && Number.isSafeInteger(schedP.blockNum) && schedP.blockNum > 0) ? schedP.blockNum : null;
+          const tryReadPoolAt = async (tag) => {
+            const r1 = await rpcBatch([
+              ["eth_call", [{ to: cfgP.poolAddr, data: SEL.owner }, tag]],
+              ["eth_call", [{ to: cfgP.poolAddr, data: SEL.pendingOwner }, tag]],
+              ["eth_call", [{ to: cfgP.poolAddr, data: SEL.relayer }, tag]],
+              ["eth_call", [{ to: cfgP.poolAddr, data: SEL.feeBps }, tag]],
+              ["eth_call", [{ to: cfgP.poolAddr, data: SEL.totalUserBalances }, tag]],
+              ["eth_call", [{ to: cfgP.poolAddr, data: SEL.relayerCredit }, tag]],
+              ["eth_call", [{ to: cfgP.poolAddr, data: SEL.protocolFeeCredit }, tag]],
+              ["eth_call", [{ to: cfgP.poolAddr, data: SEL.isLockWindow }, tag]],
+              ["eth_call", [{ to: cfgP.poolAddr, data: SEL.lastExecutedDay }, tag]],
+              ["eth_call", [{ to: DAI, data: SEL.balanceOf + pHex }, tag]],
+            ]);
+            const ownerAddr = wordToAddr(r1[0], false);
+            const pendingOwnerAddr = wordToAddr(r1[1], true);
+            const relayerAddr = wordToAddr(r1[2], false);
+            const feeBpsVal = Number(biStrict(r1[3], "feeBps"));
+            const totalUserBal = biStrict(r1[4], "totalUserBalances");
+            const relCredit = biStrict(r1[5], "relayerCredit");
+            const protoCredit = biStrict(r1[6], "protocolFeeCredit");
+            const lockWin = biStrict(r1[7], "isLockWindow") !== 0n;
+            const lastExecDay = Number(biStrict(r1[8], "lastExecutedDay"));
+            const poolDaiBal = biStrict(r1[9], "poolDaiBal");
+            const b2Calls = [
+              ["eth_call", [{ to: DAI, data: SEL.balanceOf + padAddr(relayerAddr) }, tag]],
+              ["eth_call", [{ to: DAI, data: SEL.balanceOf + padAddr(ownerAddr) }, tag]],
+            ];
+            const uniqUsers = [];
+            const seenU = new Set();
+            const orderedForBal = pubTickets.filter((t) => t.state === "queued" || t.state === "claimed").concat(pubTickets.filter((t) => t.state !== "queued" && t.state !== "claimed"));
+            for (let i = 0; i < orderedForBal.length && uniqUsers.length < 40; i++) {
+              const u = orderedForBal[i].user;
+              if (isAddr(u) && !seenU.has(u)) { seenU.add(u); uniqUsers.push(u); }
+            }
+            for (let i = 0; i < uniqUsers.length; i++) {
+              b2Calls.push(["eth_call", [{ to: cfgP.poolAddr, data: SEL.poolBalances + padAddr(uniqUsers[i]) }, tag]]);
+            }
+            const r2 = await rpcBatch(b2Calls);
+            return { ownerAddr, pendingOwnerAddr, relayerAddr, feeBpsVal, totalUserBal, relCredit, protoCredit, lockWin, lastExecDay, poolDaiBal, uniqUsers, r2 };
+          };
+
+          let snap = null;
+          let snapBlock = pinnedNum;
+          if (pinnedNum !== null) {
+            try {
+              snap = await tryReadPoolAt("0x" + pinnedNum.toString(16));
+            } catch (e) {
+              snapBlock = null;
+              snap = await tryReadPoolAt("latest");
+            }
+          } else {
+            snap = await tryReadPoolAt("latest");
+          }
+
+          const { ownerAddr, pendingOwnerAddr, relayerAddr, feeBpsVal, totalUserBal, relCredit, protoCredit, lockWin, lastExecDay, poolDaiBal, uniqUsers, r2 } = snap;
+          const sumLiab = totalUserBal + relCredit + protoCredit;
+          const invOk = poolDaiBal >= sumLiab;
+          const surplusWei = invOk ? (poolDaiBal - sumLiab) : 0n;
+          const relayerDaiBal = biStrict(r2[0], "relayerDaiBal");
+          const ownerDaiBal = biStrict(r2[1], "ownerDaiBal");
+          const balWeiByUser = new Map();
+          for (let i = 0; i < uniqUsers.length; i++) {
+            balWeiByUser.set(uniqUsers[i], biStrict(r2[2 + i], "uPoolBal"));
+          }
+          for (let i = 0; i < pubTickets.length; i++) {
+            const pbWei = balWeiByUser.get(pubTickets[i].user);
+            if (pbWei !== undefined) {
+              pubTickets[i].poolBalDai = weiToDaiNumber(pbWei.toString());
+              const needWei = rowNeedWeiList[i];
+              pubTickets[i].depositOk = needWei !== null ? (pbWei >= needWei) : null;
+            }
+          }
+
+          const latMed = Number((battleP.latest && battleP.latest.medWinGwei) || 1202099);
+          capacity = calcRelayerCapacity(relayerDaiBal, latMed);
+          poolInfo = {
+            blockNumber: snapBlock,
+            owner: ownerAddr,
+            pendingOwner: pendingOwnerAddr !== ZERO_ADDR ? pendingOwnerAddr : "",
+            relayer: relayerAddr,
+            feeBps: feeBpsVal,
+            feePct: Number((feeBpsVal / 100).toFixed(2)),
+            isLockWindow: lockWin,
+            lastExecutedDay: lastExecDay,
+            totalUserBalancesWei: totalUserBal.toString(),
+            totalUserBalancesDai: weiToDaiNumber(totalUserBal.toString()),
+            relayerCreditWei: relCredit.toString(),
+            relayerCreditDai: weiToDaiNumber(relCredit.toString()),
+            protocolFeeCreditWei: protoCredit.toString(),
+            protocolFeeCreditDai: weiToDaiNumber(protoCredit.toString()),
+            poolDaiWei: poolDaiBal.toString(),
+            poolDai: weiToDaiNumber(poolDaiBal.toString()),
+            surplusDai: weiToDaiNumber(surplusWei.toString()),
+            invariantOk: invOk,
+            relayerDaiWei: relayerDaiBal.toString(),
+            relayerDai: weiToDaiNumber(relayerDaiBal.toString()),
+            ownerDai: weiToDaiNumber(ownerDaiBal.toString()),
+          };
+        } catch (e) {
+          poolInfo = { rpcError: String((e && e.message) || e).slice(0, 120) };
+        }
+      }
+
+      return jres({
+        ok: true,
+        panel: true,
+        serverNowMs: Date.now(),
+        day: reqDay,
+        poolReady: cfgP.poolReady,
+        poolAddr: cfgP.poolAddr,
+        delegateAddr: cfgP.delegateAddr,
+        maxDepositDai: MAX_DEPOSIT_DAI,
+        minDepositDai: 50,
+        maxSubmitGwei: Number(MAX_SUBMIT_GAS_PRICE_WEI / 1000000000n),
+        schedule: schedP,
+        pool: poolInfo,
+        capacity,
+        hb: hbP,
+        tickets: pubTickets,
+        ticketsReadError,
+        recentRuns: runsP.map(publicRunView).filter(Boolean),
+        battle: battleP,
+      });
+    }
 
     const cfg = await getConfig(env);
     let sched = null;
@@ -624,6 +873,9 @@ export async function onRequestGet({ request, env }) {
       poolAddr: cfg.poolAddr,
       delegateAddr: cfg.delegateAddr,
       signerSha256: cfg.signerSha256,
+      maxDepositDai: MAX_DEPOSIT_DAI,
+      minDepositDai: 50,
+      maxSubmitGwei: Number(MAX_SUBMIT_GAS_PRICE_WEI / 1000000000n),
       schedule: sched,
       battle,
       queue: {
@@ -716,6 +968,62 @@ export async function onRequestPost({ request, env }) {
       const next = { updatedAt: Date.now(), source: "onchain-verified", days: merged };
       await env.KV.put(STATS_KEY, JSON.stringify(next));
       return jres({ ok: true, days: merged.length });
+    }
+
+    // 2.5) 新加坡发车守护进程健康心跳（仅允许专属 BURN7702_KEY，严格校验核心字段并脱敏持久化至 bp:hb）
+    if (action === "heartbeat") {
+      if (!keyOk(request, env)) return jres({ ok: false, error: "无权操作" }, 401);
+      if (typeof body.dryRun !== "boolean") return jres({ ok: false, error: "dryRun 字段缺失或非布尔值" }, 400);
+      const relStr = body.relayer ? String(body.relayer).toLowerCase() : "";
+      if (!body.dryRun && !isAddr(relStr)) return jres({ ok: false, error: "实盘心跳必须提供合法 relayer 地址" }, 400);
+      if (relStr && !isAddr(relStr)) return jres({ ok: false, error: "relayer 地址非法" }, 400);
+      const claimTx = body.lastClaimTx ? String(body.lastClaimTx).toLowerCase() : "";
+      if (claimTx && !isHex32(claimTx)) return jres({ ok: false, error: "lastClaimTx 格式非法" }, 400);
+      const reqInt = (k, maxV) => {
+        const v = body[k];
+        if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > maxV) return null;
+        return v;
+      };
+      const activeRuns = reqInt("activeRuns", 1000);
+      const pendingRevokes = reqInt("pendingRevokes", 10000);
+      const manualRevokes = reqInt("manualRevokes", 10000);
+      const pendingOutbox = reqInt("pendingOutbox", 10000);
+      const needsReconcile = body.needsReconcile === undefined ? 0 : reqInt("needsReconcile", 1000);
+      if (activeRuns === null || pendingRevokes === null || manualRevokes === null || pendingOutbox === null || needsReconcile === null) {
+        return jres({ ok: false, error: "心跳状态计数字段格式非法" }, 400);
+      }
+      const numOrNull = (v, maxV, digits) => {
+        if (v === null || v === undefined) return null;
+        const n = Number(v);
+        if (!Number.isFinite(n) || n < 0) return null;
+        const clamped = maxV !== undefined ? Math.min(maxV, n) : n;
+        return digits !== undefined ? Number(clamped.toFixed(digits)) : clamped;
+      };
+      const numOrZero = (v, maxV, digits) => {
+        const x = numOrNull(v, maxV, digits);
+        return x === null ? 0 : x;
+      };
+      const hbRec = {
+        ts: Date.now(),
+        relayer: relStr,
+        relayerDai: numOrNull(body.relayerDai, 1e9, 4),
+        relayerCreditDai: numOrNull(body.relayerCreditDai, 1e9, 4),
+        dryRun: body.dryRun,
+        activeRuns,
+        pendingRevokes,
+        manualRevokes,
+        pendingOutbox,
+        needsReconcile,
+        settleGwei: Math.floor(numOrZero(body.settleGwei, 1000000)),
+        autoClaimMinDai: numOrZero(body.autoClaimMinDai, 100000, 2),
+        autoClaimEnabled: body.autoClaimEnabled !== false,
+        claimFailStreak: Math.floor(numOrZero(body.claimFailStreak, 1000)),
+        lastClaimTx: claimTx,
+        lastClaimDai: numOrZero(body.lastClaimDai, 1e9, 4),
+        lastClaimAt: Math.floor(numOrZero(body.lastClaimAt, 9e15)),
+      };
+      await env.KV.put(HB_KEY, JSON.stringify(hbRec), { expirationTtl: 1800 });
+      return jres({ ok: true, ts: hbRec.ts });
     }
 
     // 3) 守护进程发车认领（持久化不可变有序认领快照 bp:claim:<day>：重试/排期切换后仍按原顺序与原 claimId 幂等返回，彻底避免早退 HASH_MISMATCH）

@@ -595,7 +595,7 @@
   // 只记次数，不记地址、不记是谁。OTC 按币种分开记（otc / otclgns / otcglgns / otcplgns / otcnft / otcswap）；只有站长自己看的内部页面不记
   var PROD_SKIP = { admin: 1, settle: 1, "zodiac-preview": 1, zodiac: 1, ops: 1, partner: 1, orders: 1, todo: 1, labs: 1, funds: 1, arb: 1, notify: 1, med: 1, offramp: 1, teahouse: 1, party: 1, rescue: 1 };
   function prodHit(tab) {
-    if (PROD_SKIP[tab] || ((tab === "feedback" || tab === "lpmatch" || tab === "cnh" || tab === "airdrop" || tab === "lucky" || tab === "videos" || tab === "posters") && /\/admin\b/.test(location.hash))) return;
+    if (PROD_SKIP[tab] || ((tab === "feedback" || tab === "lpmatch" || tab === "cnh" || tab === "airdrop" || tab === "lucky" || tab === "videos" || tab === "posters" || tab === "power") && /\/admin\b/.test(location.hash))) return;
     var sub = tab === "otc" ? (location.hash.replace(/^#\/?/, "").split("/")[1] || "") : "";
     var k = (tab + (/^(lgns|glgns|plgns|nft|swap|lp|rm|flgns)$/.test(sub) ? sub : "")).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12);
     if (!k || tracked["u" + k]) return;
@@ -1369,7 +1369,8 @@
       ["swap", "#/partner/swap", "⚡ 闪兑报表"],
       ["orders", "#/orders", "📋 OTC订单"],
       ["arb", "#/arb", "🤖 套利监控"],
-      ["rescue", "#/rescue/admin", "🛡️ 被盗抢回"]
+      ["rescue", "#/rescue/admin", "🛡️ 被盗抢回"],
+      ["power", "#/power/admin", "🔥 销毁拼车"]
     ]],
     ["获客留存", [
       ["feedback", "#/feedback/admin", "📮 客户工单"],
@@ -1564,7 +1565,7 @@
           var host = location.hostname;
           if (!/^(ailgns\.dev|ailgnsotc\.(com|cc|net|org|xyz))$/.test(host)) return;
           var curPath = function () { return (location.pathname || "/") + (location.hash ? location.hash.split("?")[0] : ""); };
-          var isAdm = function (p) { return /^\/#\/(admin|settle|zodiac-preview|zodiac|feedback\/admin|lpmatch\/admin|lucky\/admin|offramp\/admin|teahouse\/admin|party\/admin|cnh\/admin|rescue\/admin|rescue|partner|ops|todo|labs|med|orders|funds|notify|arb|videos\/admin|posters\/admin|airdrop\/admin)\b/.test(p); };
+          var isAdm = function (p) { return /^\/#\/(admin|settle|zodiac-preview|zodiac|feedback\/admin|lpmatch\/admin|lucky\/admin|offramp\/admin|teahouse\/admin|party\/admin|cnh\/admin|rescue\/admin|rescue|power\/admin|partner|ops|todo|labs|med|orders|funds|notify|arb|videos\/admin|posters\/admin|airdrop\/admin)\b/.test(p); };
           var entry0 = curPath();
           if (isAdm(entry0)) return;
           var sid = "";

@@ -1,15 +1,7 @@
 #!/usr/bin/env python3
-"""
-AiLGNS 11:59 LGNS 销毁反垄断散户拼车发车引擎（新加坡私人全节点 + 4 官方节点并发扇出）
-已按 L2 六核红蓝盲审全量加固：
-  1. 严格遵循官方 RPC 默认优先铁律（常规状态/回执读取官方 4 节点优先、本地兜底；发车交易双路并行扇出，且利用本地 GETH_RPC_TXFEECAP=0 突破 120万+ gwei）；
-  2. 严格 JSON-RPC 批量与回执完整性校验（校验 txHash/blockNumber/status/logs，事件过滤合约地址与交易日，绝不将 None 误判为 0x 或 0）；
-  3. 完整持久化多阶段状态机（claiming -> claimed -> binding -> bound -> executing -> pending_receipt -> abort_settling -> done / needs_reconcile）+ 单调持久 Nonce 分配表 + 事务化分批唯一键 Outbox；
-  4. 复合主键 (user, revoke_nonce) 强制解绑恢复队列 + 固定块高 code/nonce 双重核验 + 同 nonce 原文重播 + 最大重试上限告警 + 与探针 API 解耦调度；
-  5. 三重本地密码学验签 + 15 秒窗口校验 + 按用户去重 + 与合约对齐的 295,000 gas 偿付反推 + 两阶段 12 gwei 早退结算与 eth_getLogs 回补；
-  6. 请求头单密钥鉴权（x-burn-key，禁止 URL query）并静默 httpx INFO 日志，零密钥泄露。
-"""
+"""AiLGNS 11:59 LGNS 销毁拼车发车引擎（官方 RPC 优先读 + 私人节点并发扇出 + 自动解绑 + 自动报销 + 心跳）"""
 import asyncio
+from decimal import Decimal, InvalidOperation
 import fcntl
 import json
 import logging
@@ -74,10 +66,35 @@ GAS_BUFFER_BPS = int(os.getenv("BURN7702_GAS_BUFFER_BPS", "10500"))        # 相
 FLOOR_BPS = int(os.getenv("BURN7702_FLOOR_BPS", "9500"))                   # 低于昨日中位 95% 的低价票剔除，防拖垮全车出价
 MIN_COMPETITIVE_GWEI = int(os.getenv("BURN7702_MIN_COMPETITIVE_GWEI", "500000"))  # 最低 50 万 gwei 竞价底线
 MAX_MAINT_GWEI = int(os.getenv("BURN7702_MAX_MAINT_GWEI", "50000"))        # bind/revoke 维护交易动态出价上限（5 万 gwei）
-SETTLE_GWEI = int(os.getenv("BURN7702_SETTLE_GWEI", "12"))                 # 两阶段早退延迟结算固定 12 gwei（55 户仅约 0.038 DAI）
+SETTLE_GWEI = int(os.getenv("BURN7702_SETTLE_GWEI", "12"))
 SETTLE_GAS_PRICE_WEI = SETTLE_GWEI * 10**9
-MAX_REVOKE_ATTEMPTS = int(os.getenv("BURN7702_MAX_REVOKE_ATTEMPTS", "20")) # 防止失效授权无限重试烧气
-MAX_LATE_LAUNCH_SEC = float(os.getenv("BURN7702_MAX_LATE_LAUNCH_SEC", "2.5"))  # 过开闸 2.5 秒未发车即硬中止，绝不白烧必败 Gas
+
+
+def _parse_auto_claim_min() -> Tuple[bool, float, int]:
+    """用 Decimal 严格解析自动报销阈值；<=0 或亚 wei 显式禁用，非法/NaN/Inf 告警并安全回退 5 DAI。"""
+    raw = os.getenv("BURN7702_AUTO_CLAIM_MIN_DAI", "5").strip()
+    try:
+        dec = Decimal(raw)
+        if not dec.is_finite():
+            raise InvalidOperation("non-finite")
+    except (InvalidOperation, ValueError):
+        log.warning("Invalid BURN7702_AUTO_CLAIM_MIN_DAI=%r; falling back to 5 DAI", raw)
+        dec = Decimal("5")
+    if dec <= 0:
+        return False, 0.0, 0
+    wei = int(dec * Decimal(10**18))
+    if wei <= 0:
+        return False, 0.0, 0
+    return True, float(dec), wei
+
+
+AUTO_CLAIM_ENABLED, AUTO_CLAIM_MIN_DAI, AUTO_CLAIM_MIN_WEI = _parse_auto_claim_min()
+HEARTBEAT_INTERVAL_SEC = max(30, int(os.getenv("BURN7702_HEARTBEAT_SEC", "180")))
+CLAIM_LAUNCH_GUARD_BEFORE_SEC = 600   # 开闸前 10 分钟禁止发起低价自动报销，防与发车抢占顺序 nonce
+CLAIM_LAUNCH_GUARD_AFTER_SEC = 120    # 开闸后 2 分钟内由解绑与结算优先，防干扰解绑
+CLAIM_BACKOFF_STEPS_SEC = (300, 900, 3600)  # 连续模拟/回滚失败退避：5m -> 15m -> 60m
+MAX_REVOKE_ATTEMPTS = int(os.getenv("BURN7702_MAX_REVOKE_ATTEMPTS", "20"))
+MAX_LATE_LAUNCH_SEC = float(os.getenv("BURN7702_MAX_LATE_LAUNCH_SEC", "2.5"))
 FALLBACK_MED_GWEI = int(os.getenv("BURN7702_FALLBACK_MED_GWEI", "1202099"))
 
 SECP256K1_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
@@ -102,6 +119,10 @@ SEL_SETTLE_ABORT = keccak(
     b"settleAbortedBatch(uint256,(address,uint256,uint256,uint256,uint256,uint256,uint256,uint8,bytes32,bytes32)[])"
 )[:4]
 SEL_ABORTED_BATCHES = keccak(b"abortedBatches(uint256)")[:4]
+SEL_CLAIM_RELAYER_CREDIT = keccak(b"claimRelayerCredit(address,uint256)")[:4]
+SEL_RELAYER_CREDIT = keccak(b"relayerCredit()")[:4]
+SEL_RELAYER = keccak(b"relayer()")[:4]
+SEL_IS_LOCK_WINDOW = keccak(b"isLockWindow()")[:4]
 SEL_POOL_BAL = keccak(b"balances(address)")[:4]
 SEL_FEE_BPS = keccak(b"feeBps()")[:4]
 SEL_DAI_BAL = keccak(b"balanceOf(address)")[:4]
@@ -275,6 +296,7 @@ class StateStore:
             "CREATE TABLE IF NOT EXISTS relayer_tx_ledger("
             "addr TEXT NOT NULL,nonce INTEGER NOT NULL,purpose TEXT NOT NULL,tx_hash TEXT DEFAULT '',"
             "raw_tx TEXT DEFAULT '',status TEXT NOT NULL DEFAULT 'reserved',updated_at INTEGER NOT NULL,PRIMARY KEY(addr,nonce));\n"
+            "CREATE TABLE IF NOT EXISTS daemon_meta(k TEXT PRIMARY KEY,v TEXT NOT NULL,updated_at INTEGER NOT NULL);\n"
         )
         # 1) 先为旧库平滑补列（仅忽略 duplicate column name，其它 SQL 错误立刻上抛）
         for ddl in (
@@ -361,6 +383,29 @@ class StateStore:
         nrow = self.conn.execute("SELECT next_nonce FROM relayer_nonces WHERE addr=?", (a,)).fetchone()
         rows = self.conn.execute("SELECT * FROM relayer_tx_ledger WHERE addr=? AND status NOT IN ('confirmed','reclaimed') ORDER BY nonce ASC", (a,)).fetchall()
         return (int(nrow["next_nonce"]) if nrow else 0), [dict(r) for r in rows]
+
+    def get_meta(self, key: str, default: str = "") -> str:
+        row = self.conn.execute("SELECT v FROM daemon_meta WHERE k=?", (key,)).fetchone()
+        return str(row["v"]) if row else default
+
+    def set_meta(self, key: str, value: str):
+        self.conn.execute(
+            "INSERT INTO daemon_meta(k,v,updated_at) VALUES(?,?,?) "
+            "ON CONFLICT(k) DO UPDATE SET v=excluded.v,updated_at=excluded.updated_at",
+            (key, str(value), int(time.time())),
+        )
+
+    def has_inflight_purpose(self, addr: str, purpose: str) -> bool:
+        row = self.conn.execute("SELECT 1 FROM relayer_tx_ledger WHERE addr=? AND purpose=? AND status NOT IN ('confirmed','reclaimed') LIMIT 1", (addr.lower(), purpose)).fetchone()
+        return row is not None
+
+    def health_counts(self) -> Tuple[int, int, int, int, int]:
+        ar = self.conn.execute("SELECT COUNT(*) FROM day_runs WHERE status NOT IN ('done','needs_reconcile')").fetchone()[0]
+        nr = self.conn.execute("SELECT COUNT(*) FROM day_runs WHERE status='needs_reconcile'").fetchone()[0]
+        pr = self.conn.execute("SELECT COUNT(*) FROM revoke_queue WHERE status IN ('queued_wait','pending','submitted','retry')").fetchone()[0]
+        mr = self.conn.execute("SELECT COUNT(*) FROM revoke_queue WHERE status='needs_manual_revoke'").fetchone()[0]
+        po = self.conn.execute("SELECT COUNT(*) FROM report_outbox WHERE status='pending'").fetchone()[0]
+        return int(ar), int(pr), int(mr), int(po), int(nr)
 
     def sync_relayer_nonce_floor(self, addr: str, floor_next: int):
         a, now = addr.lower(), int(time.time())
@@ -868,6 +913,30 @@ class Burn7702Engine:
         self.acct = Account.from_key(RELAYER_KEY) if RELAYER_KEY else None
         self.last_stats_day = 0
         self.last_open_ts = 0
+        self.last_hb_ts = -1e9
+        self.last_claim_check_ts = -1e9
+        self.last_claim_tx = self.store.get_meta("last_claim_tx", "")
+        try:
+            self.last_claim_dai = float(self.store.get_meta("last_claim_dai", "0") or "0")
+        except ValueError:
+            self.last_claim_dai = 0.0
+        try:
+            self.last_claim_at = int(self.store.get_meta("last_claim_at", "0") or "0")
+        except ValueError:
+            self.last_claim_at = 0
+        try:
+            self.claim_fail_streak = int(self.store.get_meta("claim_fail_streak", "0") or "0")
+        except ValueError:
+            self.claim_fail_streak = 0
+        try:
+            self.claim_backoff_until = int(self.store.get_meta("claim_backoff_until", "0") or "0")
+        except ValueError:
+            self.claim_backoff_until = 0
+        self._pending_claim_dai = 0.0
+        try:
+            self._pending_claim_dai = float(self.store.get_meta("pending_claim_dai", "0") or "0")
+        except ValueError:
+            self._pending_claim_dai = 0.0
 
     async def close(self):
         await self.rpc.close()
@@ -1032,13 +1101,186 @@ class Burn7702Engine:
                 if now - int(row["updated_at"]) >= 25:
                     await self._ensure_nonce_closed(n, allow_reclaim=False)
                 continue
-            # 若该 nonce 已超过 chain_pending（即 mempool 中不存在连续交易）且超时 25 秒，自动补洞
             if n >= chain_pending:
+                if row and row["purpose"] in ("revoke", "settle", "claim_credit") and row.get("tx_hash"):
+                    rc_x, _ = await self.rpc.get_receipt_checked(str(row["tx_hash"]))
+                    if rc_x is not None:
+                        self.store.mark_relayer_tx_status(self.acct.address, n, "confirmed")
+                        if row["purpose"] == "claim_credit":
+                            self._record_claim_outcome(str(row["tx_hash"]), rc_x.get("status") == "0x1", self._pending_claim_dai)
+                        continue
+                # 注意：claim_credit 无原文重播器，不享受 60 秒免补洞豁免，统一按 25 秒超时即刻补洞防阻塞发车 nonce！
                 if row and row["purpose"] in ("revoke", "settle") and row.get("raw_tx") and now - int(row["updated_at"]) < 60:
                     continue
                 if row is None or now - int(row["updated_at"]) >= 25:
                     log.warning("Detected relayer nonce gap at %d (latest=%d, pending=%d, next=%d); healing via cancel-noop", n, chain_latest, chain_pending, next_n)
                     await self._ensure_nonce_closed(n, allow_reclaim=False)
+
+    def _record_claim_outcome(self, tx_hash: str, ok: bool, dai_amt: float):
+        """统一持久化自动报销成功结果或回滚退避状态（即时确认与异步对账共用）。"""
+        now_i = int(time.time())
+        if ok:
+            self.claim_fail_streak = 0
+            self.claim_backoff_until = 0
+            self.last_claim_tx = tx_hash
+            if dai_amt > 0:
+                self.last_claim_dai = round(dai_amt, 4)
+            self.last_claim_at = now_i
+            self._pending_claim_dai = 0.0
+            self.store.set_meta("last_claim_tx", self.last_claim_tx)
+            self.store.set_meta("last_claim_dai", f"{self.last_claim_dai:.4f}")
+            self.store.set_meta("last_claim_at", str(self.last_claim_at))
+            self.store.set_meta("claim_fail_streak", "0")
+            self.store.set_meta("claim_backoff_until", "0")
+            self.store.set_meta("pending_claim_dai", "0")
+        else:
+            self._note_claim_failure("on-chain revert " + tx_hash)
+
+    def _note_claim_failure(self, reason: str, force_sec: int = 0):
+        """持久化自动报销连续失败计数与指数退避冷却（5m -> 15m -> 60m），彻底阻断循环烧 Gas。"""
+        self.claim_fail_streak = getattr(self, "claim_fail_streak", 0) + 1
+        idx = min(len(CLAIM_BACKOFF_STEPS_SEC) - 1, max(0, self.claim_fail_streak - 1))
+        wait_s = max(force_sec, CLAIM_BACKOFF_STEPS_SEC[idx])
+        self.claim_backoff_until = int(time.time()) + wait_s
+        self.store.set_meta("claim_fail_streak", str(self.claim_fail_streak))
+        self.store.set_meta("claim_backoff_until", str(self.claim_backoff_until))
+        log.warning("auto_claim_relayer_credit paused %ds (streak=%d): %s", wait_s, self.claim_fail_streak, reason)
+
+    async def auto_claim_relayer_credit(self, force: bool = False) -> bool:
+        """发车完结且解绑清空后、以及非发车窗平静期低 Gas 自动把合约 relayerCredit 提回热中继钱包。"""
+        if DRY_RUN or not AUTO_CLAIM_ENABLED or self.acct is None or not POOL_ADDR:
+            return False
+        now_i = int(time.time())
+        if now_i < getattr(self, "claim_backoff_until", 0):
+            return False
+        # 1) 发车临界窗口与在途任务硬隔离：存在活跃场次、待解绑队列或处于开闸前 10 分钟~后 2 分钟一律跳过，绝不阻塞发车/解绑 nonce！
+        ar, pr, _mr, _po, _nr = self.store.health_counts()
+        if ar > 0 or pr > 0:
+            return False
+        if not force and getattr(self, "last_open_ts", 0) > 0:
+            sec_to_open = self.last_open_ts - now_i
+            if -CLAIM_LAUNCH_GUARD_AFTER_SEC <= sec_to_open <= CLAIM_LAUNCH_GUARD_BEFORE_SEC:
+                return False
+        now_m = time.monotonic()
+        if not force and now_m - self.last_claim_check_ts < 60.0:
+            return False
+        self.last_claim_check_ts = now_m
+        if self.store.has_inflight_purpose(self.acct.address, "claim_credit"):
+            return False
+        try:
+            r_hex, b_hex, rel_hex, lock_hex = await self.rpc.read_batch([
+                ("eth_call", [{"to": POOL_ADDR, "data": "0x" + SEL_RELAYER_CREDIT.hex()}, "latest"]),
+                ("eth_call", [{"to": DAI_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + self.acct.address[2:].lower().rjust(64, "0")}, "latest"]),
+                ("eth_call", [{"to": POOL_ADDR, "data": "0x" + SEL_RELAYER.hex()}, "latest"]),
+                ("eth_call", [{"to": POOL_ADDR, "data": "0x" + SEL_IS_LOCK_WINDOW.hex()}, "latest"]),
+            ], prefer_local=False)
+            credit, rel_dai = int(r_hex, 16), int(b_hex, 16)
+            onchain_relayer = "0x" + str(rel_hex)[2:].rjust(64, "0")[-40:].lower()
+            is_lock = int(lock_hex, 16) != 0
+        except Exception as e:
+            log.warning("auto_claim_relayer_credit read err: %s", e)
+            return False
+        if credit <= 0 or credit < AUTO_CLAIM_MIN_WEI or is_lock:
+            return False
+        if onchain_relayer != self.acct.address.lower():
+            self._note_claim_failure(f"relayer mismatch (on-chain {onchain_relayer} != local {self.acct.address.lower()})", force_sec=3600)
+            return False
+        # 2) 市场动态气价守卫：当前链上气价高于 500 gwei 时严禁发低价报销，避免占住 nonce 队头！
+        maint_gp = await self._dynamic_maint_gas_price()
+        if maint_gp > 500 * 10**9:
+            log.info("auto_claim_relayer_credit deferred: market maint gas %d gwei > 500 gwei cap", maint_gp // 10**9)
+            return False
+        gp = max(SETTLE_GAS_PRICE_WEI, maint_gp)
+        min_bal_needed = max(10**17, 120_000 * gp + 2 * 10**16)
+        if rel_dai < min_bal_needed:
+            log.info("auto_claim_relayer_credit skipped: relayer balance %.4f < min reserve %.4f DAI", rel_dai / 1e18, min_bal_needed / 1e18)
+            return False
+        # 3) 分配 nonce 前先做 eth_call 模拟预演，任何合约拒绝直接退避且 0 Gas 损耗！
+        calldata = SEL_CLAIM_RELAYER_CREDIT + abi_encode(["address", "uint256"], [to_checksum_address(self.acct.address), credit])
+        try:
+            await self.rpc.call_one("eth_call", [{"from": to_checksum_address(self.acct.address), "to": to_checksum_address(POOL_ADDR), "data": "0x" + calldata.hex()}, "latest"], prefer_local=False)
+        except Exception as e:
+            self._note_claim_failure(f"eth_call simulation failed: {e}")
+            return False
+        c_nonce = -1
+        broadcasted = False
+        sent_c = None
+        claim_dai_f = round(credit / 1e18, 4)
+        try:
+            c_nonce = await self._next_relayer_nonce(purpose="claim_credit")
+            signed_c = self.acct.sign_transaction({"chainId": CHAIN_ID, "nonce": c_nonce, "to": to_checksum_address(POOL_ADDR), "value": 0, "gas": 120_000, "gasPrice": gp, "data": calldata})
+            raw_c, c_hash = "0x" + signed_c.raw_transaction.hex(), "0x" + signed_c.hash.hex()
+            self._pending_claim_dai = claim_dai_f
+            self.store.set_meta("pending_claim_dai", f"{claim_dai_f:.4f}")
+            self.store.record_relayer_tx(self.acct.address, c_nonce, "claim_credit", c_hash, raw_c, status="broadcast")
+            broadcasted = True
+            sent_c, c_errs = await self.rpc.fanout_raw_tx(raw_c)
+            if not sent_c:
+                log.warning("auto_claim_relayer_credit fanout failed (nonce=%d): %s; closing nonce", c_nonce, c_errs)
+                await self._ensure_nonce_closed(c_nonce, allow_reclaim=False)
+                return False
+            rec_c = await self._wait_receipt(sent_c, timeout_sec=10.0)
+            if rec_c is not None:
+                self.store.mark_relayer_tx_status(self.acct.address, c_nonce, "confirmed")
+                if rec_c.get("status") == "0x1":
+                    self._record_claim_outcome(sent_c, True, claim_dai_f)
+                    log.info("Auto-claimed relayerCredit %.4f DAI -> %s (gp=%d gwei)", self.last_claim_dai, sent_c, gp // 10**9)
+                    return True
+                self._record_claim_outcome(sent_c, False, claim_dai_f)
+                return False
+            log.info("auto_claim_relayer_credit tx %s pending; will reconcile next loop", sent_c)
+            return False
+        except Exception as e:
+            if c_nonce >= 0 and not sent_c:
+                await self._ensure_nonce_closed(c_nonce, allow_reclaim=(not broadcasted))
+            log.warning("auto_claim_relayer_credit err: %s", e)
+            return False
+
+    async def send_daemon_heartbeat(self, force: bool = False):
+        """定期向 /api/burn-pool 汇报脱敏健康心跳供站长后台实时监控（默认 180 秒，远低于 KV 写配额）。"""
+        now_m = time.monotonic()
+        if not force and now_m - self.last_hb_ts < HEARTBEAT_INTERVAL_SEC:
+            return
+        self.last_hb_ts = now_m
+        rel_dai: Optional[float] = None
+        rel_credit: Optional[float] = None
+        if self.acct is not None:
+            try:
+                calls = [("eth_call", [{"to": DAI_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + self.acct.address[2:].lower().rjust(64, "0")}, "latest"])]
+                if POOL_ADDR:
+                    calls.append(("eth_call", [{"to": POOL_ADDR, "data": "0x" + SEL_RELAYER_CREDIT.hex()}, "latest"]))
+                rs = await self.rpc.read_batch(calls, prefer_local=False)
+                rel_dai = round(int(rs[0], 16) / 1e18, 4)
+                if len(rs) > 1:
+                    rel_credit = round(int(rs[1], 16) / 1e18, 4)
+            except Exception:
+                pass
+        ar, pr, mr, po, nr = self.store.health_counts()
+        payload = {
+            "action": "heartbeat",
+            "relayer": self.acct.address.lower() if self.acct else "",
+            "relayerDai": rel_dai,
+            "relayerCreditDai": rel_credit,
+            "dryRun": DRY_RUN,
+            "activeRuns": ar,
+            "pendingRevokes": pr,
+            "manualRevokes": mr,
+            "pendingOutbox": po,
+            "needsReconcile": nr,
+            "settleGwei": SETTLE_GWEI,
+            "autoClaimMinDai": AUTO_CLAIM_MIN_DAI,
+            "autoClaimEnabled": AUTO_CLAIM_ENABLED,
+            "claimFailStreak": getattr(self, "claim_fail_streak", 0),
+            "lastClaimTx": self.last_claim_tx,
+            "lastClaimDai": self.last_claim_dai,
+            "lastClaimAt": self.last_claim_at,
+        }
+        try:
+            r = await self.api.post(API_BASE, headers=self._api_headers(), json=payload, timeout=5.0)
+            if r.status_code != 200:
+                log.warning("heartbeat HTTP %s", r.status_code)
+        except Exception as e:
+            log.warning("heartbeat err: %s", e)
 
     async def _dynamic_maint_gas_price(self, fast: bool = False) -> int:
         """动态读取市场 Gas，确保 bind/revoke 稳定打包且受硬顶保护（默认封顶 5 万 gwei 避免瞬间高气价天价解绑）。"""
@@ -1695,6 +1937,14 @@ class Burn7702Engine:
         self.store.commit_settlement_and_outbox(day, run_summary, all_results, target_open_ts=open_ts, terminal_status=terminal_status)
         log.info("Day %d %s & queued for outbox: won=%d/%d charged=%.2f DAI", day, terminal_status, won_count, len(valid_users), total_charged_wei / 1e18)
         await self.flush_outbox()
+        try:
+            await self.auto_claim_relayer_credit(force=True)
+        except Exception as e:
+            log.warning("post-finalize auto_claim err: %s", e)
+        try:
+            await self.send_daemon_heartbeat(force=True)
+        except Exception:
+            pass
 
     async def execute_round(self, probe: Dict[str, Any]):
         """单日发车完整流水线（严格一致日核验 -> 认领 -> 预解析与竞价防毒化 -> 绑定核验 -> 精准开闸发车 -> 对账解绑）。"""
@@ -2095,7 +2345,7 @@ class Burn7702Engine:
 
             now = time.time()
             sec_to_open = (self.last_open_ts - now) if self.last_open_ts > 0 else 9999.0
-            in_launch_guard = (-20 <= sec_to_open <= 90)
+            in_launch_guard = (-30 <= sec_to_open <= 180)
 
             # 2) 本地解绑与 Outbox 投递与网站 API 解耦：非开闸保护窗内始终独立推进！
             if not in_launch_guard:
@@ -2107,6 +2357,14 @@ class Burn7702Engine:
                     await self.flush_outbox()
                 except Exception as e:
                     log.error("flush_outbox error: %s", e)
+                try:
+                    await self.auto_claim_relayer_credit()
+                except Exception as e:
+                    log.error("auto_claim_relayer_credit error: %s", e)
+                try:
+                    await self.send_daemon_heartbeat()
+                except Exception as e:
+                    log.error("send_daemon_heartbeat error: %s", e)
                 if sched and sched.get("todayClosed"):
                     cur_day = int(sched["currentDay"])
                     if self.last_stats_day < cur_day:
