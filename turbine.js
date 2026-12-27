@@ -340,8 +340,8 @@
         s4 += '<div class="tbn-kv"><div><span>换出 AiLGNS</span><b>' + f(ailQ.tok, 6) + ' AiLGNS</b></div><div><span>约换 DAI</span><b>' + fd(ailQ.dai) + ' DAI</b></div>' + (pw > 0n ? '<div><span>预计记算力</span><b>约 ' + f(pw, 2) + '</b></div>' : "") + '</div>' +
           (ailQ.short ? '<p class="tbn-warn">当前买单仅够换 ' + f(ailQ.tok, 6) + " AiLGNS，其余暂无法兑换。</p>" : "") +
           (ailQ.low ? '<p class="tbn-warn">当前买单价偏低（低于市价 10% 以上），暂不建议兑换；可先囤币或直接用 DAI 复投。</p>'
-            : ailQ.full ? '<p class="tbn-warn">本场官方复投额度已满：可先换成 DAI 放钱包，下一场 00:00 / 12:00 去左上角「更多」里的「抢算力」提前授权极速抢入。</p>' +
-              '<button type="button" class="u2d-go tbn-go" data-act="ailswap">先换成 DAI</button><p class="tbn-hint">仅把 AiLGNS 换成 DAI 存钱包，今日不投算力</p>'
+            : ailQ.full ? '<p class="tbn-tip">本场额度已满，先换成 DAI，下一场再来投。</p>' +
+              '<button type="button" class="u2d-go tbn-go" data-act="ailswap">换成 DAI 复投</button>'
             : '<button type="button" class="u2d-go tbn-go" data-act="ailgo">确认复投</button><p class="tbn-hint">钱包按步确认：换成 DAI → 投入官方算力</p>');
       } else s4 += '<button type="button" class="u2d-go tbn-go" data-act="ailq">算一下能投多少</button>';
       s4 += rule + '<details class="u2d-fold tbn-dai2" id="tbn-dai2"' + (daiFold ? " open" : "") + '><summary><span class="u2d-fsum">直接用 DAI 复投（余额 ' + f(S.dai, 2) + ' DAI）</span><span class="u2d-fmore">展开</span></summary><div class="u2d-fbody tbn-d2b">' + daiSlot + "</div></details>";
@@ -439,7 +439,7 @@
           say("OTC 现在没有能接的买单。可以先囤着，或者用 DAI 复投。", true); return;
         }
         var nq = mkQ(q, want);
-        return capFull(q.dai).then(function (full) { nq.full = full; ailQ = nq; draw(); say(""); }); // 官方今天额度满了：按钮换成「先换成 DAI」，上面先说明
+        return capFull(q.dai).then(function (full) { nq.full = full; ailQ = nq; draw(); say(""); }); // 官方今天额度满了：按钮换成「换成 DAI 复投」，上面先说明
       }, function () { busy = false; say("没读到 OTC 的买单，再点一次。", true); });
       return;
     }
@@ -536,8 +536,8 @@
       }
       /* 两个按钮分开（2026-12-03 复查后改）：
          「确认复投」(ailgo) = ① 按 OTC 现成买单换成 DAI ② 换到的 DAI 投进算力（留一点 DAI 付 Gas）；
-         「先换成 DAI」(ailswap，官方额度满了才出现) = 只做 ①，换完就结束——哪怕换完那一刻官方额度又放出来了，也不再弹授权、不弹「投入算力」，
-         因为页面上对客户说的是「只会先换成 DAI 放在你钱包里」。想投的自己再点「直接用钱包里的 DAI 复投」 */
+         「换成 DAI 复投」(ailswap，官方额度满了才出现；名字是站长 2026-12-27 定的) = 只做 ①，换完就结束——哪怕换完那一刻官方额度又放出来了，也不再弹授权、不弹「投入算力」，
+         因为按钮上方对客户写明了「先换成 DAI，下一场再来投」（这句别删：按钮上有「复投」两个字，不写清楚客户会以为已经投进去了）。想投的自己再点「直接用钱包里的 DAI 复投」 */
       if (kind === "ailgo" || kind === "ailswap") {
         if (!ailQ || ailQ.low) throw new Error("先点「算一下能投多少」");
         var plan = ailQ.p, want0 = ailQ.want, dai0 = ailQ.dai, minD = S.minDai || 0n, only = kind === "ailswap";

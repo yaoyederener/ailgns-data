@@ -40,7 +40,7 @@
   "当前买单仅够换 {0} AiLGNS，其余暂无法兑换。": "Current bids only cover {0} AiLGNS; the rest cannot be swapped right now.",
   "当前买单价偏低（低于市价 {0}% 以上），暂不建议兑换；可先囤币或直接用 DAI 复投。": "Current OTC bid is over {0}% below market price; hold your tokens or reinvest directly with DAI instead.",
   "官方今日复投额度已满：可先换成 DAI 放钱包，明日放出新额度后再直接投入。": "Today's official reinvest cap is full: you can swap to DAI now and deposit once tomorrow's cap opens.",
-  "仅把 AiLGNS 换成 DAI 存钱包，今日不投算力": "Swaps AiLGNS to DAI into your wallet only; does not deposit today.",
+  "换成 DAI 复投": "Swap to DAI to Reinvest",
   "钱包按步确认：换成 DAI → 投入官方算力": "Confirm step by step in wallet: Swap to DAI → Deposit to Power",
   "直接用 DAI 复投（余额 {0} DAI）": "Reinvest with DAI directly (Balance {0} DAI)",
   "展开": "Open",
