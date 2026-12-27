@@ -141,7 +141,7 @@
   "重查资格与 EOA": "Recheck Eligibility & EOA",
   "钱包 DAI ": "Wallet DAI ",
   "钱包余额 ≥ 500": "Balance ≥ 500 LGNS",
-  "钱包已连接 · 非锁窗随时可存入与全额秒提 DAI 押金": "Wallet connected · Deposit & instant-withdraw DAI anytime outside the 60s lock",
+  "钱包已连接 · 非锁窗随时可存入与全额秒提 DAI 押金": "Wallet connected · Deposit & instant-withdraw DAI anytime outside the 75s lock",
   "链上实测 · 绝不美化": "On-Chain Data · Unfiltered",
   "链上实测通过：": "On-Chain Verified: ",
   "链上实测：该地址当前存在合约代码/7702 委托（": "On-Chain Notice: This address still has code/7702 delegation (",
@@ -173,5 +173,13 @@
   "请打开 https://ailgns.dev/#/power 切到顶部「🔥 LGNS 销毁拼车 (11:59)」查看实时链上战况看板与风险说明：① 官方硬门槛：每天 11:59:00 仅 400 个名额（每号固定烧 500 LGNS 换 1,000 DAI 算力），需原钱包老质押 ≥ 20,000 LGNS、余额 ≥ 500 LGNS 且每 7 天限 1 次；② 近 5 日链上实测真相：散户单号直冲成功率仅 2.3%（12/27 已跌至 0%）、失败率 97.7%，且单次失败常白亏 140–200 DAI Gas，99.25% 名额被 100 万–120 万 gwei 的 7702 批量大包 1 秒抢空；③ 开源 7702 散户反垄断拼车（新加坡私人全节点 + 4 官方节点并发扇出）：把 30–55 户聚合打首块，高档出价领先时预期成功率约 80%–95%，若对手超封顶则失败（约 5%–20%，极端内卷期更高），但合约硬写死满额早退与失败严格 0 扣费、成功按实耗扣且绝不超用户亲笔 EIP-712 签名封顶，押金除 11:58:15–11:59:30 75 秒锁窗外随时全额秒提（11:57:30 截单）；④ 安全红线：本站永不索要私钥，需下载开源断网离线签名器（/burn7702-signer.html）彻底断网本地签出 3 条不含私钥的授权串，签完至 11:59:05 前勿动钱包防 Nonce 失效；不熟悉离线签名的新手请勿勉强参与，先看看板与性价比红绿灯避坑，发车后务必一键核验钱包已恢复纯净 EOA（eth_getCode == 0x）。": "Open https://ailgns.dev/#/power and switch to '🔥 LGNS Burn Pool (11:59)' for the live 5-day battleboard and risk disclosure: (1) Official hard rules: 400 slots/day at 11:59:00 UTC+8 (500 LGNS -> 1,000 DAI power), legacy stake >= 20,000 LGNS, balance >= 500 LGNS, once per 7 days; (2) 5-day reality: solo retail win rate is 2.3% (0% on Dec 27) with a 97.7% fail rate burning 140-200 DAI per miss, while 99.25% of slots go to 1.0M-1.2M gwei 7702 batch bots in 1s; (3) Open-source 7702 Retail Pool (Singapore private node + 4 official RPCs): batches 30-55 users (~80%-95% expected win rate when outbidding rivals, ~5%-20%+ fail risk if outbid), enforcing strict 0 DAI on miss/fail and capped actual-gas charging on fill, withdrawable anytime outside the 75s lock (11:58:15-11:59:30; queue locks at 11:57:30); (4) Security: never upload private keys — run /burn7702-signer.html strictly air-gapped, do not transact until 11:59:05, and verify eth_getCode == 0x afterward.",
   "120万 gwei · 封顶 340 DAI": "1.2M gwei · Cap 340 DAI",
   "130万 gwei · 封顶 365 DAI": "1.3M gwei · Cap 365 DAI",
-  "140万 gwei · 封顶 395 DAI": "1.4M gwei · Cap 395 DAI"
+  "140万 gwei · 封顶 395 DAI": "1.4M gwei · Cap 395 DAI",
+  "🔗 连接钱包 · 自查 4 项资格": "🔗 Connect Wallet · Check 4-Item Eligibility",
+  "🚀 开始 3 步拼车（零私钥上传）": "🚀 Start 3-Step Pool (Zero-Key Upload)",
+  "💳 存入 DAI 押金": "💳 Deposit DAI Collateral",
+  "↩️ 随时全额提现押金": "↩️ Withdraw Full Deposit Anytime",
+  "⬇️ 下载断网离线签名器 (.html)": "⬇️ Download Air-Gapped Signer (.html)",
+  "📋 复制今日参数": "📋 Copy Today's Params",
+  "⚡ 校验并入队（11:57:30 截单）": "⚡ Verify & Join Queue (Cutoff 11:57:30)",
+  "🔍 一键核验 EOA 纯净度": "🔍 Verify Clean EOA (0x)"
 }
