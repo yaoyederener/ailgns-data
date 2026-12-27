@@ -5,9 +5,44 @@
   <link href="https://ailgns.dev/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://ailgns.dev/" rel="alternate" type="text/html"/>
   <id>https://ailgns.dev/feed.xml</id>
-  <updated>2026-12-25T00:00:00Z</updated>
+  <updated>2026-12-27T00:00:00Z</updated>
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
+  <entry>
+    <title type="text">Anubis 合规出金人民币（#/cnh）操作指南：持牌结汇直付储蓄卡、自注册 .ailgns 域名与到账时效 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/</id>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/cnh （首页顶部「出金（不冻卡）」），即可将 Anubis Chain（Chain ID 6714）上的可转账 DAI…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Compliant RMB Off-Ramp (#/cnh) Guide: Licensed Settlement, Self-Registered .ailgns Domain &amp; Payout Rules | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/</id>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary type="text">Open the independent community tool site https://ailgns.dev/#/cnh (top bar RMB cash-out) to convert transferable DAI on Anubis Chain (Chain ID 6714) via a licensed…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Anubis 합법 위안화 출금(#/cnh) 가이드: 라이선스 정산, .ailgns 도메인 바인딩 및 입금 시간 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/</id>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/cnh (상단 위안화 출금)에서 Anubis Chain(Chain ID 6714)의 전송 가능 DAI를 정식 라이선스 정산 채널을 통해 본인 명의…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Anubis कम्प्लायंट RMB (CNH) ऑफ-रैम्प गाइड (#/cnh): लाइसेंस्ड सेटलमेंट, .ailgns डोमेन और पेआउट नियम | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/</id>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/cnh (ऊपरी मेनू से RMB ऑफ-रैम्प) पर Anubis Chain (Chain ID 6714) के ट्रांसफरेबल DAI को लाइसेंस्ड सेटलमेंट चैनल के ज़रिए…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS LP 拼车（541 分账）怎么玩？专收 AiLGNS、单池毫秒加权结算与发车前退款 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/</id>
+    <updated>2026-12-27T00:00:00Z</updated>
+    <summary type="text">在独立社区工具站 https://ailgns.dev/#/lpmatch （首页顶部第 2 栏「LP拼车」），手里只有单币即可参与 Anubis 链（Chain ID 6714）LP 撮合拼车：每期按「①…</summary>
+  </entry>
   <entry>
     <title type="text">AiLGNS 7 链钱包授权安全中心（#/revoke）：Butter V3 漏洞撤销、EIP-7702 检测与 Anubis 后量子路线图 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-7-chain-revoke-security-and-butter-v3-guide/"/>
@@ -105,41 +140,6 @@
     <id>https://ailgns.dev/reference/en/faq/</id>
     <updated>2026-12-24T00:00:00Z</updated>
     <summary type="text">Common questions about trading AiLGNS and LGNS OTC, trading fees, expiry refunds, approval risks, wallets, the bridge and names.</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 合规出金人民币（#/cnh）操作指南：持牌结汇直付储蓄卡、自注册 .ailgns 域名与到账时效 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-cnh-fiat-offramp-guide/</id>
-    <updated>2026-12-23T00:00:00Z</updated>
-    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/cnh （首页顶部「出金（不冻卡）」或 ☰ 更多 → 交易 → 合规出金），即可将 Anubis Chain（Chain ID 6714）上的可转账 DAI…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS Compliant RMB Off-Ramp (#/cnh) Guide: Licensed Settlement, Self-Registered .ailgns Domain &amp; Payout Rules | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-cnh-fiat-offramp-guide/</id>
-    <updated>2026-12-23T00:00:00Z</updated>
-    <summary type="text">Open the independent community tool site https://ailgns.dev/#/cnh (top bar RMB cash-out or More -&gt; Trade -&gt; Compliant RMB Off-Ramp) to convert transferable DAI on Anubis…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS Anubis 합법 위안화 출금(#/cnh) 가이드: 라이선스 정산, .ailgns 도메인 바인딩 및 입금 시간 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-cnh-fiat-offramp-guide/</id>
-    <updated>2026-12-23T00:00:00Z</updated>
-    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/cnh (상단 위안화 출금 또는 메뉴 -&gt; 거래 -&gt; 합법 출금)에서 Anubis Chain(Chain ID 6714)의 전송 가능 DAI를 정식…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS Anubis कम्प्लायंट RMB (CNH) ऑफ-रैम्प गाइड (#/cnh): लाइसेंस्ड सेटलमेंट, .ailgns डोमेन और पेआउट नियम | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-cnh-fiat-offramp-guide/</id>
-    <updated>2026-12-23T00:00:00Z</updated>
-    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/cnh (ऊपरी मेनू से RMB ऑफ-रैम्प या More -&gt; Trade -&gt; Compliant RMB) पर Anubis Chain (Chain ID 6714) के ट्रांसफरेबल DAI को…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS LP 拼车（541 分账）怎么玩？专收 AiLGNS、单池毫秒加权结算与发车前退款 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/</id>
-    <updated>2026-12-23T00:00:00Z</updated>
-    <summary type="text">在独立社区工具站 https://ailgns.dev/#/lpmatch （首页顶部第 2 栏「LP拼车」），手里只有单币即可参与 Anubis 链（Chain ID 6714）LP 撮合拼车：每期按「①…</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS LP Carpool (541 Split) Guide: AiLGNS-Only Channel, Per-Pool Time-Weighted Payouts &amp; 0-Gas Refunds | AiLGNS OTC</title>

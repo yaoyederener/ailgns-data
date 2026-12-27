@@ -1,7 +1,7 @@
 {
   "/": {
     "d": "2026-12-27",
-    "h": "2e437071b7d6b386a18bd0c85a8d2704b6024bd4b8b5be49a79abc9006678b53"
+    "h": "9e00fff05720734f2cd21320f042c6b1bbe850a883cffa30c5bf6ce84814f4d5"
   },
   "/reference/en/": {
     "d": "2026-12-25",
@@ -32,8 +32,8 @@
     "h": "4f3ab40d0a1c772e86f0ca34d391d4fbdf301f14cfacd253bf13f8f4eb8a7b91"
   },
   "/reference/en/ailgns-cnh-fiat-offramp-guide/": {
-    "d": "2026-12-23",
-    "h": "421dd6c96bfef2c6996db38a7313e369b293d9d3099499f6d63d6395f09b512b"
+    "d": "2026-12-27",
+    "h": "d22b128372161ec0d49ebce1e426698c6bdefc444c07c2573d871cc3cf9d58c9"
   },
   "/reference/en/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -384,8 +384,8 @@
     "h": "ce162bd7907949581054676362025cf0a4d600076a255e279dda31df7f267913"
   },
   "/reference/hi/ailgns-cnh-fiat-offramp-guide/": {
-    "d": "2026-12-23",
-    "h": "364477378e10807726ae60404f0443d1563e5d8c94f212baa75e06c31eaae092"
+    "d": "2026-12-27",
+    "h": "043599b25c00beb2fb28766a8ada300a40de7d6a2fa4844797b7e51b48844495"
   },
   "/reference/hi/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -712,8 +712,8 @@
     "h": "e73798122f809516e4b30ffbf8c98606113e6a659ef989d23da0e25e5e7fe4a6"
   },
   "/reference/ko/ailgns-cnh-fiat-offramp-guide/": {
-    "d": "2026-12-23",
-    "h": "20b383a350a256b4e195bf63fecb1d17df5af787e12d9e03a900db64a82d05de"
+    "d": "2026-12-27",
+    "h": "42b999661e5ba93d18a3ae6a5969a58020701af1e2f1cf6cf2d399f27e20940e"
   },
   "/reference/ko/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -1040,8 +1040,8 @@
     "h": "b10229a7183a8c11f8e464c83085d41089cdef3ddc82ad7274aacc0a546739fc"
   },
   "/reference/zh/ailgns-cnh-fiat-offramp-guide/": {
-    "d": "2026-12-23",
-    "h": "f5b4623918ddefc0b234efea98cdf2db6f4ac075d8ff564b904ee9ff668727de"
+    "d": "2026-12-27",
+    "h": "205b49f2dd57402591d5647b3ded1bf82d760d127ce97021e0abdab8134cf931"
   },
   "/reference/zh/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -1076,8 +1076,8 @@
     "h": "ccce23cac3cdb077d128f4871cd401263cf7d4dccdfc431e2e5f196543d09f5e"
   },
   "/reference/zh/ailgns-lp-match-single-token-carpool-guide/": {
-    "d": "2026-12-23",
-    "h": "bd57613398a0df0889bfcff87c14415016682a5b902685a4e3e0790a7821e786"
+    "d": "2026-12-27",
+    "h": "bc31e58ed2446096d6fafffab3f6dbe63ff9ee8939ff941524ca16804269767b"
   },
   "/reference/zh/ailgns-mutual-cover-protection-guide/": {
     "d": "2026-12-12",
