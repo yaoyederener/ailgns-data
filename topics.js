@@ -47,7 +47,6 @@
   var pendingMem = {};
   var myScanReachedEnd = false;
   var posFailedIds = {};
-  var cbRaf = 0;
   var cbListenersBound = false;
   var idbPromise = null;
   var TAB_ID = "t-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
@@ -444,48 +443,9 @@
     var safe = esc(str || "");
     return safe.replace(/(\d+月\d+日|\d{2}:\d{2}|\$[\d,]+(?:\.\d+)?|\d[\d,.]*\s*(?:DAI|AiLGNS|LGNS|USD|USDT|BTC|ETH|SOL)|池价|站上|突破|站稳)/g, '<span class="tm-nw">$1</span>');
   }
-  function avoidMobileCbOverlap() {
-    if (cbRaf) cancelAnimationFrame(cbRaf);
-    cbRaf = requestAnimationFrame(function () {
-      cbRaf = 0;
-      var cb = document.querySelector(".cb");
-      if (!cb) return;
-      if (!document.body.classList.contains("page-topics") || window.innerWidth > 760) {
-        cb.style.transform = "";
-        return;
-      }
-      cb.style.transform = "";
-      var cr = cb.getBoundingClientRect();
-      if (!cr.width || !cr.height) return;
-      var targets = document.querySelectorAll("#tm-root .tm-cd, #tm-root .tm-btn-yes, #tm-root .tm-btn-no, #tm-root .tm-btn-claim, #tm-root .tm-btn-refund");
-      function hits(shiftY) {
-        var top = cr.top + shiftY - 6;
-        var bot = cr.bottom + shiftY + 6;
-        var left = cr.left - 8;
-        var right = cr.right + 8;
-        for (var i = 0; i < targets.length; i++) {
-          var r = targets[i].getBoundingClientRect();
-          if (!r.width || !r.height) continue;
-          if (r.right > left && r.left < right && r.bottom > top && r.top < bot) return r;
-        }
-        return null;
-      }
-      if (!hits(0)) return;
-      var offsets = [-46, -64, -84, -104, -124, -148, -172];
-      for (var j = 0; j < offsets.length; j++) {
-        if (cr.top + offsets[j] > 120 && !hits(offsets[j])) {
-          cb.style.transform = "translateY(" + offsets[j] + "px)";
-          return;
-        }
-      }
-      cb.style.transform = "translateY(-64px)";
-    });
-  }
   function bindCbListeners() {
     if (cbListenersBound) return;
     cbListenersBound = true;
-    window.addEventListener("scroll", avoidMobileCbOverlap, { passive: true });
-    window.addEventListener("resize", avoidMobileCbOverlap, { passive: true });
     window.addEventListener("storage", function (ev) {
       if (!ev || !ev.key || ev.key.indexOf("tm:pend:6714:") !== 0) return;
       if (!ev.newValue) {
@@ -834,7 +794,6 @@
     var root = document.getElementById("tm-root");
     if (!root) return;
     root.innerHTML = renderHero() + renderFilters() + renderGrid() + renderTrust();
-    avoidMobileCbOverlap();
   }
 
   function refreshSingleMarket(marketId) {
@@ -1900,7 +1859,6 @@
   window.addEventListener("hashchange", function () {
     var tab = location.hash.replace(/^#\/?/, "").split("/")[0];
     document.body.classList.toggle("page-topics", tab === "topics");
-    avoidMobileCbOverlap();
   });
 
   function page(rid) {

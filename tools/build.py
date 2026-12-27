@@ -121,6 +121,19 @@ def syntax_check():
     if bad: sys.exit("❌ 前端 JS 语法错误（上线后这一页会卡死）：\n  " + "\n  ".join(bad))
     print("syntax ok: lib/ + functions/ + 前端 *.js")
 
+def service_button_check():
+    """💬 客服按钮查漏（站长 2026-12-27）：客户说有的页面找不到客服，定了全站每一页都在左下角。新页面又把它藏掉 / 挪走就打印提醒（不拦打包）。
+    真要例外先问站长，再把那一页的选择器加进 ok。"""
+    import re
+    css = re.sub(r"/\*.*?\*/", "", read("style.css"), flags=re.S)
+    ok = (".ddz-table", ".tm-sheet-bg", ".gp-wrap", ".is-rescue-adm", ".stl-page", ".otc-form-focus", ".tr2-bar", ".cb.open", ".cb.mini")
+    bad = []
+    for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if not re.search(r"(#cb|\.cb|\.cb-fab|\.cb-hide|\.cb-tab)(?![\w-])", sel) or sel.strip() == ".cb-tab" or any(k in sel for k in ok): continue
+        if re.search(r"display:\s*none|visibility:\s*hidden|left:\s*auto", body): bad.append(re.sub(r"\s+", " ", sel).strip())
+    if bad: print("⚠️ 客服按钮又被藏掉 / 挪走了（站长 2026-12-27：全站每一页都要在左下角）：\n   " + "\n   ".join(bad))
+    else: print("service button ok: 客服按钮每一页都在")
+
 def registry_check():
     """📍 地址查漏（站长 2026-11-09）：源码里出现的每个 0x 地址都要在 lib/addresses.js 登记（我们部署的进 ADDRESSES，第三方进 THIRD_PARTY），
     没登记的打印警告，防止部署了新合约 / 新钱包却没人盯余额。客户示例地址所在的文件（会员赠送名单、审核员名单、第三方库）不查。"""
@@ -584,6 +597,7 @@ def main():
     gen_routes()
     gen_domains()
     registry_check()
+    service_button_check()
     gen_rules()
     gen_code_facts()
     gen_faq()

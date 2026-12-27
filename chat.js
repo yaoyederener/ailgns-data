@@ -382,7 +382,7 @@
   function build() {
     root = el('<div class="cb" id="cb">' +
       '<button class="cb-fab" aria-label="在线客服"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"/><circle cx="9" cy="9.6" r="1.2" fill="#7027d9"/><circle cx="12" cy="9.6" r="1.2" fill="#7027d9"/><circle cx="15" cy="9.6" r="1.2" fill="#7027d9"/></svg><span>客服</span></button>' +
-      '<button class="cb-hide" type="button" aria-label="收起客服按钮">×</button><button class="cb-tab" type="button" aria-label="展开客服按钮">客服</button>' +
+      '<button class="cb-hide" type="button" aria-label="收起客服按钮">×</button><button class="cb-tab" type="button" aria-label="展开客服按钮"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"/><circle cx="9" cy="9.6" r="1.2" fill="#7027d9"/><circle cx="12" cy="9.6" r="1.2" fill="#7027d9"/><circle cx="15" cy="9.6" r="1.2" fill="#7027d9"/></svg><span>客服</span></button>' +
       '<section class="cb-panel" hidden aria-label="在线客服">' +
       '<header class="cb-head"><b>AiLGNS 客服</b><button class="cb-x" aria-label="关闭">×</button></header>' +
             '<div class="cb-list"></div>' +
@@ -407,7 +407,7 @@
     try {
       var MINI = "cb:mini", mini = function (on) { root.classList.toggle("mini", on); try { if (on) localStorage.setItem(MINI, "1"); else localStorage.removeItem(MINI); } catch (e) { /* 无痕模式 */ } };
       root.querySelector(".cb-hide").onclick = function (e) { e.stopPropagation(); mini(true); };
-      root.querySelector(".cb-tab").onclick = function () { mini(false); };
+      root.querySelector(".cb-tab").onclick = function () { mini(false); setTimeout(function () { if (!fab.getClientRects().length && panel.hidden) toggle(true); }, 0); }; // 交易所模式页只放小耳朵、没有大按钮：点了直接打开客服
       try { if (localStorage.getItem(MINI)) root.classList.add("mini"); } catch (e) { /* 无痕模式 */ }
     } catch (e) { /* 收不起来不影响客服本身 */ }
     if (window.AIL) window.AIL.chatOpen = function (q) { toggle(true); if (q && input) { input.value = q; input.focus(); } };
