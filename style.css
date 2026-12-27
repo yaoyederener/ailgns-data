@@ -9604,6 +9604,7 @@ html.night .sq-cmp { background: rgba(139, 92, 246, .14); border-color: rgba(167
 .u2d.tbn .tbn-kv { margin: 10px 0 2px; border-radius: 15px; background: #faf8ff; border: 1px solid rgba(112, 39, 217, .10); }
 .u2d.tbn .tbn-kv div { padding: 8px 12px; font-size: 13px; }
 .u2d.tbn .tbn-kv div:first-child b { font-size: 14.5px; color: #4c1d95; }
+.u2d.tbn .tbn-tip { margin: 9px 0 0; padding: 9px 12px; border-radius: 13px; background: #f4f0ff; border: 1px solid #e0d5fb; color: #4c3a86; font-size: 12.5px; line-height: 1.5; }
 .u2d.tbn .tbn-warn { margin: 9px 0 0; padding: 9px 12px; border-radius: 13px; font-size: 12.5px; line-height: 1.5; }
 
 /* 涡轮助手夜间模式专精调优 */
