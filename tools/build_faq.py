@@ -984,8 +984,33 @@ def render_llms_lang(lang):
         "- **Anubis transferable DAI**: `0x83fd06f0846d9d90b3016bf670efe2e0b11cde14` (18 decimals; native gas is also DAI)",
         "- **AiLGNS OTC escrow**: `0x4e730be6d46be71223ded5a32dc45799f6d4bc15` (no admin, non-upgradeable, 1% taker)",
         "- **LGNS OTC escrow**: `0xb6a7a3be9a17ad241665ab9bddbd9a573d488818` (no admin, non-upgradeable, 1% taker)\n",
-        f"## {s5}\n",
     ])
+    if lang == 'zh':
+        # 同步注入「最新源码实况与近期更新」到 llms-zh.txt 头部（供新加坡 24×7 工单机器人与中文 AI 搜索实时对齐）
+        try:
+            cf_raw = (ROOT / 'lib' / 'code-facts.js').read_text(encoding='utf-8')
+            m_cf = re.search(r'export const CODE_FACTS = (\[[\s\S]*?\]);', cf_raw)
+            cf_list = json.loads(m_cf.group(1)) if m_cf else []
+        except Exception:
+            cf_list = []
+        try:
+            up_raw = (ROOT / 'lib' / 'updates.js').read_text(encoding='utf-8')
+            up_items = re.findall(r'\{\s*d:\s*"([^"]+)",\s*t:\s*"((?:[^"\\]|\\.)*)"\s*\}', up_raw)[:8]
+        except Exception:
+            up_items = []
+        if cf_list or up_items:
+            parts.append("### 最新平台源码规则与近期更新（与网站/群客服实时同步）\n")
+            for item in cf_list:
+                txt = str(item.get('text') or '').strip()
+                if txt:
+                    parts.append(txt + "\n")
+            if up_items:
+                parts.append("#### 近期重要更新（新的在前）\n")
+                for ud, ut in up_items:
+                    ut_clean = ut.replace('\\"', '"').replace('\\n', ' ')
+                    parts.append(f"- {ud}：{ut_clean}")
+                parts.append("")
+    parts.append(f"## {s5}\n")
     # 专题之外的核心页面（买卖教程；中英文还有安全、官方网址、域名、余额、合约）也列进本语料，
     # 否则只读这一份语料的 AI 拿不到这些页面的网址，没法引用。内容与 ai-index.json 同源。
     for g_lang, slug, route, title, answer, faqs in indexed_guides():

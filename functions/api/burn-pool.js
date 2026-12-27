@@ -499,12 +499,17 @@ function panelKeyOk(req, env) {
   return !!(fbWant && safeEq(got, fbWant));
 }
 
+function getKV(env) {
+  return (env && (env.KV || env.TEAM_KV)) || null;
+}
+
 async function getConfig(env) {
+  const kv = getKV(env);
   const envPool = isAddr(env && env.BURN7702_POOL_ADDR) ? env.BURN7702_POOL_ADDR.toLowerCase() : "";
   const envDel = isAddr(env && env.BURN7702_DELEGATE_ADDR) ? env.BURN7702_DELEGATE_ADDR.toLowerCase() : "";
   let stored = null;
-  if (env && env.KV) {
-    try { stored = await env.KV.get(CFG_KEY, "json"); } catch (e) {}
+  if (kv) {
+    try { stored = await kv.get(CFG_KEY, "json"); } catch (e) {}
   }
   const poolAddr = envPool || (stored && isAddr(stored.poolAddr) ? stored.poolAddr.toLowerCase() : "");
   const delegateAddr = envDel || (stored && isAddr(stored.delegateAddr) ? stored.delegateAddr.toLowerCase() : "");
@@ -615,6 +620,7 @@ function publicTicketView(t) {
 
 export async function onRequestGet({ request, env }) {
   try {
+    const kv = getKV(env);
     const url = new URL(request.url);
     const addrQ = String(url.searchParams.get("a") || "").toLowerCase();
     const adminMode = String(url.searchParams.get("admin") || "").toLowerCase();
@@ -627,10 +633,10 @@ export async function onRequestGet({ request, env }) {
       let schedP = null;
       try { schedP = await readChainSchedule(cfgP.poolAddr); } catch (e) {}
       let statsP = DEFAULT_BATTLE_STATS, runsP = [], hbP = null;
-      if (env && env.KV) {
-        try { const s = await env.KV.get(STATS_KEY, "json"); if (s && Array.isArray(s.days) && s.days.length) statsP = s; } catch (e) {}
-        try { const rr = await env.KV.get(RUNS_KEY, "json"); if (Array.isArray(rr)) runsP = rr.slice(0, 20); } catch (e) {}
-        try { hbP = await env.KV.get(HB_KEY, "json"); } catch (e) {}
+      if (kv) {
+        try { const s = await kv.get(STATS_KEY, "json"); if (s && Array.isArray(s.days) && s.days.length) statsP = s; } catch (e) {}
+        try { const rr = await kv.get(RUNS_KEY, "json"); if (Array.isArray(rr)) runsP = rr.slice(0, 20); } catch (e) {}
+        try { hbP = await kv.get(HB_KEY, "json"); } catch (e) {}
       }
       const battleP = summarizeBattle(statsP);
       const defDay = schedP ? schedP.targetDay : Number((battleP.latest && battleP.latest.day) || 1);
@@ -638,8 +644,8 @@ export async function onRequestGet({ request, env }) {
       const reqDay = (Number.isSafeInteger(rawDayQ) && rawDayQ >= Math.max(1, defDay - 14) && rawDayQ <= defDay + 1) ? rawDayQ : defDay;
       let rawTicketsP = [];
       let ticketsReadError = false;
-      if (env && env.KV && reqDay > 0) {
-        try { rawTicketsP = await listDayTickets(env.KV, reqDay); } catch (e) { ticketsReadError = true; }
+      if (kv && reqDay > 0) {
+        try { rawTicketsP = await listDayTickets(kv, reqDay); } catch (e) { ticketsReadError = true; }
       }
       const sortStable = (a, b) => (Number(a.queuedAt || 0) - Number(b.queuedAt || 0)) || String(a.user).localeCompare(String(b.user));
       const sortedRawP = rawTicketsP.slice().sort(sortStable);
@@ -797,13 +803,13 @@ export async function onRequestGet({ request, env }) {
 
     let statsObj = DEFAULT_BATTLE_STATS;
     let runs = [];
-    if (env && env.KV) {
+    if (kv) {
       try {
-        const s = await env.KV.get(STATS_KEY, "json");
+        const s = await kv.get(STATS_KEY, "json");
         if (s && Array.isArray(s.days) && s.days.length) statsObj = s;
       } catch (e) {}
       try {
-        const rr = await env.KV.get(RUNS_KEY, "json");
+        const rr = await kv.get(RUNS_KEY, "json");
         if (Array.isArray(rr)) runs = rr.slice(0, 14);
       } catch (e) {}
     }
@@ -813,9 +819,14 @@ export async function onRequestGet({ request, env }) {
     // 守护进程只读探测（仅返回调度与队列摘要；实际发车必须调用 POST action=claim_day 锁定认领）
     if (isAdmin) {
       if (!sched) return jres({ ok: false, error: "链上排期读取失败，请重试" }, 503);
-      const dayParam = Number(url.searchParams.get("day") || 0);
-      const reqDay = dayParam > 0 ? dayParam : sched.targetDay;
-      const tickets = await listDayTickets(env && env.KV, reqDay);
+      const rawDayP = url.searchParams.get("day");
+      let reqDay = sched.targetDay;
+      if (rawDayP !== null && rawDayP !== "") {
+        const dp = Number(rawDayP);
+        if (!Number.isSafeInteger(dp) || dp <= 0) return jres({ ok: false, error: "day 参数非法" }, 400);
+        reqDay = dp;
+      }
+      const tickets = await listDayTickets(kv, reqDay);
       const active = tickets.filter((t) => t.state === "queued" || t.state === "claimed");
       return jres({
         ok: true,
@@ -834,9 +845,9 @@ export async function onRequestGet({ request, env }) {
     let queueUnavailable = false;
     let medianCapGwei = 0;
     let myTicket = null;
-    if (env && env.KV && sched) {
+    if (kv && sched) {
       try {
-        const tickets = await listDayTickets(env.KV, sched.targetDay);
+        const tickets = await listDayTickets(kv, sched.targetDay);
         const queued = tickets.filter((t) => t.state === "queued" || t.state === "claimed");
         queueCount = queued.length;
         if (queued.length) {
@@ -855,10 +866,10 @@ export async function onRequestGet({ request, env }) {
         if (isAddr(addrQ)) {
           let mine = tickets.find((t) => t.user === addrQ) || null;
           if (!mine && sched.currentDay !== sched.targetDay) {
-            mine = await env.KV.get(TPREFIX + String(sched.currentDay) + ":" + addrQ, "json");
+            mine = await kv.get(TPREFIX + String(sched.currentDay) + ":" + addrQ, "json");
           }
           if (!mine && sched.targetDay > 1) {
-            mine = await env.KV.get(TPREFIX + String(sched.targetDay - 1) + ":" + addrQ, "json");
+            mine = await kv.get(TPREFIX + String(sched.targetDay - 1) + ":" + addrQ, "json");
           }
           myTicket = publicTicketView(mine);
         }
@@ -896,7 +907,8 @@ export async function onRequestGet({ request, env }) {
 
 export async function onRequestPost({ request, env }) {
   try {
-    if (!env || !env.KV) return jres({ ok: false, error: "KV 未配置" }, 500);
+    const kv = getKV(env);
+    if (!kv) return jres({ ok: false, error: "KV 未配置" }, 500);
 
     const rawText = await request.text();
     if (!rawText || rawText.length > 32768) return jres({ ok: false, error: "请求体过大或为空" }, 413);
@@ -936,7 +948,7 @@ export async function onRequestPost({ request, env }) {
           : curCfg.signerSha256,
         updatedAt: Date.now(),
       };
-      await env.KV.put(CFG_KEY, JSON.stringify(next));
+      await kv.put(CFG_KEY, JSON.stringify(next));
       return jres({ ok: true, config: next });
     }
 
@@ -948,7 +960,7 @@ export async function onRequestPost({ request, env }) {
       }
       let ex;
       try {
-        ex = await env.KV.get(STATS_KEY, "json");
+        ex = await kv.get(STATS_KEY, "json");
       } catch (e) {
         return jres({ ok: false, error: "KV 读取战报历史失败，已中止写入请重试" }, 503);
       }
@@ -966,7 +978,7 @@ export async function onRequestPost({ request, env }) {
       byDay.set(Number(d.day), d);
       const merged = Array.from(byDay.values()).sort((a, b) => Number(a.day) - Number(b.day)).slice(-14);
       const next = { updatedAt: Date.now(), source: "onchain-verified", days: merged };
-      await env.KV.put(STATS_KEY, JSON.stringify(next));
+      await kv.put(STATS_KEY, JSON.stringify(next));
       return jres({ ok: true, days: merged.length });
     }
 
@@ -1022,7 +1034,7 @@ export async function onRequestPost({ request, env }) {
         lastClaimDai: numOrZero(body.lastClaimDai, 1e9, 4),
         lastClaimAt: Math.floor(numOrZero(body.lastClaimAt, 9e15)),
       };
-      await env.KV.put(HB_KEY, JSON.stringify(hbRec), { expirationTtl: 1800 });
+      await kv.put(HB_KEY, JSON.stringify(hbRec), { expirationTtl: 1800 });
       return jres({ ok: true, ts: hbRec.ts });
     }
 
@@ -1037,25 +1049,65 @@ export async function onRequestPost({ request, env }) {
       const claimKey = CLAIM_PREFIX + String(reqDay);
       let existingClaim;
       try {
-        existingClaim = await env.KV.get(claimKey, "json");
+        existingClaim = await kv.get(claimKey, "json");
       } catch (e) {
         return jres({ ok: false, error: "KV 读取认领快照失败，请重试" }, 503);
       }
       const sched = await readChainSchedule(cfg.poolAddr);
 
-      // 若该交易日已有持久化认领快照（包括排期刚切到次日后的崩溃恢复），直接原样返回原有序列表与原 claimId
+      // 幂等断点续写辅助：按已落盘快照并发分批推进全部入选/超额票据状态，全部成功后才将快照标为 complete（彻底解决中途失败状态分裂）
+      const commitClaimTransitions = async (snap) => {
+        const cId = snap.claimId;
+        const cAt = Number(snap.claimedAt || Date.now());
+        const selUsers = Array.isArray(snap.tickets) ? snap.tickets : [];
+        const ovUsers = Array.isArray(snap.overflowUsers) ? snap.overflowUsers : [];
+        const runBatched = async (items, fn) => {
+          for (let i = 0; i < items.length; i += 10) {
+            await Promise.all(items.slice(i, i + 10).map(fn));
+          }
+        };
+        await runBatched(selUsers, async (t) => {
+          const u = t && t.user ? String(t.user).toLowerCase() : "";
+          if (!u) return;
+          const tkKey = TPREFIX + String(reqDay) + ":" + u;
+          const cur = await kv.get(tkKey, "json");
+          if (cur && cur.state === "queued") {
+            cur.state = "claimed";
+            cur.claimId = cId;
+            cur.claimedAt = cAt;
+            await kv.put(tkKey, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+          }
+        });
+        await runBatched(ovUsers, async (uRaw) => {
+          const u = String(uRaw || "").toLowerCase();
+          if (!u) return;
+          const tkKey = TPREFIX + String(reqDay) + ":" + u;
+          const cur = await kv.get(tkKey, "json");
+          if (cur && cur.state === "queued") {
+            cur.state = "skipped";
+            cur.result = { won: false, chargedWei: "0", chargedDai: 0, reasonCode: 99, execTx: "", settleTx: "", note: "超过单批 55 户上限，0 扣费自动跳过", revokedClean: false };
+            await kv.put(tkKey, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+          }
+        });
+        const doneSnap = { ...snap, status: "complete" };
+        await kv.put(claimKey, JSON.stringify(doneSnap), { expirationTtl: TICKET_TTL });
+        return doneSnap;
+      };
+
+      // 若该交易日已有持久化认领快照：若上次落库中途中断（status === "pending"），先按原不可变快照幂等补写全部票据再标 complete
       if (existingClaim && Array.isArray(existingClaim.tickets)) {
+        const finalSnap = existingClaim.status === "pending" ? await commitClaimTransitions(existingClaim) : existingClaim;
         return jres({
           ok: true,
           idempotent: true,
           day: reqDay,
-          claimId: existingClaim.claimId,
-          poolAddr: existingClaim.poolAddr || cfg.poolAddr,
-          delegateAddr: existingClaim.delegateAddr || cfg.delegateAddr,
+          claimId: finalSnap.claimId,
+          poolAddr: finalSnap.poolAddr || cfg.poolAddr,
+          delegateAddr: finalSnap.delegateAddr || cfg.delegateAddr,
           poolReady: cfg.poolReady,
-          schedule: existingClaim.schedule || sched,
-          tickets: existingClaim.tickets,
-          overflowSkipped: Number(existingClaim.overflowSkipped || 0),
+          schedule: finalSnap.schedule || sched,
+          tickets: finalSnap.tickets,
+          overflowSkipped: Number(finalSnap.overflowSkipped || 0),
         });
       }
 
@@ -1067,7 +1119,7 @@ export async function onRequestPost({ request, env }) {
         return jres({ ok: false, error: "尚未到 T-35s 认领窗口（T-90s 至 T-35s 为 KV 传播安全缓冲期）", claimEarliestTs, blockTs: sched.blockTs }, 409);
       }
       const claimId = String(body.claimId || ("c-" + String(reqDay)));
-      const all = await listDayTickets(env.KV, reqDay);
+      const all = await listDayTickets(kv, reqDay);
       const sortStable = (a, b) => (Number(a.queuedAt || 0) - Number(b.queuedAt || 0)) || String(a.user).localeCompare(String(b.user));
       const alreadyClaimed = all.filter((t) => t.state === "claimed").sort(sortStable);
       const queued = all.filter((t) => t.state === "queued").sort(sortStable);
@@ -1080,8 +1132,9 @@ export async function onRequestPost({ request, env }) {
         toClaim.map((rec) => ({ ...rec, state: "claimed", claimId, claimedAt: nowMs }))
       ).sort(sortStable).slice(0, MAX_BATCH_SIZE);
 
-      // 先落盘不可变有序认领快照，再更新逐户票据状态（防中途失败导致重试重排）
-      const claimSnapshot = {
+      // 两阶段幂等落盘：先持久化 pending 不可变快照（含入选与超额名单），全量分批更新逐户票据成功后再标 complete
+      const pendingSnapshot = {
+        status: "pending",
         day: reqDay,
         claimId,
         claimedAt: nowMs,
@@ -1089,23 +1142,12 @@ export async function onRequestPost({ request, env }) {
         delegateAddr: cfg.delegateAddr,
         schedule: sched,
         tickets: claimedBatch,
+        overflowUsers: overflow.map((rec) => rec.user),
         overflowSkipped: overflow.length,
       };
-      await env.KV.put(claimKey, JSON.stringify(claimSnapshot), { expirationTtl: TICKET_TTL });
+      await kv.put(claimKey, JSON.stringify(pendingSnapshot), { expirationTtl: TICKET_TTL });
+      await commitClaimTransitions(pendingSnapshot);
 
-      for (let i = 0; i < toClaim.length; i++) {
-        const rec = toClaim[i];
-        rec.state = "claimed";
-        rec.claimId = claimId;
-        rec.claimedAt = nowMs;
-        await env.KV.put(TPREFIX + String(reqDay) + ":" + rec.user, JSON.stringify(rec), { expirationTtl: TICKET_TTL });
-      }
-      for (let i = 0; i < overflow.length; i++) {
-        const rec = overflow[i];
-        rec.state = "skipped";
-        rec.result = { won: false, chargedWei: "0", chargedDai: 0, reasonCode: 99, execTx: "", settleTx: "", note: "超过单批 55 户上限，0 扣费自动跳过", revokedClean: false };
-        await env.KV.put(TPREFIX + String(reqDay) + ":" + rec.user, JSON.stringify(rec), { expirationTtl: TICKET_TTL });
-      }
       return jres({
         ok: true,
         day: reqDay,
@@ -1161,7 +1203,7 @@ export async function onRequestPost({ request, env }) {
         const k = TPREFIX + String(item.day) + ":" + uAddr;
         let cur;
         try {
-          cur = await env.KV.get(k, "json");
+          cur = await kv.get(k, "json");
         } catch (e) {
           return jres({ ok: false, error: "KV 读取票据失败，已中止上报请重试" }, 503);
         }
@@ -1216,7 +1258,7 @@ export async function onRequestPost({ request, env }) {
               revokedClean: prevRes.revokedClean === true || item.revokedClean === true,
               note: item.note ? String(item.note).slice(0, 140) : String(prevRes.note || ""),
             };
-            await env.KV.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+            await kv.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
             updated.push(uAddr);
             continue;
           }
@@ -1237,7 +1279,7 @@ export async function onRequestPost({ request, env }) {
               revokedClean: nextRevokedClean,
               note: nextNote,
             };
-            await env.KV.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+            await kv.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
           }
           updated.push(uAddr);
           continue;
@@ -1260,7 +1302,7 @@ export async function onRequestPost({ request, env }) {
           revokedClean: item.revokedClean === true,
           note: String(item.note || "").slice(0, 140),
         };
-        await env.KV.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+        await kv.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
         updated.push(uAddr);
       }
 
@@ -1269,7 +1311,7 @@ export async function onRequestPost({ request, env }) {
       if (run && typeof run === "object" && Number.isSafeInteger(Number(run.day))) {
         let exRuns;
         try {
-          exRuns = await env.KV.get(RUNS_KEY, "json");
+          exRuns = await kv.get(RUNS_KEY, "json");
         } catch (e) {
           return jres({ ok: false, error: "KV 读取运行历史失败，已中止更新 RUNS_KEY 请重试" }, 503);
         }
@@ -1280,7 +1322,7 @@ export async function onRequestPost({ request, env }) {
         }
         const dedup = runs.filter((x) => !(Number(x.day) === Number(cleanRun.day) && String(x.execTx || "") === String(cleanRun.execTx || "")));
         dedup.unshift(cleanRun);
-        await env.KV.put(RUNS_KEY, JSON.stringify(dedup.slice(0, 30)));
+        await kv.put(RUNS_KEY, JSON.stringify(dedup.slice(0, 30)));
       }
       return jres({ ok: true, updated, missing });
     }
@@ -1302,7 +1344,7 @@ export async function onRequestPost({ request, env }) {
         return jres({ ok: false, error: "已进入开闸前 90 秒封窗，队列已锁定无法线上撤单；您仍可在 11:58:15 锁窗前于第一步提走 DAI 押金，合约会自动 0 扣费跳过本轮。" }, 409);
       }
       const k = TPREFIX + String(targetDay) + ":" + user;
-      const cur = await env.KV.get(k, "json");
+      const cur = await kv.get(k, "json");
       if (!cur) return jres({ ok: false, error: "未找到该日的入队记录" }, 404);
       if (cur.state !== "queued") {
         return jres({ ok: false, error: "当前票据状态为 " + cur.state + "，不可撤单" }, 409);
@@ -1317,7 +1359,7 @@ export async function onRequestPost({ request, env }) {
       const prevCanceled = Array.isArray(cur.canceledNonces) ? cur.canceledNonces.slice(-20) : [];
       if (!prevCanceled.includes(nonceTag)) prevCanceled.push(nonceTag);
       cur.canceledNonces = prevCanceled;
-      await env.KV.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+      await kv.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
       return jres({ ok: true, canceled: true });
     }
 
@@ -1365,7 +1407,7 @@ export async function onRequestPost({ request, env }) {
     // 动态市场底线校验（95% 近期中位 Gas × 295,000 gas × (1 + feeBps)，与合约和守护进程严格一致，避免受理必然被跳过的低价票）
     let statsForFloor = DEFAULT_BATTLE_STATS;
     try {
-      const s2 = await env.KV.get(STATS_KEY, "json");
+      const s2 = await kv.get(STATS_KEY, "json");
       if (s2 && Array.isArray(s2.days) && s2.days.length) statsForFloor = s2;
     } catch (e) {}
     const battleNow = summarizeBattle(statsForFloor);
@@ -1386,7 +1428,7 @@ export async function onRequestPost({ request, env }) {
     const myKey = TPREFIX + String(sched.targetDay) + ":" + user;
     const inNonceStr = String(vInt.iNonce);
     const inFp = ticketFingerprint(vBind.clean, vRev.clean, vInt.clean);
-    const prevTicket = await env.KV.get(myKey, "json");
+    const prevTicket = await kv.get(myKey, "json");
     const checkPrevConflict = (pt) => {
       if (!pt) return { ok: true, idempotent: false, canceledNonces: [] };
       const cList = Array.isArray(pt.canceledNonces) ? pt.canceledNonces.slice(-20) : [];
@@ -1414,7 +1456,7 @@ export async function onRequestPost({ request, env }) {
     const preCheck = checkPrevConflict(prevTicket);
     if (!preCheck.ok) return jres({ ok: false, error: preCheck.error }, preCheck.status);
     if (preCheck.idempotent) {
-      const exList = await listDayTickets(env.KV, sched.targetDay);
+      const exList = await listDayTickets(kv, sched.targetDay);
       const qCount = exList.filter((t) => t.state === "queued" || t.state === "claimed").length;
       return jres({ ok: true, queued: true, idempotent: true, targetDay: sched.targetDay, queueCount: qCount, ticket: publicTicketView(preCheck.existing) });
     }
@@ -1480,16 +1522,16 @@ export async function onRequestPost({ request, env }) {
     if (estNowTs >= sched.cutoffTs) {
       return jres({ ok: false, error: "链上校验期间已进入开闸前 90 秒封窗，请改报下一场次" }, 409);
     }
-    const latestPrev = await env.KV.get(myKey, "json");
+    const latestPrev = await kv.get(myKey, "json");
     const postCheck = checkPrevConflict(latestPrev);
     if (!postCheck.ok) return jres({ ok: false, error: postCheck.error }, postCheck.status);
     if (postCheck.idempotent) {
-      const exList = await listDayTickets(env.KV, sched.targetDay);
+      const exList = await listDayTickets(kv, sched.targetDay);
       const qCount = exList.filter((t) => t.state === "queued" || t.state === "claimed").length;
       return jres({ ok: true, queued: true, idempotent: true, targetDay: sched.targetDay, queueCount: qCount, ticket: publicTicketView(postCheck.existing) });
     }
 
-    const existing = await listDayTickets(env.KV, sched.targetDay);
+    const existing = await listDayTickets(kv, sched.targetDay);
     const activeOthers = existing.filter((t) => (t.state === "queued" || t.state === "claimed") && t.user !== user);
     if (activeOthers.length >= MAX_BATCH_SIZE) {
       return jres({ ok: false, error: "本场 55 户车队已满员，请明日再来或等后续扩容" }, 409);
@@ -1509,21 +1551,26 @@ export async function onRequestPost({ request, env }) {
       intent: vInt.clean,
       result: null,
     };
-    await env.KV.put(myKey, JSON.stringify(record), { expirationTtl: TICKET_TTL });
+    await kv.put(myKey, JSON.stringify(record), { expirationTtl: TICKET_TTL });
 
-    // 写后按确定性顺位复查：若并发竞态导致超 55 席且本户落于第 56+ 位，立即回滚清理并返回 409
-    const afterList = await listDayTickets(env.KV, sched.targetDay);
+    // 写后按确定性顺位复查：若并发竞态导致超 55 席或自身记录读回缺失，立即安全回滚并返回 409/503
+    const afterList = await listDayTickets(kv, sched.targetDay);
     const afterActive = afterList
       .filter((t) => t.state === "queued" || t.state === "claimed")
       .sort((a, b) => (Number(a.queuedAt || 0) - Number(b.queuedAt || 0)) || String(a.user).localeCompare(String(b.user)));
     const myRank = afterActive.findIndex((t) => t.user === user);
-    if (myRank >= MAX_BATCH_SIZE) {
-      if (latestPrev) {
-        await env.KV.put(myKey, JSON.stringify(latestPrev), { expirationTtl: TICKET_TTL });
-      } else {
-        await env.KV.delete(myKey);
-      }
-      return jres({ ok: false, error: "本场 55 户车队刚刚满员，请明日再来或等后续扩容" }, 409);
+    if (myRank < 0 || myRank >= MAX_BATCH_SIZE) {
+      try {
+        if (latestPrev) {
+          await kv.put(myKey, JSON.stringify(latestPrev), { expirationTtl: TICKET_TTL });
+        } else {
+          await kv.delete(myKey);
+        }
+      } catch (rbErr) {}
+      return jres(
+        { ok: false, error: myRank < 0 ? "队列写入同步延迟，请稍后重试" : "本场 55 户车队刚刚满员，请明日再来或等后续扩容" },
+        myRank < 0 ? 503 : 409
+      );
     }
 
     return jres({
