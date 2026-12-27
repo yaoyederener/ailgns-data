@@ -55,7 +55,7 @@ function readHashParam(name) {
   } catch (e) { return ""; }
 }
 
-function initialVer() { return "a"; }
+function initialVer() { return "l"; }
 function initialArt() { return "crystal"; }
 
 var MOUNT_SEQ = 0;
@@ -1797,22 +1797,21 @@ function mount(rid, init) {
 
     var kpisHtml = '<div class="zd-kpis">' +
       '<div class="zd-kpi"><span>有效创世总量</span><b>' + fm(activeGen, 0) + '</b><small>已销毁 ' + fm(CFG.burnedGenesis || 1637, 0) + '</small></div>' +
-      '<div class="zd-kpi"><span>沙盒已领盲盒</span><b>' + fm(claimedN, 0) + '</b><div class="zd-pbar"><i style="width:' + claimPct.toFixed(1) + '%"></i></div></div>' +
+      '<div class="zd-kpi"><span>沙盒已领盲盒</span><b>' + fm(claimedN, 0) + ' <em>/ ' + fm(activeGen, 0) + '</em></b><div class="zd-pbar"><i style="width:' + claimPct.toFixed(1) + '%"></i></div></div>' +
       '<div class="zd-kpi"><span>市场地板价</span><b>' + (floorAllIn > 0 ? (fm(floorAllIn, floorAllIn < 10 ? 2 : 0) + ' <em>DAI</em>') : "暂无挂单") + '</b><small>在售 ' + esc(st.listings.length) + ' 枚</small></div>' +
-      '<div class="zd-kpi accent"><span>累计成交额</span><b>' + fm(grossVolDai, grossVolDai > 0 && grossVolDai < 10 ? 2 : 0) + ' <em>DAI</em></b><small>已成交 ' + esc(st.trades ? st.trades.length : 0) + ' 笔</small></div>' +
+      '<div class="zd-kpi accent"><span>累计成交额</span><b>' + fm(grossVolDai, grossVolDai > 0 && grossVolDai < 10 ? 2 : 0) + ' <em>DAI</em></b><small>' + ((st.trades && st.trades.length > 0) ? ('已成交 ' + esc(st.trades.length) + ' 笔') : (grossVolDai > 0 ? '历史累计模拟成交' : '暂无成交记录')) + '</small></div>' +
     '</div>';
 
     var introHtml = '<div class="zd-eyebrow"><img class="zd-anubis-ic" src="icons/tokens/chain-anubis.png" alt="Anubis"><span>Anubis 创世域名专属空投 · 星穹琉璃典藏</span></div>' +
       '<h1>创世十二生肖<br><span>灵曜改名卡</span></h1>' +
-      '<p class="zd-sub">每枚有效创世免费领一张，点亮星座唤醒银蓝守护神，<span class="zd-nw">解锁一次创世更名。</span></p>' +
+      '<p class="zd-sub">每枚有效创世免费领一张，<span class="zd-nw">点亮星座唤醒银蓝守护神，</span><span class="zd-nw">解锁一次创世更名。</span></p>' +
       '<div class="zd-hero-acts">' +
         '<button type="button" class="tea-cta zd-cta" id="zd-go-airdrop">第一步：开启盲盒</button>' +
         '<button type="button" class="zd-sec-btn" id="zd-go-market">进入 NFT 交易市场</button>' +
       '</div>' +
-      '<div class="zd-hero-path">① 查资格开盲盒 → ② 选星座唤守护神 → ③ 免费改名 → ④ 市场流转</div>';
+      '<div class="zd-hero-path"><span>① 查资格开盲盒</span><i aria-hidden="true">→</i><span>② 选星座唤守护神</span><i aria-hidden="true">→</i><span>③ 免费改名</span><i aria-hidden="true">→</i><span>④ 市场流转</span></div>';
 
-    return '<section class="zd-hero ver-a">' +
-      '<i class="zd-corner tl"></i><i class="zd-corner tr"></i><i class="zd-corner bl"></i><i class="zd-corner br"></i>' +
+    return '<section class="zd-hero ver-l">' +
       '<div class="zd-hero-a-head">' + introHtml + '</div>' +
       '<div class="zd-hero-r zd-hero-a-art">' + stageHtml + '</div>' +
       '<div class="zd-hero-a-kpis">' + kpisHtml + '</div>' +
@@ -2049,7 +2048,7 @@ function mount(rid, init) {
             '<div class="zd-mkt-px"><div><strong>' + (bd.ok ? (fm(bd.total, 2) + ' <small>DAI</small>') : '报价异常') + '</strong><span>' + (bd.ok ? '一口价 · 即买即得' : '请刷新重试') + '</span></div>' +
               '<button type="button" class="zd-buy-pill" data-open-ord="' + esc(o.orderId) + '"' + (!bd.ok && !o.isMine ? ' disabled' : '') + '>' + (o.isMine ? "管理" : "买入") + '</button></div>' +
           '</div></article>';
-      }).join("") + '</div>' : '<div class="zd-empty">当前筛选条件下暂无在售藏品，请调整筛选条件。</div>') +
+      }).join("") + '</div>' : (st.listings.length ? '<div class="zd-empty">当前筛选条件下暂无符合条件的藏品，请调整上方筛选条件。</div>' : '<div class="zd-empty">当前市场暂无在售藏品，可点击右上角「挂单卖卡」上架您的生肖守护神。</div>')) +
     '</section>' +
     '<section class="zd-card tea-card zd-escrow-card">' +
       '<div class="zd-sec-hd"><div><h3>最新成交记录与链上托管</h3><p class="muted">沙盒模拟数据 · 上链后由无管理员智能合约原子托管交割，钱卡同步到账</p></div>' +
@@ -2091,7 +2090,7 @@ function mount(rid, init) {
 
     var bodyHtml = st.tab === "airdrop" ? renderAirdropTab() : (st.tab === "awaken" ? renderAwakenTab() : (st.tab === "rename" ? renderRenameTab() : renderMarketTab()));
 
-    A.app.innerHTML = '<div class="zd-page" id="zd-root" data-nolang="1" data-zd-ver="a" data-zd-art="crystal">' +
+    A.app.innerHTML = '<div class="zd-page" id="zd-root" data-nolang="1" data-zd-ver="l" data-zd-art="crystal">' +
       renderStudioBar() +
       renderHero(activeGen, claimedN, claimPct, floorAllIn, grossVolDai) +
       renderStepper() +
