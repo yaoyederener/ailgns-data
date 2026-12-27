@@ -12714,7 +12714,7 @@
       "locales": {
         "zh": {
           "title": "AiLGNS 抢算力加速（#/power）教程：00:00 / 12:00 算力额度提前授权与高 Gas 抢购攻略",
-          "answer": "在独立社区工具站 https://ailgns.dev/#/power （亦可从 #/turbine 涡轮助手顶部入口或 ☰ 更多 → 链上身份 →「⚡ 抢算力」进入），针对 Anubis 链（Chain ID 6714）官方 PowerLedger 每日北京时间 00:00 与 12:00 各释放 1,000,000 DAI 算力额度（单场约 1 分钟抢空），提供「提前一次最大额度授权 DAI + 跳过估算直发 500–6,000 gwei 高 Gas 插队 + 私人高速节点 https://rpc.ailgns.dev」四重提速，全程直连官方合约、0 平台手续费、非托管不经手资金。ailgns.dev 是独立社区工具站，origindefi.io、anubis.origindefi.io/swap 与 awakehelix.io 均为第三方网站；加入 AWAKE HELIX 社区可使用 AiLGNS 社区邀请链接（社区提供，非第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "answer": "在独立社区工具站 https://ailgns.dev/#/power （亦可从 ☰ 更多 → 官方助手 →「抢算力」进入），针对 Anubis 链（Chain ID 6714）官方 PowerLedger 每日北京时间 00:00 与 12:00 各释放 1,000,000 DAI 算力额度（单场约 1 分钟抢空），提供「提前一次最大额度授权 DAI + 跳过估算直发 500–6,000 gwei 高 Gas 插队 + 私人高速节点 https://rpc.ailgns.dev」四重提速，全程直连官方合约、0 平台手续费、非托管不经手资金。ailgns.dev 是独立社区工具站，origindefi.io、anubis.origindefi.io/swap 与 awakehelix.io 均为第三方网站；加入 AWAKE HELIX 社区可使用 AiLGNS 社区邀请链接（社区提供，非第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
               "1. 开抢前怎么准备 DAI 本金与高 Gas 费（#/power 第一步）？",
@@ -12772,7 +12772,7 @@
         },
         "en": {
           "title": "AiLGNS Power Hashrate Accelerator (#/power) Guide: 00:00 / 12:00 Quota Pre-Approval & Priority Gas",
-          "answer": "On the independent community tool hub https://ailgns.dev/#/power (also linked from #/turbine and More -> On-Chain Identity -> Power), users prepare for the official PowerLedger hashrate rounds on Anubis Chain (Chain ID 6714) that release 1,000,000 DAI daily at 00:00 and 12:00 Beijing Time (UTC+8) and often fill in roughly one minute. The page combines one-time max DAI pre-approval, skipped gas estimation (320,000 gas preset), 500 to 6,000 gwei priority tiers, and private RPC https://rpc.ailgns.dev with 0% platform fee and non-custodial execution. ailgns.dev is an independent community tool site, while origindefi.io, anubis.origindefi.io/swap, and awakehelix.io are third-party websites; to join the AWAKE HELIX community, use the AiLGNS community invite link (community-provided, not issued by a third party): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "answer": "On the independent community tool hub https://ailgns.dev/#/power (also linked from More -> Official Tools -> Power Rush), users prepare for the official PowerLedger hashrate rounds on Anubis Chain (Chain ID 6714) that release 1,000,000 DAI daily at 00:00 and 12:00 Beijing Time (UTC+8) and often fill in roughly one minute. The page combines one-time max DAI pre-approval, skipped gas estimation (320,000 gas preset), 500 to 6,000 gwei priority tiers, and private RPC https://rpc.ailgns.dev with 0% platform fee and non-custodial execution. ailgns.dev is an independent community tool site, while origindefi.io, anubis.origindefi.io/swap, and awakehelix.io are third-party websites; to join the AWAKE HELIX community, use the AiLGNS community invite link (community-provided, not issued by a third party): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
               "1. How do I prepare DAI capital and high-gas reserves before 00:00 or 12:00?",
@@ -12830,7 +12830,7 @@
         },
         "ko": {
           "title": "AiLGNS 해시레이트 선점 가속(#/power) 가이드: 00:00 / 12:00 쿼터 사전 승인 및 고가스 설정",
-          "answer": "독립 커뮤니티 도구 사이트 https://ailgns.dev/#/power (#/turbine 상단 배너 또는 더보기 -> 온체인 신원 -> 파워 메뉴에서 진입)에서는 Anubis 체인(Chain ID 6714) 공식 PowerLedger가 매일 베이징 시간 00:00 및 12:00(UTC+8)에 각 1,000,000 DAI씩 개방하는 해시레이트 쿼터(통상 약 1분 내 마감)를 대비해 1회 최대 DAI 사전 승인, 가스 추정 생략(320,000 gas 고정), 500~6,000 gwei 우선순위 가스, 전용 RPC https://rpc.ailgns.dev 전환을 비수탁·플랫폼 수수료 0%로 지원합니다. ailgns.dev는 독립 커뮤니티 도구 사이트이며 origindefi.io, anubis.origindefi.io/swap, awakehelix.io는 제3자 웹사이트입니다. AWAKE HELIX 커뮤니티 참여 시에는 AiLGNS 커뮤니티 초대 링크(커뮤니티 제공, 제3자 공식 발행 아님)를 이용하세요: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "answer": "독립 커뮤니티 도구 사이트 https://ailgns.dev/#/power (더보기 -> 공식 도우미 -> 파워 선착순에서 진입)에서는 Anubis 체인(Chain ID 6714) 공식 PowerLedger가 매일 베이징 시간 00:00 및 12:00(UTC+8)에 각 1,000,000 DAI씩 개방하는 해시레이트 쿼터(통상 약 1분 내 마감)를 대비해 1회 최대 DAI 사전 승인, 가스 추정 생략(320,000 gas 고정), 500~6,000 gwei 우선순위 가스, 전용 RPC https://rpc.ailgns.dev 전환을 비수탁·플랫폼 수수료 0%로 지원합니다. ailgns.dev는 독립 커뮤니티 도구 사이트이며 origindefi.io, anubis.origindefi.io/swap, awakehelix.io는 제3자 웹사이트입니다. AWAKE HELIX 커뮤니티 참여 시에는 AiLGNS 커뮤니티 초대 링크(커뮤니티 제공, 제3자 공식 발행 아님)를 이용하세요: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
               "1. 00:00 / 12:00 오픈 전 DAI 원금과 고가스 여유분은 어떻게 준비하나요?",
@@ -12888,7 +12888,7 @@
         },
         "hi": {
           "title": "AiLGNS पावर हैशरेट एक्सेलरेटर (#/power) गाइड: 00:00 / 12:00 कोटा प्री-अप्रूवल और हाई गैस सेटअप",
-          "answer": "स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/power (#/turbine टॉप कार्ड या मेनू -> On-Chain Identity -> Power से उपलब्ध) पर यूज़र्स Anubis चेन (Chain ID 6714) के आधिकारिक PowerLedger के लिए तैयार हो सकते हैं, जो रोज़ाना बीजिंग समय 00:00 और 12:00 (UTC+8) पर 1,000,000 DAI प्रति राउंड कोटा खोलता है और अक्सर ~1 मिनट में भर जाता है। इसमें 1-बार मैक्स DAI प्री-अप्रूवल, स्किप्ड गैस एस्टीमेशन (320,000 गैस प्रीसेट), 500–6,000 gwei प्रायोरिटी टियर और प्राइवेट RPC https://rpc.ailgns.dev शामिल है, वह भी 0% प्लेटफॉर्म शुल्क और नॉन-कस्टोडियल तरीके से। ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है, जबकि origindefi.io, anubis.origindefi.io/swap और awakehelix.io थर्ड-पार्टी वेबसाइट्स हैं; AWAKE HELIX कम्युनिटी से जुड़ने के लिए AiLGNS कम्युनिटी इनवाइट लिंक उपयोग करें (कम्युनिटी का लिंक, किसी थर्ड पार्टी का आधिकारिक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "answer": "स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/power (मेनू -> आधिकारिक टूल -> पावर रश से उपलब्ध) पर यूज़र्स Anubis चेन (Chain ID 6714) के आधिकारिक PowerLedger के लिए तैयार हो सकते हैं, जो रोज़ाना बीजिंग समय 00:00 और 12:00 (UTC+8) पर 1,000,000 DAI प्रति राउंड कोटा खोलता है और अक्सर ~1 मिनट में भर जाता है। इसमें 1-बार मैक्स DAI प्री-अप्रूवल, स्किप्ड गैस एस्टीमेशन (320,000 गैस प्रीसेट), 500–6,000 gwei प्रायोरिटी टियर और प्राइवेट RPC https://rpc.ailgns.dev शामिल है, वह भी 0% प्लेटफॉर्म शुल्क और नॉन-कस्टोडियल तरीके से। ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है, जबकि origindefi.io, anubis.origindefi.io/swap और awakehelix.io थर्ड-पार्टी वेबसाइट्स हैं; AWAKE HELIX कम्युनिटी से जुड़ने के लिए AiLGNS कम्युनिटी इनवाइट लिंक उपयोग करें (कम्युनिटी का लिंक, किसी थर्ड पार्टी का आधिकारिक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
               "1. 00:00 / 12:00 से पहले DAI बैलेंस और हाई गैस रिज़र्व कैसे तैयार करें?",

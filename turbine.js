@@ -90,7 +90,7 @@
      额度满了官方回 "PowerLedger: daily DAI deposit cap reached"；这一条检查排在扣款前面，没授权也试得出来（2026-12-03 额度真满时链上试过）。
      用 AiLGNS 复投是「先换成 DAI、再投」：额度满了照常能换（站长 2026-12-03「满了也换币」），但页面先说明白「今天只会换成 DAI、投不进算力」，换完也不再发授权；
      直接用 DAI 复投的，满了就不发授权、直接说明。读不出来 / 别的原因不过，都当「没满」，交给后面的正常流程去报 */
-  var CAP_TXT = "本场官方复投总额度已经抢满，暂时投不进去。每天北京时间 00:00、12:00 各放 100 万 DAI 新额度，可去「抢算力」专页提前授权 + 高 Gas 插队；你的币没有动。";
+  var CAP_TXT = "本场官方复投总额度已经抢满，暂时投不进去。每天北京时间 00:00、12:00 各放 100 万 DAI 新额度，可去左上角「更多」里的「抢算力」提前授权 + 高 Gas 插队；你的币没有动。";
   function capFull(amt) {
     return A.rpc("eth_call", [{ from: account, to: LEDGER, data: SEL.participate + u(amt > 0n ? amt : 10n ** 18n) }, "latest"])
       .then(function () { return false; }, function (e) { return /daily DAI deposit cap/i.test(String((e && (e.message || e.reason)) || e || "")); });
@@ -325,8 +325,7 @@
     // 第 4 步：复投或囤币（复投置顶标「推荐」，囤币紧随其下；页面绝不出现「卖出」）
     if (!daiStr) { var ld = mem("dai"); try { if (ld && BigInt(ld) > 0n && BigInt(ld) <= S.dai) daiStr = plain(BigInt(ld), 2); } catch (e) {} }
     var rateX = S.rate ? (S.rate / 10000) : 0;
-    var pwrCta = '<a class="tbn-pwr-cta" href="#/power"><span class="tbn-pwr-ci">⚡</span><span class="tbn-pwr-cm"><b>去「抢算力」倒计时加速</b><small>每天 00:00 / 12:00 放额度 · 提前授权 + 高 Gas 极速抢入</small></span><span class="tbn-pwr-ca">进入 →</span></a>';
-    var rule = (rateX ? '<p class="tbn-hint">1 DAI = ' + rateX + ' 算力 · 每天 00:00 / 12:00 放额度</p>' : "") + pwrCta;
+    var rule = (rateX ? '<p class="tbn-hint">1 DAI = ' + rateX + ' 算力 · 每天 00:00 / 12:00 放额度</p>' : "");
     var daiSlot = '<div class="u2d-box tbn-slot"><div class="u2d-bh"><span class="u2d-tag from"><i></i>投入 DAI</span><span class="u2d-balr">余额 <b>' + f(S.dai, 2) + '</b><button type="button" class="u2d-max" data-act="daiall">全部</button></span></div>' +
       '<div class="u2d-bm"><input id="tbn-dai" class="u2d-num" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(daiStr) + '">' + tokBadge("dai", "DAI") + '</div></div>' +
       '<button type="button" class="u2d-go tbn-go" data-act="invest">授权并投入算力</button><p class="tbn-hint">钱包确认 2 次（授权 DAI + 投入算力）</p>';
@@ -341,7 +340,7 @@
         s4 += '<div class="tbn-kv"><div><span>换出 AiLGNS</span><b>' + f(ailQ.tok, 6) + ' AiLGNS</b></div><div><span>约换 DAI</span><b>' + fd(ailQ.dai) + ' DAI</b></div>' + (pw > 0n ? '<div><span>预计记算力</span><b>约 ' + f(pw, 2) + '</b></div>' : "") + '</div>' +
           (ailQ.short ? '<p class="tbn-warn">当前买单仅够换 ' + f(ailQ.tok, 6) + " AiLGNS，其余暂无法兑换。</p>" : "") +
           (ailQ.low ? '<p class="tbn-warn">当前买单价偏低（低于市价 10% 以上），暂不建议兑换；可先囤币或直接用 DAI 复投。</p>'
-            : ailQ.full ? '<p class="tbn-warn">本场官方复投额度已满：可先换成 DAI 放钱包，下一场 00:00 / 12:00 去「抢算力」专页提前授权极速抢入。</p>' +
+            : ailQ.full ? '<p class="tbn-warn">本场官方复投额度已满：可先换成 DAI 放钱包，下一场 00:00 / 12:00 去左上角「更多」里的「抢算力」提前授权极速抢入。</p>' +
               '<button type="button" class="u2d-go tbn-go" data-act="ailswap">先换成 DAI</button><p class="tbn-hint">仅把 AiLGNS 换成 DAI 存钱包，今日不投算力</p>'
             : '<button type="button" class="u2d-go tbn-go" data-act="ailgo">确认复投</button><p class="tbn-hint">钱包按步确认：换成 DAI → 投入官方算力</p>');
       } else s4 += '<button type="button" class="u2d-go tbn-go" data-act="ailq">算一下能投多少</button>';
@@ -560,7 +559,7 @@
         }).then(function (r) {
           if (!r) return;
           ailQ = null; ailStr = ""; ailEdited = false;
-          if (only) return done("✅ 已换到 " + fd(r.got) + " DAI，在你钱包里，这次没有投进算力。每天 00:00 / 12:00 放新额度，可去「抢算力」专页提前授权并加速抢入。");
+          if (only) return done("✅ 已换到 " + fd(r.got) + " DAI，在你钱包里，这次没有投进算力。每天 00:00 / 12:00 放新额度，可去左上角「更多」里的「抢算力」提前授权并加速抢入。");
           return bal(DAI, account).then(function (have) {
             var inv = r.got; if (have - inv < GAS_KEEP) inv = have > GAS_KEEP ? have - GAS_KEEP : 0n;
             if (inv <= 0n || (minD > 0n && inv < minD)) return done("✅ 已换到 " + fd(r.got) + " DAI，在你钱包里。" + (minD > 0n ? "不够官方每次最少 " + f(minD, 2) + " DAI，" : "") + "这次没投进算力。");
@@ -574,7 +573,7 @@
             }).then(function () { return K().send(LEDGER, SEL.participate + u(inv), say, "DAI 投入算力"); })
               .then(function () { return done("✅ 用 " + f(r.paid, 6) + " AiLGNS 换到 " + fd(r.got) + " DAI，已投入算力 " + fd(inv) + " DAI。"); },
                 function (e) {
-                  if (e && e.capFull) return done("✅ 已换到 " + fd(r.got) + " DAI，在你钱包里。本场官方复投总额度已抢满，这次没投进算力；下一场 00:00 / 12:00 可去「抢算力」专页提前授权加速抢入。");
+                  if (e && e.capFull) return done("✅ 已换到 " + fd(r.got) + " DAI，在你钱包里。本场官方复投总额度已抢满，这次没投进算力；下一场 00:00 / 12:00 可去左上角「更多」里的「抢算力」提前授权加速抢入。");
                   return done("⚠️ AiLGNS 已经换成 " + fd(r.got) + " DAI，在你钱包里；投入算力这一步没成功：" + K().niceError(e) + " 这些 DAI 之后可以展开「直接用钱包里的 DAI 复投」再投。");
                 });
           });
@@ -628,8 +627,6 @@
       '<span class="u2d-live"><i></i><em>官方合约直连</em></span></div>' +
       '<div id="tbn-deck"></div></header>' +
       '<div class="tbn-body">' +
-      '<a class="tbn-pwr-banner" href="#/power"><span class="tbn-pwr-ico">⚡</span><span class="tbn-pwr-txt"><b>抢算力 · 倒计时加速<em>热门</em></b><small>每天 00:00 / 12:00 放额度 · 提前授权 + 高 Gas 极速抢入</small></span><span class="tbn-pwr-go">去抢 →</span></a>' +
-      '<a class="tbn-pwr-banner tbn-earn-banner" href="#/earn"><span class="tbn-pwr-ico tbn-earn-ico">💧</span><span class="tbn-pwr-txt"><b>流动性助手 · 单币一键挖矿<em>300%年化</em></b><small>手里只有 DAI / AiLGNS / LGNS 也能自动配平加 LP · 质押 · 0 税拆池</small></span><span class="tbn-pwr-go tbn-earn-go">去参与 →</span></a>' +
       '<div id="tbn-box"></div>' +
       '<section class="u2d-card u2d-faq"><details><summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>合约与规则说明</span></summary>' +
       '<p class="note">① 全程直连官方合约，本站 0 手续费、不经手资金；DAI 授权仅按当次数量批准。</p>' +

@@ -1,7 +1,7 @@
 {
   "/": {
     "d": "2026-12-27",
-    "h": "9e00fff05720734f2cd21320f042c6b1bbe850a883cffa30c5bf6ce84814f4d5"
+    "h": "59bc1556397a9a16856dd7dd3b7d680ed650f7217b0c1fcbcd27774d428ade37"
   },
   "/reference/en/": {
     "d": "2026-12-25",
@@ -100,8 +100,8 @@
     "h": "e4ce6fa190de248c9a88dc902451466cd67b10be23c71bf6de80d5f3302acded"
   },
   "/reference/en/ailgns-power-hashrate-accelerator-guide/": {
-    "d": "2026-12-21",
-    "h": "bd5209a4856adb62135b3c803089587177a7b14ce79fa37af6bbb40973db42bf"
+    "d": "2026-12-27",
+    "h": "5f6e6217f2c817a06cca9572f70b1d9d51e9a0930516a88bd79d4f998ebc6c01"
   },
   "/reference/en/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-12",
@@ -448,8 +448,8 @@
     "h": "83cd3d03308ec8a2923bad483d8084800066a74c118587a0bb09f21f488fb0d9"
   },
   "/reference/hi/ailgns-power-hashrate-accelerator-guide/": {
-    "d": "2026-12-21",
-    "h": "af1632cf1a16cfca98ae89c4862dd1e4eda9bf5437e3e18ba96d2d1c8cd2ee42"
+    "d": "2026-12-27",
+    "h": "5e4bbdfe8d37166888959ec022afb4ff2b63ca65d34c3089b7360c808045449e"
   },
   "/reference/hi/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-12",
@@ -776,8 +776,8 @@
     "h": "c1edd7af45db2faa2ff5e7ede29a7ef3586265f8fcbe6be6aac05bfa0ac5cf75"
   },
   "/reference/ko/ailgns-power-hashrate-accelerator-guide/": {
-    "d": "2026-12-21",
-    "h": "9689737410c28fba3b63e8a74162ea25f7364249bf01b7b66ec5107e30f7bf63"
+    "d": "2026-12-27",
+    "h": "26deb9ab369205e614a3023c97ef3c6bae497cddf8082fd0667efe0ec6f6083e"
   },
   "/reference/ko/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-12",
@@ -1108,8 +1108,8 @@
     "h": "ea68063b82b0de1e17596edb5c808cee3fe7460320a9584da118b33a075297ce"
   },
   "/reference/zh/ailgns-power-hashrate-accelerator-guide/": {
-    "d": "2026-12-21",
-    "h": "ccf79940f0fbe6558732494d6e25ff69e1e839d0916463caedfafb5ac578f340"
+    "d": "2026-12-27",
+    "h": "95f29b7bdfeb01954e596881a4c87371721894efa90d689c8f05e04f36e0e3c7"
   },
   "/reference/zh/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-12",
