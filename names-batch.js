@@ -5,10 +5,420 @@
 (function () {
   var A = window.AIL;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  var picked = {}, avail = {}, mode = "num", busy = false, simple = false, one = false; /* one = 🔮 只注册 1 个（站长 2026-11-24：「注册域名还要有 1 个通道，奖金进入每日预言家奖池，客户可以选择注册一个」）。规则没变：10 分钟内只注册 1 个本来就不算极速票、70% 记进每日奖池（lib/fast.js 的凑对规则 + lib/oracle.js allotOf），这里只是给它一个看得见的入口 */ /* simple = 极简买票窗口（从极速预言家「去买票」进来） */
+  var picked = Object.create(null), avail = Object.create(null), mode = "num", busy = false, simple = false, one = false;
+  var activePend = [], activePendAcct = "", stackAuth = null, cancelBusy = false, watchMeta = null;
+  var openSeq = 0, paneSeq = 0, candSeq = 0, botStatusSeq = 0; // 会话/模式/候选/拉取版本号
+  var watchGaveUp = Object.create(null), finishedIds = Object.create(null);
+  var slowPollTimer = null, lockRedrawTimer = null, provRetryTimer = null;
+  var MAX_ROBOT_NAMES = 2000;
+  var PROV_PEND_TTL = 1500000; // 25 分钟（大于服务端 20 分钟自动作废窗）
+  var REAL_PEND_TTL = 86400000; // 24 小时（服务端明确终态即清）
+  var TX_LOCK_TTL = 45000; // 跨标签页可视化锁 TTL（12 秒续期，最长持有 10 分钟）
+  var TX_LOCK_MAX_MS = 600000;
+  var KNOWN_PENDING = { pending: 1, queued: 1, working: 1 };
+  var KNOWN_TERMINAL = { done: 1, cancelled: 1, expired: 1 };
+  var activeLock = null, lockSeq = 0;
+  function lowAddr(a) { return String(a || "").toLowerCase(); }
+  function curWallet() { try { return lowAddr(H().account()); } catch (e) { return ""; } }
+  function sameWallet(a) { var c = curWallet(); return !!c && c === lowAddr(a); }
+  function pendPrefix(a) { return "nb:p:" + lowAddr(a) + ":"; }
+  function pendItemKey(a, k) { return pendPrefix(a) + String(k || ""); }
+  function txLockKey(a) { return "nb:txlock:" + lowAddr(a); }
+  function isProvisionalItem(o) { return !!(o && (o._provisional || String(o.id || "").indexOf("prov:") === 0)); }
+  function hasProvisionalPend(arr) {
+    var xs = arr || activePend;
+    for (var i = 0; i < xs.length; i++) if (isProvisionalItem(xs[i])) return true;
+    return false;
+  }
+  function isPendingState(st) { return !!(st && KNOWN_PENDING[st]); }
+  function isTerminalState(st) { return !!(st && KNOWN_TERMINAL[st]); }
+  function parseRegOrderList(j) {
+    if (!j || typeof j !== "object" || j.error || !Array.isArray(j.list)) return null;
+    return j.list;
+  }
+  function normTs(ts) {
+    var v = Number(ts);
+    if (!(v > 0) || !isFinite(v)) return Date.now();
+    if (v > 1e9 && v < 1e12) v = v * 1000;
+    var now = Date.now();
+    if (v < 1700000000000 || v > now + 300000) return now;
+    return v;
+  }
+  function genNonce() {
+    var s = Date.now().toString(36);
+    try {
+      var b = new Uint8Array(6); crypto.getRandomValues(b);
+      for (var i = 0; i < b.length; i++) s += (b[i] % 36).toString(36);
+    } catch (e) { s += Math.random().toString(36).slice(2, 8); }
+    return s;
+  }
+  var TAB_ID = "t_" + genNonce();
+  // ---------- 按单分键持久 pending（杜绝多标签整数组互相覆盖与先删后写空窗） ----------
+  function loadLocalPend(a) {
+    var addr = lowAddr(a); if (!addr) return [];
+    var pfx = pendPrefix(addr), out = [], now = Date.now(), keys = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(pfx) === 0) keys.push(k);
+      }
+      keys.forEach(function (k) {
+        try {
+          var o = JSON.parse(localStorage.getItem(k) || "null");
+          var ttl = isProvisionalItem(o) ? PROV_PEND_TTL : REAL_PEND_TTL;
+          if (!o || !o.id || typeof o.t !== "number" || now - o.t >= ttl) {
+            try { localStorage.removeItem(k); } catch (e2) {}
+            return;
+          }
+          out.push(o);
+        } catch (e1) {}
+      });
+    } catch (e) { return []; }
+    out.sort(function (x, y) { return (y.t || 0) - (x.t || 0); });
+    return out;
+  }
+  function saveOnePend(a, item) {
+    var addr = lowAddr(a);
+    if (!addr || !item || !item.id) return false;
+    var k = pendItemKey(addr, item.nonce || item.id);
+    try {
+      localStorage.setItem(k, JSON.stringify(item));
+      var back = JSON.parse(localStorage.getItem(k) || "null");
+      return !!(back && back.id === item.id && (!item.nonce || back.nonce === item.nonce));
+    } catch (e) { return false; }
+  }
+  function dropLocalPend(a, id, nonce) {
+    var addr = lowAddr(a);
+    if (!addr || (!id && !nonce)) return;
+    var pfx = pendPrefix(addr), rm = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf(pfx) !== 0) continue;
+        try {
+          var o = JSON.parse(localStorage.getItem(k) || "null");
+          if (o && ((id && o.id === id) || (nonce && o.nonce === nonce))) rm.push(k);
+        } catch (e1) {}
+      }
+      rm.forEach(function (k) { try { localStorage.removeItem(k); } catch (e2) {} });
+    } catch (e) {}
+  }
+  // ---------- 原子跨标签页互斥锁（Web Locks 主锁 + IndexedDB 事务备锁 + localStorage 实时可视标记，绝无 noop 放行） ----------
+  function readTxLock(a) {
+    var addr = lowAddr(a); if (!addr) return null;
+    try {
+      var o = JSON.parse(localStorage.getItem(txLockKey(addr)) || "null");
+      if (!o || !o.owner || typeof o.t !== "number" || Date.now() - o.t >= TX_LOCK_TTL || (typeof o.born === "number" && Date.now() - o.born >= TX_LOCK_MAX_MS)) {
+        return null;
+      }
+      return o;
+    } catch (e) { return null; }
+  }
+  function getOtherTabLock(a) {
+    var o = readTxLock(a);
+    return (o && o.owner !== TAB_ID) ? o : null;
+  }
+  function reconcileOrphanLock(a) {
+    var addr = lowAddr(a); if (!addr) return;
+    var o = getOtherTabLock(addr);
+    if (!o || Date.now() - o.t < 2000) return;
+    if (!(navigator.locks && typeof navigator.locks.query === "function")) return;
+    navigator.locks.query().then(function (st) {
+      var name = "ailgns:nb:tx:" + addr;
+      var held = (st && st.held || []).some(function (x) { return x && x.name === name; });
+      if (held) return;
+      var cur = readTxLock(addr);
+      if (cur && cur.owner === o.owner && cur.seq === o.seq) {
+        try { localStorage.removeItem(txLockKey(addr)); } catch (e) {}
+        if (box) sum();
+      }
+    }).catch(function () {});
+  }
+  function openLockDb() {
+    return new Promise(function (resolve, reject) {
+      if (typeof indexedDB === "undefined") return reject(new Error("no idb"));
+      var req = indexedDB.open("ailgns_nb_locks", 1);
+      req.onupgradeneeded = function () {
+        if (!req.result.objectStoreNames.contains("locks")) req.result.createObjectStore("locks", { keyPath: "a" });
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onblocked = function () { reject(new Error("idb blocked")); };
+      req.onerror = function () { reject(req.error || new Error("idb open fail")); };
+    });
+  }
+  function acquireIdbLock(addr, kind, seq) {
+    return openLockDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction("locks", "readwrite"), st = tx.objectStore("locks"), ok = false;
+        var g = st.get(addr);
+        g.onsuccess = function () {
+          var cur = g.result, now = Date.now();
+          if (cur && cur.owner !== TAB_ID && now - cur.t < TX_LOCK_TTL && (!cur.born || now - cur.born < TX_LOCK_MAX_MS)) {
+            ok = false; return;
+          }
+          st.put({ a: addr, owner: TAB_ID, kind: kind, seq: seq, t: now, born: now });
+          ok = true;
+        };
+        tx.oncomplete = function () { db.close(); resolve(ok); };
+        tx.onerror = tx.onabort = function () { db.close(); reject(tx.error || new Error("idb tx fail")); };
+      });
+    });
+  }
+  function touchIdbLock(addr, seq) {
+    openLockDb().then(function (db) {
+      var tx = db.transaction("locks", "readwrite"), st = tx.objectStore("locks"), g = st.get(addr);
+      g.onsuccess = function () {
+        var cur = g.result;
+        if (cur && cur.owner === TAB_ID && cur.seq === seq) { cur.t = Date.now(); st.put(cur); }
+      };
+      tx.oncomplete = tx.onerror = tx.onabort = function () { db.close(); };
+    }).catch(function () {});
+  }
+  function releaseIdbLock(addr, seq) {
+    openLockDb().then(function (db) {
+      var tx = db.transaction("locks", "readwrite"), st = tx.objectStore("locks"), g = st.get(addr);
+      g.onsuccess = function () {
+        var cur = g.result;
+        if (cur && cur.owner === TAB_ID && cur.seq === seq) st.delete(addr);
+      };
+      tx.oncomplete = tx.onerror = tx.onabort = function () { db.close(); };
+    }).catch(function () {});
+  }
+  function markTxLock(addr, kind, seq, viaIdb) {
+    var key = txLockKey(addr), now = Date.now();
+    var rec = { owner: TAB_ID, kind: kind, seq: seq, t: now, born: now };
+    try {
+      localStorage.setItem(key, JSON.stringify(rec));
+      var back = JSON.parse(localStorage.getItem(key) || "null");
+      if (!back || back.owner !== TAB_ID || back.seq !== seq) return false;
+    } catch (e) { return false; }
+    releaseTxLock();
+    var timer = setInterval(function () {
+      if (!activeLock || activeLock.key !== key || activeLock.seq !== seq) { clearInterval(timer); return; }
+      if (Date.now() - activeLock.born >= TX_LOCK_MAX_MS) { releaseTxLock(seq); return; }
+      try {
+        var cur = JSON.parse(localStorage.getItem(key) || "null");
+        if (cur && cur.owner === TAB_ID && cur.seq === seq) {
+          cur.t = Date.now();
+          localStorage.setItem(key, JSON.stringify(cur));
+          if (viaIdb) touchIdbLock(addr, seq);
+        }
+      } catch (e3) {}
+    }, 12000);
+    activeLock = { a: addr, key: key, seq: seq, born: now, timer: timer, viaIdb: !!viaIdb };
+    return true;
+  }
+  function ownsTxLock(a, seq) {
+    var addr = lowAddr(a);
+    if (!activeLock || !seq || activeLock.seq !== seq || activeLock.a !== addr) return false;
+    var now = Date.now();
+    if (now - activeLock.born >= TX_LOCK_MAX_MS) { releaseTxLock(seq); return false; }
+    try {
+      var cur = JSON.parse(localStorage.getItem(txLockKey(addr)) || "null");
+      if (!cur || cur.owner !== TAB_ID || cur.seq !== seq) return false;
+      // Web Locks 主路径由浏览器原生独占持有，后台节流不误判失锁，同时顺手续期可视标记
+      if (!activeLock.viaIdb) {
+        if (now - cur.t >= 10000) { cur.t = now; localStorage.setItem(txLockKey(addr), JSON.stringify(cur)); }
+        return true;
+      }
+      return now - cur.t < TX_LOCK_TTL;
+    } catch (e) { return false; }
+  }
+  function touchActiveLock(a, seq) {
+    if (!activeLock || !seq || activeLock.seq !== seq || activeLock.a !== lowAddr(a)) return;
+    var now = Date.now();
+    activeLock.born = now;
+    try {
+      var cur = JSON.parse(localStorage.getItem(activeLock.key) || "null");
+      if (cur && cur.owner === TAB_ID && cur.seq === seq) {
+        cur.t = now; cur.born = now;
+        localStorage.setItem(activeLock.key, JSON.stringify(cur));
+        if (activeLock.viaIdb) touchIdbLock(activeLock.a, seq);
+      }
+    } catch (e) {}
+  }
+  function assertAcctAndLock(a, seq) {
+    if (!sameWallet(a)) throw new Error("检测到钱包账号已切换或断开，为防误扣已中止，请重新确认");
+    if (!ownsTxLock(a, seq)) throw new Error("跨标签页防重复锁已失效，为防重复扣款已中止，请核对排队状态后重试");
+  }
+  function releaseTxLock(expectSeq) {
+    if (!activeLock) return;
+    if (expectSeq !== undefined && activeLock.seq !== expectSeq) return;
+    var lk = activeLock;
+    activeLock = null;
+    if (lk.timer) clearInterval(lk.timer);
+    try {
+      var cur = JSON.parse(localStorage.getItem(lk.key) || "null");
+      if (cur && cur.owner === TAB_ID && cur.seq === lk.seq) localStorage.removeItem(lk.key);
+    } catch (e) {}
+    if (lk.viaIdb) releaseIdbLock(lk.a, lk.seq);
+  }
+  function withTxLock(a, kind, fn) {
+    var addr = lowAddr(a);
+    if (!addr) return Promise.reject(new Error("请先连接钱包"));
+    var seq = ++lockSeq;
+    var runLocked = function (viaIdb) {
+      if (!markTxLock(addr, kind, seq, viaIdb)) {
+        if (viaIdb) releaseIdbLock(addr, seq);
+        return Promise.reject(new Error("浏览器本地存储不可用，无法写入防重复扣款锁，请退出无痕模式或清理存储后重试（未扣款）"));
+      }
+      return Promise.resolve().then(function () { return fn(seq); }).then(
+        function (v) { releaseTxLock(seq); return v; },
+        function (e) { releaseTxLock(seq); throw e; }
+      );
+    };
+    if (navigator.locks && typeof navigator.locks.request === "function") {
+      return navigator.locks.request("ailgns:nb:tx:" + addr, { mode: "exclusive", ifAvailable: true }, function (lock) {
+        if (!lock) return Promise.reject(new Error("当前钱包在另一标签页正在发起付款或机器人委托，请先完成该页操作，切勿重复扣款"));
+        return runLocked(false);
+      });
+    }
+    if (typeof indexedDB !== "undefined") {
+      return acquireIdbLock(addr, kind, seq).then(function (ok) {
+        if (!ok) throw new Error("当前钱包在另一标签页正在发起付款或机器人委托，请先完成该页操作，切勿重复扣款");
+        return runLocked(true);
+      }, function () {
+        throw new Error("浏览器安全锁存储不可用，为防重复扣款已中止，请退出无痕模式后重试（未扣款）");
+      });
+    }
+    return Promise.reject(new Error("当前浏览器不支持跨标签防重复锁，请换用常规浏览器后重试（未扣款）"));
+  }
+  function pendIdsKey(arr) {
+    return (arr || []).map(function (o) { return o && o.id ? String(o.id) : ""; }).filter(Boolean).sort().join(",");
+  }
+  function isStackAllowed(a, arr) {
+    var addr = lowAddr(a);
+    if (!stackAuth || !addr || hasProvisionalPend(arr)) return false;
+    return stackAuth.acct === addr && stackAuth.idsKey === pendIdsKey(arr);
+  }
+  function syncActiveWallet(a) {
+    var addr = lowAddr(a);
+    if (addr && activePendAcct && activePendAcct !== addr) {
+      activePend = loadLocalPend(addr);
+      stackAuth = null;
+      watchGaveUp = Object.create(null);
+      finishedIds = Object.create(null);
+      jpNo = false; jpAsk = ""; jpAskAt = 0;
+      watchId = ""; watchBox = null; watchMeta = null;
+    }
+    if (addr) activePendAcct = addr;
+  }
+  // ---------- 安全票数目标写入（R3-5）与 /api/batch-mark 持久化补报队列（R3-3） ----------
+  function writeFxPend(addr, baseVal, addTk) {
+    var me0 = lowAddr(addr);
+    if (!me0 || !Number.isSafeInteger(baseVal) || baseVal < 0 || !Number.isSafeInteger(addTk) || addTk <= 0) return false;
+    try {
+      var old = JSON.parse(localStorage.getItem("fx:pend") || "null");
+      var oldOk = old && old.a === me0 && typeof old.t === "number" && Date.now() - old.t < 180000 && Number.isSafeInteger(old.target) && old.target >= 0;
+      var from = oldOk ? Math.max(old.target, baseVal) : baseVal;
+      var target = from + addTk;
+      if (!Number.isSafeInteger(target) || target < addTk) return false;
+      localStorage.setItem("fx:pend", JSON.stringify({ a: me0, target: target, n: addTk, t: Date.now() }));
+      var back = JSON.parse(localStorage.getItem("fx:pend") || "null");
+      return !!(back && back.a === me0 && back.target === target);
+    } catch (e) { return false; }
+  }
+  function bmQueueKey(a) { return "nb:bm:" + lowAddr(a); }
+  function loadBmQueue(a) {
+    var addr = lowAddr(a); if (!addr) return [];
+    try {
+      var arr = JSON.parse(localStorage.getItem(bmQueueKey(addr)) || "[]");
+      if (!Array.isArray(arr)) return [];
+      var now = Date.now();
+      return arr.filter(function (x) { return x && x.k && Array.isArray(x.names) && x.names.length && typeof x.t === "number" && now - x.t < 86400000; }).slice(0, 20);
+    } catch (e) { return []; }
+  }
+  function saveBmQueue(a, arr) {
+    var addr = lowAddr(a); if (!addr) return;
+    try {
+      if (arr && arr.length) localStorage.setItem(bmQueueKey(addr), JSON.stringify(arr.slice(0, 20)));
+      else localStorage.removeItem(bmQueueKey(addr));
+    } catch (e) {}
+  }
+  function postBatchMarkOnce(addr, names, key) {
+    return fetch("/api/batch-mark", {
+      method: "POST",
+      keepalive: true,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ a: addr, names: names }),
+    }).then(function (r) {
+      if (!r.ok) throw new Error("bm status " + r.status);
+      var left = loadBmQueue(addr).filter(function (x) { return x.k !== key; });
+      saveBmQueue(addr, left);
+      return true;
+    });
+  }
+  function reportBatchMark(a, names) {
+    var addr = lowAddr(a);
+    var clean = Array.isArray(names) ? names.filter(function (x) { return typeof x === "string" && x; }) : [];
+    if (!addr || !clean.length) return Promise.resolve(false);
+    var key = clean.slice().sort().join(",");
+    var q = loadBmQueue(addr).filter(function (x) { return x.k !== key; });
+    q.unshift({ k: key, names: clean, t: Date.now() });
+    saveBmQueue(addr, q);
+    return postBatchMarkOnce(addr, clean, key).catch(function () {
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          postBatchMarkOnce(addr, clean, key).then(function () { resolve(true); }, function () { resolve(false); });
+        }, 1800);
+      });
+    });
+  }
+  function flushBatchMarkQueue(a) {
+    var addr = lowAddr(a || curWallet()); if (!addr) return;
+    var q = loadBmQueue(addr);
+    q.forEach(function (item) {
+      postBatchMarkOnce(addr, item.names, item.k).catch(function () {});
+    });
+  }
+  // 将已注册/已提交名字立即标记为不可再选并同步 DOM（不触发异步 drawCand 覆盖完成按钮）
+  function markUsedNames(ns, targetBox) {
+    if (!Array.isArray(ns) || !ns.length) return;
+    var used = Object.create(null);
+    ns.forEach(function (n) { if (typeof n === "string" && n) { delete picked[n]; avail[n] = 0; used[n] = 1; } });
+    var root = targetBox || box;
+    if (!root) return;
+    try {
+      root.querySelectorAll("input[data-n]").forEach(function (inp) {
+        var nm = inp.getAttribute("data-n");
+        if (!used[nm]) return;
+        inp.checked = false;
+        inp.disabled = true;
+        var li = inp.closest ? inp.closest("li") : null;
+        if (li) {
+          li.classList.add("off");
+          var tag = li.querySelector("i");
+          if (tag) { tag.className = "nb-no"; tag.textContent = "已有人"; }
+        }
+      });
+    } catch (e) {}
+  }
+  window.addEventListener("storage", function (ev) {
+    if (!box) return;
+    var k = ev && ev.key;
+    if (k && k.indexOf("nb:p:") !== 0 && k.indexOf("nb:txlock:") !== 0) return;
+    var acct = curWallet(); if (!acct) return;
+    syncActiveWallet(acct);
+    if (!k || k.indexOf(pendPrefix(acct)) === 0) {
+      var loc = loadLocalPend(acct), byId = {}, byNonce = {};
+      loc.forEach(function (o) { byId[o.id] = o; if (o.nonce) byNonce[o.nonce] = o; });
+      activePend = loc.concat(activePend.filter(function (o) { return o && !o._local && !isProvisionalItem(o) && !byId[o.id] && !(o.nonce && byNonce[o.nonce]); }));
+      if (hasProvisionalPend(activePend)) stackAuth = null;
+      sum();
+      botStatus();
+    } else if (k === txLockKey(acct)) {
+      sum();
+    }
+  });
+  window.addEventListener("pagehide", function () { releaseTxLock(); });
   function H() { return A.nm; } // names.js 暴露的内部函数（yearPrice、valid、register 等）
   function price(n) { return H().yearPrice(n); }
-  function list() { return Object.keys(picked); }
+  function list() {
+    if (!cands.length) return [];
+    var set = Object.create(null);
+    cands.forEach(function (n) { set[n] = 1; });
+    return Object.keys(picked).filter(function (n) { return picked[n] && set[n] && avail[n] === 1; });
+  }
   function total() { return list().reduce(function (t, n) { return t + price(n); }, 0); }
 
   // ---------- 数字号码生成（站长 2026-11-14：不固定 5 位。f.len = 几位数，0 = 每个随机 5～10 位；5 位及以上都是便宜档 5 DAI） ----------
@@ -37,15 +447,28 @@
     }
     return out;
   }
-  // ---------- 可用性批查 ----------
+  // ---------- 可用性批查（自动按 100 个分片 + 会话版本守卫 + 防双回调） ----------
   function check(names, cb) {
-    var need = names.filter(function (n) { return avail[n] === undefined; });
-    if (!need.length) return cb();
-    fetch("/api/name-check?n=" + encodeURIComponent(need.slice(0, 100).join(","))).then(function (r) { return r.json(); }).then(function (j) {
-      Object.keys(j.ok || {}).forEach(function (n) { avail[n] = j.ok[n] ? 1 : 0; });
-      (j.bad || []).forEach(function (n) { avail[n] = -1; });
-      cb();
-    }).catch(function () { cb("查询失败，稍后再试"); });
+    var myOpen = openSeq, called = false;
+    var done = function (err) { if (called) return; called = true; setTimeout(function () { cb(err); }, 0); };
+    var need = names.filter(function (n, i) { return avail[n] === undefined && names.indexOf(n) === i; }).slice(0, MAX_ROBOT_NAMES);
+    if (!need.length) return done();
+    var idx = 0;
+    (function nextChunk() {
+      if (myOpen !== openSeq) return done();
+      var slice = need.slice(idx, idx + 100);
+      if (!slice.length) return done();
+      idx += 100;
+      fetch("/api/name-check?n=" + encodeURIComponent(slice.join(","))).then(function (r) {
+        if (!r.ok) throw new Error("bad status");
+        return r.json();
+      }).then(function (j) {
+        if (myOpen !== openSeq) return done();
+        Object.keys((j && j.ok) || {}).forEach(function (n) { avail[n] = j.ok[n] ? 1 : 0; });
+        ((j && j.bad) || []).forEach(function (n) { avail[n] = -1; });
+        nextChunk();
+      }).catch(function () { done("查询失败，稍后再试"); });
+    })();
   }
   // ---------- 界面 ----------
   var box = null;
@@ -67,22 +490,49 @@
      注册完点按钮只关窗口、把当前页面刷新一下（票数、资格跟着变），不跳到域名页 */
   var stay = false;
   function backHome() { try { window.dispatchEvent(new Event("hashchange")); } catch (e) { /* 刷不了就等页面自己更新 */ } }
+  function askSync(msg) {
+    if (typeof A.sure === "function") {
+      var r = A.sure(msg);
+      if (typeof r === "boolean") return r;
+    }
+    return confirm(msg);
+  }
+  function clearSlowTimers() {
+    if (slowPollTimer) { clearTimeout(slowPollTimer); slowPollTimer = null; }
+    if (lockRedrawTimer) { clearTimeout(lockRedrawTimer); lockRedrawTimer = null; }
+    if (provRetryTimer) { clearTimeout(provRetryTimer); provRetryTimer = null; }
+  }
+  function closeModal() {
+    if (busy && !askSync("正在提交或注册，关了的话已注册的照样有效，没注册的不会扣钱。确定关闭？")) return;
+    if (!busy && watchId && !askSync("机器人仍在处理当前委托，关闭窗口不会取消排队（请勿退出后再重复下单）。确定先关闭？")) return;
+    openSeq++;
+    clearSlowTimers();
+    watchId = ""; watchBox = null; watchMeta = null;
+    if (box) { box.remove(); box = null; }
+  }
   function open(opt) {
     if (box) box.remove();
+    clearSlowTimers();
+    openSeq++; paneSeq++; candSeq++; botStatusSeq++;
     simple = !!(opt && opt.tickets); one = !simple && !!(opt && opt.one); stay = !!(opt && opt.stay);
-    picked = {}; mode = simple ? "tk" : "quick";
+    cands = []; picked = Object.create(null); avail = Object.create(null); mode = simple ? "tk" : "quick";
+    var curAcct = curWallet();
+    activePendAcct = curAcct;
+    activePend = curAcct ? loadLocalPend(curAcct) : [];
+    stackAuth = null; watchGaveUp = Object.create(null); cancelBusy = false; watchId = ""; watchBox = null; watchMeta = null;
+    if (curAcct) flushBatchMarkQueue(curAcct);
     if (simple) {
-      cands = [];
       box = document.createElement("div"); box.className = "modal nb-modal";
       box.innerHTML = '<div class="modal-box nb-box"><div class="card-head"><h2>🎟 买极速预言家的票</h2><button type="button" class="ghost" id="nb-x" style="padding:4px 12px">关闭</button></div>' +
         '<div id="nb-pane"></div>' +
         '<div class="nb-cand" id="nb-cand"></div>' +
         '<div class="nb-foot"><div class="nb-sum" id="nb-sum"></div><button type="button" class="nm-go" id="nb-go" disabled>付款</button><button type="button" class="nm-go nb-bot" id="nb-bot" disabled>🤖 交给机器人代点</button></div><p class="muted nb-botst" id="nb-botst"></p>' +
         '<p class="muted nb-st" id="nb-st"></p>' +
-        '<p class="muted nb-note">自己点付款：买完票马上能用。交给机器人代点：几个名字一般半分钟左右注册完（下面有进度条），注册完票就能用。只用 DAI 付。</p></div>';
+        '<p class="muted nb-note">自己点付款：买完票马上能用。交给机器人代点：几个名字一般半分钟左右注册完（下面有实时进度条）；未开工可随时点取消排队，排队超 20 分钟自动作废不扣款。只用 DAI 付。</p></div>';
       document.body.appendChild(box);
-      document.getElementById("nb-x").onclick = function () { if (busy && !(A.sure || confirm)("正在注册，关了的话已注册的照样有效，没注册的不会扣钱。确定关闭？")) return; box.remove(); box = null; };
+      document.getElementById("nb-x").onclick = closeModal;
       pane(); drawCand();
+      if (busy) say("⏳ 上一次钱包确认尚未结束，请先在钱包完成或取消后再操作");
       return;
     }
     box = document.createElement("div"); box.className = "modal nb-modal";
@@ -90,13 +540,14 @@
       (one ? '<div class="seg nb-seg nb-seg3"><button type="button" data-m="quick" class="on">🎲 随机</button><button type="button" data-m="own">✍️ 自己填</button><button type="button" data-m="ai">🤖 AI 起名</button></div>' : '<div class="seg nb-seg"><button type="button" data-m="quick" class="on">🎲 随机</button><button type="button" data-m="num">🔢 挑号码</button><button type="button" data-m="ai">🤖 AI 起名</button><button type="button" data-m="own">✍️ 自己填</button></div>') +
       '<div id="nb-pane"></div>' +
       '<div class="nb-cand" id="nb-cand"></div>' +
-      '<div class="nb-foot"><div class="nb-sum" id="nb-sum">还没选</div><button type="button" class="nm-go" id="nb-go" disabled>注册选中的</button>' + (one ? "" : '<button type="button" class="nm-go nb-bot" id="nb-bot" disabled>🤖 交给机器人代点</button>') + '</div>' + (one ? "" : '<p class="muted nb-botst" id="nb-botst"></p>') +
+      '<div class="nb-foot"><div class="nb-sum" id="nb-sum">还没选</div><button type="button" class="nm-go" id="nb-go" disabled>注册选中的</button>' + (one ? "" : '<button type="button" class="nm-go nb-bot" id="nb-bot" disabled>🤖 交给机器人代点</button>') + '</div><p class="muted nb-botst" id="nb-botst"></p>' +
       '<p class="muted nb-st" id="nb-st"></p>' +
-      (one ? '<p class="muted nb-note">每注册 1 个给 5 次每日预言家预测。只用 DAI 付，钱包确认 2 次（授权 1 次 + 注册 1 次）。想拿极速票，请到「极速预言家」页买票。</p></div>' : '<p class="muted nb-note">便宜档 <b>5 DAI / 年</b>：中文 3 字及以上、英文数字 5 位及以上。3 位英文 640、4 位 160、中文 2 字 50。批量只用 DAI 付，中途停了已注册的照样有效。<br>🤖 <b>交给机器人代点</b>：你只确认 2 次，机器人替你逐个注册，名字直接归你；被人抢先的不扣钱。结果发到站内信。</p></div>');
+      (one ? '<p class="muted nb-note">每注册 1 个给 5 次每日预言家预测。只用 DAI 付，钱包确认 2 次（授权 1 次 + 注册 1 次）。想拿极速票，请到「极速预言家」页买票。</p></div>' : '<p class="muted nb-note">便宜档 <b>5 DAI / 年</b>：中文 3 字及以上、英文数字 5 位及以上。3 位英文 640、4 位 160、中文 2 字 50。批量只用 DAI 付，中途停了已注册的照样有效。<br>🤖 <b>交给机器人代点</b>：你只确认 2 次，机器人替你逐个注册，名字直接归你；未开工可随时取消排队，超 20 分钟自动作废不扣钱。结果发到站内信。</p></div>');
     document.body.appendChild(box);
-    document.getElementById("nb-x").onclick = function () { if (busy && !(A.sure || confirm)("正在注册，关了的话已注册的照样有效，没注册的不会扣钱。确定关闭？")) return; box.remove(); box = null; };
-    box.querySelectorAll(".nb-seg button").forEach(function (b) { b.onclick = function () { if (busy) return; mode = b.getAttribute("data-m"); box.querySelectorAll(".nb-seg button").forEach(function (x) { x.classList.toggle("on", x === b); }); if (one) { cands = []; picked = {}; say(""); drawCand(); } /* 只注册 1 个：换一种挑法就清掉上一个 */ pane(); }; });
+    document.getElementById("nb-x").onclick = closeModal;
+    box.querySelectorAll(".nb-seg button").forEach(function (b) { b.onclick = function () { if (busy) return; paneSeq++; mode = b.getAttribute("data-m"); box.querySelectorAll(".nb-seg button").forEach(function (x) { x.classList.toggle("on", x === b); }); if (one) { candSeq++; cands = []; picked = Object.create(null); say(""); drawCand(); } /* 只注册 1 个：换一种挑法就清掉上一个 */ pane(); }; });
     pane(); drawCand();
+    if (busy) say("⏳ 上一次钱包确认尚未结束，请先在钱包完成或取消后再操作");
   }
   function say(t, bad) { var el = document.getElementById("nb-st"); if (el) { el.textContent = t || ""; el.className = "muted nb-st" + (bad ? " nm-bad" : ""); } }
   function pane() {
@@ -110,15 +561,16 @@
         '<p class="muted nb-tkh" id="nb-tkh">一个域名 5 DAI，所以按 5 DAI 一档；最少 10 DAI，想买多少买多少。超过 250 DAI（50 个域名）请用下面的「🤖 交给机器人代点」。</p></div>';
       var roll = function () {
         if (busy) return;
+        var myOpen = openSeq, myPane = ++paneSeq, myMode = mode; candSeq++;
         p.querySelectorAll(".nb-qc button").forEach(function (b) { b.classList.toggle("on", Number(b.getAttribute("data-n")) === cur); b.disabled = true; });
-        cands = []; picked = {}; drawCand(); say("正在随机挑能注册的域名…");
+        cands = []; picked = Object.create(null); drawCand(); say("正在随机挑能注册的域名…");
         var want = cur / 5;
         pickFree(want, function (err, got) {
-          if (!document.getElementById("nb-pane")) return;
+          if (myOpen !== openSeq || myPane !== paneSeq || myMode !== mode || !document.getElementById("nb-pane")) return;
           p.querySelectorAll(".nb-qc button").forEach(function (b) { b.disabled = false; });
-          cands = got.slice(); picked = {}; got.forEach(function (x) { picked[x] = 1; });
+          cands = got.slice(); picked = Object.create(null); got.forEach(function (x) { picked[x] = 1; });
           say(err ? err : got.length < cur / 5 ? "这次只挑到 " + got.length + " 个，点「换一批」再试" : "", !!err); drawCand();
-        }, want > 60 ? function (k) { if (document.getElementById("nb-pane")) say("正在随机挑能注册的域名…已挑好 " + k + " / " + want + " 个"); } : null);
+        }, want > 60 ? function (k) { if (myOpen === openSeq && myPane === paneSeq && document.getElementById("nb-pane")) say("正在随机挑能注册的域名…已挑好 " + k + " / " + want + " 个"); } : null);
       };
       var tkn = document.getElementById("nb-tkn"), tkh = document.getElementById("nb-tkh");
       p.querySelectorAll(".nb-qc button").forEach(function (b) { b.onclick = function () { cur = Number(b.getAttribute("data-n")); tkn.value = ""; roll(); }; });
@@ -141,12 +593,13 @@
       var g1 = document.getElementById("nb-gen");
       g1.onclick = function () {
         if (busy) return;
+        var myOpen = openSeq, myPane = ++paneSeq, myMode = mode;
         g1.disabled = true; say("正在挑能注册的域名…");
         pickFree(1, function (err, got) {
-          if (!document.getElementById("nb-pane")) return;
+          if (myOpen !== openSeq || myPane !== paneSeq || myMode !== mode || !document.getElementById("nb-pane")) return;
           g1.disabled = false;
           if (err || !got.length) return say(err || "没挑到，再点一次", true);
-          cands = got.slice(); picked = {}; picked[got[0]] = 1;
+          candSeq++; cands = got.slice(); picked = Object.create(null); picked[got[0]] = 1;
           say(""); drawCand();
         });
       };
@@ -163,12 +616,14 @@
       p.querySelectorAll(".nb-qc button").forEach(function (b) { b.onclick = function () { cnt.value = b.getAttribute("data-n"); setN(cnt.value); }; });
       cnt.oninput = function () { setN(cnt.value); };
       gen.onclick = function () {
+        var myOpen = openSeq, myPane = ++paneSeq, myMode = mode;
         setN(cnt.value); cnt.value = qn;
         gen.disabled = true; say("正在挑能注册的域名…");
         pickFree(qn, function (err, got) {
+          if (myOpen !== openSeq || myPane !== paneSeq || myMode !== mode) return;
           gen.disabled = false;
           if (err) return say(err, true);
-          cands = got.slice(); picked = {}; got.forEach(function (x) { picked[x] = 1; }); // 换成这一批，全部勾上
+          candSeq++; cands = got.slice(); picked = Object.create(null); got.forEach(function (x) { picked[x] = 1; }); // 换成这一批，全部勾上
           say(got.length < qn ? "这次只挑到 " + got.length + " 个，再点一次换一批" : "挑好了，往下看：不喜欢就再点一次换一批，喜欢就在下面付款。"); drawCand();
         });
       };
@@ -179,17 +634,18 @@
       var o1 = document.getElementById("nb-own1"), og = document.getElementById("nb-gen");
       og.onclick = function () {
         if (busy) return;
+        var myOpen = openSeq, myPane = ++paneSeq, myMode = mode;
         var n = o1.value.trim().toLowerCase().replace(/\.(ailgns|lgns)$/, "");
         if (!n) return say("先输入一个名字", true);
-        cands = []; picked = {}; drawCand();
+        candSeq++; cands = []; picked = Object.create(null); drawCand();
         if (!H().valid(n)) return say("这个名字不合规：可以用中文、小写字母、数字、连字符；英文最少 3 位，中文最少 2 个字", true);
         og.disabled = true; say("查可用中…");
         check([n], function (err) {
-          if (!document.getElementById("nb-own1")) return;
+          if (myOpen !== openSeq || myPane !== paneSeq || myMode !== mode || !document.getElementById("nb-own1")) return;
           og.disabled = false;
           if (err) return say(err, true);
           if (avail[n] !== 1) return say(avail[n] === 0 ? "这个名字已经有人注册了，换一个试试" : "这个名字不能注册，换一个试试", true);
-          cands = [n]; picked = {}; picked[n] = 1; say(""); drawCand();
+          candSeq++; cands = [n]; picked = Object.create(null); picked[n] = 1; say(""); drawCand();
         });
       };
       o1.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); og.onclick(); } };
@@ -200,23 +656,24 @@
       var ag = document.getElementById("nb-gen");
       ag.onclick = function () {
         if (busy) return;
+        var myOpen = openSeq, myPane = ++paneSeq, myMode = mode;
         var d = document.getElementById("nb-desc").value.trim() || "随机生成：吉利、好记、口语化的中文名";
         ag.disabled = true; say("AI 想名字中…");
         fetch("/api/name-ideas", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ desc: d, n: 12 }) }).then(function (r) { return r.json(); }).then(function (j) {
-          if (!document.getElementById("nb-desc")) return;
+          if (myOpen !== openSeq || myPane !== paneSeq || myMode !== mode || !document.getElementById("nb-desc")) return;
           if (j.error) { ag.disabled = false; return say(j.error, true); }
           var ns = (j.names || []).map(function (s) { return String(s).trim().toLowerCase(); }).filter(Boolean);
           if (!ns.length) { ag.disabled = false; return say("AI 没想出合规的名字，再点一次或换个说法", true); }
           say("查可用中…");
           check(ns, function (err) {
-            if (!document.getElementById("nb-desc")) return;
+            if (myOpen !== openSeq || myPane !== paneSeq || myMode !== mode || !document.getElementById("nb-desc")) return;
             ag.disabled = false;
             if (err) return say(err, true);
             var ok = ns.filter(function (n, i) { return avail[n] === 1 && H().valid(n) && ns.indexOf(n) === i; });
             if (!ok.length) return say("这一批都被人注册了，再点一次换一批", true);
-            cands = ok; picked = {}; picked[ok[0]] = 1; say(""); drawCand();
+            candSeq++; cands = ok; picked = Object.create(null); picked[ok[0]] = 1; say(""); drawCand();
           });
-        }).catch(function () { ag.disabled = false; say("AI 现在没空，稍后再试", true); });
+        }).catch(function () { if (myOpen === openSeq && myPane === paneSeq) { ag.disabled = false; say("AI 现在没空，稍后再试", true); } });
       };
     } else if (mode === "num") {
       p.innerHTML = '<div class="nb-f"><label>要几个 <input id="nb-cnt" type="number" min="1" max="50" value="10" inputmode="numeric"></label>' +
@@ -226,6 +683,7 @@
         '<label class="nb-chk"><input id="nb-has8" type="checkbox" checked> 要带 8</label><label class="nb-chk"><input id="nb-no4" type="checkbox" checked> 不要 4</label>' +
         '<button type="button" class="nm-go nb-gen" id="nb-gen">生成并查可用</button></div>';
       document.getElementById("nb-gen").onclick = function () {
+        if (busy) return;
         var f = { count: Math.min(50, Math.max(1, Number(document.getElementById("nb-cnt").value) || 10)), kind: document.getElementById("nb-kind").value, len: Number(document.getElementById("nb-len").value) || 0, head: document.getElementById("nb-head").value.replace(/\D/g, ""), tail: document.getElementById("nb-tail").value.replace(/\D/g, ""), has8: document.getElementById("nb-has8").checked, no4: document.getElementById("nb-no4").checked };
         addCands(genNums(f));
       };
@@ -234,16 +692,22 @@
         '<label>要几个 <input id="nb-cnt" type="number" min="5" max="40" value="20" inputmode="numeric"></label><button type="button" class="nm-go nb-gen" id="nb-gen">🎲 随机生成能注册的名字</button></div>';
       document.getElementById("nb-desc").oninput = function () { var b = document.getElementById("nb-gen"); if (b) b.textContent = this.value.trim() ? "让 AI 按描述出主意" : "🎲 随机生成能注册的名字"; };
       document.getElementById("nb-gen").onclick = function () {
+        if (busy) return;
+        var myOpen = openSeq, myPane = ++paneSeq, myMode = mode;
         var d = document.getElementById("nb-desc").value.trim() || "随机生成：吉利、好记、口语化的中文名";
         var b = document.getElementById("nb-gen"); b.disabled = true; say("AI 想名字中…");
         fetch("/api/name-ideas", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ desc: d, n: Number(document.getElementById("nb-cnt").value) || 20 }) }).then(function (r) { return r.json(); }).then(function (j) {
+          if (myOpen !== openSeq || myPane !== paneSeq || myMode !== mode) return;
           b.disabled = false; if (j.error) return say(j.error, true); if (!j.names || !j.names.length) return say("AI 没想出合规的名字，再点一次或换个说法", true);
-          say(""); addCands(j.names);
-        }).catch(function () { b.disabled = false; say("AI 现在没空，稍后再试", true); });
+          var norm = j.names.map(function (s) { return String(s || "").trim().toLowerCase(); }).filter(Boolean);
+          if (!norm.length) return say("AI 没想出合规的名字，再点一次或换个说法", true);
+          say(""); addCands(norm);
+        }).catch(function () { if (myOpen === openSeq && myPane === paneSeq) { b.disabled = false; say("AI 现在没空，稍后再试", true); } });
       };
     } else {
       p.innerHTML = '<div class="nb-f"><textarea id="nb-own" rows="4" placeholder="一行一个名字，不用写 .ailgns"></textarea><button type="button" class="nm-go nb-gen" id="nb-gen">加入并查可用</button></div>';
       document.getElementById("nb-gen").onclick = function () {
+        if (busy) return;
         var ns = document.getElementById("nb-own").value.split(/[\n,，\s]+/).map(function (s) { return s.trim().toLowerCase().replace(/\.(ailgns|lgns)$/, ""); }).filter(Boolean);
         if (!ns.length) return say("先填几个名字", true);
         addCands(ns);
@@ -253,13 +717,18 @@
   var cands = [];
   var ONE_H = '<p class="muted nb-oneh">从这个通道注册的域名不算极速票，可以一个接一个注册；想要极速票请到「极速预言家」页买票。</p>'; /* 只注册 1 个：三种挑法下面都带这句 */
   function addCands(ns) {
-    var h = H(), fresh = [];
-    ns.forEach(function (n) { if (cands.indexOf(n) < 0) { cands.push(n); fresh.push(n); } });
-    if (!fresh.length) return say("这些名字已经在列表里了");
+    var h = H(), fresh = [], myOpen = openSeq, myMode = mode, myCand = candSeq;
+    var room = Math.max(0, MAX_ROBOT_NAMES - cands.length);
+    ns.forEach(function (n) { if (fresh.length < room && cands.indexOf(n) < 0) { cands.push(n); fresh.push(n); } });
+    if (!fresh.length) return say(room <= 0 ? "列表已达上限（" + MAX_ROBOT_NAMES + " 个），请先提交或清空列表" : "这些名字已经在列表里了");
     say("查可用中…");
     check(fresh, function (err) {
-      if (err) return say(err, true);
-      fresh.forEach(function (n) { if (avail[n] === 1 && h.valid(n)) picked[n] = 1; }); // 能注册的默认勾上
+      if (myOpen !== openSeq || myMode !== mode || myCand !== candSeq) return;
+      if (err) {
+        cands = cands.filter(function (x) { return fresh.indexOf(x) < 0; });
+        return say(err, true);
+      }
+      fresh.forEach(function (n) { if (cands.indexOf(n) >= 0 && avail[n] === 1 && h.valid(n)) picked[n] = 1; }); // 仅勾选仍属当前候选集的可注册名
       say(""); drawCand();
     });
   }
@@ -273,228 +742,830 @@
     if (one) { // 只注册 1 个：只列挑好的那一个，不给勾选
       el.innerHTML = !cands.length ? "" : cands.length === 1 ? '<p class="nb-tkl">挑好了：<i>' + esc(cands[0]) + ".ailgns</i></p>" :
         '<p class="muted nb-onep">都能注册，点一个你喜欢的：</p><ul class="nb-list">' + cands.map(function (n) { return '<li><label><input type="radio" name="nb-one1" data-n="' + esc(n) + '"' + (picked[n] ? " checked" : "") + '> <b>' + esc(n) + '</b><small>.ailgns</small></label><em>' + price(n) + ' DAI/年</em></li>'; }).join("") + "</ul>";
-      el.querySelectorAll("input[data-n]").forEach(function (c) { c.onchange = function () { if (busy) return; picked = {}; picked[c.getAttribute("data-n")] = 1; sum(); }; });
+      el.querySelectorAll("input[data-n]").forEach(function (c) { c.onchange = function () { if (busy) return; picked = Object.create(null); picked[c.getAttribute("data-n")] = 1; sum(); }; });
       botStatus(); sum(); return;
     }
-    if (!cands.length) { el.innerHTML = '<p class="muted">上面生成或填入名字，能注册的会自动勾上。</p>'; sum(); return; }
+    if (!cands.length) { el.innerHTML = '<p class="muted">上面生成或填入名字，能注册的会自动勾上。</p>'; botStatus(); sum(); return; }
     el.innerHTML = '<div class="nb-tools"><button type="button" class="link" id="nb-all">全选能注册的</button> · <button type="button" class="link" id="nb-none">全不选</button> · <button type="button" class="link" id="nb-clear">清空列表</button></div>' +
       '<ul class="nb-list">' + cands.map(function (n) {
         var st = avail[n], p = price(n);
         var tag = st === 1 ? '<i class="nb-ok">可注册</i>' : st === 0 ? '<i class="nb-no">已有人</i>' : st === -1 ? '<i class="nb-no">不合规</i>' : '<i class="muted">查询中</i>';
         return '<li' + (st === 1 ? "" : ' class="off"') + '><label><input type="checkbox" data-n="' + esc(n) + '"' + (picked[n] ? " checked" : "") + (st === 1 ? "" : " disabled") + '> <b>' + esc(n) + '</b><small>.ailgns</small></label>' + tag + '<em>' + p + ' DAI/年</em></li>';
       }).join("") + "</ul>";
-    el.querySelectorAll("input[data-n]").forEach(function (c) { c.onchange = function () { var n = c.getAttribute("data-n"); if (c.checked) picked[n] = 1; else delete picked[n]; sum(); }; });
-    document.getElementById("nb-all").onclick = function () { cands.forEach(function (n) { if (avail[n] === 1) picked[n] = 1; }); drawCand(); };
+    el.querySelectorAll("input[data-n]").forEach(function (c) { c.onchange = function () { if (busy) { c.checked = !!picked[c.getAttribute("data-n")]; return; } var n = c.getAttribute("data-n"); if (c.checked && avail[n] === 1) picked[n] = 1; else delete picked[n]; sum(); }; });
+    document.getElementById("nb-all").onclick = function () { if (busy) return; cands.forEach(function (n) { if (avail[n] === 1) picked[n] = 1; }); drawCand(); };
     botStatus();
-    document.getElementById("nb-none").onclick = function () { picked = {}; drawCand(); };
-    document.getElementById("nb-clear").onclick = function () { cands = []; picked = {}; drawCand(); };
+    document.getElementById("nb-none").onclick = function () { if (busy) return; candSeq++; picked = Object.create(null); drawCand(); };
+    document.getElementById("nb-clear").onclick = function () { if (busy) return; candSeq++; cands = []; picked = Object.create(null); drawCand(); };
     sum();
   }
   function sum() {
     var el = document.getElementById("nb-sum"), go = document.getElementById("nb-go"); if (!el || !go) return;
     var n = list().length, t = total();
+    var curAcct = curWallet();
+    syncActiveWallet(curAcct);
     el.innerHTML = n ? "选了 <b>" + n + "</b> 个 · 1 年 · 共 <b>" + t + " DAI</b>" + (jpNo ? " · <em>领奖用的名字，不算极速票</em>" : n >= 2 ? " · 送 <b>" + t + "</b> 张极速票" : pairing() ? " · 和刚注册的那个凑成一对，两个都算票" : " · <em>只选 1 个没有极速票，至少 2 个</em>") : "还没选";
     if (one) el.innerHTML = n ? "共 <b>" + t + " DAI</b> · 1 年" + (jpNo ? " · <em>领奖用的名字，注册费进每日大奖奖池</em>" : " · 注册费 95% 进每日预言家奖池") : "";
-    if (simple) el.innerHTML = n ? (n === 1 && pairing() ? "共 <b>" + t + " DAI</b>，和刚才那个凑成一对，两个都算票" : "共 <b>" + t + " DAI</b> = <b>" + t + "</b> 张票") : "";
-    var tooMany = n > 50; // 自己点要每个名字在钱包里确认一次，超过 50 个只能交给机器人
-    go.disabled = !n || busy || tooMany; go.innerHTML = tooMany ? "自己点付款<small>超过 50 个域名，钱包要确认 " + (n + 1) + " 次，太多了；请用下面的机器人代点</small>" : n ? (simple ? "付 " + t + " DAI 买 " + t + " 张票" : one ? "付 " + t + " DAI 注册这个域名" : "自己点：注册这 " + n + " 个（" + t + " DAI）") + "<small>钱包要确认 " + (n + 1) + " 次（授权 1 次 + 每个名字 1 次）</small>" : simple ? "付款" : "注册选中的";
-    go.onclick = run;
-    var bt = document.getElementById("nb-bot"); if (bt) { bt.disabled = !n || busy; bt.innerHTML = n ? "🤖 交给机器人代点<small>钱包只确认 2 次（授权 1 次 + 签名 1 次），" + (n > 20 ? "机器人一分钟大约注册 10 个，" + n + " 个大约要 " + Math.ceil(n / 10) + " 分钟；注册好一批，票就先到一批" : "一般 1 分钟内替你注册完，有进度条") + "</small>" : "🤖 交给机器人代点"; bt.onclick = robot; }
+    if (simple) el.innerHTML = n ? (jpNo ? "共 <b>" + t + " DAI</b> · <em>领奖用的名字，不算极速票</em>" : n === 1 ? (pairing() ? "共 <b>" + t + " DAI</b>，和刚才那个凑成一对，两个都算票" : "共 <b>" + t + " DAI</b> · <em>只选 1 个没有极速票，至少 2 个</em>") : "共 <b>" + t + " DAI</b> = <b>" + t + "</b> 张票") : "";
+    var tooMany = n > 50, tooManyBot = n > MAX_ROBOT_NAMES;
+    var otherLock = curAcct ? getOtherTabLock(curAcct) : null;
+    if (otherLock) {
+      reconcileOrphanLock(curAcct);
+      if (lockRedrawTimer) clearTimeout(lockRedrawTimer);
+      lockRedrawTimer = setTimeout(function () { lockRedrawTimer = null; if (box) sum(); }, Math.max(500, TX_LOCK_TTL - (Date.now() - otherLock.t) + 250));
+    } else if (lockRedrawTimer) {
+      clearTimeout(lockRedrawTimer); lockRedrawTimer = null;
+    }
+    var hasProv = hasProvisionalPend(activePend);
+    if (hasProv) stackAuth = null;
+    var stackOk = isStackAllowed(curAcct, activePend);
+    var goLocked = activePend.length > 0 || !!otherLock;
+    var botLocked = (activePend.length > 0 && !stackOk) || hasProv || !!otherLock;
+    if (n > 0 && go.dataset.fin) delete go.dataset.fin;
+    if (!(n === 0 && go.dataset.fin === "1")) {
+      go.disabled = !n || busy || tooMany || goLocked;
+      var simplePayLabel = jpNo ? "付 " + t + " DAI 注册（领奖用）" : (n === 1 && !pairing() ? "付 " + t + " DAI 注册（1 个无票）" : "付 " + t + " DAI 买 " + t + " 张票");
+      go.innerHTML = otherLock ? "⏳ 另一标签页正在发起付款或委托<small>请先完成另一页面的操作，避免重复扣款</small>" : goLocked ? "⏳ 请先等待或取消排队中的机器人委托<small>避免同时机器人扣款 + 手动付款造成重复扣款</small>" : tooMany ? "自己点付款<small>超过 50 个域名，钱包要确认 " + (n + 1) + " 次，太多了；请用下面的机器人代点</small>" : n ? (simple ? simplePayLabel : one ? "付 " + t + " DAI 注册这个域名" : "自己点：注册这 " + n + " 个（" + t + " DAI）") + "<small>钱包要确认 " + (n + 1) + " 次（授权 1 次 + 每个名字 1 次）</small>" : simple ? "付款" : "注册选中的";
+      go.onclick = run;
+    }
+    var bt = document.getElementById("nb-bot");
+    if (bt) {
+      bt.disabled = !n || busy || tooManyBot || botLocked;
+      if (tooManyBot) {
+        bt.innerHTML = "🤖 一次最多委托 " + MAX_ROBOT_NAMES + " 个域名<small>当前已选 " + n + " 个，请减少勾选分批提交</small>";
+      } else if (otherLock) {
+        bt.innerHTML = "⏳ 另一标签页正在发起付款或委托<small>请先完成另一页面的操作，避免重复下单扣款</small>";
+      } else if (hasProv) {
+        bt.innerHTML = "⏳ 正在核对刚才提交的机器人委托<small>为防网络丢响应重复扣款，请稍候核对完成</small>";
+      } else if (botLocked) {
+        bt.innerHTML = "⏳ 已有 " + activePend.length + " 笔机器人委托排队中<small>请先等当前委托完成或取消，避免重复下单扣款</small>";
+      } else {
+        bt.innerHTML = n ? "🤖 交给机器人代点<small>钱包只确认 2 次（授权 1 次 + 签名 1 次），" + (n > 20 ? "机器人一分钟大约注册 10 个，" + n + " 个大约要 " + Math.ceil(n / 10) + " 分钟；注册好一批，票就先到一批" : "一般半分钟内替你注册完，有实时进度条") + "</small>" : "🤖 交给机器人代点";
+      }
+      bt.onclick = robot;
+    }
+    drawBotHint();
   }
-  /* 工单 #340（2026-11-21）：批量选了 2 个、被抢走 1 个，剩下那 1 个照样注册了，但落单的不算票，页面又没醒目地说——客户白等。
-     现在：只成了 1 个时，主按钮直接换成「再补 1 个，两个都算票」，点一下随机挑一个能注册的；10 分钟内补上，两个凑成一对都算票（规则本来如此，见 lib/fast.js）。
-     pairAt = 刚才那 1 个是什么时候注册成的；只按 9 分钟算，留一点余量 */
-  var pairAt = 0;
+  var pairAt = 0, pairAcct = "";
   var jpNo = false; /* 这个钱包正在领神算子大奖（/api/fast 的 me.jp）：现在注册的名字是领奖用的，不算极速票 */
   var JP_MSG = "这些是领奖用的名字，注册费进每日大奖奖池，不算极速票。回销毁页把它们烧掉就能领奖。";
-  function pairing() { return pairAt > 0 && Date.now() - pairAt < 540000; }
-  function oneLeft() {
-    pairAt = Date.now();
+  function pairing(a) { var who = lowAddr(a) || curWallet(); return pairAt > 0 && pairAcct && pairAcct === who && Date.now() - pairAt < 540000; }
+  function oneLeft(a) {
+    pairAt = Date.now(); pairAcct = lowAddr(a) || curWallet();
     var b = document.getElementById("nb-go"); if (!b) return;
+    b.dataset.fin = "1";
     b.disabled = false; b.innerHTML = "再补 1 个，两个都算票<small>要在 10 分钟内注册上；点这里随机挑一个能注册的</small>";
     b.onclick = function () {
       if (busy) return;
+      var myOpen = openSeq;
       b.disabled = true; say("正在挑一个能注册的域名…");
       pickFree(1, function (err, got) {
+        if (myOpen !== openSeq) return;
         if (err || !got.length) { b.disabled = false; return say(err || "没挑到，再点一次", true); }
-        cands = got.slice(); picked = {}; picked[got[0]] = 1; drawCand();
+        delete b.dataset.fin;
+        candSeq++; cands = got.slice(); picked = Object.create(null); picked[got[0]] = 1; drawCand();
         say("挑好了：" + got[0] + ".ailgns。点下面的按钮付款；10 分钟内注册上，两个的票一起到。");
       });
     };
   }
-  // ---------- 🤖 机器人代点：客户授权 DAI 给机器人钱包 + 签名委托，机器人用客户的钱替客户注册（名字直接归客户） ----------
-  var REG = "0x21425f852a1e0fb798fb9ebeb288def27bc0f2d1"; // 代注册机器人钱包（只放 Gas）
-  function botText(names, total, a, day) { return "AiLGNS 代注册委托\n请机器人帮我注册（各 1 年，DAI 付款）：" + names.join("、") + "\n共 " + total + " DAI\n我的地址：" + a + "\n日期：" + day; }
+  // ---------- 🤖 机器人代点 ----------
+  var REG = "0x21425f852a1e0fb798fb9ebeb288def27bc0f2d1";
+  function botText(names, total, a, day, nonce) { return "AiLGNS 代注册委托\n请机器人帮我注册（各 1 年，DAI 付款）：" + names.join("、") + "\n共 " + total + " DAI\n我的地址：" + a + "\n日期：" + day + (nonce ? "\n委托编号：" + nonce : ""); }
+  function cancelBotText(id, a, day) { return "AiLGNS 取消代注册委托\n我要取消尚未开工的代注册排队委托：" + id + "\n我的地址：" + a + "\n日期：" + day; }
   function bjDay() { return new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); }
-  var jpAsk = "";
-  function jpProbe() { /* 连着的钱包是不是正在领神算子大奖：每个钱包只问一次 */
+  var jpAsk = "", jpAskAt = 0;
+  function jpProbe() {
     try {
-      var a = H().account(); if (!a || jpAsk === a) return; jpAsk = a;
-      fetch("/api/fast?a=" + a).then(function (r) { return r.json(); }).then(function (j) { var was = jpNo; jpNo = !!(j && j.me && j.me.jp); if (jpNo !== was) sum(); }, function () {});
-    } catch (e) { /* 问不到就照常 */ }
+      var a = curWallet(); if (!a) return;
+      if (jpAsk === a && Date.now() - jpAskAt < 60000) return;
+      if (jpAsk !== a) jpNo = false;
+      jpAsk = a; jpAskAt = Date.now();
+      fetch("/api/fast?a=" + a, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (!j || jpAsk !== a || !sameWallet(a)) return;
+        var was = jpNo; jpNo = !!(j.me && j.me.jp); if (jpNo !== was && box) sum();
+      }, function () {});
+    } catch (e) {}
+  }
+  function drawBotHint() {
+    var el = document.getElementById("nb-botst"); if (!el) return;
+    var curAcct = curWallet();
+    var otherLock = curAcct ? getOtherTabLock(curAcct) : null;
+    if (otherLock) {
+      el.innerHTML = '<span class="nb-stack-tip">⏳ 当前钱包在另一标签页正在发起' + (otherLock.kind === "manual" ? "手动付款" : "机器人委托") + '，已暂锁本页提交，请勿重复支付</span>';
+      return;
+    }
+    if (!activePend.length) { el.innerHTML = ""; return; }
+    var hasProv = hasProvisionalPend(activePend);
+    var extra = activePend.length > 1 ? "（共 " + activePend.length + " 笔排队中，剩余 " + activePend.reduce(function (s, o) { return s + (Array.isArray(o.todo) ? o.todo.length : (o.names || []).length); }, 0) + " 个名字）" : "";
+    if (hasProv) {
+      el.innerHTML = '<span class="nb-stack-tip">⏳ 正在核对刚才的机器人委托提交结果，请稍候片刻，切勿重复下单 · <button type="button" class="link" id="nb-recheck-pend">刷新排队状态</button></span>';
+      var rb = document.getElementById("nb-recheck-pend");
+      if (rb) rb.onclick = function () { botStatus(); };
+      return;
+    }
+    if (one) {
+      el.innerHTML = '<span class="nb-stack-tip">⏳ 当前钱包有进行中的机器人委托' + esc(extra) + '，请先等完成或取消后再手动注册</span>';
+      return;
+    }
+    if (!isStackAllowed(curAcct, activePend)) {
+      el.innerHTML = '<span class="nb-stack-tip">为防止重复扣款，已锁定重复提交' + esc(extra) + ' · <button type="button" class="link" id="nb-unlock-stack">仍要额外叠加一笔新委托</button></span>';
+      var ub = document.getElementById("nb-unlock-stack");
+      if (ub) ub.onclick = function () {
+        var acct = curWallet();
+        if (!acct || hasProvisionalPend(activePend)) return;
+        stackAuth = { acct: acct, idsKey: pendIdsKey(activePend) };
+        sum();
+      };
+    } else {
+      el.innerHTML = '<span class="nb-stack-tip">⚠️ 已解锁叠加机器人委托' + esc(extra) + '（将与现有委托一并授权扣款）</span>';
+    }
+  }
+  function mergeServerPending(acct, serverList) {
+    var addr = lowAddr(acct);
+    if (!addr || !Array.isArray(serverList)) return;
+    if (curWallet() && curWallet() !== addr) return;
+    syncActiveWallet(addr);
+    // 记录已知单调 started 标记，防止列表刷新丢失 working 态
+    var prevStarted = {};
+    if (activePendAcct === addr) {
+      activePend.forEach(function (o) {
+        if (o && o.id && (o._started || o.state === "working" || o.startedAt || (o.done && o.done.length) || (watchId && o.id === watchId && watchMeta && watchMeta.started))) prevStarted[o.id] = 1;
+      });
+    }
+    var srvPend = [], srvById = Object.create(null), srvByNonce = Object.create(null), termIds = Object.create(null);
+    serverList.forEach(function (o) {
+      if (!o || typeof o !== "object" || typeof o.id !== "string" || !o.id) return;
+      if (prevStarted[o.id] || o.state === "working" || o.startedAt || (o.done && o.done.length)) o._started = true;
+      srvById[o.id] = o;
+      if (o.nonce) srvByNonce[o.nonce] = o;
+      if (finishedIds[o.id]) { termIds[o.id] = 1; return; }
+      if (isPendingState(o.state)) srvPend.push(o);
+      else if (isTerminalState(o.state)) { termIds[o.id] = 1; delete watchGaveUp[o.id]; }
+    });
+    // 本地持久记录：仅明确终态才删除；命中任何在途单（含真实单与暂存单）均同步回写最新进度与剩余明细到 localStorage（修复 R3-1）
+    var stored = loadLocalPend(addr), keepLocal = [], seenId = Object.create(null);
+    srvPend.forEach(function (o) { seenId[o.id] = 1; });
+    stored.forEach(function (o) {
+      if (finishedIds[o.id]) { dropLocalPend(addr, o.id, o.nonce); return; }
+      var hit = srvById[o.id] || (o.nonce && srvByNonce[o.nonce]);
+      if (!hit) { keepLocal.push(o); seenId[o.id] = 1; return; }
+      if (isTerminalState(hit.state) || finishedIds[hit.id]) { dropLocalPend(addr, o.id, o.nonce); return; }
+      if (isPendingState(hit.state)) {
+        if (hit.id) {
+          var synced = {
+            id: hit.id, nonce: o.nonce || hit.nonce, a: addr,
+            names: Array.isArray(hit.names) ? hit.names : (Array.isArray(o.names) ? o.names : null),
+            todo: Array.isArray(hit.todo) ? hit.todo : undefined,
+            done: Array.isArray(hit.done) ? hit.done : [],
+            fail: Array.isArray(hit.fail) ? hit.fail : [],
+            failn: Array.isArray(hit.failn) ? hit.failn : [],
+            total: Number(hit.total) || o.total || 0,
+            t: normTs(hit.t || o.t), state: hit.state, startedAt: hit.startedAt, _started: !!hit._started, _local: true,
+          };
+          if (!Array.isArray(synced.names) && !Array.isArray(synced.todo)) synced._detailUnknown = true;
+          if (!saveOnePend(addr, synced) && isProvisionalItem(o)) {
+            saveOnePend(addr, { id: hit.id, nonce: o.nonce || hit.nonce, a: addr, names: null, _detailUnknown: true, total: synced.total, t: synced.t, state: synced.state, _local: true });
+          }
+        }
+        return; // 已在 srvPend 中体现
+      }
+      // 缺失或未知 state：不按终态删除，保守保留本地锁
+      keepLocal.push(o); seenId[o.id] = 1;
+    });
+    // 保留当前钱包已监控或已开工但本次列表未出现且未确认终态的订单，防提前解锁
+    var carry = [];
+    if (activePendAcct === addr) {
+      activePend.forEach(function (o) {
+        if (!o || !o.id || seenId[o.id] || termIds[o.id] || finishedIds[o.id] || isProvisionalItem(o)) return;
+        var isWatched = watchId && o.id === watchId && (Date.now() - normTs(o.t) <= 1260000 || (watchMeta && (watchMeta.started || watchMeta.s === "working")));
+        var isKnownWork = o.state === "working" || o._started || o.startedAt || (o.done && o.done.length);
+        if (isWatched || isKnownWork) { carry.push(o); seenId[o.id] = 1; }
+      });
+    }
+    activePend = keepLocal.concat(srvPend).concat(carry);
+    if (!activePend.length || !isStackAllowed(addr, activePend)) stackAuth = null;
+  }
+  function firstRealPending(arr) {
+    var xs = arr || activePend;
+    for (var i = 0; i < xs.length; i++) {
+      if (xs[i] && xs[i].id && !isProvisionalItem(xs[i]) && !watchGaveUp[xs[i].id] && !finishedIds[xs[i].id]) return xs[i];
+    }
+    return null;
+  }
+  function scheduleSlowPoll(myOpen) {
+    if (slowPollTimer) return;
+    slowPollTimer = setTimeout(function () {
+      slowPollTimer = null;
+      if (!box || myOpen !== openSeq) return;
+      if (!Object.keys(watchGaveUp).length) return;
+      botStatus();
+    }, 60000);
+  }
+  function scheduleProvRetry(myOpen, acct) {
+    if (provRetryTimer) return;
+    provRetryTimer = setTimeout(function () {
+      provRetryTimer = null;
+      if (box && myOpen === openSeq && !watchId && hasProvisionalPend(activePend) && sameWallet(acct)) botStatus();
+    }, 4000);
   }
   function botStatus() {
     jpProbe();
-    var h = H(), el = document.getElementById("nb-botst"); if (!el || !h.account()) return;
-    fetch("/api/reg-order?a=" + h.account()).then(function (r) { return r.json(); }).then(function (j) {
-      var l = (j && j.list) || [], p = l.filter(function (o) { return o.state === "pending"; });
-      if (watchId && watchBox === box) { el.innerHTML = ""; return; } /* 进度条在画了，不用再写一行「还剩几个」 */
-      if (p.length && box && Date.now() - (p[0].t || 0) < 600000) { el.innerHTML = ""; watchOrder(p[0].id, h.account(), null, p[0].t || Date.now(), p[0].names.length); return; } /* 关了窗口又打开：接着画进度条 */
-      el.innerHTML = p.length ? "🤖 机器人正在处理你的委托：还剩 <b>" + p.reduce(function (s, o) { return s + (o.todo ? o.todo.length : o.names.length); }, 0) + "</b> 个名字没注册，全部完成后发<a href=\"#/inbox\">站内信</a>" : "";
-    }).catch(function () {});
-  }
-  /* 站长 2026-11-28「这里加个进度条，或者完成提示」：等机器人的这段时间画一条进度条。机器人每做完一批（5 个）才报一次进度，
-     所以条子先按「平时要多久」慢慢往前走（最多走到 95%），报上来的真实个数比它多就跳过去；做完了整条变绿，写清楚成了几个 */
-  var watchId = "", watchBox = null;
-  function botEta(n) { return 4 + Math.ceil(n / 5) * 2 + n; } /* 秒：等接单 + 每 5 个收一次款 + 每个名字注册一笔（2026-11-29 机器人搬到新加坡服务器后实测 2 个 5 秒；以前 4 个 17 秒） */
-  function progDraw(n, got, t0, fin) {
-    var st = document.getElementById("nb-st"), el = document.getElementById("nb-prog");
-    if (!el && st) { el = document.createElement("div"); el.id = "nb-prog"; el.innerHTML = '<div class="nb-bar"><i></i></div><p class="nb-pt"></p>'; st.parentNode.insertBefore(el, st); }
-    if (!el) return;
-    var sec = Math.max(0, Math.round((Date.now() - t0) / 1000)), eta = botEta(n), p = fin ? 1 : Math.max(n ? got / n : 0, Math.min(sec / eta, 0.95));
-    el.className = "nb-prog" + (fin ? (fin.ok ? " ok" : " bad") : "");
-    el.querySelector("i").style.width = (p * 100).toFixed(1) + "%";
-    el.querySelector(".nb-pt").textContent = fin ? fin.t : "🤖 机器人正在注册：已好 " + got + " / " + n + " 个 · 已等 " + sec + " 秒 · " + (sec < eta ? "预计还要 " + (eta - sec) + " 秒左右" : "比平时慢一点，马上就好");
-  }
-  // 下单后盯着这张委托（站长 2026-11-29「还有点慢呀」）：每秒问一次机器人（/api/reg-status：新加坡服务器上的机器人自己记的进度，实时），
-  // 机器人还不知道这一张（刚下单还没接到、机器人刚重启）时每 3 秒问一次网站（/api/reg-order：老办法，网站数据库各机房同步要几十秒，但一定准）；
-  // 哪边先说「做完了」就按哪边收尾。以前只问网站：机器人 5 秒做完，页面 55 秒才看到。
-  // 买成 2 个及以上 → 记一笔「刚买的票」，极速页马上能押（和自己点付款一样）
-  function watchOrder(id, a, base, t0, n) {
-    var myBox = box, wasSimple = simple, got = 0, n0 = n || 0, fin = false, k = 0;
-    watchId = id; watchBox = box;
-    var live = function () { return box && box === myBox && watchId === id; };
-    var anim = setInterval(function () { if (!live() || fin) { clearInterval(anim); return; } if (n0) progDraw(n0, got, t0); }, 1000); /* 每秒走一下，不用等网络 */
-    if (n0) progDraw(n0, 0, t0);
-    function prog(cnt, d) { n0 = cnt || n0; got = Math.max(got, d); progDraw(n0, got, t0); if (n0 > 20) say("名字多，可以关掉这个窗口，注册好的票会自动到账，结果发站内信 📬"); }
-    function finish(cnt, done, fail) {
-      if (fin) return;
-      fin = true; watchId = ""; n0 = cnt || n0;
-      progDraw(n0, done.length, t0, done.length ? { ok: true, t: fail.length ? "✅ 注册好 " + done.length + " 个，没成功 " + fail.length + " 个（原因见下面）" : "✅ 全部注册好了：" + done.length + " / " + n0 + " 个" } : { ok: false, t: "机器人没注册成，原因见下面" });
-      var tk = !jpNo && done.length >= 2 ? done.reduce(function (x, n) { return x + price(n); }, 0) : 0, quick = false;
-      if (tk && base !== null) {
-        try {
-          var me0 = String(a).toLowerCase(), old = JSON.parse(localStorage.getItem("fx:pend") || "null");
-          var from = old && old.a === me0 && Date.now() - old.t < 180000 ? Math.max(old.target, base) : base;
-          localStorage.setItem("fx:pend", JSON.stringify({ a: me0, target: from + tk, n: tk, t: Date.now() })); quick = true;
-        } catch (e1) { /* 存不了就照常等账本 */ }
-      }
-      say((done.length ? "✅ 机器人注册好了 " + done.length + " 个" + (wasSimple ? "" : "：" + done.join("、")) + "。" : "机器人没注册成。") + (jpNo && done.length ? JP_MSG : tk ? tk + " 张极速票" + (quick ? "已到账，现在就能去押。" : "大约半分钟到账。") : done.length === 1 ? (pairing() ? "补上了，和刚才那个凑成一对，两个的票大约半分钟到账。" : "⚠️ 只成了 1 个，落单的不算票。10 分钟内再注册 1 个，两个的票一起到——点下面的按钮补一个。") : ""), !done.length);
-      /* 没成功的另起一行写（2026-11-28）：和上面那句分开，英文 / 韩文版能整句翻译（以前连在一起，英文里「4 个。20 张」挤成了「4.20」） */
-      if (fail.length) { var stEl = document.getElementById("nb-st"), fs = document.createElement("span"); if (stEl) { fs.className = "nb-failt"; fs.textContent = "没成功 " + fail.length + " 个（没扣钱）：" + fail.join("、"); stEl.appendChild(document.createElement("br")); stEl.appendChild(fs); } }
-      var el2 = document.getElementById("nb-botst"); if (el2) el2.innerHTML = "";
-      var b = document.getElementById("nb-go");
-      if (b && done.length) { b.textContent = wasSimple && tk ? "去押注 →" : stay ? "完成 →" : "去看我的域名 →"; b.disabled = false; b.onclick = function () { box.remove(); box = null; if (stay) backHome(); else location.hash = wasSimple && tk ? "#/fast" : "#/names/" + a; }; }
-      if (done.length === 1 && !pairing()) oneLeft(); else if (done.length) pairAt = 0;
+    var acct = curWallet();
+    if (!box || !acct) return;
+    syncActiveWallet(acct);
+    flushBatchMarkQueue(acct);
+    var myOpen = openSeq, myStatusSeq = ++botStatusSeq;
+    var loc = loadLocalPend(acct);
+    if (loc.length && !activePend.length) { activePend = loc.slice(); sum(); }
+    var first0 = firstRealPending();
+    if (first0 && !watchId && box) {
+      watchOrder(first0.id, acct, null, normTs(first0.t), (first0.names || []).length || first0.leftCount || 0, first0);
     }
-    function site() { /* 老办法：问网站这一张的记录 */
-      return fetch("/api/reg-order?a=" + a, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+    fetch("/api/reg-order?a=" + acct, { cache: "no-store" }).then(function (r) {
+      if (!r.ok) throw new Error("status " + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!box || myOpen !== openSeq || myStatusSeq !== botStatusSeq || !sameWallet(acct)) return;
+      var l = parseRegOrderList(j);
+      if (!l) {
+        if (Object.keys(watchGaveUp).length && activePend.length) scheduleSlowPoll(myOpen);
+        if (!watchId && hasProvisionalPend(activePend)) scheduleProvRetry(myOpen, acct);
+        return;
+      }
+      mergeServerPending(acct, l);
+      sum();
+      if (Object.keys(watchGaveUp).length && activePend.length) scheduleSlowPoll(myOpen);
+      if (watchId && watchBox === box) return;
+      var first1 = firstRealPending();
+      if (first1 && box) {
+        watchOrder(first1.id, acct, null, normTs(first1.t), (first1.names || []).length || first1.leftCount || 0, first1);
+      } else if (hasProvisionalPend(activePend)) {
+        scheduleProvRetry(myOpen, acct);
+      }
+    }).catch(function () {
+      if (box && myOpen === openSeq && myStatusSeq === botStatusSeq && sameWallet(acct)) {
+        if (Object.keys(watchGaveUp).length && activePend.length) scheduleSlowPoll(myOpen);
+        if (!watchId && hasProvisionalPend(activePend)) scheduleProvRetry(myOpen, acct);
+      }
+    });
+  }
+  var watchId = "", watchBox = null;
+  function botEta(n) { return 4 + Math.ceil(n / 5) * 2 + n; }
+  function removePendingId(a, id) {
+    dropLocalPend(a, id);
+    delete watchGaveUp[id];
+    finishedIds[id] = Date.now();
+    activePend = activePend.filter(function (o) { return o.id !== id; });
+    if (!activePend.length || !isStackAllowed(a, activePend)) stackAuth = null;
+    sum();
+  }
+  function cancelOrder(id, a, onDone) {
+    if (cancelBusy) return;
+    var h = H();
+    cancelBusy = true;
+    var btn = document.querySelector("#nb-prog .nb-cancel-btn");
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ 请在钱包签名取消…"; }
+    say("✍️ 请在钱包确认签名取消排队（不扣钱、不花 Gas）");
+    h.connect().then(function () {
+      var curA = lowAddr(h.account());
+      if (curA !== lowAddr(a)) throw new Error("请切回下单的钱包再取消排队");
+      var day = bjDay();
+      return h.sign(cancelBotText(id, curA, day)).then(function (sig) {
+        return fetch("/api/reg-order", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "cancel", id: id, a: curA, day: day, sig: sig }),
+        }).then(function (r) {
+          return r.json().then(function (j) { return { status: r.status, ok: r.ok, data: j || {} }; });
+        });
+      });
+    }).then(function (res) {
+      if (res.ok && res.data.ok) {
+        if (res.data.syncedBot !== true && res.data.already !== true) {
+          say("⏳ 取消请求已登记，正在向机器人确认未开工状态，请稍候核对，切勿重复下单");
+          botStatus();
+          if (btn) { btn.textContent = "🛑 取消排队（未扣钱）"; btn.disabled = false; }
+          return;
+        }
+        removePendingId(a, id);
+        onDone(null, res.data);
+      } else if (res.status === 409) {
+        say(res.data.error || "🤖 机器人刚刚已开始为你上链注册，请等待几秒看实时进度");
+        if (watchMeta) { watchMeta.s = res.data.state || "working"; watchMeta.started = true; }
+        if (btn) { btn.textContent = "🛑 取消排队（未扣钱）"; btn.disabled = false; }
+      } else {
+        throw new Error(res.data.error || "取消失败，请稍后重试");
+      }
+    }).catch(function (e) {
+      say(String((e && e.message) || e), true);
+      if (btn) { btn.disabled = false; btn.textContent = "🛑 取消排队（未扣钱）"; }
+    }).then(function () { cancelBusy = false; });
+  }
+  function progDraw(n, got, t0, fin, meta) {
+    var st = document.getElementById("nb-st"), el = document.getElementById("nb-prog");
+    if (!el && st) {
+      el = document.createElement("div");
+      el.id = "nb-prog";
+      el.innerHTML = '<div class="nb-bar"><i></i></div><p class="nb-pt"></p><div class="nb-act-row" hidden><button type="button" class="nb-cancel-btn">🛑 取消排队（未扣钱）</button><span class="nb-act-tip"></span></div>';
+      st.parentNode.insertBefore(el, st);
+    }
+    if (!el) return;
+    var m = meta || {};
+    var sec = Math.max(0, Math.round((Date.now() - t0) / 1000));
+    var eta = botEta(n);
+    var botDown = m.botAlive === false;
+    var chainBad = m.chainOk === false;
+    var isWorking = m.s === "working" || got > 0;
+    var slowQueue = !fin && !isWorking && (sec >= 25 || botDown || chainBad);
+    var p;
+    if (fin) {
+      p = fin.ok ? 1 : (n ? Math.min(1, got / n) : 0);
+    } else if (isWorking) {
+      // 真实开工进度：按已完成数 + 当前进行中的 1 笔柔和估算，绝不虚报 95%
+      p = n ? Math.min((got + 0.85) / n, Math.max(got / n, Math.min(sec / eta, 0.92))) : 0.2;
+    } else {
+      // 排队中（尚未扣款）：保持诚实的低位排队脉冲，不假装马上跑满
+      p = slowQueue ? 0.14 : Math.min(0.18, 0.06 + sec * 0.005);
+    }
+    el.className = "nb-prog" + (fin ? (fin.ok ? " ok" : " bad") : (slowQueue ? " warn" : ""));
+    el.querySelector("i").style.width = (Math.max(fin && !fin.ok ? 0 : 0.06, p) * 100).toFixed(1) + "%";
+    var txt;
+    if (fin) {
+      txt = fin.t;
+    } else if (isWorking) {
+      var stg = m.stage ? " · " + m.stage : "";
+      txt = "🤖 机器人正在上链注册：已好 " + got + " / " + n + " 个 · 已等 " + sec + " 秒" + stg;
+    } else if (botDown) {
+      txt = "⚠️ " + (m.errHint || "机器人服务暂时无响应") + " · 已排队 " + sec + " 秒（尚未扣款，请勿重复提交）";
+    } else if (chainBad) {
+      txt = "⚠️ " + (m.errHint || "链上节点拥堵，正在切换官方节点") + " · 已排队 " + sec + " 秒（尚未扣款）";
+    } else if (sec >= 25) {
+      txt = "⏳ 排队较久（已等 " + sec + " 秒，尚未扣款）· 请勿退出重下！可继续等，或点下方取消排队改用自己点付款";
+    } else {
+      var qInfo = m.queueDepth > 1 ? "前面还有 " + (m.queueDepth - 1) + " 单，" : "";
+      txt = "🤖 机器人已接单排队中：" + qInfo + "已等 " + sec + " 秒（未开工前可随时取消，20 分钟未开工自动作废）";
+    }
+    el.querySelector(".nb-pt").textContent = txt;
+    var actRow = el.querySelector(".nb-act-row");
+    var cbtn = el.querySelector(".nb-cancel-btn");
+    var tip = el.querySelector(".nb-act-tip");
+    if (actRow && cbtn && tip) {
+      var canCancel = !fin && !isWorking && !m.started && (sec >= 8 || botDown || chainBad);
+      actRow.hidden = !canCancel;
+      if (canCancel && !cancelBusy) {
+        cbtn.disabled = false;
+        cbtn.textContent = "🛑 取消排队（未扣钱）";
+        tip.textContent = slowQueue ? "取消后可直接点上方「自己点付款」马上到账" : "未开始上链前可免费撤单";
+      }
+    }
+  }
+  function watchOrder(id, a, base, t0, n, initOrder) {
+    if (!id || String(id).indexOf("prov:") === 0 || !box || finishedIds[id]) return;
+    if (watchId === id && watchBox === box) return; // 防同单重复启动双轮询
+    t0 = normTs(t0);
+    var myBox = box, myOpen = openSeq, wasSimple = simple, wasStay = stay, wasJpNo = jpNo;
+    var got = (initOrder && Array.isArray(initOrder.done)) ? initOrder.done.length : 0;
+    var n0 = (Number.isSafeInteger(n) && n > 0) ? n : 0, fin = false, k = 0, hintedLarge = false, reconcileTries = 0;
+    var startedFlag = !!(initOrder && (initOrder.state === "working" || initOrder._started || (Array.isArray(initOrder.done) && initOrder.done.length) || (Array.isArray(initOrder.fail) && initOrder.fail.length) || initOrder.startedAt));
+    var meta = { s: startedFlag ? "working" : "queued", stage: "", botAlive: true, chainOk: true, queueDepth: 0, activeOrder: false, errHint: "", started: startedFlag };
+    if (Date.now() - t0 > 14400000) {
+      watchGaveUp[id] = Date.now();
+      progDraw(n0, got, t0, { ok: false, t: "⏳ 等待时间过长，请到站内信查看最终结果后再操作 📬" }, meta);
+      scheduleSlowPoll(myOpen);
+      return;
+    }
+    watchId = id; watchBox = box; watchMeta = meta;
+    var live = function () { return box && box === myBox && myOpen === openSeq && watchId === id && sameWallet(a); };
+    function resumeNextOrProv(delayMs) {
+      if (box !== myBox || myOpen !== openSeq || !sameWallet(a)) return;
+      setTimeout(function () {
+        if (box !== myBox || myOpen !== openSeq || watchId || !sameWallet(a)) return;
+        var nxt = firstRealPending();
+        if (nxt) watchOrder(nxt.id, curWallet() || a, null, normTs(nxt.t), (nxt.names || []).length || nxt.leftCount || 0, nxt);
+        else if (hasProvisionalPend(activePend)) botStatus();
+      }, delayMs);
+    }
+    function bindCancel() {
+      var cbtn = document.querySelector("#nb-prog .nb-cancel-btn");
+      if (cbtn) {
+        cbtn.onclick = function () {
+          if (!live() || fin) return;
+          cancelOrder(id, a, function (err, data) {
+            if (!live() || fin) return;
+            fin = true; watchId = ""; watchMeta = null;
+            progDraw(n0, 0, t0, { ok: false, t: "🛑 已取消排队（未扣任何 DAI），现在可以重新下单或改用自己点付款" }, meta);
+            say("✅ 已取消排队，未扣任何 DAI。现在可以直接重新挑名或改用自己点付款。");
+            resumeNextOrProv(600);
+          });
+        };
+      }
+    }
+    var anim = setInterval(function () { if (!live() || fin) { clearInterval(anim); return; } if (n0) { progDraw(n0, got, t0, null, meta); bindCancel(); } }, 1000);
+    if (n0) { progDraw(n0, got, t0, null, meta); bindCancel(); }
+    function prog(cnt, d) {
+      n0 = (Number.isSafeInteger(cnt) && cnt > 0) ? cnt : n0;
+      got = Math.max(got, Number.isSafeInteger(d) && d >= 0 ? d : 0);
+      if (got > 0) meta.started = true;
+      progDraw(n0, got, t0, null, meta); bindCancel();
+      if (n0 > 20 && !hintedLarge) { hintedLarge = true; say("名字多，可以关掉这个窗口，注册好的票会自动到账，结果发站内信 📬"); }
+    }
+    function normStrArr(arr) {
+      if (!Array.isArray(arr)) return [];
+      var out = [], seen = Object.create(null);
+      arr.forEach(function (x) { if (typeof x === "string" && x && !seen[x]) { seen[x] = 1; out.push(x); } });
+      return out;
+    }
+    function stopNonDone(state, reason, doneIn, failIn) {
+      if (fin) return;
+      var done = normStrArr(doneIn), fail = normStrArr(failIn);
+      if (done.length > 0) return finish(n0, done, fail);
+      fin = true; watchId = ""; watchMeta = null;
+      removePendingId(a, id);
+      var msg;
+      if (got > 0) {
+        msg = "⚠️ 委托已终止（此前已观察到 " + got + " 个上链记录，最终结果与扣款明细请以站内信与链上账本为准）";
+      } else {
+        msg = state === "expired"
+          ? "⏰ 排队超过 20 分钟已自动作废（未扣任何 DAI），请重新发起或改用自己点付款"
+          : "🛑 委托已取消（未扣任何 DAI），可重新下单或改用自己点付款";
+      }
+      progDraw(n0, got, t0, { ok: false, t: msg }, meta);
+      say(reason ? msg + "（" + reason + "）" : msg, state === "expired" || got > 0);
+      resumeNextOrProv(600);
+    }
+    function finish(cnt, doneIn, failIn) {
+      if (fin) return;
+      var done = normStrArr(doneIn), fail = normStrArr(failIn);
+      var totalCnt = (Number.isSafeInteger(cnt) && cnt > 0) ? cnt : Math.max(n0, done.length + fail.length);
+      fin = true; watchId = ""; watchMeta = null; n0 = totalCnt;
+      markUsedNames(done, myBox); // B-1-1: 已成功名永久标记为已占用且清除勾选，杜绝解封后重勾再付
+      removePendingId(a, id);
+      var allExact = n0 > 0 && done.length >= n0 && fail.length === 0;
+      var barTxt = done.length
+        ? (allExact ? "✅ 全部注册好了：" + done.length + " / " + n0 + " 个"
+          : (fail.length ? "✅ 注册好 " + done.length + " 个，没成功 " + fail.length + " 个（原因见下面）"
+            : "✅ 已注册 " + done.length + " / " + n0 + " 个（其余明细请以站内信核对为准）"))
+        : "机器人没注册成，原因见下面";
+      progDraw(n0, done.length, t0, { ok: done.length > 0, t: barTxt }, meta);
+      var tk = !wasJpNo && done.length >= 2 ? done.reduce(function (x, nm) { var p0 = price(nm); return x + (Number.isSafeInteger(p0) && p0 > 0 ? p0 : 0); }, 0) : 0;
+      var quick = tk > 0 && writeFxPend(a, base, tk);
+      var wasPair = !wasJpNo && done.length === 1 && pairing(a);
+      say((done.length ? "✅ 机器人注册好了 " + done.length + " 个" + (wasSimple ? "" : "：" + done.join("、")) + "。" : "机器人没注册成。") + (wasJpNo && done.length ? JP_MSG : tk ? tk + " 张极速票" + (quick ? "已到账，现在就能去押。" : "大约半分钟核对到账。") : done.length === 1 ? (wasPair ? "补上了，和刚才那个凑成一对，两个的票大约半分钟到账。" : "⚠️ 只成了 1 个，落单的不算票。10 分钟内再注册 1 个，两个的票一起到——点下面的按钮补一个。") : ""), !done.length);
+      if (fail.length) { var stEl = document.getElementById("nb-st"), fs = document.createElement("span"); if (stEl) { fs.className = "nb-failt"; fs.textContent = "没成功 " + fail.length + " 个（没扣钱）：" + fail.join("、"); stEl.appendChild(document.createElement("br")); stEl.appendChild(fs); } }
+      var b = document.getElementById("nb-go");
+      if (b && done.length && box === myBox && myOpen === openSeq) {
+        b.dataset.fin = "1";
+        b.textContent = wasSimple && tk ? "去押注 →" : wasStay ? "完成 →" : "去看我的域名 →";
+        b.disabled = false;
+        b.onclick = function () { clearSlowTimers(); watchId = ""; box.remove(); box = null; if (wasStay) backHome(); else location.hash = wasSimple && tk ? "#/fast" : "#/names/" + a; };
+      }
+      if (!wasJpNo && done.length === 1 && !wasPair && box === myBox && myOpen === openSeq) oneLeft(a);
+      else if (done.length) { pairAt = 0; pairAcct = ""; }
+      resumeNextOrProv(1200);
+    }
+    function site() {
+      return fetch("/api/reg-order?a=" + a, { cache: "no-store" }).then(function (r) {
+        if (!r.ok) throw new Error("status " + r.status);
+        return r.json();
+      }).then(function (j) {
         if (!live() || fin) return;
-        var o = ((j && j.list) || []).filter(function (x) { return x.id === id; })[0];
-        if (o && o.state === "done") return finish(o.names.length, o.done || [], o.fail || []);
-        if (o) prog(o.names.length, (o.done || []).length);
+        var l = parseRegOrderList(j);
+        if (!l) return;
+        var o = l.filter(function (x) { return x && x.id === id; })[0];
+        if (o) {
+          var oDone = normStrArr(o.done), oFail = normStrArr(o.fail);
+          var oLen = Array.isArray(o.names) ? o.names.length : n0;
+          if (o.state === "working" || oDone.length || oFail.length || o.startedAt) meta.started = true;
+          if (o.state === "done") { mergeServerPending(a, l); return finish(oLen, oDone, oFail); }
+          if (o.state === "cancelled" || o.state === "expired") { mergeServerPending(a, l); return stopNonDone(o.state, o.reason || "", oDone, oFail); }
+          mergeServerPending(a, l);
+          sum();
+          prog(oLen, oDone.length);
+          return;
+        }
+        mergeServerPending(a, l);
+        sum();
+        if (!meta.started && meta.s !== "working" && Date.now() - t0 > 1260000) {
+          fin = true; watchId = ""; watchMeta = null;
+          removePendingId(a, id);
+          progDraw(n0, got, t0, { ok: false, t: "⏰ 排队超过 20 分钟已自动作废（未扣款），结果请看站内信 📬" }, meta);
+        }
       });
     }
     (function tick() {
       if (!live() || fin) return;
-      if (Date.now() - t0 > 600000) { /* 等了 10 分钟：不盯了，结果看站内信 */
-        fin = true; watchId = ""; progDraw(n0, got, t0, { ok: false, t: "⏳ 还在注册，比平时慢很多。可以关掉这个窗口，注册好的票会自动到账，结果发站内信 📬" }); return;
+      if (Date.now() - t0 > 14400000) {
+        fin = true; watchId = ""; watchMeta = null;
+        watchGaveUp[id] = Date.now();
+        progDraw(n0, got, t0, { ok: false, t: "⏳ 等待时间过长，请到站内信查看最终结果后再操作 📬" }, meta);
+        scheduleSlowPoll(myOpen);
+        return;
       }
+      var over20 = !meta.started && meta.s !== "working" && Date.now() - t0 > 1260000;
       k++;
-      fetch("/api/reg-status?id=" + id, { cache: "no-store" }).then(function (r) { return r.json(); }).then(null, function () { return null; }).then(function (b) {
+      fetch("/api/reg-status?id=" + encodeURIComponent(id), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(null, function () { return null; }).then(function (b) {
         if (!live() || fin) return;
-        if (b && b.s === "done") return finish(b.n, b.done || [], b.fail || []);
+        if (b && typeof b === "object") {
+          if (typeof b.botAlive === "boolean") meta.botAlive = b.botAlive;
+          if (typeof b.chainOk === "boolean") meta.chainOk = b.chainOk;
+          meta.stage = b.stage || "";
+          meta.queueDepth = Number(b.queueDepth) || 0;
+          meta.activeOrder = !!b.activeOrder;
+          meta.errHint = b.errHint || (over20 ? "已超 20 分钟，正在向服务端核对是否已自动作废，可点取消排队或稍候" : "");
+          if (b.s && b.s !== "unknown") meta.s = b.s;
+          var bDoneOk = Array.isArray(b.done), bFailOk = Array.isArray(b.fail);
+          var bDone = normStrArr(b.done), bFail = normStrArr(b.fail);
+          var bN = (Number.isSafeInteger(b.n) && b.n > 0) ? b.n : n0;
+          if (b.s === "working" || bDone.length) meta.started = true;
+          // R3-4: 终态前先校验数组明细与预期数量完整性；不完整或与已观察成功数冲突时，先回源 /api/reg-order 对账再结单
+          if (b.s === "done") {
+            var complete = bDoneOk && bFailOk && (bN === 0 || bDone.length + bFail.length >= bN) && bDone.length >= got;
+            if (!complete && reconcileTries < 3) { reconcileTries++; return site(); }
+            return finish(bN, bDone, bFail);
+          }
+          if (b.s === "cancelled" || b.s === "expired") {
+            var consistent = got === 0 || (bDoneOk && bDone.length >= got);
+            if (!consistent && reconcileTries < 3) { reconcileTries++; return site(); }
+            return stopNonDone(b.s, b.stage || "", bDone, bFail);
+          }
+          prog(bN, bDone.length);
+        } else {
+          meta.botAlive = false;
+          meta.errHint = over20 ? "已超 20 分钟，正在向服务端核对是否已自动作废，可点取消排队或稍候" : "机器人实时状态暂未返回";
+          progDraw(n0, got, t0, null, meta); bindCancel();
+        }
         var known = b && b.s === "working";
-        if (known) prog(b.n, (b.done || []).length);
-        if (known ? k % 10 === 0 : k % 3 === 1) return site(); /* 机器人在做：每 10 秒才核一次网站；机器人还不知道：每 3 秒问网站 */
-      }).then(function () { if (live() && !fin) setTimeout(tick, 1000); }, function () { if (live() && !fin) setTimeout(tick, 3000); });
+        if (hasProvisionalPend(activePend) ? k % 3 === 1 : (known ? k % 8 === 0 : k % 3 === 1)) return site();
+      }).then(function () {
+        if (live() && !fin) setTimeout(tick, Date.now() - t0 > 180000 ? 3000 : 1200);
+      }, function () {
+        if (live() && !fin) setTimeout(tick, 3000);
+      });
     })();
   }
   function robot() {
-    var h = H(), names = list(); if (!names.length || busy) return;
+    var h = H(), names = list();
+    if (!names.length || busy) return;
+    if (names.length > MAX_ROBOT_NAMES) return say("单张委托最多 " + MAX_ROBOT_NAMES + " 个域名，请减少勾选分批提交", true);
+    var myOpen = openSeq, myBox = box;
     busy = true; sum();
-    var t = total(), wei = BigInt(t) * 10n ** 18n, a, base = null; /* base = 下单前账本上我还有几张极速票（读不到就不做「注册完马上能押」） */
+    var t = total(), a = "", base = null;
     h.connect().then(function () {
-      a = h.account();
-      try { fetch("/api/fast?a=" + a, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.me) jpNo = !!j.me.jp; if (j && j.v2 && j.me && typeof j.me.left === "number") base = j.me.left; }, function () {}); } catch (e0) { /* 读不到不影响下单 */ }
-      /* 站长 2026-11-28 查出：连着下两张代点委托，第二张时上一张的授权还没被机器人用掉，页面以为「已经授权够了」就没再授权，
-         机器人收完第一张的钱，第二张就「授权不够」全失败了。现在先算上自己还没注册完的委托要扣的钱，授权按「这次 + 还欠的」一起授权 */
-      var pend = fetch("/api/reg-order?a=" + a, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
-        return ((j && j.list) || []).filter(function (o) { return o.state === "pending"; }).reduce(function (s, o) {
-          var left = Array.isArray(o.todo) ? o.todo : (o.names || []).filter(function (n) { return (o.done || []).indexOf(n) < 0; });
-          return s + left.reduce(function (x, n) { return x + price(n); }, 0);
-        }, 0);
-      }, function () { return 0; });
-      return Promise.all([h.balance(h.DAI), h.allowance(h.DAI, REG), pend]);
-    }).then(function (r) {
-      var owe = r[2] || 0, need = wei + BigInt(owe) * 10n ** 18n, all = t + owe;
-      if (r[0] < need) throw new Error("DAI 不够：要 " + all + " DAI" + (owe ? "（这次 " + t + " + 上一张还没注册完的 " + owe + "）" : "") + "，钱包只有 " + (Number(r[0] / 10n ** 16n) / 100));
-      if (r[1] >= need) return;
-      return h.tx(h.DAI, "0x095ea7b3" + A.pad(REG) + need.toString(16).padStart(64, "0"), say, owe ? "🔒 第 1 步：授权机器人收 " + all + " DAI（这次 " + t + " + 上一张还没注册完的 " + owe + "，不扣钱）。请在钱包确认" : "🔒 第 1 步：授权机器人只能收这次的 " + t + " DAI（不扣钱）。请在钱包确认");
-    }).then(function () {
-      say("✍️ 第 2 步：签名委托（不扣钱、不花 Gas），请在钱包确认");
-      var day = bjDay();
-      return h.sign(botText(names, t, a, day)).then(function (sig) {
-        return fetch("/api/reg-order", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ a: a, names: names, day: day, sig: sig }) }).then(function (r) { return r.json(); });
+      a = lowAddr(h.account());
+      if (!a) throw new Error("请先连接钱包");
+      syncActiveWallet(a);
+      return withTxLock(a, "robot", function (lockId) {
+        if (!Number.isSafeInteger(t) || t <= 0) throw new Error("金额计算异常，请刷新页面后重试");
+        var wei = BigInt(t) * 10n ** 18n;
+        try { fetch("/api/fast?a=" + a, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (!j || !sameWallet(a)) return; if (j.me) jpNo = !!j.me.jp; if (j.v2 && j.me && Number.isSafeInteger(j.me.left) && j.me.left >= 0) base = j.me.left; }, function () {}); } catch (e0) {}
+        var pend = fetch("/api/reg-order?a=" + a, { cache: "no-store" }).then(function (r) {
+          if (!r.ok) throw new Error("核对排队状态失败，请 3 秒后重试（未扣款）");
+          return r.json();
+        }).then(function (j) {
+          var l = parseRegOrderList(j);
+          if (!l) throw new Error("排队接口返回异常，为防重复扣款已中止，请 3 秒后重试（未扣款）");
+          mergeServerPending(a, l);
+          return activePend.slice();
+        });
+        return Promise.all([h.balance(h.DAI), h.allowance(h.DAI, REG), pend]).then(function (r) {
+          assertAcctAndLock(a, lockId);
+          var pList = r[2] || [];
+          activePend = pList;
+          if (hasProvisionalPend(pList)) {
+            stackAuth = null;
+            setTimeout(botStatus, 1200);
+            throw new Error("刚才的机器人委托仍在核对提交结果，为防重复扣款已锁定提交，请稍候片刻刷新进度，切勿重复下单");
+          }
+          var stackOk = isStackAllowed(a, pList);
+          if (pList.length > 0 && !stackOk) {
+            var first = firstRealPending(pList);
+            if (first && !watchId && box === myBox && openSeq === myOpen) watchOrder(first.id, a, base, normTs(first.t), (first.names || []).length || first.leftCount || 0, first);
+            else setTimeout(botStatus, 1200);
+            throw new Error("你已有正在排队的机器人委托，已为你切回实时进度；请先等它完成或点取消排队后再重下，避免重复扣款");
+          }
+          // R3-1 + 重名拦截：无法确定任一在途单剩余明细时严格 fail-closed；叠加批次不得包含已在途同名
+          var inFlightNames = Object.create(null);
+          var owe = 0;
+          for (var pi = 0; pi < pList.length; pi++) {
+            var o = pList[pi];
+            if (o._detailUnknown || (!Array.isArray(o.todo) && !Array.isArray(o.names))) {
+              setTimeout(botStatus, 1200);
+              throw new Error("正在同步上一笔排队委托的剩余明细，暂无法确认叠加授权金额，请 3 秒后重试（未扣款）");
+            }
+            var left = Array.isArray(o.todo) ? o.todo : o.names.filter(function (nm) {
+              return (o.done || []).indexOf(nm) < 0 && (o.failn || []).indexOf(nm) < 0 && !(o.fail || []).some(function (f) { return f === nm || String(f).indexOf(nm + "（") === 0; });
+            });
+            for (var li = 0; li < left.length; li++) {
+              inFlightNames[left[li]] = 1;
+              var pr = price(left[li]);
+              if (!Number.isSafeInteger(pr) || pr < 0) throw new Error("排队金额核对异常，请刷新重试（未扣款）");
+              owe += pr;
+            }
+          }
+          if (names.some(function (nm) { return inFlightNames[nm]; })) {
+            throw new Error("所选域名中已有正在排队委托的同名，请重新选名后再提交（未扣款）");
+          }
+          if (!Number.isSafeInteger(owe) || owe < 0) throw new Error("排队金额核对异常，请刷新重试（未扣款）");
+          var need = wei + BigInt(owe) * 10n ** 18n, all = t + owe;
+          if (r[0] < need) throw new Error("DAI 不够：要 " + all + " DAI" + (owe ? "（这次 " + t + " + 上一张还没注册完的 " + owe + "）" : "") + "，钱包只有 " + (Number(r[0] / 10n ** 16n) / 100));
+          var doApprove = r[1] >= need ? Promise.resolve() : h.tx(h.DAI, "0x095ea7b3" + A.pad(REG) + need.toString(16).padStart(64, "0"), say, owe ? "🔒 第 1 步：授权机器人收 " + all + " DAI（这次 " + t + " + 上一张还没注册完的 " + owe + "，不扣钱）。请在钱包确认" : "🔒 第 1 步：授权机器人只能收这次的 " + t + " DAI（不扣钱）。请在钱包确认");
+          return doApprove.then(function () {
+            assertAcctAndLock(a, lockId);
+            touchActiveLock(a, lockId);
+            if (hasProvisionalPend(loadLocalPend(a))) {
+              stackAuth = null; setTimeout(botStatus, 1200);
+              throw new Error("刚才的机器人委托仍在核对提交结果，已中止重复签名");
+            }
+            if (activePend.length > 0 && !isStackAllowed(a, activePend)) {
+              throw new Error("排队中的委托状态已变化，请先确认当前排队进度后再操作（未扣款）");
+            }
+            say("✍️ 第 2 步：签名委托（不扣钱、不花 Gas），请在钱包确认");
+            var day = bjDay(), nonce = genNonce(), allowStackFlag = isStackAllowed(a, activePend);
+            return h.sign(botText(names, t, a, day, nonce)).then(function (sig) {
+              assertAcctAndLock(a, lockId);
+              if (hasProvisionalPend(loadLocalPend(a))) {
+                stackAuth = null; setTimeout(botStatus, 1200);
+                throw new Error("当前钱包在另一标签页正在操作或已有暂存委托，为防重复扣款已中止提交");
+              }
+              stackAuth = null;
+              var provId = "prov:" + nonce, provTs = Date.now();
+              var provItem = { id: provId, nonce: nonce, a: a, names: names.slice(), total: t, t: provTs, state: "pending", done: [], fail: [], _local: true, _provisional: true };
+              if (!saveOnePend(a, provItem)) {
+                throw new Error("浏览器本地存储受限，无法写入防重复下单锁，请退出无痕模式或清理存储空间后再试（未提交）");
+              }
+              activePend = [provItem].concat(activePend.filter(function (x) { return x.id !== provId; }));
+              sum();
+              return fetch("/api/reg-order", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ a: a, names: names, day: day, sig: sig, nonce: nonce, allowStack: allowStackFlag }),
+              }).then(function (r2) {
+                return r2.json().then(function (j) { return { status: r2.status, data: j || {}, provId: provId, nonce: nonce }; }, function () {
+                  setTimeout(botStatus, 1500);
+                  throw new Error("⚠️ 网络中断，该委托可能已提交成功！为防重复扣款已暂锁提交，请等待几秒核对进度，切勿重复下单");
+                });
+              }, function () {
+                setTimeout(botStatus, 1500);
+                throw new Error("⚠️ 网络中断，该委托可能已提交成功！为防重复扣款已暂锁提交，请等待几秒核对进度，切勿重复下单");
+              });
+            });
+          });
+        }).then(function (res) {
+          var j = res.data, provId = res.provId, nonce = res.nonce;
+          var isAppReject = (res.status === 400 || res.status === 409 || res.status === 429) && j && typeof j.error === "string" && j.error.length > 0 && !j.id;
+          if (isAppReject) {
+            dropLocalPend(a, provId, nonce);
+            activePend = activePend.filter(function (x) { return x.id !== provId; });
+            if (res.status === 409 && j.conflict && j.active && j.active.id) {
+              // R3-1: 409 汇总单不伪造空数组 names: []，明确标 _detailUnknown 等待权威列表回填
+              var actItem = { id: j.active.id, a: a, names: null, _detailUnknown: true, total: Number(j.active.total) || 0, leftCount: Number(j.active.totalCount || j.active.left) || 0, t: normTs(j.active.t), state: j.active.state || "pending", done: [], fail: [], _local: true };
+              saveOnePend(a, actItem);
+              if (!activePend.some(function (x) { return x.id === actItem.id; })) activePend = [actItem].concat(activePend);
+              sum();
+              if (box === myBox && openSeq === myOpen) watchOrder(actItem.id, a, base, actItem.t, actItem.leftCount);
+              botStatus();
+              throw new Error(j.error || "你还有排队中的委托，请先等完成或取消排队");
+            }
+            throw new Error(j.error || "提交失败");
+          }
+          if (res.status >= 400 || !j || j.error || !j.id) {
+            setTimeout(botStatus, 1500);
+            throw new Error("⚠️ 网络波动，该委托可能已提交成功！为防重复扣款已暂锁提交，请等待几秒核对进度，切勿重复下单");
+          }
+          // 同 nonce 单键原子覆写替换 prov:<nonce>（若大单写满配额则降级存紧凑版确保持久替换成功）
+          var nowMs = Date.now();
+          var localItem = { id: j.id, nonce: nonce, a: a, names: names.slice(), total: t, t: nowMs, state: "pending", done: [], fail: [], _local: true };
+          if (!saveOnePend(a, localItem)) {
+            saveOnePend(a, { id: j.id, nonce: nonce, a: a, names: null, _detailUnknown: true, total: t, leftCount: names.length, t: nowMs, state: "pending", done: [], fail: [], _local: true });
+          }
+          activePend = [localItem].concat(activePend.filter(function (x) { return x.id !== provId && x.id !== j.id; }));
+          // B-1-1: 委托提交成功立即把本批名字标记 avail=0 并清除勾选，防止终态解锁后对同批名重复勾选扣款
+          markUsedNames(names, myBox);
+          stackAuth = null;
+          if (box === myBox && openSeq === myOpen) {
+            watchOrder(j.id, a, base, nowMs, names.length, localItem);
+            sum();
+            say("✅ 已交给机器人：" + names.length + " 个名字，共 " + t + " DAI。名字直接到你钱包；被抢先的不扣钱。结果也会发站内信 📬");
+          }
+        });
       });
-    }).then(function (j) {
-      if (!j || j.error) throw new Error((j && j.error) || "提交失败");
-      picked = {}; drawCand();
-      say("✅ 已交给机器人：" + names.length + " 个名字，共 " + t + " DAI。名字直接到你钱包；被抢先的不扣钱。结果也会发站内信 📬");
-      botStatus();
-      watchOrder(j.id, a, base, Date.now(), names.length);
-    }).catch(function (e) { say(String((e && e.message) || e), true); }).then(function () { busy = false; sum(); });
+    }).catch(function (e) { if (box === myBox && openSeq === myOpen) say(String((e && e.message) || e), true); }).then(function () { busy = false; if (box === myBox && openSeq === myOpen) sum(); });
   }
-  // ---------- 注册 ----------
+  // ---------- 手动注册 ----------
   function run() {
     var h = H(), names = list(); if (!names.length || busy) return;
+    if (names.length > 50) return say("超过 50 个域名请使用「🤖 交给机器人代点」", true);
+    // R3-2: 启动时快照模式、窗口与领奖状态，防止关窗重开跨模式串扰 batch-mark 与界面
+    var wasOne = one, wasSimple = simple, wasStay = stay, myOpen = openSeq, myBox = box, wasJpNo = jpNo;
+    var sameModal = function () { return box && box === myBox && openSeq === myOpen; };
     busy = true; sum();
-    var done = [], fail = [], t = total(), base = null; /* base = 付款前账本上我还有几张极速票（读不到就不做「秒到账」，照常等半分钟） */
+    var done = [], fail = [], t = total(), base = null, acct = "";
     h.connect().then(function () {
-      try { fetch("/api/fast?a=" + h.account(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.me) jpNo = !!j.me.jp; if (j && j.v2 && j.me && typeof j.me.left === "number") base = j.me.left; }, function () {}); } catch (e0) { /* 读不到不影响注册 */ }
-      return h.prepay(t, "DAI", say);
-    }).then(function () {
-      // 先试「一次确认发一串」（EIP-5792 wallet_sendCalls）
-      var calls = names.map(function (n) { return { to: h.NAMES(), data: h.regData(n, 1, "DAI", h.account()) }; });
-      if (h.srcDaily && h.srcDaily()) return seq(); // 每日预言家通道：每个域名单独一笔交易，交易里才带得上入口记号（钱包「一次确认发一串」会把记号包在里面，认不出来）
-      return h.sendCalls(calls, say).then(function (ok) { if (ok) { done = names.slice(); return; } return seq(); }, function () { return seq(); });
-      function seq() { // 逐个确认
-        var i = 0;
-        function next() {
-          if (i >= names.length) return;
-          var n = names[i++];
-          say("第 " + i + " / " + names.length + " 个：" + n + ".ailgns，请在钱包确认");
-          return h.register(n, 1, "DAI", function () {}, h.account()).then(function () { done.push(n); delete picked[n]; avail[n] = 0; drawCand(); }, function (e) {
+      acct = lowAddr(h.account());
+      if (!acct) throw new Error("请先连接钱包");
+      syncActiveWallet(acct);
+      return withTxLock(acct, "manual", function (lockId) {
+        if (!Number.isSafeInteger(t) || t <= 0) throw new Error("金额计算异常，请刷新页面后重试");
+        try { fetch("/api/fast?a=" + acct, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (!j || !sameWallet(acct)) return; if (j.me) { jpNo = !!j.me.jp; wasJpNo = jpNo; } if (j.v2 && j.me && Number.isSafeInteger(j.me.left) && j.me.left >= 0) base = j.me.left; }, function () {}); } catch (e0) {}
+        return fetch("/api/reg-order?a=" + acct, { cache: "no-store" }).then(function (r) {
+          if (!r.ok) throw new Error("核对排队状态失败，请 3 秒后重试（未扣款）");
+          return r.json();
+        }).then(function (j) {
+          var l = parseRegOrderList(j);
+          if (!l) throw new Error("排队接口返回异常，为防重复扣款已中止，请 3 秒后重试（未扣款）");
+          mergeServerPending(acct, l);
+          if (activePend.length > 0) {
+            var first = firstRealPending();
+            if (first && !watchId && sameModal()) watchOrder(first.id, acct, null, normTs(first.t), (first.names || []).length || first.leftCount || 0, first);
+            else if (hasProvisionalPend(activePend)) setTimeout(botStatus, 1200);
+            throw new Error("你还有正在排队的机器人委托，请先等完成或点取消排队后再自己付款，避免重复扣款");
+          }
+          assertAcctAndLock(acct, lockId);
+          return h.prepay(t, "DAI", function (m, bad) { if (sameModal()) say(m, bad); });
+        }).then(function () {
+          assertAcctAndLock(acct, lockId);
+          touchActiveLock(acct, lockId);
+          if (loadLocalPend(acct).length > 0) {
+            throw new Error("当前钱包已有在途机器人委托，为防重复扣款已中止手动注册");
+          }
+          var calls = names.map(function (n) { return { to: h.NAMES(), data: h.regData(n, 1, "DAI", acct) }; });
+          if (h.srcDaily && h.srcDaily()) return seq();
+          return h.sendCalls(calls, function (m, bad) { if (sameModal()) say(m, bad); }).then(function (ok) {
+            if (ok) {
+              // R1-1: sendCalls 成功后立即清除已选并置 avail=0，与 seq 对齐，杜绝 sum 重新武装付款/机器人按钮
+              done = names.slice();
+              markUsedNames(done, myBox);
+              return;
+            }
+            return seq();
+          }, function (e) {
             var m = String((e && e.message) || e);
-            if (/reject|denied|cancel|取消|拒绝签名|User/i.test(m)) { fail.push(n + "（你取消了）"); throw new Error("stop"); }
-            fail.push(n + "（" + m.slice(0, 40) + "）");
-          }).then(next);
-        }
-        return next();
-      }
-    }).then(function () { finish(); }, function (e) { if (String(e && e.message) !== "stop") say(String((e && e.message) || e), true); finish(); });
-    function finish() {
-      busy = false; sum();
+            if (/reject|denied|cancel|取消|拒绝签名|User/i.test(m)) { fail.push("批量确认（你取消了）"); throw new Error("stop"); }
+            return seq();
+          });
+          function seq() {
+            var i = 0;
+            function next() {
+              if (i >= names.length) return;
+              assertAcctAndLock(acct, lockId);
+              touchActiveLock(acct, lockId);
+              var n = names[i++];
+              if (sameModal()) say("第 " + i + " / " + names.length + " 个：" + n + ".ailgns，请在钱包确认");
+              return h.register(n, 1, "DAI", function () {}, acct).then(function () {
+                done.push(n);
+                markUsedNames([n], myBox);
+              }, function (e) {
+                var m = String((e && e.message) || e);
+                if (/reject|denied|cancel|取消|拒绝签名|User/i.test(m)) { fail.push(n + "（你取消了）"); throw new Error("stop"); }
+                fail.push(n + "（" + m.slice(0, 40) + "）");
+              }).then(next);
+            }
+            return next();
+          }
+        });
+      });
+    }).then(function () { finish(false, ""); }, function (e) { var msg = String((e && e.message) || e); if (msg !== "stop" && sameModal()) say(msg, true); finish(msg !== "stop", msg === "stop" ? "" : msg); });
+    function finish(hadErr, errMsg) {
+      if (done.length) markUsedNames(done, myBox); // R1-1: 任何路径进入 finish 前确保已注册名已从 picked 清除且 avail=0
+      busy = false;
+      if (sameModal()) sum();
       if (done.length) {
-        if (!one) try { fetch("/api/batch-mark", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ a: h.account(), names: done }) }); } catch (e) {} // 🏷️ 标记为批量注册（2026-11-11 起先按普通注册分：30% / 70% 每日奖池；极速预言家上线再改回 10% / 90%）
-        // 🎟 票秒到账：自己点买成了 2 个及以上 → 记一笔「刚买的」，极速页马上算进可押的票（账本约半分钟后追上，自动消掉）
-        var tk = !jpNo && done.length >= 2 ? done.reduce(function (x, n) { return x + price(n); }, 0) : 0, quick = false, wasPair = !one && !jpNo && done.length === 1 && pairing(); /* wasPair：这 1 个是补给刚才落单那个的 */
-        if (tk && base !== null) {
-          try {
-            var me0 = String(h.account()).toLowerCase(), old = JSON.parse(localStorage.getItem("fx:pend") || "null");
-            var from = old && old.a === me0 && Date.now() - old.t < 180000 ? Math.max(old.target, base) : base; /* 上一笔还没上账：接着往上加 */
-            localStorage.setItem("fx:pend", JSON.stringify({ a: me0, target: from + tk, n: tk, t: Date.now() })); quick = true;
-          } catch (e1) { /* 存不了就照常等账本 */ }
-        }
-        say("✅ " + (simple ? "买好了：" : "注册成功 " + done.length + " 个：" + done.join("、") + "。") + (jpNo ? JP_MSG : tk ? (simple ? "" : "送 ") + tk + " 张极速票" + (quick ? "已到账，现在就能去押。" : "大约半分钟到账。") : wasPair ? "补上了，和刚才那个凑成一对，两个的票大约半分钟到账。" : one ? "这笔注册费的 95% 进每日预言家奖池。" : "⚠️ 只注册成了 1 个，落单的不算票。10 分钟内再注册 1 个，两个的票一起到——点下面的按钮补一个。") + (fail.length ? " 没成功 " + fail.length + " 个：" + fail.join("、") : ""));
+        var tk = !wasOne && !wasJpNo && done.length >= 2 ? done.reduce(function (x, n) { var p0 = price(n); return x + (Number.isSafeInteger(p0) && p0 > 0 ? p0 : 0); }, 0) : 0;
+        var wasPair = !wasOne && !wasJpNo && done.length === 1 && pairing(acct);
+        var unattempted = Math.max(0, names.length - done.length - fail.length);
+        var tailInfo = (fail.length ? " 没成功 " + fail.length + " 个：" + fail.join("、") : "") + (errMsg ? "（后续中止：" + errMsg + (unattempted ? "，未尝试 " + unattempted + " 个" : "") + "）" : "");
+        var renderDoneMsg = function (ticketTip) {
+          if (!sameModal()) return;
+          say("✅ " + (wasSimple ? "买好了：" : "注册成功 " + done.length + " 个：" + done.join("、") + "。") + (wasJpNo ? JP_MSG : tk ? (wasSimple ? "" : "送 ") + tk + " 张极速票" + ticketTip : wasPair ? "补上了，和刚才那个凑成一对，两个的票大约半分钟到账。" : wasOne ? "这笔注册费的 95% 进每日预言家奖池。" : "⚠️ 只注册成了 1 个，落单的不算票。10 分钟内再注册 1 个，两个的票一起到——点下面的按钮补一个。") + tailInfo);
+        };
         if (A.just) done.forEach(function (n) { A.just.set("names", n + ".ailgns"); });
-        if (A.inbox && A.inbox.authed && A.inbox.authed()) { /* 收件箱会收到链上记录 */ }
-        var b = document.getElementById("nb-go"); if (b) { b.textContent = simple && (tk || wasPair) ? "去押注 →" : stay ? "完成 →" : "去看我的域名 →"; b.disabled = false; b.onclick = function () { box.remove(); box = null; if (stay) backHome(); else location.hash = simple && (tk || wasPair) ? "#/fast" : "#/names/" + h.account(); }; }
-        if (one) pairAt = 0; /* 每日预言家通道注册的带记号、不算票，不会和后面的注册凑对 */
-        else if (false) pairAt = wasPair ? 0 : Date.now(); /* 只注册 1 个：不催他补第二个，只记下时间（10 分钟内再去批量注册 1 个会凑成一对，那边的提示才准） */
-        else if (done.length === 1 && !wasPair) oneLeft(); else pairAt = 0;
-      } else if (!fail.length) say("一个都没注册", true);
-      else say("没成功：" + fail.join("、"), true);
+        if (sameModal()) {
+          var b = document.getElementById("nb-go");
+          if (b) {
+            b.dataset.fin = "1";
+            b.textContent = wasSimple && (tk || wasPair) ? "去押注 →" : wasStay ? "完成 →" : "去看我的域名 →";
+            b.disabled = false;
+            b.onclick = function () { clearSlowTimers(); box.remove(); box = null; if (wasStay) backHome(); else location.hash = wasSimple && (tk || wasPair) ? "#/fast" : "#/names/" + (acct || h.account()); };
+          }
+          if (wasOne) { pairAt = 0; pairAcct = ""; }
+          else if (!wasJpNo && done.length === 1 && !wasPair) oneLeft(acct);
+          else { pairAt = 0; pairAcct = ""; }
+        }
+        // R3-3 + R3-5: 持久化上报 /api/batch-mark（带重试），确认上报成功且安全整数校验通过后再提示「已到账」
+        if (!wasOne) {
+          renderDoneMsg("正在核对到账…");
+          reportBatchMark(acct || h.account(), done).then(function (bmOk) {
+            var quick = bmOk && tk > 0 && writeFxPend(acct || h.account(), base, tk);
+            renderDoneMsg(quick ? "已到账，现在就能去押。" : (bmOk ? "大约半分钟核对到账。" : "待核对到账（系统将自动补报，请稍后刷新查看）。"));
+          });
+        } else {
+          renderDoneMsg("");
+        }
+      } else if (!fail.length) {
+        if (!hadErr && sameModal()) say("一个都没注册", true);
+      } else if (sameModal()) {
+        say("没成功：" + fail.join("、"), true);
+      }
     }
   }
   A.namesBatch = { open: open };

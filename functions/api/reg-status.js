@@ -1,21 +1,98 @@
-// ⚡ 代点进度（站长 2026-11-29「还有点慢呀」）：机器人 5 秒就注册完了，页面靠 /api/reg-order 问进度却要 55 秒才看到「完成」——
-//   委托存在网站数据库（KV）里，机器人在新加坡那边改了状态，客户这边（香港机房）读到的那份要过一分钟左右才更新。
-//   这里直接问新加坡服务器上的机器人「这一张做到哪了」（它自己记在内存里，实时），页面每秒问一次，做完那一刻就显示完成。
-// GET ?id=委托编号 → { s: "working" | "done" | "unknown", n: 一共几个, done: [注册好的名字], fail: ["名字（原因）"] }
-//   unknown = 机器人还没接到这一张，或者它刚重启过（只记在内存里）：页面照旧退回问 /api/reg-order
-//   只读；名字注册了本来就在链上公开，这里不带客户地址
+// ⚡ 代点实时进度（2026-12-27 深度修复并完成 L2 审查加固）：
+//   切至 https://svc.ailgns.dev/regbot/status（绕开 rpc.ailgns.dev WAF 403）
+//   严格字段边界校验：缺失健康布尔值返回 null（不伪造 true），数字字段校验非负安全整数范围。
+// GET ?id=委托编号 → { s, n, done, fail, stage, updatedAt, botAlive, chainOk, rpcMode, queueDepth, activeOrder, errHint }
+// GET ?health=1   → { ok, botAlive, chainOk, rpcMode, queueDepth, activeOrder, errHint }
 const json = (o) => Response.json(o, { headers: { "cache-control": "no-store" } });
+const ALLOWED_S = ["queued", "working", "done", "cancelled", "expired", "unknown"];
+const BOT_BASE = "https://svc.ailgns.dev/regbot";
+const withTimeout = (ms) => (typeof AbortSignal !== "undefined" && AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {});
+
+function nonNegInt(v, max) {
+  if (typeof v !== "number" && typeof v !== "string") return 0;
+  const n = Number(v);
+  if (!Number.isSafeInteger(n) || n < 0) return 0;
+  return Math.min(n, max);
+}
+function optBool(v) {
+  return typeof v === "boolean" ? v : null;
+}
+
+const UNKNOWN_IDLE = {
+  s: "unknown",
+  n: 0,
+  done: [],
+  fail: [],
+  stage: "",
+  updatedAt: 0,
+  botAlive: null,
+  chainOk: null,
+  rpcMode: "",
+  queueDepth: 0,
+  activeOrder: false,
+  errHint: "",
+};
+
+const DOWN_FALLBACK = {
+  s: "unknown",
+  n: 0,
+  done: [],
+  fail: [],
+  stage: "",
+  updatedAt: 0,
+  botAlive: false,
+  chainOk: false,
+  rpcMode: "",
+  queueDepth: 0,
+  activeOrder: false,
+  errHint: "机器人暂未响应",
+};
 
 export async function onRequestGet(ctx) {
-  const id = new URL(ctx.request.url).searchParams.get("id") || "";
-  if (!/^[0-9a-z]{6,24}$/.test(id)) return json({ s: "unknown" });
+  const sp = new URL(ctx.request.url).searchParams;
+  if (sp.get("health") === "1") {
+    try {
+      const r = await fetch(BOT_BASE + "/health", Object.assign({ cf: { cacheTtl: 0 } }, withTimeout(3000)));
+      if (!r.ok) return json({ ok: false, botAlive: false, chainOk: false, rpcMode: "", queueDepth: 0, activeOrder: false, errHint: "机器人健康探针无响应" });
+      const j = await r.json();
+      if (!j || typeof j !== "object") return json({ ok: false, botAlive: false, chainOk: false, rpcMode: "", queueDepth: 0, activeOrder: false, errHint: "机器人健康探针数据异常" });
+      const botAlive = optBool(j.botAlive);
+      const chainOk = optBool(j.chainOk);
+      return json({
+        ok: j.ok === true && botAlive === true && chainOk === true,
+        botAlive,
+        chainOk,
+        rpcMode: typeof j.rpcMode === "string" ? j.rpcMode.slice(0, 24) : "",
+        queueDepth: nonNegInt(j.queueDepth, 10000),
+        activeOrder: j.activeOrder === true,
+        errHint: typeof j.errHint === "string" ? j.errHint.slice(0, 120) : "",
+      });
+    } catch (e) {
+      return json({ ok: false, botAlive: false, chainOk: false, rpcMode: "", queueDepth: 0, activeOrder: false, errHint: "机器人健康探针超时" });
+    }
+  }
+  const id = sp.get("id") || "";
+  if (!/^[0-9a-z]{6,24}$/.test(id)) return json(UNKNOWN_IDLE);
   try {
-    const r = await fetch("https://rpc.ailgns.dev/regbot/status?id=" + id, Object.assign({ cf: { cacheTtl: 0 } }, typeof AbortSignal !== "undefined" && AbortSignal.timeout ? { signal: AbortSignal.timeout(3000) } : {}));
-    if (!r.ok) return json({ s: "unknown" });
+    const r = await fetch(BOT_BASE + "/status?id=" + encodeURIComponent(id), Object.assign({ cf: { cacheTtl: 0 } }, withTimeout(3000)));
+    if (!r.ok) return json(DOWN_FALLBACK);
     const j = await r.json();
-    if (!j || !["working", "done"].includes(j.s)) return json({ s: "unknown" });
-    return json({ s: j.s, n: Number(j.n) || 0, done: Array.isArray(j.done) ? j.done.map(String).slice(0, 2000) : [], fail: Array.isArray(j.fail) ? j.fail.map(String).slice(0, 2000) : [] });
+    if (!j || typeof j !== "object") return json(DOWN_FALLBACK);
+    return json({
+      s: ALLOWED_S.includes(j.s) ? j.s : "unknown",
+      n: nonNegInt(j.n, 5000),
+      done: Array.isArray(j.done) ? j.done.map(String).slice(0, 2000) : [],
+      fail: Array.isArray(j.fail) ? j.fail.map(String).slice(0, 2000) : [],
+      stage: typeof j.stage === "string" ? j.stage.slice(0, 120) : "",
+      updatedAt: nonNegInt(j.updatedAt, 4102444800000),
+      botAlive: optBool(j.botAlive),
+      chainOk: optBool(j.chainOk),
+      rpcMode: typeof j.rpcMode === "string" ? j.rpcMode.slice(0, 24) : "",
+      queueDepth: nonNegInt(j.queueDepth, 10000),
+      activeOrder: j.activeOrder === true,
+      errHint: typeof j.errHint === "string" ? j.errHint.slice(0, 120) : "",
+    });
   } catch (e) {
-    return json({ s: "unknown" });
+    return json(DOWN_FALLBACK);
   }
 }

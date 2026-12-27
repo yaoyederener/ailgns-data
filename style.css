@@ -7041,13 +7041,24 @@ button.fb-lnk { min-width: 44px; }
 .nb-prog { margin: 10px 0 0; padding: 10px 12px; border-radius: 14px; background: #f6f2ff; border: 1px solid #e3d8ff; }
 .nb-bar { height: 10px; border-radius: 999px; background: #e7defd; overflow: hidden; }
 .nb-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #8b5cf6, #6d28d9); background-size: 24px 24px; transition: width .9s linear; }
-.nb-prog:not(.ok):not(.bad) .nb-bar i { background-image: linear-gradient(45deg, rgba(255,255,255,.28) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.28) 50%, rgba(255,255,255,.28) 75%, transparent 75%), linear-gradient(90deg, #8b5cf6, #6d28d9); animation: nbStripe 1s linear infinite; }
+.nb-prog:not(.ok):not(.bad):not(.warn) .nb-bar i { background-image: linear-gradient(45deg, rgba(255,255,255,.28) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.28) 50%, rgba(255,255,255,.28) 75%, transparent 75%), linear-gradient(90deg, #8b5cf6, #6d28d9); animation: nbStripe 1s linear infinite; }
+.nb-prog.warn .nb-bar i { background-image: linear-gradient(45deg, rgba(255,255,255,.32) 25%, transparent 25%, transparent 50%, rgba(255,255,255,.32) 50%, rgba(255,255,255,.32) 75%, transparent 75%), linear-gradient(90deg, #f59e0b, #d97706); animation: nbStripe 1.2s linear infinite; }
 @keyframes nbStripe { from { background-position: 0 0, 0 0; } to { background-position: 24px 0, 0 0; } }
 .nb-pt { margin: 7px 0 0; font-size: 13.5px; color: #4c1d95; font-variant-numeric: tabular-nums; }
 .nb-prog.ok { background: #ecfdf3; border-color: #a7e8c4; } .nb-prog.ok .nb-bar { background: #c9f2db; } .nb-prog.ok .nb-bar i { background: linear-gradient(90deg, #22c55e, #059669); }
 .nb-prog.ok .nb-pt { color: #047857; font-weight: 700; font-size: 15px; }
 .nb-prog.bad { background: #fff7ed; border-color: #fed7aa; } .nb-prog.bad .nb-bar i { background: #f59e0b; } .nb-prog.bad .nb-pt { color: #9a3412; }
-@media (prefers-reduced-motion: reduce) { .nb-bar i { transition: none; } .nb-prog .nb-bar i { animation: none !important; } }
+.nb-prog.warn { background: #fffbeb; border-color: #fcd34d; } .nb-prog.warn .nb-bar { background: #fde68a; } .nb-prog.warn .nb-bar i { background: linear-gradient(90deg, #f59e0b, #d97706); } .nb-prog.warn .nb-pt { color: #92400e; font-weight: 600; }
+.nb-act-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; }
+.nb-act-row[hidden] { display: none; }
+.nb-cancel-btn { box-sizing: border-box; min-height: 46px; padding: 10px 16px; border-radius: 11px; border: 1.5px solid #fca5a5; background: #fff; color: #b91c1c; font-size: 13.5px; font-weight: 700; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, background .15s ease, border-color .15s ease; }
+.nb-cancel-btn:active { transform: scale(.97); background: #fef2f2; }
+.nb-cancel-btn:disabled { opacity: .55; cursor: not-allowed; }
+@media (hover: hover) { .nb-cancel-btn:hover:not(:disabled) { background: #fef2f2; border-color: #ef4444; } }
+.nb-act-tip { font-size: 12.5px; color: #7c6bb0; line-height: 1.4; }
+.nb-stack-tip { display: inline-block; font-size: 12.5px; color: #6b5b95; line-height: 1.5; }
+.nb-stack-tip .link { color: #6d28d9; font-weight: 600; text-decoration: underline; padding: 2px 4px; }
+@media (prefers-reduced-motion: reduce) { .nb-bar i { transition: none; } .nb-prog .nb-bar i { animation: none !important; } .nb-cancel-btn { transition: none; } }
 /* 后台列表里处理完的那张（站长 2026-12-01：点完就消失）：0.22 秒收起再拿掉；结果在屏幕下方飘一行，2 秒后自己走。防误点见 feedback.js shiftGuard */
 .fb-tk.fb-closing { overflow: hidden; transition: height .22s ease, padding .22s ease, margin .22s ease, border-width .22s ease, opacity .16s ease; }
 .fb-tk.fb-closing.fb-shut { height: 0 !important; padding-top: 0; padding-bottom: 0; margin-top: 0; margin-bottom: 0; border-top-width: 0; border-bottom-width: 0; opacity: 0; }
