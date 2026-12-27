@@ -3,13 +3,14 @@
 AiLGNS 11:59 LGNS 销毁反垄断散户拼车发车引擎（新加坡私人全节点 + 4 官方节点并发扇出）
 已按 L2 六核红蓝盲审全量加固：
   1. 严格遵循官方 RPC 默认优先铁律（常规状态/回执读取官方 4 节点优先、本地兜底；发车交易双路并行扇出，且利用本地 GETH_RPC_TXFEECAP=0 突破 120万+ gwei）；
-  2. 严格 JSON-RPC 批量完整性校验（单项 error 或缺项即抛错容灾切换，绝不将 None 误判为 0x 或 0）；
-  3. 完整持久化多阶段状态机（claimed -> binding -> bound -> executing -> pending_receipt -> revoking -> done）+ SQLite 事务化分批幂等 Outbox 上报；
-  4. 复合主键 (user, revoke_nonce) 强制解绑恢复队列 + queued_wait 保护 + 在途回执优先对账 + 指数退避 + 市场动态 Gas 出价；
-  5. 防低价毒化竞价过滤 + 与合约对齐的 220,000 gas 偿付校验 + 严格 <=55 切片 + DRY_RUN 独立库完全隔离；
+  2. 严格 JSON-RPC 批量与回执完整性校验（校验 txHash/blockNumber/status/logs，事件过滤合约地址与交易日，绝不将 None 误判为 0x 或 0）；
+  3. 完整持久化多阶段状态机（claiming -> claimed -> binding -> bound -> executing -> pending_receipt -> abort_settling -> done / needs_reconcile）+ 单调持久 Nonce 分配表 + 事务化分批唯一键 Outbox；
+  4. 复合主键 (user, revoke_nonce) 强制解绑恢复队列 + 固定块高 code/nonce 双重核验 + 同 nonce 原文重播 + 最大重试上限告警 + 与探针 API 解耦调度；
+  5. 三重本地密码学验签 + 15 秒窗口校验 + 按用户去重 + 与合约对齐的 295,000 gas 偿付反推 + 两阶段 12 gwei 早退结算与 eth_getLogs 回补；
   6. 请求头单密钥鉴权（x-burn-key，禁止 URL query）并静默 httpx INFO 日志，零密钥泄露。
 """
 import asyncio
+import fcntl
 import json
 import logging
 import os
@@ -44,9 +45,9 @@ GATE_ADDR = "0xb975Fd9B03fF440d6a43a52A7F072154CB520a4B"
 CLOCK_ADDR = "0x6C5352E15A8327C3F44898FE220100Edc2989C58"
 FIXED_LGNS = 500_000_000_000
 MAX_BATCH_SIZE = 55
-MAX_BILLED_GAS = 280_000
+MAX_BILLED_GAS = 295_000
 HARD_MAX_GAS_PRICE_WEI = 3_000_000 * 10**9
-HARD_MAX_BATCH_GAS_LIMIT = 16_500_000
+HARD_MAX_BATCH_GAS_LIMIT = 17_500_000
 REPORT_CHUNK_SIZE = 12  # 单次上报最多 12 户，体积远低于 32KB API 限制
 
 # ---------- Runtime Config ----------
@@ -72,16 +73,37 @@ STATE_DB = os.getenv("BURN7702_STATE_DB", _DEFAULT_DB)
 GAS_BUFFER_BPS = int(os.getenv("BURN7702_GAS_BUFFER_BPS", "10500"))        # 相对昨日中位上浮 5%
 FLOOR_BPS = int(os.getenv("BURN7702_FLOOR_BPS", "9500"))                   # 低于昨日中位 95% 的低价票剔除，防拖垮全车出价
 MIN_COMPETITIVE_GWEI = int(os.getenv("BURN7702_MIN_COMPETITIVE_GWEI", "500000"))  # 最低 50 万 gwei 竞价底线
-MAX_MAINT_GWEI = int(os.getenv("BURN7702_MAX_MAINT_GWEI", "50000"))        # bind/revoke 维护交易动态出价上限（5 万 gwei，避免 11:59 瞬间高气价天价解绑）
+MAX_MAINT_GWEI = int(os.getenv("BURN7702_MAX_MAINT_GWEI", "50000"))        # bind/revoke 维护交易动态出价上限（5 万 gwei）
+SETTLE_GWEI = int(os.getenv("BURN7702_SETTLE_GWEI", "12"))                 # 两阶段早退延迟结算固定 12 gwei（55 户仅约 0.038 DAI）
+SETTLE_GAS_PRICE_WEI = SETTLE_GWEI * 10**9
+MAX_REVOKE_ATTEMPTS = int(os.getenv("BURN7702_MAX_REVOKE_ATTEMPTS", "20")) # 防止失效授权无限重试烧气
 MAX_LATE_LAUNCH_SEC = float(os.getenv("BURN7702_MAX_LATE_LAUNCH_SEC", "2.5"))  # 过开闸 2.5 秒未发车即硬中止，绝不白烧必败 Gas
 FALLBACK_MED_GWEI = int(os.getenv("BURN7702_FALLBACK_MED_GWEI", "1202099"))
+
+SECP256K1_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
+SECP256K1_HALF_N = SECP256K1_N // 2
+EIP712_DOMAIN_TH = keccak(b"EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)")
+DOMAIN_NAME_H = keccak(b"AiLGNS BurnOnly7702")
+DOMAIN_VER_H = keccak(b"1")
+BURN_INTENT_TH = keccak(
+    b"Burn500Intent(address user,address pool,address delegate,uint256 targetDay,uint256 deadline,uint256 maxGasPriceWei,uint256 maxTotalCostWei,uint256 maxFeeBps,uint256 intentNonce)"
+)
+
+
+def _calc_batch_gas_limit(order_count: int) -> int:
+    """统一计算 executeBatch 交易 gasLimit（按单户 300,000 + 250,000 固定余量，覆盖 295,000 计费上限与尾单安全余量）。"""
+    return min(HARD_MAX_BATCH_GAS_LIMIT, 250_000 + 300_000 * max(1, int(order_count)))
 
 # Precomputed selectors & event topics
 SEL_EXEC_BATCH = keccak(
     b"executeBatch(uint256,(address,uint256,uint256,uint256,uint256,uint256,uint256,uint8,bytes32,bytes32)[])"
 )[:4]
+SEL_SETTLE_ABORT = keccak(
+    b"settleAbortedBatch(uint256,(address,uint256,uint256,uint256,uint256,uint256,uint256,uint8,bytes32,bytes32)[])"
+)[:4]
+SEL_ABORTED_BATCHES = keccak(b"abortedBatches(uint256)")[:4]
 SEL_POOL_BAL = keccak(b"balances(address)")[:4]
-SEL_SUCCESS_FEE = keccak(b"successFeeWei()")[:4]
+SEL_FEE_BPS = keccak(b"feeBps()")[:4]
 SEL_DAI_BAL = keccak(b"balanceOf(address)")[:4]
 SEL_STAKE_OF = keccak(b"stakeOf(address)")[:4]
 SEL_BURN_EPOCH = keccak(b"burnEpochOf(address)")[:4]
@@ -91,7 +113,9 @@ SEL_OPENS_AFTER = keccak(b"DAILY_OPENS_AFTER()")[:4]
 
 TOPIC_ORDER_EXECUTED = "0x" + keccak(b"OrderExecuted(uint256,address,bool,uint256,uint256)").hex()
 TOPIC_ORDER_SKIPPED = "0x" + keccak(b"OrderSkipped(uint256,address,uint8)").hex()
-TOPIC_EARLY_ABORT = "0x" + keccak(b"BatchEarlyAborted(uint256,uint256,uint256,uint256)").hex()
+TOPIC_EARLY_ABORT = "0x" + keccak(b"BatchEarlyAborted(uint256,uint256,uint256,uint256,bytes32,uint256,uint256)").hex()
+TOPIC_ABORT_SHARE = "0x" + keccak(b"AbortShareSettled(uint256,address,uint256)").hex()
+TOPIC_ABORT_BATCH_SETTLED = "0x" + keccak(b"AbortedBatchSettled(uint256,uint256,uint256,uint256)").hex()
 TOPIC_LOW_GAS_STOP = "0x" + keccak(b"BatchLowGasStop(uint256,uint256,uint256,uint256)").hex()
 TOPIC_LGNS_BURNED = "0x" + keccak(b"Transfer(address,address,uint256)").hex()
 
@@ -101,7 +125,7 @@ SKIP_REASON_MAP = {
     3: "票据号已使用",
     4: "已过 15 秒有效期",
     5: "发车 Gas 超过个人上限",
-    6: "服务费超过个人上限",
+    6: "服务费比例超过个人上限",
     7: "池内押金为 0",
     8: "未完成白名单 7702 委托",
     9: "EIP-712 签名校验未通过",
@@ -109,6 +133,8 @@ SKIP_REASON_MAP = {
     11: "本 7 天周期已销毁过",
     12: "交易日不匹配",
     13: "签名封顶不足以覆盖本档最坏实耗",
+    14: "临阵可用 LGNS 不足 500 枚",
+    15: "临阵老质押不足 2 万 LGNS",
 }
 
 
@@ -124,6 +150,60 @@ def rlp_bytes(h: str) -> bytes:
     return bytes.fromhex(h[2:] if h.startswith("0x") else h)
 
 
+def _strict_int(val: Any, label: str) -> int:
+    if isinstance(val, bool) or val is None:
+        raise ValueError(f"{label} must be integer, got {type(val).__name__}")
+    if isinstance(val, int):
+        return val
+    if isinstance(val, str) and val.strip().isdigit():
+        return int(val.strip())
+    raise ValueError(f"{label} invalid integer: {val!r}")
+
+
+def _encode_auth_rlp_fields(a: Dict[str, Any]) -> list:
+    """严格校验并编码单条 EIP-7702 授权元组，parse_ticket_strict 与 sign_eip7702_type4_tx 共用同一实现。"""
+    cid = _strict_int(a["chainId"], "auth.chainId")
+    if cid != CHAIN_ID:
+        raise ValueError(f"auth chainId {cid} != {CHAIN_ID}")
+    addr = str(a["address"])
+    if len(addr) != 42 or not addr.startswith("0x"):
+        raise ValueError("bad auth address")
+    addr_b = bytes.fromhex(addr[2:])
+    n = _strict_int(a["nonce"], "auth.nonce")
+    if n < 0 or n >= (1 << 64):
+        raise ValueError("auth nonce out of uint64 range")
+    yp = _strict_int(a["yParity"], "auth.yParity")
+    if yp not in (0, 1):
+        raise ValueError("auth yParity must be 0 or 1")
+    r_str = a["r"]
+    s_str = a["s"]
+    if not isinstance(r_str, str) or not isinstance(s_str, str) or not r_str.startswith("0x") or not s_str.startswith("0x") or len(r_str) != 66 or len(s_str) != 66:
+        raise ValueError("auth r/s must be 0x-prefixed 32-byte hex")
+    r_int = int(r_str, 16)
+    s_int = int(s_str, 16)
+    if r_int <= 0 or r_int >= SECP256K1_N or s_int <= 0 or s_int > SECP256K1_HALF_N:
+        raise ValueError("auth r/s out of secp256k1 low-S range")
+    return [
+        rlp_uint(cid),
+        addr_b,
+        rlp_uint(n),
+        rlp_uint(yp),
+        rlp_uint(r_int),
+        rlp_uint(s_int),
+    ]
+
+
+def _recover_7702_auth_signer(a: Dict[str, Any]) -> str:
+    """按 EIP-7702 (0x05 || rlp([chainId, address, nonce])) 规范本地验签恢复 EOA 地址。"""
+    fields = _encode_auth_rlp_fields(a)
+    payload = rlp.encode([fields[0], fields[1], fields[2]])
+    digest = keccak(b"\x05" + payload)
+    r_b = bytes.fromhex(a["r"][2:])
+    s_b = bytes.fromhex(a["s"][2:])
+    v = 27 + int(a["yParity"])
+    return Account._recover_hash(digest, signature=r_b + s_b + bytes([v])).lower()
+
+
 def sign_eip7702_type4_tx(
     acct: Account,
     nonce: int,
@@ -136,16 +216,7 @@ def sign_eip7702_type4_tx(
     value: int = 0,
 ) -> Tuple[str, str]:
     """按 EIP-7702 规范构造并签名 Type-4 (0x04) 原始交易，返回 (raw_hex, tx_hash_hex)。"""
-    encoded_auths = []
-    for a in auth_list:
-        encoded_auths.append([
-            rlp_uint(int(a["chainId"])),
-            rlp_bytes(a["address"]),
-            rlp_uint(int(a["nonce"])),
-            rlp_uint(int(a["yParity"])),
-            rlp_uint(int(a["r"], 16) if isinstance(a["r"], str) else int(a["r"])),
-            rlp_uint(int(a["s"], 16) if isinstance(a["s"], str) else int(a["s"])),
-        ])
+    encoded_auths = [_encode_auth_rlp_fields(a) for a in auth_list]
     unsigned_fields = [
         rlp_uint(CHAIN_ID),
         rlp_uint(nonce),
@@ -170,54 +241,142 @@ def sign_eip7702_type4_tx(
     return "0x" + raw.hex(), "0x" + keccak(raw).hex()
 
 
+def _mk_skip(day: int, user: str, rc: int, note: str, clean: bool = False) -> Dict[str, Any]:
+    return {"day": day, "user": user, "won": False, "aborted": False, "skipped": True, "chargedWei": "0", "chargedDai": 0.0, "reasonCode": rc, "execTx": "", "settleTx": "", "revokedClean": clean, "note": note}
+
+
+def _mk_empty_run(day: int, note: str, gp_gwei: int = 0, submitted: int = 0, exec_tx: str = "") -> Dict[str, Any]:
+    return {"day": day, "submitted": submitted, "won": 0, "gasPriceGwei": gp_gwei, "totalChargedWei": "0", "totalChargedDai": 0.0, "execTx": exec_tx, "note": note}
+
+
 class StateStore:
-    """持久化状态机：day_runs + 复合主键 revoke_queue + 事务化 report_outbox。"""
+    """持久化状态机：day_runs + 复合主键 revoke_queue + 事务化 report_outbox + relayer_tx_ledger。"""
 
     def __init__(self, path: str):
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         self.conn = sqlite3.connect(path, isolation_level=None)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(
-            """
-            PRAGMA journal_mode=WAL;
-            CREATE TABLE IF NOT EXISTS revoke_queue (
-              user TEXT NOT NULL,
-              revoke_nonce INTEGER NOT NULL,
-              day INTEGER NOT NULL,
-              delegate TEXT NOT NULL,
-              auth_revoke_json TEXT NOT NULL,
-              status TEXT NOT NULL DEFAULT 'queued_wait',
-              attempts INTEGER NOT NULL DEFAULT 0,
-              next_retry_at INTEGER NOT NULL DEFAULT 0,
-              last_tx TEXT DEFAULT '',
-              last_err TEXT DEFAULT '',
-              updated_at INTEGER NOT NULL,
-              PRIMARY KEY (user, revoke_nonce)
-            );
-            CREATE TABLE IF NOT EXISTS day_runs (
-              day INTEGER PRIMARY KEY,
-              status TEXT NOT NULL,
-              target_open_ts INTEGER NOT NULL DEFAULT 0,
-              batch_gp_wei TEXT DEFAULT '0',
-              bind_nonce INTEGER DEFAULT -1,
-              bind_tx TEXT DEFAULT '',
-              exec_nonce INTEGER DEFAULT -1,
-              exec_tx TEXT DEFAULT '',
-              snapshot_json TEXT DEFAULT '{}',
-              updated_at INTEGER NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS report_outbox (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-              day INTEGER NOT NULL,
-              payload_json TEXT NOT NULL,
-              attempts INTEGER NOT NULL DEFAULT 0,
-              next_retry_at INTEGER NOT NULL DEFAULT 0,
-              status TEXT NOT NULL DEFAULT 'pending',
-              last_err TEXT DEFAULT '',
-              updated_at INTEGER NOT NULL
-            );
-            """
+            "PRAGMA journal_mode=WAL;\n"
+            "CREATE TABLE IF NOT EXISTS revoke_queue("
+            "user TEXT NOT NULL,revoke_nonce INTEGER NOT NULL,day INTEGER NOT NULL,delegate TEXT NOT NULL,"
+            "auth_revoke_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'queued_wait',attempts INTEGER NOT NULL DEFAULT 0,"
+            "next_retry_at INTEGER NOT NULL DEFAULT 0,last_tx TEXT DEFAULT '',last_nonce INTEGER DEFAULT -1,"
+            "last_raw_tx TEXT DEFAULT '',last_err TEXT DEFAULT '',updated_at INTEGER NOT NULL,PRIMARY KEY(user,revoke_nonce));\n"
+            "CREATE TABLE IF NOT EXISTS day_runs("
+            "day INTEGER PRIMARY KEY,status TEXT NOT NULL,target_open_ts INTEGER NOT NULL DEFAULT 0,"
+            "batch_gp_wei TEXT DEFAULT '0',bind_nonce INTEGER DEFAULT -1,bind_tx TEXT DEFAULT '',"
+            "exec_nonce INTEGER DEFAULT -1,exec_tx TEXT DEFAULT '',snapshot_json TEXT DEFAULT '{}',updated_at INTEGER NOT NULL);\n"
+            "CREATE TABLE IF NOT EXISTS report_outbox("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT,day INTEGER NOT NULL,chunk_idx INTEGER NOT NULL DEFAULT 0,"
+            "payload_json TEXT NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,next_retry_at INTEGER NOT NULL DEFAULT 0,"
+            "status TEXT NOT NULL DEFAULT 'pending',last_err TEXT DEFAULT '',updated_at INTEGER NOT NULL);\n"
+            "CREATE TABLE IF NOT EXISTS relayer_nonces(addr TEXT PRIMARY KEY,next_nonce INTEGER NOT NULL,updated_at INTEGER NOT NULL);\n"
+            "CREATE TABLE IF NOT EXISTS relayer_tx_ledger("
+            "addr TEXT NOT NULL,nonce INTEGER NOT NULL,purpose TEXT NOT NULL,tx_hash TEXT DEFAULT '',"
+            "raw_tx TEXT DEFAULT '',status TEXT NOT NULL DEFAULT 'reserved',updated_at INTEGER NOT NULL,PRIMARY KEY(addr,nonce));\n"
         )
+        # 1) 先为旧库平滑补列（仅忽略 duplicate column name，其它 SQL 错误立刻上抛）
+        for ddl in (
+            "ALTER TABLE revoke_queue ADD COLUMN last_nonce INTEGER DEFAULT -1",
+            "ALTER TABLE revoke_queue ADD COLUMN last_raw_tx TEXT DEFAULT ''",
+            "ALTER TABLE report_outbox ADD COLUMN chunk_idx INTEGER NOT NULL DEFAULT 0",
+        ):
+            try:
+                self.conn.execute(ddl)
+            except sqlite3.OperationalError as e:
+                if "duplicate column name" not in str(e).lower():
+                    raise
+        # 2) 旧库 report_outbox 若存在同日多行 chunk_idx=0，先按 id 升序回填唯一 chunk_idx 再建唯一索引
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            dup_days = self.conn.execute("SELECT day FROM report_outbox GROUP BY day, chunk_idx HAVING COUNT(*) > 1").fetchall()
+            for r_day in {int(x["day"]) for x in dup_days}:
+                rows = self.conn.execute("SELECT id FROM report_outbox WHERE day=? ORDER BY id ASC", (r_day,)).fetchall()
+                for seq_idx, row in enumerate(rows):
+                    self.conn.execute("UPDATE report_outbox SET chunk_idx=? WHERE id=?", (seq_idx, int(row["id"])))
+            self.conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_outbox_day_chunk ON report_outbox(day, chunk_idx)")
+            self.conn.execute("COMMIT")
+        except Exception:
+            self.conn.execute("ROLLBACK")
+            raise
+
+    def reserve_relayer_nonce(self, addr: str, chain_pending: int, min_nonce: int = 0, purpose: str = "generic") -> int:
+        """持久化单调中继 Nonce 分配器并同步写入 relayer_tx_ledger(reserved)，杜绝重复 nonce 与无主空洞。"""
+        a, now = addr.lower(), int(time.time())
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.conn.execute("SELECT next_nonce FROM relayer_nonces WHERE addr=?", (a,)).fetchone()
+            alloc = max(int(row["next_nonce"]) if row else 0, int(chain_pending), int(min_nonce))
+            self.conn.execute(
+                "INSERT INTO relayer_nonces(addr,next_nonce,updated_at) VALUES(?,?,?) "
+                "ON CONFLICT(addr) DO UPDATE SET next_nonce=excluded.next_nonce,updated_at=excluded.updated_at",
+                (a, alloc + 1, now),
+            )
+            self.conn.execute(
+                "INSERT INTO relayer_tx_ledger(addr,nonce,purpose,tx_hash,raw_tx,status,updated_at) VALUES(?,?,?,'','','reserved',?) "
+                "ON CONFLICT(addr,nonce) DO UPDATE SET purpose=excluded.purpose,tx_hash='',raw_tx='',status='reserved',updated_at=excluded.updated_at",
+                (a, alloc, purpose, now),
+            )
+            self.conn.execute("COMMIT")
+            return alloc
+        except Exception:
+            self.conn.execute("ROLLBACK")
+            raise
+
+    def record_relayer_tx(self, addr: str, nonce: int, purpose: str, tx_hash: str, raw_tx: str, status: str = "broadcast"):
+        self.conn.execute(
+            "INSERT INTO relayer_tx_ledger(addr,nonce,purpose,tx_hash,raw_tx,status,updated_at) VALUES(?,?,?,?,?,?,?) "
+            "ON CONFLICT(addr,nonce) DO UPDATE SET purpose=excluded.purpose,tx_hash=excluded.tx_hash,raw_tx=excluded.raw_tx,status=excluded.status,updated_at=excluded.updated_at",
+            (addr.lower(), int(nonce), purpose, tx_hash, raw_tx, status, int(time.time())),
+        )
+
+    def mark_relayer_tx_status(self, addr: str, nonce: int, status: str):
+        self.conn.execute("UPDATE relayer_tx_ledger SET status=?,updated_at=? WHERE addr=? AND nonce=?", (status, int(time.time()), addr.lower(), int(nonce)))
+
+    def get_relayer_tx(self, addr: str, nonce: int) -> Optional[Dict[str, Any]]:
+        row = self.conn.execute("SELECT * FROM relayer_tx_ledger WHERE addr=? AND nonce=?", (addr.lower(), int(nonce))).fetchone()
+        return dict(row) if row else None
+
+    def reclaim_unbroadcast_nonce(self, addr: str, nonce: int) -> bool:
+        """仅当该 nonce 从未广播（status=='reserved'）且位于分配器顶端（next_nonce==nonce+1）时，事务回退避免空洞。"""
+        a, now = addr.lower(), int(time.time())
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            nrow = self.conn.execute("SELECT next_nonce FROM relayer_nonces WHERE addr=?", (a,)).fetchone()
+            lrow = self.conn.execute("SELECT status FROM relayer_tx_ledger WHERE addr=? AND nonce=?", (a, int(nonce))).fetchone()
+            if nrow and int(nrow["next_nonce"]) == int(nonce) + 1 and lrow and lrow["status"] == "reserved":
+                self.conn.execute("UPDATE relayer_nonces SET next_nonce=?,updated_at=? WHERE addr=?", (int(nonce), now, a))
+                self.conn.execute("UPDATE relayer_tx_ledger SET status='reclaimed',updated_at=? WHERE addr=? AND nonce=?", (now, a, int(nonce)))
+                self.conn.execute("COMMIT")
+                return True
+            self.conn.execute("ROLLBACK")
+            return False
+        except Exception:
+            self.conn.execute("ROLLBACK")
+            raise
+
+    def get_relayer_nonce_state(self, addr: str) -> Tuple[int, List[Dict[str, Any]]]:
+        a = addr.lower()
+        nrow = self.conn.execute("SELECT next_nonce FROM relayer_nonces WHERE addr=?", (a,)).fetchone()
+        rows = self.conn.execute("SELECT * FROM relayer_tx_ledger WHERE addr=? AND status NOT IN ('confirmed','reclaimed') ORDER BY nonce ASC", (a,)).fetchall()
+        return (int(nrow["next_nonce"]) if nrow else 0), [dict(r) for r in rows]
+
+    def sync_relayer_nonce_floor(self, addr: str, floor_next: int):
+        a, now = addr.lower(), int(time.time())
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.conn.execute("SELECT next_nonce FROM relayer_nonces WHERE addr=?", (a,)).fetchone()
+            nxt = max(int(row["next_nonce"]) if row else 0, int(floor_next))
+            self.conn.execute(
+                "INSERT INTO relayer_nonces(addr,next_nonce,updated_at) VALUES(?,?,?) "
+                "ON CONFLICT(addr) DO UPDATE SET next_nonce=excluded.next_nonce,updated_at=excluded.updated_at",
+                (a, nxt, now),
+            )
+            self.conn.execute("COMMIT")
+        except Exception:
+            self.conn.execute("ROLLBACK")
+            raise
 
     def get_run(self, day: int) -> Optional[Dict[str, Any]]:
         row = self.conn.execute("SELECT * FROM day_runs WHERE day=?", (day,)).fetchone()
@@ -225,141 +384,118 @@ class StateStore:
 
     def active_incomplete_runs(self) -> List[Dict[str, Any]]:
         rows = self.conn.execute(
-            "SELECT * FROM day_runs WHERE status IN ('claimed','binding','bound','executing','pending_receipt','revoking') ORDER BY day ASC"
+            "SELECT * FROM day_runs WHERE status IN ('claiming','claimed','binding','bound','executing','pending_receipt','abort_settling','revoking') ORDER BY day ASC"
         ).fetchall()
         return [dict(r) for r in rows]
 
-    def save_run(
-        self,
-        day: int,
-        status: str,
-        target_open_ts: int,
-        batch_gp_wei: int = 0,
-        bind_nonce: int = -1,
-        bind_tx: str = "",
-        exec_nonce: int = -1,
-        exec_tx: str = "",
-        snapshot: Optional[Dict[str, Any]] = None,
-    ):
+    def has_active_revoke_conflict(self, user: str, revoke_nonce: int) -> bool:
+        row = self.conn.execute("SELECT status FROM revoke_queue WHERE user=? AND revoke_nonce=?", (user.lower(), int(revoke_nonce))).fetchone()
+        return bool(row is not None and row["status"] not in ("clean", "queued_wait"))
+
+    def orphan_queued_wait_days(self) -> List[int]:
+        rows = self.conn.execute(
+            "SELECT DISTINCT rq.day FROM revoke_queue rq LEFT JOIN day_runs dr ON dr.day=rq.day "
+            "WHERE rq.status='queued_wait' AND (dr.day IS NULL OR dr.status IN ('done','needs_reconcile'))"
+        ).fetchall()
+        return [int(r["day"]) for r in rows]
+
+    def reserve_batch_and_claim(self, day: int, open_ts: int, batch_gp_wei: int, selected: List[Dict[str, Any]], delegate: str, snapshot: Dict[str, Any]):
+        """在单一 SQLite 事务内原子写入全部 queued_wait 解绑记录并推进 day_runs -> claimed，任一冲突立刻回滚。"""
+        now, snap_str = int(time.time()), json.dumps(snapshot, separators=(",", ":"))
+        self.conn.execute("BEGIN IMMEDIATE")
+        try:
+            for pt in selected:
+                cur = self.conn.execute(
+                    "INSERT INTO revoke_queue(user,revoke_nonce,day,delegate,auth_revoke_json,status,attempts,next_retry_at,last_tx,last_nonce,last_raw_tx,last_err,updated_at) "
+                    "VALUES(?,?,?,?,?,'queued_wait',0,0,'',-1,'','',?) "
+                    "ON CONFLICT(user,revoke_nonce) DO UPDATE SET day=excluded.day,delegate=excluded.delegate,auth_revoke_json=excluded.auth_revoke_json,"
+                    "status='queued_wait',attempts=0,next_retry_at=0,last_tx='',last_nonce=-1,last_raw_tx='',last_err='',updated_at=excluded.updated_at "
+                    "WHERE revoke_queue.status IN ('clean','queued_wait')",
+                    (pt["user"].lower(), int(pt["authRevoke"]["nonce"]), int(day), delegate.lower(), json.dumps(pt["authRevoke"]), now),
+                )
+                if cur.rowcount != 1:
+                    raise RuntimeError(f"Active revoke conflict for {pt['user']} nonce={pt['authRevoke']['nonce']}")
+            self.conn.execute(
+                "INSERT INTO day_runs(day,status,target_open_ts,batch_gp_wei,bind_nonce,bind_tx,exec_nonce,exec_tx,snapshot_json,updated_at) "
+                "VALUES(?,'claimed',?,?,-1,'',-1,'',?,?) "
+                "ON CONFLICT(day) DO UPDATE SET status='claimed',target_open_ts=excluded.target_open_ts,batch_gp_wei=excluded.batch_gp_wei,"
+                "snapshot_json=excluded.snapshot_json,updated_at=excluded.updated_at",
+                (int(day), int(open_ts), str(batch_gp_wei), snap_str, now),
+            )
+            self.conn.execute("COMMIT")
+        except Exception:
+            self.conn.execute("ROLLBACK")
+            raise
+
+    def save_run(self, day: int, status: str, target_open_ts: int, batch_gp_wei: int = 0, bind_nonce: int = -1, bind_tx: str = "", exec_nonce: int = -1, exec_tx: str = "", snapshot: Optional[Dict[str, Any]] = None):
         snap_str = json.dumps(snapshot, separators=(",", ":")) if snapshot is not None else "{}"
         self.conn.execute(
-            """
-            INSERT INTO day_runs(day, status, target_open_ts, batch_gp_wei, bind_nonce, bind_tx, exec_nonce, exec_tx, snapshot_json, updated_at)
-            VALUES(?,?,?,?,?,?,?,?,?,?)
-            ON CONFLICT(day) DO UPDATE SET
-              status=excluded.status,
-              target_open_ts=CASE WHEN excluded.target_open_ts>0 THEN excluded.target_open_ts ELSE day_runs.target_open_ts END,
-              batch_gp_wei=CASE WHEN excluded.batch_gp_wei!='0' THEN excluded.batch_gp_wei ELSE day_runs.batch_gp_wei END,
-              bind_nonce=CASE WHEN excluded.bind_nonce>=0 THEN excluded.bind_nonce ELSE day_runs.bind_nonce END,
-              bind_tx=CASE WHEN excluded.bind_tx!='' THEN excluded.bind_tx ELSE day_runs.bind_tx END,
-              exec_nonce=CASE WHEN excluded.exec_nonce>=0 THEN excluded.exec_nonce ELSE day_runs.exec_nonce END,
-              exec_tx=CASE WHEN excluded.exec_tx!='' THEN excluded.exec_tx ELSE day_runs.exec_tx END,
-              snapshot_json=CASE WHEN excluded.snapshot_json!='{}' THEN excluded.snapshot_json ELSE day_runs.snapshot_json END,
-              updated_at=excluded.updated_at
-            """,
+            "INSERT INTO day_runs(day,status,target_open_ts,batch_gp_wei,bind_nonce,bind_tx,exec_nonce,exec_tx,snapshot_json,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) "
+            "ON CONFLICT(day) DO UPDATE SET status=excluded.status,"
+            "target_open_ts=CASE WHEN excluded.target_open_ts>0 THEN excluded.target_open_ts ELSE day_runs.target_open_ts END,"
+            "batch_gp_wei=CASE WHEN excluded.batch_gp_wei!='0' THEN excluded.batch_gp_wei ELSE day_runs.batch_gp_wei END,"
+            "bind_nonce=CASE WHEN excluded.bind_nonce>=0 THEN excluded.bind_nonce ELSE day_runs.bind_nonce END,"
+            "bind_tx=CASE WHEN excluded.bind_tx!='' THEN excluded.bind_tx ELSE day_runs.bind_tx END,"
+            "exec_nonce=CASE WHEN excluded.exec_nonce>=0 THEN excluded.exec_nonce ELSE day_runs.exec_nonce END,"
+            "exec_tx=CASE WHEN excluded.exec_tx!='' THEN excluded.exec_tx ELSE day_runs.exec_tx END,"
+            "snapshot_json=CASE WHEN excluded.snapshot_json!='{}' THEN excluded.snapshot_json ELSE day_runs.snapshot_json END,updated_at=excluded.updated_at",
             (day, status, target_open_ts, str(batch_gp_wei), bind_nonce, bind_tx, exec_nonce, exec_tx, snap_str, int(time.time())),
         )
 
-    def enqueue_revoke(self, user: str, revoke_nonce: int, day: int, delegate: str, auth_revoke: Dict[str, Any], status: str = "queued_wait"):
-        # 按 (user, revoke_nonce) 复合主键存储：若旧行为历史 clean 或旧日 queued_wait，允许重置为新交易日任务；
-        # 若旧行正处于 pending/submitted/retry/needs_manual_revoke，则严格保留不覆盖！
-        self.conn.execute(
-            """
-            INSERT INTO revoke_queue(user, revoke_nonce, day, delegate, auth_revoke_json, status, attempts, next_retry_at, last_tx, last_err, updated_at)
-            VALUES(?,?,?,?,?,?,0,0,'','',?)
-            ON CONFLICT(user, revoke_nonce) DO UPDATE SET
-              day=excluded.day,
-              delegate=excluded.delegate,
-              auth_revoke_json=excluded.auth_revoke_json,
-              status=excluded.status,
-              attempts=0,
-              next_retry_at=0,
-              last_tx='',
-              last_err='',
-              updated_at=excluded.updated_at
-            WHERE revoke_queue.status IN ('clean', 'queued_wait')
-            """,
-            (user.lower(), int(revoke_nonce), int(day), delegate.lower(), json.dumps(auth_revoke), status, int(time.time())),
-        )
-
     def release_day_revokes(self, day: int):
-        """在执行终态或窗口结束（open_ts + 16）后，才把当日 queued_wait 解绑记录释放为 pending。"""
-        self.conn.execute(
-            "UPDATE revoke_queue SET status='pending', next_retry_at=0, updated_at=? WHERE day=? AND status='queued_wait'",
-            (int(time.time()), int(day)),
-        )
+        self.conn.execute("UPDATE revoke_queue SET status='pending',next_retry_at=0,updated_at=? WHERE day=? AND status='queued_wait'", (int(time.time()), int(day)))
 
     def runnable_revokes(self) -> List[Dict[str, Any]]:
-        now = int(time.time())
-        rows = self.conn.execute(
-            "SELECT * FROM revoke_queue WHERE status IN ('pending','submitted','retry') AND next_retry_at <= ? ORDER BY day ASC, updated_at ASC",
-            (now,),
-        ).fetchall()
+        rows = self.conn.execute("SELECT * FROM revoke_queue WHERE status IN ('pending','submitted','retry') AND next_retry_at<=? ORDER BY day ASC,updated_at ASC", (int(time.time()),)).fetchall()
         return [dict(r) for r in rows]
 
-    def update_revoke(
-        self,
-        user: str,
-        revoke_nonce: int,
-        status: str,
-        last_tx: str = "",
-        last_err: str = "",
-        inc_attempts: bool = False,
-        backoff_sec: int = 0,
-    ):
+    def update_revoke(self, user: str, revoke_nonce: int, status: str, last_tx: str = "", last_err: str = "", inc_attempts: bool = False, backoff_sec: int = 0, last_nonce: int = -1, last_raw_tx: str = ""):
         now = int(time.time())
         nxt = now + backoff_sec if backoff_sec > 0 else 0
         self.conn.execute(
-            """
-            UPDATE revoke_queue
-            SET status=?,
-                attempts=attempts + ?,
-                next_retry_at=?,
-                last_tx=CASE WHEN ?!='' THEN ? ELSE last_tx END,
-                last_err=?,
-                updated_at=?
-            WHERE user=? AND revoke_nonce=?
-            """,
-            (status, 1 if inc_attempts else 0, nxt, last_tx, last_tx, last_err[:240], now, user.lower(), int(revoke_nonce)),
+            "UPDATE revoke_queue SET status=?,attempts=attempts+?,next_retry_at=?,"
+            "last_tx=CASE WHEN ?!='' THEN ? ELSE last_tx END,last_nonce=CASE WHEN ?>=0 THEN ? ELSE last_nonce END,"
+            "last_raw_tx=CASE WHEN ?!='' THEN ? ELSE last_raw_tx END,last_err=?,updated_at=? WHERE user=? AND revoke_nonce=?",
+            (status, 1 if inc_attempts else 0, nxt, last_tx, last_tx, int(last_nonce), int(last_nonce), last_raw_tx, last_raw_tx, last_err[:240], now, user.lower(), int(revoke_nonce)),
         )
 
-    def commit_settlement_and_outbox(self, day: int, run_summary: Dict[str, Any], user_results: List[Dict[str, Any]]):
-        """在同一 SQLite 事务内原子落库当日终态与分片上报 Outbox，彻底杜绝本地 done 与前台 KV 分裂。"""
+    def commit_settlement_and_outbox(self, day: int, run_summary: Dict[str, Any], user_results: List[Dict[str, Any]], target_open_ts: int = 0, terminal_status: str = "done"):
+        """在同一 SQLite 事务内原子 UPSERT 当日终态并按唯一键 (day, chunk_idx) 写入 Outbox，彻底防崩溃断链与重复上报。"""
         now = int(time.time())
         chunks = [user_results[i:i + REPORT_CHUNK_SIZE] for i in range(0, len(user_results), REPORT_CHUNK_SIZE)] or [[]]
-        self.conn.execute("BEGIN")
+        self.conn.execute("BEGIN IMMEDIATE")
         try:
-            self.conn.execute("UPDATE day_runs SET status='done', updated_at=? WHERE day=?", (now, int(day)))
-            for idx, chunk in enumerate(chunks):
-                payload: Dict[str, Any] = {"action": "report_run", "results": chunk}
-                if idx == 0:
-                    payload["run"] = run_summary
-                self.conn.execute(
-                    "INSERT INTO report_outbox(day, payload_json, attempts, next_retry_at, status, last_err, updated_at) VALUES(?,?,0,0,'pending','',?)",
-                    (int(day), json.dumps(payload, separators=(",", ":")), now),
-                )
+            cur = self.conn.execute(
+                "INSERT INTO day_runs(day,status,target_open_ts,batch_gp_wei,bind_nonce,bind_tx,exec_nonce,exec_tx,snapshot_json,updated_at) VALUES(?,?,?,'0',-1,'',-1,'','{}',?) "
+                "ON CONFLICT(day) DO UPDATE SET status=excluded.status,"
+                "target_open_ts=CASE WHEN excluded.target_open_ts>0 THEN excluded.target_open_ts ELSE day_runs.target_open_ts END,updated_at=excluded.updated_at "
+                "WHERE day_runs.status NOT IN ('done','needs_reconcile')",
+                (int(day), terminal_status, int(target_open_ts), now),
+            )
+            if cur.rowcount > 0:
+                for idx, chunk in enumerate(chunks):
+                    payload: Dict[str, Any] = {"action": "report_run", "results": chunk}
+                    if idx == 0:
+                        payload["run"] = run_summary
+                    self.conn.execute(
+                        "INSERT OR IGNORE INTO report_outbox(day,chunk_idx,payload_json,attempts,next_retry_at,status,last_err,updated_at) VALUES(?,?,?,0,0,'pending','',?)",
+                        (int(day), idx, json.dumps(payload, separators=(",", ":")), now),
+                    )
             self.conn.execute("COMMIT")
         except Exception:
             self.conn.execute("ROLLBACK")
             raise
 
     def pending_outbox(self) -> List[Dict[str, Any]]:
-        now = int(time.time())
-        rows = self.conn.execute(
-            "SELECT * FROM report_outbox WHERE status='pending' AND next_retry_at <= ? ORDER BY id ASC LIMIT 20",
-            (now,),
-        ).fetchall()
+        rows = self.conn.execute("SELECT * FROM report_outbox WHERE status='pending' AND next_retry_at<=? ORDER BY id ASC LIMIT 20", (int(time.time()),)).fetchall()
         return [dict(r) for r in rows]
 
     def mark_outbox(self, oid: int, done: bool, err: str = "", backoff_sec: int = 0):
         now = int(time.time())
         if done:
-            self.conn.execute("UPDATE report_outbox SET status='sent', last_err='', updated_at=? WHERE id=?", (now, oid))
+            self.conn.execute("UPDATE report_outbox SET status='sent',last_err='',updated_at=? WHERE id=?", (now, oid))
         else:
-            self.conn.execute(
-                "UPDATE report_outbox SET attempts=attempts+1, next_retry_at=?, last_err=?, updated_at=? WHERE id=?",
-                (now + max(5, backoff_sec), err[:240], now, oid),
-            )
+            self.conn.execute("UPDATE report_outbox SET attempts=attempts+1,next_retry_at=?,last_err=?,updated_at=? WHERE id=?", (now + max(5, backoff_sec), err[:240], now, oid))
 
 
 class MultiRpc:
@@ -375,6 +511,17 @@ class MultiRpc:
         # 全局铁律 #2：常规读取默认优先官方 4 节点，本地私人节点排末尾兜底
         return ([LOCAL_HTTP_RPC] + OFFICIAL_RPCS) if prefer_local else (OFFICIAL_RPCS + [LOCAL_HTTP_RPC])
 
+    @staticmethod
+    def _parse_batch_resp(arr: Any, n: int) -> Optional[List[Any]]:
+        if not isinstance(arr, list) or len(arr) != n:
+            return None
+        by_id: Dict[int, Any] = {}
+        for item in arr:
+            if not isinstance(item, dict) or "error" in item or "result" not in item or item["result"] is None:
+                return None
+            by_id[int(item["id"])] = item["result"]
+        return [by_id[i + 1] for i in range(n)] if len(by_id) == n else None
+
     async def read_batch(self, calls: List[Tuple[str, list]], prefer_local: bool = False) -> List[Any]:
         """严格校验批量响应长度、ID 对应与零单项错误，任何残缺立刻切换下一个 RPC 节点。"""
         if not calls:
@@ -387,21 +534,10 @@ class MultiRpc:
                 if r.status_code != 200:
                     last_err = f"{url} HTTP {r.status_code}"
                     continue
-                arr = r.json()
-                if not isinstance(arr, list) or len(arr) != len(calls):
-                    last_err = f"{url} bad batch length"
-                    continue
-                by_id: Dict[int, Any] = {}
-                bad = False
-                for item in arr:
-                    if not isinstance(item, dict) or "error" in item or "result" not in item or item["result"] is None:
-                        last_err = f"{url} item error: {item.get('error') if isinstance(item, dict) else 'bad item'}"
-                        bad = True
-                        break
-                    by_id[int(item["id"])] = item["result"]
-                if bad or len(by_id) != len(calls):
-                    continue
-                return [by_id[i + 1] for i in range(len(calls))]
+                parsed = self._parse_batch_resp(r.json(), len(calls))
+                if parsed is not None:
+                    return parsed
+                last_err = f"{url} bad batch response"
             except Exception as e:
                 last_err = f"{url}: {e}"
         raise RuntimeError(f"All RPC batch calls failed: {last_err}")
@@ -429,7 +565,7 @@ class MultiRpc:
         raise RuntimeError(f"RPC {method} failed: {last_err}")
 
     async def read_batch_fast(self, calls: List[Tuple[str, list]], timeout_sec: float = 2.0) -> List[Any]:
-        """关键路径并发竞速批量读：同时请求官方主节点、官方二节点与本地节点，首个完整无错结果立即返回，绝不被单节点挂起拖慢 6 秒。"""
+        """关键路径并发竞速批量读：同时请求官方主/二节点与本地节点，首个完整无错结果立即返回。"""
         if not calls:
             return []
         payload = [{"jsonrpc": "2.0", "id": i + 1, "method": m, "params": p} for i, (m, p) in enumerate(calls)]
@@ -437,31 +573,15 @@ class MultiRpc:
         async def _req(url: str) -> Optional[List[Any]]:
             try:
                 r = await self.client.post(url, json=payload, timeout=timeout_sec)
-                if r.status_code != 200:
-                    return None
-                arr = r.json()
-                if not isinstance(arr, list) or len(arr) != len(calls):
-                    return None
-                by_id: Dict[int, Any] = {}
-                for item in arr:
-                    if not isinstance(item, dict) or "error" in item or "result" not in item or item["result"] is None:
-                        return None
-                    by_id[int(item["id"])] = item["result"]
-                if len(by_id) != len(calls):
-                    return None
-                return [by_id[i + 1] for i in range(len(calls))]
+                return self._parse_batch_resp(r.json(), len(calls)) if r.status_code == 200 else None
             except Exception:
                 return None
 
-        urls = [OFFICIAL_RPCS[0], OFFICIAL_RPCS[1], LOCAL_HTTP_RPC]
-        tasks = [asyncio.create_task(_req(u)) for u in urls]
+        tasks = [asyncio.create_task(_req(u)) for u in (OFFICIAL_RPCS[0], OFFICIAL_RPCS[1], LOCAL_HTTP_RPC)]
         try:
             for fut in asyncio.as_completed(tasks):
                 res = await fut
                 if res is not None:
-                    for t in tasks:
-                        if not t.done():
-                            t.cancel()
                     return res
             return await self.read_batch(calls, prefer_local=False)
         finally:
@@ -470,41 +590,93 @@ class MultiRpc:
                     t.cancel()
 
     async def get_receipt_checked(self, tx_hash: str) -> Tuple[Optional[Dict[str, Any]], bool]:
-        """并发竞速查询官方与本地节点，返回 (receipt_or_None, any_node_answered_without_error)，严格区分节点报错与真实无回执。"""
+        """并发竞速查询全部 5 个节点（本地 + 官方 4 路），严格校验 result 存在性、txHash/blockNumber/status/logs 完整性。"""
+        want_h = tx_hash.lower()
+
         async def _probe(url: str) -> Tuple[Optional[Dict[str, Any]], bool]:
             try:
-                r = await self.client.post(
-                    url,
-                    json={"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionReceipt", "params": [tx_hash]},
-                    timeout=2.5,
-                )
+                r = await self.client.post(url, json={"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionReceipt", "params": [tx_hash]}, timeout=2.5)
                 if r.status_code == 200:
                     j = r.json()
-                    if "error" not in j:
-                        res = j.get("result")
-                        return (res if isinstance(res, dict) else None), True
+                    if isinstance(j, dict) and j.get("id") == 1 and "error" not in j and "result" in j:
+                        res = j["result"]
+                        if res is None:
+                            return None, True
+                        if isinstance(res, dict) and str(res.get("transactionHash") or "").lower() == want_h and isinstance(res.get("blockNumber"), str) and res["blockNumber"].startswith("0x") and res.get("status") in ("0x0", "0x1") and isinstance(res.get("logs"), list):
+                            return res, True
             except Exception:
                 pass
             return None, False
 
-        urls = [LOCAL_HTTP_RPC, OFFICIAL_RPCS[0], OFFICIAL_RPCS[1]]
-        tasks = [asyncio.create_task(_probe(u)) for u in urls]
+        tasks = [asyncio.create_task(_probe(u)) for u in [LOCAL_HTTP_RPC] + OFFICIAL_RPCS]
         any_ok = False
         try:
             for fut in asyncio.as_completed(tasks):
                 rec, ok = await fut
-                if ok:
-                    any_ok = True
+                any_ok = any_ok or ok
                 if rec is not None:
-                    for t in tasks:
-                        if not t.done():
-                            t.cancel()
                     return rec, True
             return None, any_ok
         finally:
             for t in tasks:
                 if not t.done():
                     t.cancel()
+
+    async def get_tx_missing_quorum(self, tx_hash: str, min_block_ts: int) -> Tuple[bool, int]:
+        """至少 2 个同步新鲜节点（最新块时间 > min_block_ts）一致确认交易既无回执也不在池中，方判定丢失，防单落后节点误判。"""
+        want_h = tx_hash.lower()
+        missing_fresh = 0
+        payload = [
+            {"jsonrpc": "2.0", "id": 1, "method": "eth_getTransactionByHash", "params": [tx_hash]},
+            {"jsonrpc": "2.0", "id": 2, "method": "eth_getTransactionReceipt", "params": [tx_hash]},
+            {"jsonrpc": "2.0", "id": 3, "method": "eth_getBlockByNumber", "params": ["latest", False]},
+        ]
+        for url in OFFICIAL_RPCS + [LOCAL_HTTP_RPC]:
+            try:
+                r = await self.client.post(url, json=payload, timeout=3.0)
+                if r.status_code != 200:
+                    continue
+                arr = r.json()
+                if not isinstance(arr, list) or len(arr) != 3:
+                    continue
+                by_id = {int(it["id"]): it for it in arr if isinstance(it, dict) and "id" in it}
+                if len(by_id) != 3:
+                    continue
+                if any("error" in by_id[i] or "result" not in by_id[i] for i in (1, 2, 3)):
+                    continue
+                tx_r = by_id[1]["result"]
+                rc_r = by_id[2]["result"]
+                bk_r = by_id[3]["result"]
+                if isinstance(tx_r, dict) and str(tx_r.get("hash") or "").lower() == want_h:
+                    return False, missing_fresh
+                if isinstance(rc_r, dict) and str(rc_r.get("transactionHash") or "").lower() == want_h:
+                    return False, missing_fresh
+                if tx_r is None and rc_r is None and isinstance(bk_r, dict) and isinstance(bk_r.get("timestamp"), str):
+                    if int(bk_r["timestamp"], 16) > min_block_ts:
+                        missing_fresh += 1
+            except Exception:
+                pass
+        return missing_fresh >= 2, missing_fresh
+
+    async def get_logs_checked(self, address: str, from_block: str, topics: List[Optional[str]]) -> List[Dict[str, Any]]:
+        """官方节点优先查询事件日志（用于两阶段早退结算已上链但丢失回执时的链上明细回补）。"""
+        last_err = "no rpc"
+        flt = {"address": address, "fromBlock": from_block, "toBlock": "latest", "topics": topics}
+        for url in self._read_urls(prefer_local=False):
+            try:
+                r = await self.client.post(
+                    url,
+                    json={"jsonrpc": "2.0", "id": 1, "method": "eth_getLogs", "params": [flt]},
+                    timeout=6.0,
+                )
+                if r.status_code == 200:
+                    j = r.json()
+                    if isinstance(j, dict) and "error" not in j and isinstance(j.get("result"), list):
+                        return j["result"]
+                    last_err = f"{url} bad logs: {j.get('error') if isinstance(j, dict) else 'non-dict'}"
+            except Exception as e:
+                last_err = f"{url} {e}"
+        raise RuntimeError(f"eth_getLogs failed on all RPCs: {last_err}")
 
     async def get_receipt_anywhere(self, tx_hash: str) -> Optional[Dict[str, Any]]:
         rec, _ = await self.get_receipt_checked(tx_hash)
@@ -557,84 +729,156 @@ class MultiRpc:
         return tx_hash, errs
 
 
-def parse_ticket_strict(t: Dict[str, Any], exp_day: int, exp_delegate: str) -> Dict[str, Any]:
-    """发车绑定前严格解析单张票据全部整数字段并完成预编码校验，坏单隔离不影响同批其他用户。"""
+def parse_ticket_strict(
+    t: Any,
+    exp_day: int,
+    exp_pool: str,
+    exp_delegate: str,
+    open_ts: int,
+) -> Dict[str, Any]:
+    """发车绑定前严格解析单张票据全部整数字段、时间窗、RLP 预编码与三重本地密码学验签，坏单隔离不影响同批其他用户。"""
+    if not isinstance(t, dict):
+        raise ValueError("ticket is not a JSON object")
+    if "v" in t and _strict_int(t["v"], "v") != 1:
+        raise ValueError(f"unsupported ticket version {t['v']}")
+    if "chainId" in t and _strict_int(t["chainId"], "chainId") != CHAIN_ID:
+        raise ValueError(f"ticket chainId {t['chainId']} != {CHAIN_ID}")
+    if "pool" in t and str(t["pool"]).lower() != exp_pool.lower():
+        raise ValueError("ticket pool mismatch")
+    if "delegate" in t and str(t["delegate"]).lower() != exp_delegate.lower():
+        raise ValueError("ticket delegate mismatch")
+
     user = to_checksum_address(str(t["user"]))
-    ab = t["authBind"]
-    ar = t["authRevoke"]
-    it = t["intent"]
-    if str(ab["address"]).lower() != exp_delegate.lower():
+    user_low = user.lower()
+    ab = t.get("authBind")
+    ar = t.get("authRevoke")
+    it = t.get("intent")
+    if not isinstance(ab, dict) or not isinstance(ar, dict) or not isinstance(it, dict):
+        raise ValueError("missing authBind/authRevoke/intent object")
+    if str(ab.get("address", "")).lower() != exp_delegate.lower():
         raise ValueError("authBind delegate mismatch")
-    if str(ar["address"]).lower() != ZERO_ADDR:
+    if str(ar.get("address", "")).lower() != ZERO_ADDR:
         raise ValueError("authRevoke target not zero")
-    bind_nonce = int(ab["nonce"])
-    rev_nonce = int(ar["nonce"])
+    if str(it.get("user", "")).lower() != user_low:
+        raise ValueError("intent.user != ticket.user")
+
+    # 严格 RLP 字段与曲线范围校验 + 本地 EIP-7702 签名恢复核验
+    bind_clean = {
+        "chainId": _strict_int(ab["chainId"], "authBind.chainId"),
+        "address": exp_delegate.lower(),
+        "nonce": _strict_int(ab["nonce"], "authBind.nonce"),
+        "yParity": _strict_int(ab["yParity"], "authBind.yParity"),
+        "r": str(ab["r"]).lower(),
+        "s": str(ab["s"]).lower(),
+    }
+    rev_clean = {
+        "chainId": _strict_int(ar["chainId"], "authRevoke.chainId"),
+        "address": ZERO_ADDR,
+        "nonce": _strict_int(ar["nonce"], "authRevoke.nonce"),
+        "yParity": _strict_int(ar["yParity"], "authRevoke.yParity"),
+        "r": str(ar["r"]).lower(),
+        "s": str(ar["s"]).lower(),
+    }
+    _encode_auth_rlp_fields(bind_clean)
+    _encode_auth_rlp_fields(rev_clean)
+    bind_nonce = bind_clean["nonce"]
+    rev_nonce = rev_clean["nonce"]
     if rev_nonce != bind_nonce + 1 or bind_nonce < 0:
         raise ValueError("auth revoke nonce != bind nonce + 1")
+    if _recover_7702_auth_signer(bind_clean) != user_low:
+        raise ValueError("authBind local ecrecover mismatch")
+    if _recover_7702_auth_signer(rev_clean) != user_low:
+        raise ValueError("authRevoke local ecrecover mismatch")
 
-    t_day = int(it["targetDay"])
+    t_day = _strict_int(it["targetDay"], "intent.targetDay")
     if t_day != exp_day:
         raise ValueError(f"ticket targetDay {t_day} != {exp_day}")
-    deadline = int(it["deadline"])
-    max_gp = int(str(it["maxGasPriceWei"]))
-    max_cost = int(str(it["maxTotalCostWei"]))
-    max_fee = int(str(it["maxSuccessFeeWei"]))
-    i_nonce = int(str(it["intentNonce"]))
-    v = int(it["v"])
-    r_bytes = bytes.fromhex(str(it["r"])[2:])
-    s_bytes = bytes.fromhex(str(it["s"])[2:])
-    if v not in (27, 28) or len(r_bytes) != 32 or len(s_bytes) != 32:
-        raise ValueError("bad intent v/r/s")
-    if max_gp <= 0 or max_cost <= 0 or max_fee < 0 or i_nonce < 0 or i_nonce >= (1 << 256):
+    deadline = _strict_int(it["deadline"], "intent.deadline")
+    if open_ts > 0 and (deadline < open_ts or deadline > open_ts + 15):
+        raise ValueError(f"ticket deadline {deadline} outside 15s window [{open_ts}, {open_ts + 15}]")
+
+    max_gp = _strict_int(it["maxGasPriceWei"], "intent.maxGasPriceWei")
+    max_cost = _strict_int(it["maxTotalCostWei"], "intent.maxTotalCostWei")
+    max_fee_bps = _strict_int(it["maxFeeBps"], "intent.maxFeeBps")
+    i_nonce = _strict_int(it["intentNonce"], "intent.intentNonce")
+    v = _strict_int(it["v"], "intent.v")
+    ir_str = it.get("r")
+    is_str = it.get("s")
+    if not isinstance(ir_str, str) or not isinstance(is_str, str) or not ir_str.startswith("0x") or not is_str.startswith("0x") or len(ir_str) != 66 or len(is_str) != 66:
+        raise ValueError("intent r/s must be 0x-prefixed 32-byte hex")
+    r_int = int(ir_str, 16)
+    s_int = int(is_str, 16)
+    if v not in (27, 28) or r_int <= 0 or r_int >= SECP256K1_N or s_int <= 0 or s_int > SECP256K1_HALF_N:
+        raise ValueError("bad intent v/r/s or high-S")
+    if max_gp <= 0 or max_cost <= 0 or max_fee_bps < 0 or max_fee_bps > 2000 or i_nonce < 0 or i_nonce >= (1 << 256):
         raise ValueError("intent uint out of range")
 
-    order_tuple = (user, t_day, deadline, max_gp, max_cost, max_fee, i_nonce, v, r_bytes, s_bytes)
-    # 提前验证 ABI 可编码，绝不在绑定后抛异常
+    r_bytes = r_int.to_bytes(32, "big")
+    s_bytes = s_int.to_bytes(32, "big")
+
+    # 本地 EIP-712 销毁意图验签
+    dom_sep = keccak(abi_encode(["bytes32", "bytes32", "bytes32", "uint256", "address"], [
+        EIP712_DOMAIN_TH, DOMAIN_NAME_H, DOMAIN_VER_H, CHAIN_ID, to_checksum_address(exp_delegate)
+    ]))
+    struct_hash = keccak(abi_encode(
+        ["bytes32", "address", "address", "address", "uint256", "uint256", "uint256", "uint256", "uint256", "uint256"],
+        [BURN_INTENT_TH, user, to_checksum_address(exp_pool), to_checksum_address(exp_delegate), t_day, deadline, max_gp, max_cost, max_fee_bps, i_nonce],
+    ))
+    digest = keccak(b"\x19\x01" + dom_sep + struct_hash)
+    if Account._recover_hash(digest, signature=r_bytes + s_bytes + bytes([v])).lower() != user_low:
+        raise ValueError("intent EIP-712 local ecrecover mismatch")
+
+    order_tuple = (user, t_day, deadline, max_gp, max_cost, max_fee_bps, i_nonce, v, r_bytes, s_bytes)
     abi_encode(["(address,uint256,uint256,uint256,uint256,uint256,uint256,uint8,bytes32,bytes32)"], [order_tuple])
 
     return {
-        "user": user.lower(),
+        "user": user_low,
         "user_cs": user,
         "queuedAt": int(t.get("queuedAt") or 0),
-        "authBind": {
-            "chainId": int(ab["chainId"]),
-            "address": exp_delegate.lower(),
-            "nonce": bind_nonce,
-            "yParity": int(ab["yParity"]),
-            "r": str(ab["r"]).lower(),
-            "s": str(ab["s"]).lower(),
-        },
-        "authRevoke": {
-            "chainId": int(ar["chainId"]),
-            "address": ZERO_ADDR,
-            "nonce": rev_nonce,
-            "yParity": int(ar["yParity"]),
-            "r": str(ar["r"]).lower(),
-            "s": str(ar["s"]).lower(),
-        },
+        "authBind": bind_clean,
+        "authRevoke": rev_clean,
         "maxGasPriceWei": max_gp,
         "maxTotalCostWei": max_cost,
-        "maxSuccessFeeWei": max_fee,
+        "maxFeeBps": max_fee_bps,
         "order_tuple": order_tuple,
     }
 
 
 class Burn7702Engine:
-    def __init__(self):
+    def __init__(self, acquire_lock: bool = True):
         if not DRY_RUN:
             if not RELAYER_KEY:
                 raise RuntimeError("Live mode (BURN7702_DRY_RUN=0) requires BURN7702_RELAYER_KEY")
             if not POOL_ADDR or not DELEGATE_ADDR:
                 raise RuntimeError("Live mode requires pinned BURN7702_POOL_ADDR and BURN7702_DELEGATE_ADDR")
+        self._lock_fp = None
+        if acquire_lock:
+            lock_path = STATE_DB + ".lock"
+            os.makedirs(os.path.dirname(os.path.abspath(lock_path)), exist_ok=True)
+            self._lock_fp = open(lock_path, "w")
+            try:
+                fcntl.flock(self._lock_fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                self._lock_fp.close()
+                self._lock_fp = None
+                raise RuntimeError(f"Another Burn7702Engine instance already holds lock {lock_path}")
         self.rpc = MultiRpc()
         self.api = httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=4.0))
         self.store = StateStore(STATE_DB)
         self.acct = Account.from_key(RELAYER_KEY) if RELAYER_KEY else None
         self.last_stats_day = 0
+        self.last_open_ts = 0
 
     async def close(self):
         await self.rpc.close()
         await self.api.aclose()
+        if self._lock_fp is not None:
+            try:
+                fcntl.flock(self._lock_fp.fileno(), fcntl.LOCK_UN)
+            except OSError:
+                pass
+            self._lock_fp.close()
+            self._lock_fp = None
 
     def _api_headers(self) -> Dict[str, str]:
         return {"x-burn-key": API_KEY, "content-type": "application/json"}
@@ -648,8 +892,7 @@ class Burn7702Engine:
             raise RuntimeError(f"API probe failed: {j}")
         return j
 
-    async def claim_day_batch(self, day: int) -> Dict[str, Any]:
-        claim_id = f"c-{day}-{int(time.time())}"
+    async def claim_day_batch(self, day: int, claim_id: str) -> Dict[str, Any]:
         r = await self.api.post(
             API_BASE,
             headers=self._api_headers(),
@@ -686,13 +929,116 @@ class Burn7702Engine:
             self.store.mark_outbox(oid, done=False, err=err, backoff_sec=backoff)
             log.warning("outbox #%d retry in %ds: %s", oid, backoff, err)
 
-    async def _next_relayer_nonce(self, min_nonce: int = 0, fast: bool = False) -> int:
+    async def _next_relayer_nonce(self, min_nonce: int = 0, fast: bool = False, purpose: str = "generic") -> int:
         assert self.acct is not None
         if fast:
             res = (await self.rpc.read_batch_fast([("eth_getTransactionCount", [self.acct.address, "pending"])]))[0]
         else:
             res = await self.rpc.call_one("eth_getTransactionCount", [self.acct.address, "pending"], prefer_local=False)
-        return max(int(res, 16), min_nonce)
+        return self.store.reserve_relayer_nonce(self.acct.address, int(res, 16), min_nonce=min_nonce, purpose=purpose)
+
+    async def _ensure_nonce_closed(self, nonce: int, allow_reclaim: bool = False) -> bool:
+        """
+        彻底消除任何中止/失败分支造成的中继 Nonce 空洞：
+          1) 若该 nonce 从未广播（status=='reserved'）且位于分配器顶端，直接事务回退（0 损耗）；
+          2) 若链上 latest > nonce，标 confirmed 返回 True；
+          3) 否则持久化并广播 0 值自转占位交易（同 nonce 幂等重播），等待确认或复读 latest > nonce 后方返回 True！
+        """
+        if nonce < 0 or self.acct is None or DRY_RUN:
+            return True
+        if allow_reclaim and self.store.reclaim_unbroadcast_nonce(self.acct.address, nonce):
+            log.info("Cleanly reclaimed unbroadcast relayer nonce=%d (zero gap)", nonce)
+            return True
+        try:
+            lat_n = int(await self.rpc.call_one("eth_getTransactionCount", [self.acct.address, "latest"], prefer_local=False), 16)
+            if lat_n > nonce:
+                self.store.mark_relayer_tx_status(self.acct.address, nonce, "confirmed")
+                return True
+            existing = self.store.get_relayer_tx(self.acct.address, nonce)
+            if existing and existing.get("purpose") == "cancel_gap" and existing.get("raw_tx") and existing.get("tx_hash"):
+                raw_c = str(existing["raw_tx"])
+                tx_c = str(existing["tx_hash"])
+            else:
+                gp_c = max(SETTLE_GAS_PRICE_WEI, await self._dynamic_maint_gas_price())
+                signed_c = self.acct.sign_transaction({
+                    "chainId": CHAIN_ID,
+                    "nonce": nonce,
+                    "to": self.acct.address,
+                    "value": 0,
+                    "gas": 21_000,
+                    "gasPrice": gp_c,
+                })
+                raw_c = "0x" + signed_c.raw_transaction.hex()
+                tx_c = "0x" + signed_c.hash.hex()
+                self.store.record_relayer_tx(self.acct.address, nonce, "cancel_gap", tx_c, raw_c, status="broadcast")
+            sent_c, errs_c = await self.rpc.fanout_raw_tx(raw_c)
+            if not sent_c:
+                log.warning("Cancel-noop at nonce=%d fanout failed: %s", nonce, errs_c)
+                return False
+            rec_c = await self._wait_receipt(sent_c, timeout_sec=8.0)
+            if rec_c is not None:
+                self.store.mark_relayer_tx_status(self.acct.address, nonce, "confirmed")
+                log.info("Closed relayer nonce=%d via cancel-noop %s (status=%s)", nonce, sent_c, rec_c.get("status"))
+                return True
+            lat_n2 = int(await self.rpc.call_one("eth_getTransactionCount", [self.acct.address, "latest"], prefer_local=False), 16)
+            if lat_n2 > nonce:
+                self.store.mark_relayer_tx_status(self.acct.address, nonce, "confirmed")
+                return True
+            return False
+        except Exception as e:
+            log.warning("_ensure_nonce_closed(%d) err: %s", nonce, e)
+            return False
+
+    async def reconcile_relayer_nonce_gaps(self):
+        """启动与每轮对账自愈：扫描 [chain_latest, next_nonce-1] 内所有已留洞且不在 mempool 中的孤儿 nonce，自动回退或发占位交易补洞。"""
+        if DRY_RUN or self.acct is None:
+            return
+        try:
+            lat_hex, pend_hex = await self.rpc.read_batch([
+                ("eth_getTransactionCount", [self.acct.address, "latest"]),
+                ("eth_getTransactionCount", [self.acct.address, "pending"]),
+            ], prefer_local=False)
+            chain_latest = int(lat_hex, 16)
+            chain_pending = int(pend_hex, 16)
+        except Exception as e:
+            log.warning("reconcile_relayer_nonce_gaps RPC err: %s", e)
+            return
+        self.store.sync_relayer_nonce_floor(self.acct.address, chain_pending)
+        next_n, open_rows = self.store.get_relayer_nonce_state(self.acct.address)
+        by_nonce = {int(r["nonce"]): r for r in open_rows}
+        now = int(time.time())
+        for r in open_rows:
+            rn = int(r["nonce"])
+            if rn < chain_latest:
+                self.store.mark_relayer_tx_status(self.acct.address, rn, "confirmed")
+        # 收集正在窗内等待中的活跃 run nonce，避免误取消正常在途的发车交易
+        protected_nonces = set()
+        for run in self.store.active_incomplete_runs():
+            ots = int(run.get("target_open_ts") or 0)
+            if ots > 0 and now <= ots + 60:
+                if int(run.get("bind_nonce", -1)) >= 0:
+                    protected_nonces.add(int(run["bind_nonce"]))
+                if int(run.get("exec_nonce", -1)) >= 0:
+                    protected_nonces.add(int(run["exec_nonce"]))
+        for n in range(chain_latest, next_n):
+            if n in protected_nonces:
+                continue
+            row = by_nonce.get(n)
+            if row and row["status"] == "reserved":
+                if n == next_n - 1 and now - int(row["updated_at"]) >= 15:
+                    if self.store.reclaim_unbroadcast_nonce(self.acct.address, n):
+                        log.info("Reclaimed stale reserved nonce=%d on startup/reconcile", n)
+                        continue
+                if now - int(row["updated_at"]) >= 25:
+                    await self._ensure_nonce_closed(n, allow_reclaim=False)
+                continue
+            # 若该 nonce 已超过 chain_pending（即 mempool 中不存在连续交易）且超时 25 秒，自动补洞
+            if n >= chain_pending:
+                if row and row["purpose"] in ("revoke", "settle") and row.get("raw_tx") and now - int(row["updated_at"]) < 60:
+                    continue
+                if row is None or now - int(row["updated_at"]) >= 25:
+                    log.warning("Detected relayer nonce gap at %d (latest=%d, pending=%d, next=%d); healing via cancel-noop", n, chain_latest, chain_pending, next_n)
+                    await self._ensure_nonce_closed(n, allow_reclaim=False)
 
     async def _dynamic_maint_gas_price(self, fast: bool = False) -> int:
         """动态读取市场 Gas，确保 bind/revoke 稳定打包且受硬顶保护（默认封顶 5 万 gwei 避免瞬间高气价天价解绑）。"""
@@ -718,7 +1064,7 @@ class Burn7702Engine:
         return None
 
     async def collect_and_report_daily_stats(self, day: int) -> bool:
-        """每日 11:59:25 后自动抓链上真实区块时间戳、中标数与 Gas 分布上报 /api/burn-pool，仅上报成功返回 True。"""
+        """每日 11:59:25 后自动抓链上真实区块时间戳、中标数与 Gas 分布上报 /api/burn-pool。"""
         try:
             b_hex, opens_hex = await self.rpc.read_batch([
                 ("eth_call", [{"to": CLOCK_ADDR, "data": "0x" + (SEL_DAY_START + abi_encode(["uint256"], [day])).hex()}, "latest"]),
@@ -726,18 +1072,11 @@ class Burn7702Engine:
             ])
             open_ts = int(b_hex, 16) + int(opens_hex, 16)
             latest_blk = await self.rpc.call_one("eth_getBlockByNumber", ["latest", False])
-            cur_num = int(latest_blk["number"], 16)
-            cur_ts = int(latest_blk["timestamp"], 16)
+            cur_num, cur_ts = int(latest_blk["number"], 16), int(latest_blk["timestamp"], 16)
             if cur_ts < open_ts + 20:
                 return False
             est_block = max(1, cur_num - max(0, cur_ts - open_ts))
-            from_blk = max(1, est_block - 15)
-            to_blk = min(cur_num, est_block + 30)
-            zero_topic = "0x" + "0" * 64
-            logs = await self.rpc.call_one(
-                "eth_getLogs",
-                [{"fromBlock": hex(from_blk), "toBlock": hex(to_blk), "address": LGNS_ADDR, "topics": [TOPIC_LGNS_BURNED, None, zero_topic]}],
-            )
+            logs = await self.rpc.call_one("eth_getLogs", [{"fromBlock": hex(max(1, est_block - 15)), "toBlock": hex(min(cur_num, est_block + 30)), "address": LGNS_ADDR, "topics": [TOPIC_LGNS_BURNED, None, "0x" + "0" * 64]}])
             if not isinstance(logs, list) or not logs:
                 return False
             tx_burns: Dict[str, int] = {}
@@ -749,70 +1088,39 @@ class Burn7702Engine:
                     blocks.add(int(lg["blockNumber"], 16))
             if not tx_burns:
                 return False
-
-            open_block = min(blocks)
-            last_block = max(blocks)
-            blk_objs = await self.rpc.read_batch([
-                ("eth_getBlockByNumber", [hex(open_block), False]),
-                ("eth_getBlockByNumber", [hex(last_block), False]),
-            ])
+            open_block, last_block = min(blocks), max(blocks)
+            blk_objs = await self.rpc.read_batch([("eth_getBlockByNumber", [hex(open_block), False]), ("eth_getBlockByNumber", [hex(last_block), False])])
             span_sec = max(1, int(blk_objs[1]["timestamp"], 16) - int(blk_objs[0]["timestamp"], 16))
-
             tx_hashes = list(tx_burns.keys())
             tx_objs = await self.rpc.read_batch([("eth_getTransactionByHash", [h]) for h in tx_hashes])
-            batch_won = 0
-            solo_won = 0
-            win_gweis: List[int] = []
+            batch_won, solo_won, win_gweis = 0, 0, []
             for h, tx in zip(tx_hashes, tx_objs):
                 cnt = tx_burns[h]
                 if cnt >= 2:
                     batch_won += cnt
                 else:
                     solo_won += cnt
-                gp_hex = tx.get("gasPrice") or tx.get("maxFeePerGas") or "0x0"
-                gp = int(gp_hex, 16) // 10**9
+                gp = int(tx.get("gasPrice") or tx.get("maxFeePerGas") or "0x0", 16) // 10**9
                 if gp > 0:
                     win_gweis.extend([gp] * cnt)
             win_gweis.sort()
-            med_gwei = win_gweis[len(win_gweis) // 2] if win_gweis else 0
-            min_gwei = win_gweis[0] if win_gweis else 0
-            max_gwei = win_gweis[-1] if win_gweis else 0
-
-            # 统计失败单冲交易（向 PowerLedger 调用 burnForPower 0xffa6b88a 且 status=0x0）
             blk_list = list(range(open_block, min(last_block + 4, cur_num + 1)))
             full_blks = await self.rpc.read_batch([("eth_getBlockByNumber", [hex(b), True]) for b in blk_list])
-            solo_fail = 0
-            max_fail_gwei = 0
-            cand_txs = []
-            for blk in full_blks:
-                for tx in blk.get("transactions") or []:
-                    if str(tx.get("to") or "").lower() == LEDGER_ADDR.lower() and str(tx.get("input") or "").startswith("0xffa6b88a"):
-                        cand_txs.append(tx)
+            solo_fail, max_fail_gwei = 0, 0
+            cand_txs = [tx for blk in full_blks for tx in (blk.get("transactions") or []) if str(tx.get("to") or "").lower() == LEDGER_ADDR.lower() and str(tx.get("input") or "").startswith("0xffa6b88a")]
             if cand_txs:
                 recs = await self.rpc.read_batch([("eth_getTransactionReceipt", [tx["hash"]]) for tx in cand_txs])
                 for tx, rec in zip(cand_txs, recs):
                     if rec.get("status") == "0x0":
                         solo_fail += 1
-                        gp_hex = tx.get("gasPrice") or tx.get("maxFeePerGas") or "0x0"
-                        max_fail_gwei = max(max_fail_gwei, int(gp_hex, 16) // 10**9)
-
-            date_str = time.strftime("%Y-%m-%d", time.gmtime(open_ts + 8 * 3600))
+                        max_fail_gwei = max(max_fail_gwei, int(tx.get("gasPrice") or tx.get("maxFeePerGas") or "0x0", 16) // 10**9)
             stat = {
-                "day": day,
-                "date": date_str,
-                "openBlock": open_block,
-                "spanSec": span_sec,
-                "totalSlots": batch_won + solo_won,
-                "batchWon": batch_won,
-                "soloWon": solo_won,
-                "soloFail": solo_fail,
-                "maxSoloFailGwei": max_fail_gwei,
-                "minWinGwei": min_gwei,
-                "medWinGwei": med_gwei,
-                "maxWinGwei": max_gwei,
+                "day": day, "date": time.strftime("%Y-%m-%d", time.gmtime(open_ts + 8 * 3600)), "openBlock": open_block, "spanSec": span_sec,
+                "totalSlots": batch_won + solo_won, "batchWon": batch_won, "soloWon": solo_won, "soloFail": solo_fail, "maxSoloFailGwei": max_fail_gwei,
+                "minWinGwei": win_gweis[0] if win_gweis else 0, "medWinGwei": win_gweis[len(win_gweis) // 2] if win_gweis else 0, "maxWinGwei": win_gweis[-1] if win_gweis else 0,
             }
             if DRY_RUN:
-                log.info("[DRY_RUN] Collected day %d stat (not posted): %s", day, stat)
+                log.info("[DRY_RUN] Collected day %d stat: %s", day, stat)
                 return True
             r = await self.api.post(API_BASE, headers=self._api_headers(), json={"action": "report_stats", "dayStat": stat})
             if r.status_code == 200 and r.json().get("ok") is True:
@@ -855,21 +1163,61 @@ class Burn7702Engine:
         return "pending", None
 
     async def process_revoke_queue(self):
-        """只处理已释放且到期的 pending/submitted/retry 解绑任务：防 bind_tx 未决或旧块误标 clean、先查在途回执、指数退避、排除 needs_manual_revoke。"""
+        """只处理已释放且到期的 pending/submitted/retry 解绑任务：防 bind_tx 未决或旧块误标 clean、按回执固定块高核验 code+nonce、同 nonce 原文重播、超限转告警。"""
         if DRY_RUN:
             return
         rows = self.store.runnable_revokes()
         if not rows or not self.acct:
             return
 
+        # 尝试读一次中继 latest Nonce（用于在途解绑同 nonce 原文重播判断）
+        relayer_latest_nonce: Optional[int] = None
+        try:
+            relayer_latest_nonce = int(
+                await self.rpc.call_one("eth_getTransactionCount", [self.acct.address, "latest"], prefer_local=False),
+                16,
+            )
+        except Exception:
+            pass
+
         still_need: List[Dict[str, Any]] = []
+        rebroadcasted_raw: set = set()
         for r in rows:
+            u = r["user"]
+            rn = int(r["revoke_nonce"])
+            if int(r["attempts"]) >= MAX_REVOKE_ATTEMPTS:
+                self.store.update_revoke(u, rn, "needs_manual_revoke", last_err=f"exceeded max attempts ({MAX_REVOKE_ATTEMPTS})")
+                log.error("ALERT: EOA %s (revoke_nonce=%d) exceeded %d revoke attempts; marked needs_manual_revoke!", u, rn, MAX_REVOKE_ATTEMPTS)
+                continue
             if r["status"] == "submitted" and r["last_tx"]:
-                rec, _ = await self.rpc.get_receipt_checked(r["last_tx"])
+                rec, any_ok = await self.rpc.get_receipt_checked(r["last_tx"])
                 if rec is not None:
-                    log.info("In-flight revoke tx %s confirmed (status=%s), re-verifying code...", r["last_tx"], rec.get("status"))
+                    rec_blk = rec["blockNumber"]
+                    log.info("In-flight revoke tx %s confirmed at %s (status=%s), verifying at pinned block...", r["last_tx"], rec_blk, rec.get("status"))
+                    try:
+                        pc, pn = await self.rpc.read_batch([
+                            ("eth_getCode", [u, rec_blk]),
+                            ("eth_getTransactionCount", [u, rec_blk]),
+                        ], prefer_local=False)
+                        if isinstance(pc, str) and pc.lower() == "0x" and isinstance(pn, str) and int(pn, 16) >= rn:
+                            self.store.update_revoke(u, rn, "clean", last_tx=r["last_tx"], last_err="")
+                            log.info("EOA %s verified CLEAN at revoke block %s (nonce=%d >= %d)", u, rec_blk, int(pn, 16), rn)
+                            continue
+                    except Exception as e:
+                        log.warning("Pinned-block revoke verify err for %s: %s", u, e)
+                        continue
                 else:
-                    if int(time.time()) - int(r["updated_at"]) < 20:
+                    if not any_ok or int(time.time()) - int(r["updated_at"]) < 20:
+                        continue
+                    # 原交易未确认且其 nonce 尚未被中继消耗：直接重播同一笔已签原文，绝不新分配 nonce 叠加付费！
+                    last_n = int(r.get("last_nonce") if r.get("last_nonce") is not None else -1)
+                    last_raw = str(r.get("last_raw_tx") or "")
+                    if last_raw and last_n >= 0 and (relayer_latest_nonce is None or relayer_latest_nonce <= last_n):
+                        if last_raw not in rebroadcasted_raw:
+                            rebroadcasted_raw.add(last_raw)
+                            await self.rpc.fanout_raw_tx(last_raw)
+                            log.info("Rebroadcasted in-flight revoke tx %s (same nonce=%d)", r["last_tx"], last_n)
+                        self.store.update_revoke(u, rn, "submitted", last_tx=r["last_tx"], last_err="rebroadcasted same nonce", inc_attempts=True, backoff_sec=20)
                         continue
             still_need.append(r)
 
@@ -893,51 +1241,90 @@ class Burn7702Engine:
             rn = int(r["revoke_nonce"])
             r_day = int(r["day"])
             attempts = int(r["attempts"])
+            exp_del_code = "0xef0100" + str(r.get("delegate") or "").lower().replace("0x", "")
             code_val = res[2 * idx]
             nonce_val = res[2 * idx + 1]
             if not isinstance(code_val, str) or not isinstance(nonce_val, str):
                 continue
             code = code_val.lower()
             cur_n = int(nonce_val, 16)
-            auth = json.loads(r["auth_revoke_json"])
+            try:
+                auth = json.loads(r["auth_revoke_json"])
+                _encode_auth_rlp_fields(auth)
+            except Exception as e:
+                self.store.update_revoke(u, rn, "needs_manual_revoke", last_err=f"invalid stored authRevoke: {e}")
+                log.error("ALERT: EOA %s stored authRevoke invalid (%s); marked needs_manual_revoke", u, e)
+                continue
 
             if code == "0x":
                 if cur_n >= rn:
-                    self.store.update_revoke(u, rn, "clean", last_err="")
-                    log.info("EOA %s (revoke_nonce=%d) verified CLEAN (0x)", u, rn)
-                    continue
-                # 关键 Blocker #1 修复：code==0x 且 cur_n < rn，严禁直接信任本次 latest 读！必须查 bind_tx 三态并在 mined 时按固定块高重读！
-                if r_day not in bind_state_cache:
-                    bind_state_cache[r_day] = await self._bind_tx_state(r_day)
-                bstate, bind_blk = bind_state_cache[r_day]
-                if bstate == "dropped":
-                    self.store.update_revoke(u, rn, "clean", last_err="")
-                    log.info("EOA %s bind_tx dropped & code=0x -> CLEAN", u)
-                    continue
-                if bstate == "pending" or bind_blk is None:
-                    backoff = min(60, 5 * (2 ** min(attempts, 4)))
-                    self.store.update_revoke(u, rn, "retry", last_err=f"bind_tx pending (nonce {cur_n} < {rn})", inc_attempts=True, backoff_sec=backoff)
-                    continue
-                # bstate == "mined" at bind_blk：按固定块高 hex(bind_blk) 重读（落后节点会报错自动切换至已同步节点）！
-                try:
-                    blk_tag = hex(bind_blk)
-                    re_code_v, re_nonce_v = await self.rpc.read_batch([
-                        ("eth_getCode", [u, blk_tag]),
-                        ("eth_getTransactionCount", [u, blk_tag]),
-                    ], prefer_local=False)
-                    code = str(re_code_v).lower()
-                    cur_n = int(str(re_nonce_v), 16)
-                except Exception as e:
-                    backoff = min(60, 5 * (2 ** min(attempts, 4)))
-                    self.store.update_revoke(u, rn, "retry", last_err=f"re-read at bind_blk {bind_blk} err: {e}", inc_attempts=True, backoff_sec=backoff)
-                    continue
-                if code == "0x":
-                    self.store.update_revoke(u, rn, "clean", last_err="")
-                    log.info("EOA %s verified CLEAN at bind_blk #%d (0x)", u, bind_blk)
-                    continue
-                # 若重读发现已挂载委托，自然落入下方广播/告警分支处理！
+                    # 仍核验是否晚于 bind 块，防极慢节点返回旧块 0x
+                    if r_day not in bind_state_cache:
+                        bind_state_cache[r_day] = await self._bind_tx_state(r_day)
+                    bstate, bind_blk = bind_state_cache[r_day]
+                    if bstate == "mined" and bind_blk is not None:
+                        try:
+                            rc_v, rn_v = await self.rpc.read_batch([
+                                ("eth_getCode", [u, hex(bind_blk)]),
+                                ("eth_getTransactionCount", [u, hex(bind_blk)]),
+                            ], prefer_local=False)
+                            if str(rc_v).lower() == "0x":
+                                self.store.update_revoke(u, rn, "clean", last_err="")
+                                log.info("EOA %s (revoke_nonce=%d) verified CLEAN at >= bind_blk #%d", u, rn, bind_blk)
+                                continue
+                            # bind_blk 上确实有委托，仅当最新块确实严格大于 bind_blk 且 nonce > rn 时才接受
+                            if cur_n > rn:
+                                self.store.update_revoke(u, rn, "clean", last_err="")
+                                log.info("EOA %s (revoke_nonce=%d) verified CLEAN (nonce=%d > %d)", u, rn, cur_n, rn)
+                                continue
+                            code = str(rc_v).lower()
+                            cur_n = int(str(rn_v), 16)
+                        except Exception as e:
+                            backoff = min(60, 5 * (2 ** min(attempts, 4)))
+                            self.store.update_revoke(u, rn, "retry", last_err=f"bind_blk recheck err: {e}", inc_attempts=True, backoff_sec=backoff)
+                            continue
+                    elif bstate == "pending" and cur_n == rn:
+                        backoff = min(60, 5 * (2 ** min(attempts, 4)))
+                        self.store.update_revoke(u, rn, "retry", last_err="bind_tx still pending at cur_n==rn", inc_attempts=True, backoff_sec=backoff)
+                        continue
+                    else:
+                        self.store.update_revoke(u, rn, "clean", last_err="")
+                        log.info("EOA %s (revoke_nonce=%d) verified CLEAN (0x)", u, rn)
+                        continue
+                else:
+                    if r_day not in bind_state_cache:
+                        bind_state_cache[r_day] = await self._bind_tx_state(r_day)
+                    bstate, bind_blk = bind_state_cache[r_day]
+                    if bstate == "dropped":
+                        self.store.update_revoke(u, rn, "clean", last_err="")
+                        log.info("EOA %s bind_tx dropped & code=0x -> CLEAN", u)
+                        continue
+                    if bstate == "pending" or bind_blk is None:
+                        backoff = min(60, 5 * (2 ** min(attempts, 4)))
+                        self.store.update_revoke(u, rn, "retry", last_err=f"bind_tx pending (nonce {cur_n} < {rn})", inc_attempts=True, backoff_sec=backoff)
+                        continue
+                    try:
+                        blk_tag = hex(bind_blk)
+                        re_code_v, re_nonce_v = await self.rpc.read_batch([
+                            ("eth_getCode", [u, blk_tag]),
+                            ("eth_getTransactionCount", [u, blk_tag]),
+                        ], prefer_local=False)
+                        code = str(re_code_v).lower()
+                        cur_n = int(str(re_nonce_v), 16)
+                    except Exception as e:
+                        backoff = min(60, 5 * (2 ** min(attempts, 4)))
+                        self.store.update_revoke(u, rn, "retry", last_err=f"re-read at bind_blk {bind_blk} err: {e}", inc_attempts=True, backoff_sec=backoff)
+                        continue
+                    if code == "0x":
+                        self.store.update_revoke(u, rn, "clean", last_err="")
+                        log.info("EOA %s verified CLEAN at bind_blk #%d (0x)", u, bind_blk)
+                        continue
 
             if cur_n == rn:
+                if exp_del_code != "0xef0100" and code != exp_del_code:
+                    self.store.update_revoke(u, rn, "needs_manual_revoke", last_err=f"unexpected delegation code {code[:20]} != {exp_del_code[:20]}")
+                    log.error("ALERT: EOA %s has unexpected delegation code %s (expected %s); marked needs_manual_revoke", u, code[:24], exp_del_code[:24])
+                    continue
                 to_broadcast.append((r, auth))
             elif cur_n > rn:
                 self.store.update_revoke(u, rn, "needs_manual_revoke", last_err=f"nonce moved {cur_n} > {rn}")
@@ -954,7 +1341,7 @@ class Burn7702Engine:
             chunk = to_broadcast[i:i + 25]
             auths = [a for _, a in chunk]
             try:
-                r_nonce = await self._next_relayer_nonce()
+                r_nonce = await self._next_relayer_nonce(purpose="revoke")
                 raw_hex, tx_hash = sign_eip7702_type4_tx(
                     self.acct,
                     nonce=r_nonce,
@@ -965,148 +1352,332 @@ class Burn7702Engine:
                     data=b"",
                     auth_list=auths,
                 )
-                # 广播前先持久化 submitted 与 tx_hash
+                self.store.record_relayer_tx(self.acct.address, r_nonce, "revoke", tx_hash, raw_hex, status="broadcast")
+                # 广播前先持久化 submitted、tx_hash、last_nonce 与 last_raw_tx（支持同 nonce 零加费重播）
                 for r_row, _ in chunk:
-                    self.store.update_revoke(r_row["user"], int(r_row["revoke_nonce"]), "submitted", last_tx=tx_hash, inc_attempts=True)
+                    self.store.update_revoke(
+                        r_row["user"], int(r_row["revoke_nonce"]), "submitted",
+                        last_tx=tx_hash, last_nonce=r_nonce, last_raw_tx=raw_hex, inc_attempts=True,
+                    )
                 sent_hash, errs = await self.rpc.fanout_raw_tx(raw_hex)
                 if not sent_hash:
+                    # 保持 submitted 与原 last_nonce/last_raw_tx，下次退避后同 nonce 原文重播（杜绝跳过 nonce 制造空洞！）
                     for r_row, _ in chunk:
                         backoff = min(60, 5 * (2 ** min(int(r_row["attempts"]) + 1, 4)))
-                        self.store.update_revoke(r_row["user"], int(r_row["revoke_nonce"]), "retry", last_err="; ".join(errs)[:200], backoff_sec=backoff)
+                        self.store.update_revoke(r_row["user"], int(r_row["revoke_nonce"]), "submitted", last_err="; ".join(errs)[:200], backoff_sec=backoff)
                     continue
                 rec = await self._wait_receipt(sent_hash, timeout_sec=12.0)
-                if rec is not None:
-                    # 重新实查 eth_getCode，仅明确返回 0x 才标 clean
-                    post_codes = await self.rpc.read_batch([("eth_getCode", [r_row["user"], "latest"]) for r_row, _ in chunk], prefer_local=False)
-                    for (r_row, _), pc in zip(chunk, post_codes):
-                        if isinstance(pc, str) and pc.lower() == "0x":
-                            self.store.update_revoke(r_row["user"], int(r_row["revoke_nonce"]), "clean", last_tx=sent_hash)
+                if rec is not None and rec.get("blockNumber"):
+                    rec_blk = rec["blockNumber"]
+                    # 在回执固定块高同时复读 eth_getCode 与 eth_getTransactionCount，绝不因落后节点误标 clean！
+                    verify_calls: List[Tuple[str, list]] = []
+                    for r_row, _ in chunk:
+                        verify_calls.append(("eth_getCode", [r_row["user"], rec_blk]))
+                        verify_calls.append(("eth_getTransactionCount", [r_row["user"], rec_blk]))
+                    post_res = await self.rpc.read_batch(verify_calls, prefer_local=False)
+                    for k_idx, (r_row, _) in enumerate(chunk):
+                        pc = post_res[2 * k_idx]
+                        pn = post_res[2 * k_idx + 1]
+                        rn_k = int(r_row["revoke_nonce"])
+                        if isinstance(pc, str) and pc.lower() == "0x" and isinstance(pn, str) and int(pn, 16) >= rn_k:
+                            self.store.update_revoke(r_row["user"], rn_k, "clean", last_tx=sent_hash, last_err="")
                         else:
                             backoff = min(60, 5 * (2 ** min(int(r_row["attempts"]) + 1, 4)))
-                            self.store.update_revoke(r_row["user"], int(r_row["revoke_nonce"]), "retry", last_tx=sent_hash, last_err="code not 0x after revoke", backoff_sec=backoff)
+                            self.store.update_revoke(r_row["user"], rn_k, "retry", last_tx=sent_hash, last_err=f"not clean at {rec_blk} (code={str(pc)[:14]})", backoff_sec=backoff)
                 else:
                     log.info("Revoke tx %s pending confirmation; will reconcile next loop", sent_hash)
             except Exception as e:
                 log.error("Revoke broadcast error: %s", e)
 
     async def reconcile_incomplete_runs(self):
-        """崩溃恢复 / 待确认回执对账：先对账 bind/exec，仅确认终态或过窗后才释放解绑与结算。"""
+        """崩溃恢复 / 待确认回执对账：先自愈中继 Nonce 空洞；每单独立异常隔离；过窗独立释放解绑；abort_settling 严禁传空回执进终结流程。"""
         if DRY_RUN or not self.acct:
             return
+        await self.reconcile_relayer_nonce_gaps()
+        # 清理历史崩溃遗留的孤立 queued_wait 记录
+        for oday in self.store.orphan_queued_wait_days():
+            log.warning("Releasing orphan queued_wait revokes for day %d", oday)
+            self.store.release_day_revokes(oday)
+
         for run in self.store.active_incomplete_runs():
             day = int(run["day"])
             status = run["status"]
             open_ts = int(run["target_open_ts"])
             now = int(time.time())
             snap = json.loads(run["snapshot_json"] or "{}")
+            try:
+                if status == "claiming":
+                    if open_ts > 0 and now > open_ts + 25:
+                        log.warning("Day %d stuck in claiming past open window; closing empty.", day)
+                        self.store.commit_settlement_and_outbox(
+                            day,
+                            {"day": day, "submitted": 0, "won": 0, "gasPriceGwei": 0, "totalChargedWei": "0", "totalChargedDai": 0.0, "execTx": "", "note": "认领阶段中断未发车（0 扣费）"},
+                            snap.get("skippedResults", []),
+                            target_open_ts=open_ts,
+                        )
+                    continue
 
-            if status == "pending_receipt" and run["exec_tx"]:
-                rec, any_ok = await self.rpc.get_receipt_checked(run["exec_tx"])
-                if rec is not None:
-                    await self._finalize_with_receipt(day, open_ts, run["exec_tx"], int(run["batch_gp_wei"]), snap, rec)
-                    continue
-                if now <= open_ts + 45 or not any_ok:
-                    continue
-                # 仅当 RPC 确认无报错、窗口已过 >= 60s、且中继 latest Nonce <= exec_nonce（该 Nonce 尚未消耗，证明未上链）时才判未上链；
-                # 若 latest Nonce > exec_nonce 却暂未读到回执，说明交易极可能已上链（本引擎从不替换 exec_tx），继续保持 pending_receipt 直到读到回执！
-                try:
+                if status == "pending_receipt" and run["exec_tx"]:
+                    rec, any_ok = await self.rpc.get_receipt_checked(run["exec_tx"])
+                    if rec is not None:
+                        await self._finalize_with_receipt(day, open_ts, run["exec_tx"], int(run["batch_gp_wei"]), snap, rec)
+                        continue
+                    # 过 90 秒早退结算锁窗后，独立释放当日解绑队列（不让用户 EOA 被卡住的账务回执无限挟持，同时不提前破坏早退 settle codehash 校验！）
+                    if open_ts > 0 and now > open_ts + 92:
+                        self.store.release_day_revokes(day)
+                    if now <= open_ts + 45 or not any_ok:
+                        continue
                     lat_n = int(await self.rpc.call_one("eth_getTransactionCount", [self.acct.address, "latest"], prefer_local=False), 16)
                     rec2, ok2 = await self.rpc.get_receipt_checked(run["exec_tx"])
                     if rec2 is not None:
                         await self._finalize_with_receipt(day, open_ts, run["exec_tx"], int(run["batch_gp_wei"]), snap, rec2)
                         continue
                     if ok2 and lat_n <= int(run["exec_nonce"]) and now > open_ts + 60:
-                        log.warning("Day %d exec_tx %s confirmed UNCONSUMED after window expiry (latest_nonce=%d <= exec_nonce=%d)", day, run["exec_tx"], lat_n, int(run["exec_nonce"]))
-                        await self._finalize_with_receipt(day, open_ts, run["exec_tx"], int(run["batch_gp_wei"]), snap, None)
+                        quorum_missing, ok_cnt = await self.rpc.get_tx_missing_quorum(run["exec_tx"], open_ts + 45)
+                        if quorum_missing:
+                            dropped_n = int(run["exec_nonce"])
+                            # 必须先确认 dropped_n 已被占位交易消耗关闭（latest > dropped_n），才允许标记 done，严防永久空洞！
+                            closed = await self._ensure_nonce_closed(dropped_n, allow_reclaim=False)
+                            if not closed:
+                                log.warning("Day %d exec_tx %s missing on %d nodes but cancel-noop at nonce=%d not yet confirmed; retrying next loop", day, run["exec_tx"], ok_cnt, dropped_n)
+                                continue
+                            log.warning("Day %d exec_tx %s confirmed DROPPED on %d fresh nodes & nonce=%d closed", day, run["exec_tx"], ok_cnt, dropped_n)
+                            await self._finalize_with_receipt(day, open_ts, run["exec_tx"], int(run["batch_gp_wei"]), snap, None)
+                        else:
+                            log.info("Day %d exec_tx %s not confirmed missing by 2 fresh nodes (ok=%d); keeping pending_receipt", day, run["exec_tx"], ok_cnt)
                     elif lat_n > int(run["exec_nonce"]):
+                        if now > open_ts + 120:
+                            quorum_missing, ok_cnt = await self.rpc.get_tx_missing_quorum(run["exec_tx"], open_ts + 60)
+                            if quorum_missing:
+                                log.error("ALERT: Day %d exec_nonce %d consumed by another tx and %s missing on %d fresh nodes; marking needs_reconcile!", day, int(run["exec_nonce"]), run["exec_tx"], ok_cnt)
+                                self.store.release_day_revokes(day)
+                                self.store.commit_settlement_and_outbox(
+                                    day,
+                                    {"day": day, "submitted": len(snap.get("validUsers", [])), "won": 0, "gasPriceGwei": int(run["batch_gp_wei"]) // 10**9, "totalChargedWei": "0", "totalChargedDai": 0.0, "execTx": run["exec_tx"], "note": "Nonce 已被占用且原哈希缺失，转人工对账"},
+                                    snap.get("skippedResults", []),
+                                    target_open_ts=open_ts,
+                                    terminal_status="needs_reconcile",
+                                )
+                                continue
                         log.warning("Day %d exec_nonce %d already consumed (latest=%d) but receipt temporarily invisible; keeping pending_receipt!", day, int(run["exec_nonce"]), lat_n)
+
+                elif status == "abort_settling":
+                    # 绝不将 None exec_rec 传入 _finalize_with_receipt 误写成未上链 0 扣费！过 92 秒窗口则保底释放解绑队列
+                    if open_ts > 0 and now > open_ts + 92:
+                        self.store.release_day_revokes(day)
+                    if not run.get("exec_tx"):
+                        log.error("ALERT: Day %d abort_settling missing exec_tx; marking needs_reconcile", day)
+                        self.store.release_day_revokes(day)
+                        self.store.save_run(day, "needs_reconcile", open_ts, snapshot=snap)
+                        continue
+                    exec_rec, _ = await self.rpc.get_receipt_checked(run["exec_tx"])
+                    if exec_rec is None:
+                        log.warning("Day %d abort_settling exec_tx %s receipt temporarily unavailable; retrying next loop", day, run["exec_tx"])
+                        continue
+                    await self._finalize_with_receipt(day, open_ts, run["exec_tx"], int(run["batch_gp_wei"]), snap, exec_rec)
+
+                elif status in ("claimed", "binding", "bound", "executing"):
+                    if run["exec_tx"]:
+                        rec, _ = await self.rpc.get_receipt_checked(run["exec_tx"])
+                        if rec is not None:
+                            await self._finalize_with_receipt(day, open_ts, run["exec_tx"], int(run["batch_gp_wei"]), snap, rec)
+                        else:
+                            self.store.save_run(day, "pending_receipt", open_ts, batch_gp_wei=int(run["batch_gp_wei"]), exec_nonce=int(run["exec_nonce"]), exec_tx=run["exec_tx"], snapshot=snap)
+                            log.info("Recovered day %d (%s) with exec_tx %s -> pending_receipt", day, status, run["exec_tx"])
+                    elif open_ts > 0 and now > open_ts + 20:
+                        b_nonce = int(run.get("bind_nonce", -1))
+                        if b_nonce >= 0:
+                            if not await self._ensure_nonce_closed(b_nonce, allow_reclaim=False):
+                                log.warning("Day %d waiting to close bind_nonce=%d before finalizing crashed %s run", day, b_nonce, status)
+                                continue
+                        log.warning("Day %d crashed before exec_tx (status=%s); releasing revokes & settling skipped", day, status)
+                        await self._finalize_with_receipt(day, open_ts, "", int(run["batch_gp_wei"]), snap, None)
+            except Exception as e:
+                log.error("Reconcile day %d (status=%s) isolated error: %s", day, status, e)
+
+    async def _settle_early_abort(self, day: int, open_ts: int, exec_tx: str, batch_gp_wei: int, exec_blk_hex: str, pool_for_settle: str, day_topic: str, snap: Dict[str, Any], res_map: Dict[str, Dict[str, Any]]) -> Tuple[bool, Dict[str, int], str, str, str]:
+        """两阶段 12 gwei 早退结算子流程：返回 (ready_to_finish, settled_shares, final_settle_tx, terminal_status, abort_unsettled_note)。"""
+        settled_shares: Dict[str, int] = {}
+        tail_hex = snap.get("calldataTail") or ""
+        final_settle_tx = str(snap.get("settleTx") or "")
+        terminal_status, abort_unsettled_note = "done", ""
+        try:
+            raw_ab = await self.rpc.read_batch([("eth_call", [{"to": pool_for_settle, "data": "0x" + SEL_ABORTED_BATCHES.hex() + hex(day)[2:].rjust(64, "0")}, "latest"])], prefer_local=False)
+            _oh, _ots, _agu, _agp, _aoc, ab_already_settled, _aoff, _afee = abi_decode(["bytes32", "uint48", "uint32", "uint128", "uint16", "bool", "uint8", "uint16"], bytes.fromhex(raw_ab[0][2:]))
+        except Exception as e:
+            log.warning("Day %d abortedBatches read failed (fail-closed, staying abort_settling): %s", day, e)
+            self.store.save_run(day, "abort_settling", open_ts, batch_gp_wei=batch_gp_wei, exec_tx=exec_tx, snapshot=snap)
+            return False, settled_shares, final_settle_tx, terminal_status, abort_unsettled_note
+
+        settle_rec = None
+        if final_settle_tx:
+            s_rec, _ = await self.rpc.get_receipt_checked(final_settle_tx)
+            if s_rec is not None:
+                if s_rec.get("status") == "0x1":
+                    settle_rec = s_rec
+                else:
+                    log.warning("Day %d prior settleTx %s reverted (0x0); clearing for retry", day, final_settle_tx)
+                    for k_rm in ("settleTx", "settleRaw", "settleNonce"):
+                        snap.pop(k_rm, None)
+                    final_settle_tx = ""
+
+        if not ab_already_settled and settle_rec is None:
+            if time.time() <= open_ts + 85 and tail_hex:
+                try:
+                    prev_raw = str(snap.get("settleRaw") or "")
+                    prev_sn = int(snap.get("settleNonce") if snap.get("settleNonce") is not None else -1)
+                    if prev_raw and prev_sn >= 0 and snap.get("settleTx"):
+                        lat_n = int(await self.rpc.call_one("eth_getTransactionCount", [self.acct.address, "latest"], prefer_local=False), 16)
+                        if lat_n <= prev_sn:
+                            log.info("Day %d rebroadcasting in-flight 12-gwei settleAbortedBatch %s (same nonce=%d)", day, snap["settleTx"], prev_sn)
+                            await self.rpc.fanout_raw_tx(prev_raw)
+                            settle_rec = await self._wait_receipt(snap["settleTx"], timeout_sec=10.0)
+                            if settle_rec is None or settle_rec.get("status") != "0x1":
+                                self.store.save_run(day, "abort_settling", open_ts, batch_gp_wei=batch_gp_wei, exec_tx=exec_tx, snapshot=snap)
+                                return False, settled_shares, final_settle_tx, terminal_status, abort_unsettled_note
+                        else:
+                            for k_rm in ("settleTx", "settleRaw", "settleNonce"):
+                                snap.pop(k_rm, None)
+                    if settle_rec is None:
+                        settle_data = SEL_SETTLE_ABORT + bytes.fromhex(tail_hex)
+                        settle_nonce = await self._next_relayer_nonce(fast=True, purpose="settle")
+                        s_gas = min(4_500_000, 180_000 + 55_000 * max(1, len(res_map)))
+                        signed_s = self.acct.sign_transaction({"chainId": CHAIN_ID, "nonce": settle_nonce, "to": to_checksum_address(pool_for_settle), "value": 0, "gas": s_gas, "gasPrice": SETTLE_GAS_PRICE_WEI, "data": settle_data})
+                        raw_s, s_hash = "0x" + signed_s.raw_transaction.hex(), "0x" + signed_s.hash.hex()
+                        self.store.record_relayer_tx(self.acct.address, settle_nonce, "settle", s_hash, raw_s, status="broadcast")
+                        snap["settleTx"], snap["settleRaw"], snap["settleNonce"] = s_hash, raw_s, settle_nonce
+                        final_settle_tx = s_hash
+                        self.store.save_run(day, "abort_settling", open_ts, batch_gp_wei=batch_gp_wei, exec_tx=exec_tx, snapshot=snap)
+                        log.info("Day %d launching %d-gwei settleAbortedBatch (%d users, nonce=%d) -> %s", day, SETTLE_GWEI, len(res_map), settle_nonce, s_hash)
+                        await self.rpc.fanout_raw_tx(raw_s)
+                        settle_rec = await self._wait_receipt(s_hash, timeout_sec=14.0)
+                        if settle_rec is None or settle_rec.get("status") != "0x1":
+                            log.warning("Day %d settleAbortedBatch %s pending/reverted; staying in abort_settling!", day, s_hash)
+                            return False, settled_shares, final_settle_tx, terminal_status, abort_unsettled_note
                 except Exception as e:
-                    log.warning("Reconcile day %d RPC err: %s", day, e)
-            elif status in ("claimed", "binding", "bound", "executing"):
-                # 若在 executing 崩溃且存在 exec_tx，立即转入 pending_receipt 按标准 45s + Nonce 核验对账，绝不一次查空即记 0 扣费！
-                if run["exec_tx"]:
-                    rec = await self.rpc.get_receipt_anywhere(run["exec_tx"])
-                    if rec is not None:
-                        await self._finalize_with_receipt(day, open_ts, run["exec_tx"], int(run["batch_gp_wei"]), snap, rec)
-                    else:
-                        self.store.save_run(day, "pending_receipt", open_ts, batch_gp_wei=int(run["batch_gp_wei"]), exec_nonce=int(run["exec_nonce"]), exec_tx=run["exec_tx"], snapshot=snap)
-                        log.info("Recovered day %d (%s) with exec_tx %s -> pending_receipt", day, status, run["exec_tx"])
-                elif now > open_ts + 20:
-                    # 无 exec_tx 且窗口已过：先确保 bind_tx 已解决或释放至受保护的解绑队列（由 process_revoke_queue 核验 bind_tx 终态后再标 clean）
-                    log.warning("Day %d crashed before exec_tx (status=%s); releasing revokes & settling skipped", day, status)
-                    await self._finalize_with_receipt(day, open_ts, "", int(run["batch_gp_wei"]), snap, None)
+                    log.error("Day %d settleAbortedBatch err: %s", day, e)
+                    self.store.save_run(day, "abort_settling", open_ts, batch_gp_wei=batch_gp_wei, exec_tx=exec_tx, snapshot=snap)
+                    return False, settled_shares, final_settle_tx, terminal_status, abort_unsettled_note
+            else:
+                terminal_status = "needs_reconcile"
+                abort_unsettled_note = "满额早退超 90 秒窗口未完成 12 gwei 分摊，已转人工对账"
+                log.error("ALERT: Day %d abort settlement expired unsettled (> open_ts+85); marking needs_reconcile!", day)
 
-    async def _finalize_with_receipt(
-        self,
-        day: int,
-        open_ts: int,
-        exec_tx: str,
-        batch_gp_wei: int,
-        snap: Dict[str, Any],
-        rec: Optional[Dict[str, Any]],
-    ):
-        """解析链上回执事件（精确保留 chargedWei 与 OrderSkipped 原因码）、释放解绑队列并事务化落库 Outbox。"""
-        self.store.release_day_revokes(day)
-        # 先跑一次解绑，尽力在几秒内清空 EOA
-        await self.process_revoke_queue()
+        if settle_rec is not None and settle_rec.get("status") == "0x1":
+            final_settle_tx = str(settle_rec.get("transactionHash") or final_settle_tx)
+            for lg in settle_rec.get("logs") or []:
+                if str(lg.get("address") or "").lower() != pool_for_settle:
+                    continue
+                tps = lg.get("topics") or []
+                if len(tps) >= 3 and str(tps[0]).lower() == TOPIC_ABORT_SHARE and str(tps[1]).lower() == day_topic:
+                    u_s = ("0x" + tps[2][-40:]).lower()
+                    if u_s in res_map:
+                        settled_shares[u_s] = int(abi_decode(["uint256"], bytes.fromhex(lg["data"][2:]))[0])
+        elif ab_already_settled:
+            try:
+                logs_sum = await self.rpc.get_logs_checked(pool_for_settle, exec_blk_hex, [TOPIC_ABORT_BATCH_SETTLED, day_topic])
+                if not logs_sum:
+                    self.store.save_run(day, "abort_settling", open_ts, batch_gp_wei=batch_gp_wei, exec_tx=exec_tx, snapshot=snap)
+                    return False, settled_shares, final_settle_tx, terminal_status, abort_unsettled_note
+                exp_cnt, _, _ = abi_decode(["uint256", "uint256", "uint256"], bytes.fromhex(logs_sum[-1]["data"][2:]))
+                if not final_settle_tx and logs_sum[-1].get("transactionHash"):
+                    final_settle_tx = str(logs_sum[-1]["transactionHash"])
+                if exp_cnt > 0:
+                    for lg in await self.rpc.get_logs_checked(pool_for_settle, exec_blk_hex, [TOPIC_ABORT_SHARE, day_topic]):
+                        if not final_settle_tx and lg.get("transactionHash"):
+                            final_settle_tx = str(lg["transactionHash"])
+                        tps = lg.get("topics") or []
+                        if len(tps) >= 3:
+                            u_s = ("0x" + tps[2][-40:]).lower()
+                            if u_s in res_map:
+                                settled_shares[u_s] = int(abi_decode(["uint256"], bytes.fromhex(lg["data"][2:]))[0])
+                    if not settled_shares and res_map:
+                        self.store.save_run(day, "abort_settling", open_ts, batch_gp_wei=batch_gp_wei, exec_tx=exec_tx, snapshot=snap)
+                        return False, settled_shares, final_settle_tx, terminal_status, abort_unsettled_note
+            except Exception as e:
+                log.warning("Day %d eth_getLogs recovery failed (%s); staying abort_settling!", day, e)
+                self.store.save_run(day, "abort_settling", open_ts, batch_gp_wei=batch_gp_wei, exec_tx=exec_tx, snapshot=snap)
+                return False, settled_shares, final_settle_tx, terminal_status, abort_unsettled_note
+        return True, settled_shares, final_settle_tx, terminal_status, abort_unsettled_note
 
+    async def _finalize_with_receipt(self, day: int, open_ts: int, exec_tx: str, batch_gp_wei: int, snap: Dict[str, Any], rec: Optional[Dict[str, Any]]):
+        """解析链上回执事件（严校验来源合约与交易日）：满额早退须先完成 12 gwei settleAbortedBatch（保持用户 7702 codehash 满足合约校验）后再释放解绑队列；非早退立即解绑并事务化落库 Outbox。"""
         valid_users: List[str] = snap.get("validUsers", [])
         skipped_entries: List[Dict[str, Any]] = snap.get("skippedResults", [])
+        pool_for_settle = (snap.get("poolAddr") or POOL_ADDR or "").lower()
+        day_topic = "0x" + hex(day)[2:].rjust(64, "0")
+        res_map: Dict[str, Dict[str, Any]] = {
+            u: {"day": day, "user": u, "won": False, "aborted": False, "skipped": False, "chargedWei": "0", "chargedDai": 0.0, "reasonCode": 0, "execTx": exec_tx, "settleTx": "", "revokedClean": False, "note": "发车交易未在 15 秒窗口内上链（0 扣费）" if rec is None else "本轮未成交（0 扣费）"}
+            for u in valid_users
+        }
+        won_count, total_charged_wei = 0, 0
+        early_aborted, abort_hash_nonzero = False, False
+        terminal_status, abort_unsettled_note = "done", ""
 
-        res_map: Dict[str, Dict[str, Any]] = {}
-        for u in valid_users:
-            res_map[u] = {
-                "day": day,
-                "user": u,
-                "won": False,
-                "skipped": False,
-                "chargedWei": "0",
-                "chargedDai": 0.0,
-                "reasonCode": 0,
-                "execTx": exec_tx,
-                "revokedClean": False,
-                "note": "发车交易未在 15 秒窗口内上链（0 扣费）" if rec is None else "本轮未成交（0 扣费）",
-            }
-
-        won_count = 0
-        total_charged_wei = 0
-        early_aborted = False
         if rec is not None:
             if rec.get("status") == "0x1":
+                exec_blk_hex = str(rec.get("blockNumber") or "0x0")
                 for lg in rec.get("logs") or []:
-                    topics = lg.get("topics") or []
-                    if not topics:
+                    if pool_for_settle and str(lg.get("address") or "").lower() != pool_for_settle:
                         continue
-                    t0 = topics[0].lower()
+                    topics = lg.get("topics") or []
+                    if len(topics) < 2 or str(topics[1]).lower() != day_topic:
+                        continue
+                    t0 = str(topics[0]).lower()
                     if t0 == TOPIC_EARLY_ABORT:
                         early_aborted = True
+                        try:
+                            _, _, _, oh, _, _ = abi_decode(["uint256", "uint256", "uint256", "bytes32", "uint256", "uint256"], bytes.fromhex(lg["data"][2:]))
+                            if oh != b"\x00" * 32:
+                                abort_hash_nonzero = True
+                        except Exception as e:
+                            log.error("Day %d BatchEarlyAborted decode error (%s); staying abort_settling!", day, e)
+                            self.store.save_run(day, "abort_settling", open_ts, batch_gp_wei=batch_gp_wei, exec_tx=exec_tx, snapshot=snap)
+                            return
                     elif t0 == TOPIC_ORDER_EXECUTED and len(topics) >= 3:
                         u = ("0x" + topics[2][-40:]).lower()
-                        suc, chg, _bg = abi_decode(["bool", "uint256", "uint256"], bytes.fromhex(lg["data"][2:]))
+                        suc, chg, _ = abi_decode(["bool", "uint256", "uint256"], bytes.fromhex(lg["data"][2:]))
                         if u in res_map:
-                            res_map[u]["won"] = bool(suc)
-                            res_map[u]["chargedWei"] = str(chg)
-                            res_map[u]["chargedDai"] = round(chg / 1e18, 4)
-                            res_map[u]["note"] = "成功抢中 +1,000 DAI 算力" if suc else "链上执行未中标（0 扣费）"
-                        if suc:
-                            won_count += 1
+                            res_map[u]["won"], res_map[u]["chargedWei"], res_map[u]["chargedDai"] = bool(suc), str(chg), round(chg / 1e18, 4)
+                            if suc:
+                                res_map[u]["note"] = "成功抢中 +1,000 DAI 算力（含 10% 平台服务费）"
+                                won_count += 1
+                            else:
+                                res_map[u]["note"] = f"本户临阵违约失败，实扣废气 {int(chg)/1e18:.2f} DAI 报销中继（0% 服务费）" if int(chg) > 0 else "链上执行未中标（0 扣费）"
                             total_charged_wei += int(chg)
                     elif t0 == TOPIC_ORDER_SKIPPED and len(topics) >= 3:
                         u = ("0x" + topics[2][-40:]).lower()
                         (rc,) = abi_decode(["uint8"], bytes.fromhex(lg["data"][2:]))
-                        if u in res_map:
-                            res_map[u]["skipped"] = True
-                            res_map[u]["reasonCode"] = int(rc)
+                        if u in res_map and int(res_map[u].get("chargedWei") or "0") == 0:
+                            res_map[u]["skipped"], res_map[u]["reasonCode"] = True, int(rc)
                             res_map[u]["note"] = f"合约预检跳过：{SKIP_REASON_MAP.get(int(rc), f'代码 {rc}')}（0 扣费）"
+
                 if early_aborted:
+                    settled_shares, final_settle_tx = {}, str(snap.get("settleTx") or "")
+                    if abort_hash_nonzero and pool_for_settle and self.acct and not DRY_RUN:
+                        ready, settled_shares, final_settle_tx, terminal_status, abort_unsettled_note = await self._settle_early_abort(
+                            day, open_ts, exec_tx, batch_gp_wei, exec_blk_hex, pool_for_settle, day_topic, snap, res_map
+                        )
+                        if not ready:
+                            return
+                        total_charged_wei += sum(settled_shares.values())
                     for u, item in res_map.items():
-                        if not item["won"] and not item["skipped"]:
-                            item["note"] = "当日 400 名额已被首块抢光，合约 0 扣费秒退"
+                        if not item["won"] and not item["skipped"] and int(item.get("chargedWei") or "0") == 0:
+                            item["aborted"], item["settleTx"] = True, final_settle_tx
+                            if u in settled_shares:
+                                chg_s = settled_shares[u]
+                                item["chargedWei"], item["chargedDai"] = str(chg_s), round(chg_s / 1e18, 4)
+                                item["note"] = f"当日 400 名额已被首块抢光，已按全队人数极低实耗均摊 {chg_s/1e18:.2f} DAI（0% 服务费）"
+                            else:
+                                item["note"] = abort_unsettled_note or "当日 400 名额已被首块抢光，触发满额早退（0% 服务费）"
             else:
                 for item in res_map.values():
                     item["note"] = "发车交易链上回滚（0 扣费）"
 
-        # 实测核验解绑纯净度（严禁将 None 误报为 True！）
+        # 关键时序：完成早退 12 gwei 结算（或正常执行/回滚确认）后，立即释放并执行全员 7702 解绑归零！
+        self.store.release_day_revokes(day)
+        await self.process_revoke_queue()
+
         if valid_users:
             try:
                 post_codes = await self.rpc.read_batch([("eth_getCode", [u, "latest"]) for u in valid_users], prefer_local=False)
@@ -1117,17 +1688,12 @@ class Burn7702Engine:
 
         all_results = list(res_map.values()) + skipped_entries
         run_summary = {
-            "day": day,
-            "submitted": len(valid_users),
-            "won": won_count,
-            "gasPriceGwei": batch_gp_wei // 10**9,
-            "totalChargedWei": str(total_charged_wei),
-            "totalChargedDai": round(total_charged_wei / 1e18, 4),
-            "execTx": exec_tx,
-            "note": "满额 0 扣费秒退" if early_aborted else ("已链上结算" if rec is not None else "未上链（0 扣费）"),
+            "day": day, "submitted": len(valid_users), "won": won_count, "gasPriceGwei": batch_gp_wei // 10**9,
+            "totalChargedWei": str(total_charged_wei), "totalChargedDai": round(total_charged_wei / 1e18, 4), "execTx": exec_tx,
+            "note": abort_unsettled_note or (f"满额早退均摊（总计 {total_charged_wei/1e18:.2f} DAI · 0% 服务费）" if early_aborted else ("已链上结算" if rec is not None else "未上链（0 扣费）")),
         }
-        self.store.commit_settlement_and_outbox(day, run_summary, all_results)
-        log.info("Day %d settled & queued for outbox: won=%d/%d charged=%.2f DAI", day, won_count, len(valid_users), total_charged_wei / 1e18)
+        self.store.commit_settlement_and_outbox(day, run_summary, all_results, target_open_ts=open_ts, terminal_status=terminal_status)
+        log.info("Day %d %s & queued for outbox: won=%d/%d charged=%.2f DAI", day, terminal_status, won_count, len(valid_users), total_charged_wei / 1e18)
         await self.flush_outbox()
 
     async def execute_round(self, probe: Dict[str, Any]):
@@ -1151,52 +1717,67 @@ class Burn7702Engine:
             log.info("Day %d pool not deployed yet; skipping.", day)
             return
 
-        # 1) 实盘先调 POST claim_day 原子锁定发车快照；DRY_RUN 只用探针数据绝不修改线上状态
+        # 1) 实盘先持久化 claiming + 稳定 claimId 再调 POST claim_day 原子锁定发车快照；DRY_RUN 只用探针数据
+        claim_id = f"c-{day}"
         if DRY_RUN:
-            raw_tickets = probe.get("tickets") or []
+            raw_tickets = probe.get("tickets")
+            if not isinstance(raw_tickets, list):
+                log.warning("Day %d probe missing tickets list; retrying later", day)
+                return
         else:
-            claimed = await self.claim_day_batch(day)
-            if int(claimed.get("day", -1)) != day or int(claimed["schedule"]["targetDay"]) != day:
+            self.store.save_run(day, "claiming", open_ts, snapshot={"claimId": claim_id, "poolAddr": pool_addr})
+            claimed = await self.claim_day_batch(day, claim_id)
+            if int(claimed.get("day", -1)) != day or int((claimed.get("schedule") or {}).get("targetDay", -1)) != day:
                 log.warning("claim_day schedule shifted; skipping round")
+                return
+            if not isinstance(claimed.get("tickets"), list):
+                log.error("claim_day returned non-list tickets (%s); staying claiming for retry", type(claimed.get("tickets")))
                 return
             sched = claimed["schedule"]
             open_ts = int(sched["targetOpenTs"])
-            raw_tickets = claimed.get("tickets") or []
+            raw_tickets = claimed["tickets"]
+            # 收到响应立即落盘原始票据快照，避免后续链上预检抛错导致远端认领失联
+            self.store.save_run(day, "claiming", open_ts, snapshot={"claimId": claim_id, "poolAddr": pool_addr, "rawTicketCount": len(raw_tickets)})
 
         if not raw_tickets:
             log.info("Day %d has 0 claimed tickets.", day)
             if not DRY_RUN:
                 self.store.release_day_revokes(day)
-                self.store.save_run(day, "done", open_ts)
+                self.store.commit_settlement_and_outbox(
+                    day,
+                    {"day": day, "submitted": 0, "won": 0, "gasPriceGwei": 0, "totalChargedWei": "0", "totalChargedDai": 0.0, "execTx": "", "note": "当日 0 户入队未发车"},
+                    [],
+                    target_open_ts=open_ts,
+                )
+                await self.flush_outbox()
             return
 
-        # 2) 广播前先逐票严格解析与预编码，坏单隔离为 skipped
-        parsed: List[Dict[str, Any]] = []
+        # 2) 广播前先逐票严格解析、三重本地验签、RLP 预编码与 15 秒窗口校验，并按用户地址去重
+        parsed_by_user: Dict[str, Dict[str, Any]] = {}
         skipped_results: List[Dict[str, Any]] = []
         for t in raw_tickets:
             try:
-                parsed.append(parse_ticket_strict(t, day, del_addr))
+                pt = parse_ticket_strict(t, day, pool_addr, del_addr, open_ts)
+                prev_pt = parsed_by_user.get(pt["user"])
+                if prev_pt is None or pt["queuedAt"] >= prev_pt["queuedAt"]:
+                    parsed_by_user[pt["user"]] = pt
             except Exception as e:
-                u = str(t.get("user") or "").lower()
-                log.warning("Isolating malformed ticket %s: %s", u, e)
+                u = str(t.get("user") or "").lower() if isinstance(t, dict) else ""
+                log.warning("Isolating malformed ticket %s: %s", u or "<non-dict>", e)
                 if u:
-                    skipped_results.append({
-                        "day": day, "user": u, "won": False, "skipped": True,
-                        "chargedWei": "0", "chargedDai": 0.0, "reasonCode": 98,
-                        "execTx": "", "revokedClean": True, "note": f"票据字段格式异常已隔离（0 扣费）：{e}",
-                    })
+                    skipped_results.append(_mk_skip(day, u, 98, f"票据校验未通过已隔离（0 扣费）：{e}"))
+        parsed = list(parsed_by_user.values())
 
         if not parsed:
             if not DRY_RUN:
                 self.store.release_day_revokes(day)
-                self.store.save_run(day, "done", open_ts)
-                self.store.commit_settlement_and_outbox(day, {"day": day, "submitted": 0, "won": 0, "gasPriceGwei": 0, "execTx": "", "note": "无合法有效票据"}, skipped_results)
+                self.store.commit_settlement_and_outbox(day, _mk_empty_run(day, "无合法有效票据"), skipped_results, target_open_ts=open_ts)
                 await self.flush_outbox()
             return
 
-        # 3) 链上全量预检（含 live successFeeWei、老质押、LGNS 余额、周期、池内押金 >= maxTotalCostWei、EOA code 与 Nonce 对齐）
+        # 3) 链上全量预检（含 live feeBps、老质押、LGNS 余额、周期、池内押金 >= maxTotalCostWei、EOA code 与 Nonce 对齐）
         calls: List[Tuple[str, list]] = [
-            ("eth_call", [{"to": pool_addr, "data": "0x" + SEL_SUCCESS_FEE.hex()}, "latest"]),
+            ("eth_call", [{"to": pool_addr, "data": "0x" + SEL_FEE_BPS.hex()}, "latest"]),
         ]
         for pt in parsed:
             p_u = pt["user"][2:].rjust(64, "0")
@@ -1209,24 +1790,24 @@ class Burn7702Engine:
                 ("eth_getCode", [pt["user"], "latest"]),
             ])
         onchain = await self.rpc.read_batch(calls, prefer_local=False)
-        live_fee = int(onchain[0], 16)
+        live_fee_bps = int(onchain[0], 16)
         min_stake = int(sched["minimumStakeLgns"])
         cur_epoch = int(sched["currentEpoch"])
         exp_deleg_code = "0xef0100" + del_addr[2:].lower()
 
-        # 读取近期战报中位 Gas 计算抗毒化竞价底线
+        # 读取近期战报中位 Gas 计算抗毒化竞价底线（同时保证 target_gp_wei >= competitive_floor_wei）
         med_win_gwei = FALLBACK_MED_GWEI
         try:
             pub = await self.api.get(API_BASE)
             if pub.status_code == 200:
                 pj = pub.json()
-                m = int((pj.get("battle") or {}).get("latest", {}).get("medWinGwei") or 0)
+                m = int(float((pj.get("battle") or {}).get("latest", {}).get("medWinGwei") or 0))
                 if m > 0:
                     med_win_gwei = m
         except Exception:
             pass
         competitive_floor_wei = max(MIN_COMPETITIVE_GWEI * 10**9, (med_win_gwei * 10**9 * FLOOR_BPS) // 10_000)
-        target_gp_wei = min((med_win_gwei * 10**9 * GAS_BUFFER_BPS) // 10_000, HARD_MAX_GAS_PRICE_WEI)
+        target_gp_wei = max(competitive_floor_wei, min((med_win_gwei * 10**9 * GAS_BUFFER_BPS) // 10_000, HARD_MAX_GAS_PRICE_WEI))
 
         eligible: List[Dict[str, Any]] = []
         for idx, pt in enumerate(parsed):
@@ -1239,17 +1820,20 @@ class Burn7702Engine:
             code = str(onchain[base + 5]).lower()
             bind_n = pt["authBind"]["nonce"]
             rev_n = pt["authRevoke"]["nonce"]
+            pt["obs_clean"] = (code == "0x")
 
             skip_note = ""
             need_bind = True
-            if stake < min_stake:
+            if self.store.has_active_revoke_conflict(pt["user"], rev_n):
+                skip_note = "该钱包尚有在途解绑任务未清零，本轮安全跳过"
+            elif stake < min_stake:
                 skip_note = "老质押不足 2 万 LGNS"
             elif lgns_b < FIXED_LGNS:
                 skip_note = "可用 LGNS 不足 500 枚"
             elif b_ep >= cur_epoch:
                 skip_note = "本 7 天周期已销毁过"
-            elif pt["maxSuccessFeeWei"] < live_fee:
-                skip_note = "签名服务费上限低于合约当前服务费"
+            elif pt["maxFeeBps"] < live_fee_bps:
+                skip_note = f"签名服务费比例上限({pt['maxFeeBps'] / 100:.1f}%)低于合约当前费率({live_fee_bps / 100:.1f}%)"
             elif p_bal < pt["maxTotalCostWei"]:
                 skip_note = "池内押金不足签名封顶额（防垫资跳过）"
             else:
@@ -1258,7 +1842,6 @@ class Burn7702Engine:
                         skip_note = f"EOA Nonce 已变动（链上 {cur_n} != 签发 {bind_n}）"
                     need_bind = True
                 elif code == exp_deleg_code:
-                    # 关键 R1-7 修复：cur_n == bind_n 时照常纳入 authBind（EIP-7702 规范会推进 Nonce 至 N+1 对齐 authRevoke）
                     if cur_n == bind_n:
                         need_bind = True
                     elif cur_n == rev_n:
@@ -1269,8 +1852,10 @@ class Burn7702Engine:
                     skip_note = "地址存在第三方未知 7702 委托"
 
             if not skip_note:
-                avail_for_gas = min(pt["maxTotalCostWei"], p_bal) - live_fee
-                eff_cap_wei = min(pt["maxGasPriceWei"], avail_for_gas // MAX_BILLED_GAS)
+                budget = min(pt["maxTotalCostWei"], p_bal)
+                # 严格满足 worstGas + floor(worstGas * live_fee_bps / 10000) <= budget，绝不触发合约跳过码 13
+                max_gp_by_budget = (budget * 10_000) // (MAX_BILLED_GAS * (10_000 + live_fee_bps))
+                eff_cap_wei = min(pt["maxGasPriceWei"], max_gp_by_budget)
                 if eff_cap_wei < competitive_floor_wei:
                     skip_note = f"可承受 Gas 上限({eff_cap_wei // 10**9:,} gwei)低于今日竞价底线({competitive_floor_wei // 10**9:,} gwei)"
                 else:
@@ -1278,11 +1863,7 @@ class Burn7702Engine:
                     pt["need_bind"] = need_bind
 
             if skip_note:
-                skipped_results.append({
-                    "day": day, "user": pt["user"], "won": False, "skipped": True,
-                    "chargedWei": "0", "chargedDai": 0.0, "reasonCode": 97,
-                    "execTx": "", "revokedClean": code == "0x", "note": f"发车前预检跳过（0 扣费）：{skip_note}",
-                })
+                skipped_results.append(_mk_skip(day, pt["user"], 97, f"发车前预检跳过（0 扣费）：{skip_note}", pt["obs_clean"]))
             else:
                 eligible.append(pt)
 
@@ -1290,18 +1871,13 @@ class Burn7702Engine:
         eligible.sort(key=lambda x: (-x["eff_cap_wei"], x["queuedAt"]))
         selected = eligible[:MAX_BATCH_SIZE]
         for ov in eligible[MAX_BATCH_SIZE:]:
-            skipped_results.append({
-                "day": day, "user": ov["user"], "won": False, "skipped": True,
-                "chargedWei": "0", "chargedDai": 0.0, "reasonCode": 99,
-                "execTx": "", "revokedClean": True, "note": "超出单批 55 户容量上限（0 扣费）",
-            })
+            skipped_results.append(_mk_skip(day, ov["user"], 99, "超出单批 55 户容量上限（0 扣费）", ov.get("obs_clean", False)))
 
         if not selected:
             log.info("Day %d 0 eligible orders after solvency & anti-poisoning filter.", day)
             if not DRY_RUN:
                 self.store.release_day_revokes(day)
-                self.store.save_run(day, "done", open_ts)
-                self.store.commit_settlement_and_outbox(day, {"day": day, "submitted": 0, "won": 0, "gasPriceGwei": 0, "execTx": "", "note": "无达标可发车订单"}, skipped_results)
+                self.store.commit_settlement_and_outbox(day, _mk_empty_run(day, "无达标可发车订单"), skipped_results, target_open_ts=open_ts)
                 await self.flush_outbox()
             return
 
@@ -1317,35 +1893,29 @@ class Burn7702Engine:
             )
             return
 
-        # 5) 核查中继器 DAI Gas 余额充足（完整预留 bind + revoke + executeBatch 费用 + 20 DAI 缓冲）
+        # 5) 核查中继器 DAI Gas 余额充足（完整预留 bind + revoke + 12gwei settle + executeBatch 费用 + 20 DAI 缓冲）
         assert self.acct is not None
         rel_bal_hex = await self.rpc.call_one("eth_call", [{"to": DAI_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + self.acct.address[2:].lower().rjust(64, "0")}, "latest"])
         rel_bal = int(rel_bal_hex, 16)
         maint_cap_wei = MAX_MAINT_GWEI * 10**9
         while selected:
-            gas_lim = min(HARD_MAX_BATCH_GAS_LIMIT, 250_000 + 285_000 * len(selected))
-            maint_reserve = (200_000 + 70_000 * len(selected)) * maint_cap_wei + (20 * 10**18)
+            gas_lim = _calc_batch_gas_limit(len(selected))
+            settle_reserve = min(4_500_000, 180_000 + 55_000 * len(selected)) * SETTLE_GAS_PRICE_WEI
+            maint_reserve = (200_000 + 70_000 * len(selected)) * maint_cap_wei + settle_reserve + (20 * 10**18)
             if rel_bal >= gas_lim * batch_gp_wei + maint_reserve:
                 break
             dropped = selected.pop()
-            skipped_results.append({
-                "day": day, "user": dropped["user"], "won": False, "skipped": True,
-                "chargedWei": "0", "chargedDai": 0.0, "reasonCode": 96,
-                "execTx": "", "revokedClean": True, "note": "中继器本轮 Gas 备付余额上限缩容（0 扣费）",
-            })
+            skipped_results.append(_mk_skip(day, dropped["user"], 96, "中继器本轮 Gas 备付余额上限缩容（0 扣费）", dropped.get("obs_clean", False)))
         if not selected:
             log.error("ALERT: Relayer DAI balance %.2f insufficient even for 1 user at %d gwei!", rel_bal / 1e18, batch_gp_wei // 10**9)
             self.store.release_day_revokes(day)
-            self.store.save_run(day, "done", open_ts)
-            self.store.commit_settlement_and_outbox(day, {"day": day, "submitted": 0, "won": 0, "gasPriceGwei": batch_gp_wei // 10**9, "execTx": "", "note": "中继器 Gas 余额不足未发车"}, skipped_results)
+            self.store.commit_settlement_and_outbox(day, _mk_empty_run(day, "中继器 Gas 余额不足未发车", batch_gp_wei // 10**9), skipped_results, target_open_ts=open_ts)
             await self.flush_outbox()
             return
 
-        # 6) 持久化阶段状态为 claimed，先写入 queued_wait 解绑记录（窗口结束或执行确认前绝不提前解绑！）
-        for pt in selected:
-            self.store.enqueue_revoke(pt["user"], pt["authRevoke"]["nonce"], day, del_addr, pt["authRevoke"], status="queued_wait")
-        snap = {"validUsers": [x["user"] for x in selected], "skippedResults": skipped_results}
-        self.store.save_run(day, "claimed", open_ts, batch_gp_wei=batch_gp_wei, snapshot=snap)
+        # 6) 单一 SQLite 事务内原子写入全部 queued_wait 解绑记录并推进 day_runs -> claimed（窗口结束或执行确认前绝不提前解绑！）
+        snap = {"validUsers": [x["user"] for x in selected], "skippedResults": skipped_results, "poolAddr": pool_addr}
+        self.store.reserve_batch_and_claim(day, open_ts, batch_gp_wei, selected, del_addr, snap)
 
         # 等待到 T-14s 再做 7702 绑定（尽量缩短委托停留时长）
         while time.time() < open_ts - 14.0:
@@ -1357,7 +1927,7 @@ class Burn7702Engine:
         brec: Optional[Dict[str, Any]] = None
         if bind_auths:
             bind_gp = await self._dynamic_maint_gas_price(fast=True)
-            bind_nonce = await self._next_relayer_nonce(fast=True)
+            bind_nonce = await self._next_relayer_nonce(fast=True, purpose="bind")
             raw_bind, bind_tx_hash = sign_eip7702_type4_tx(
                 self.acct,
                 nonce=bind_nonce,
@@ -1368,60 +1938,74 @@ class Burn7702Engine:
                 data=b"",
                 auth_list=bind_auths,
             )
+            self.store.record_relayer_tx(self.acct.address, bind_nonce, "bind", bind_tx_hash, raw_bind, status="broadcast")
             self.store.save_run(day, "binding", open_ts, batch_gp_wei=batch_gp_wei, bind_nonce=bind_nonce, bind_tx=bind_tx_hash, snapshot=snap)
             sent_b, b_errs = await self.rpc.fanout_raw_tx(raw_bind)
             if not sent_b:
-                log.error("Day %d bind fanout failed: %s", day, b_errs)
-                await self._finalize_with_receipt(day, open_ts, "", batch_gp_wei, snap, None)
+                log.error("Day %d bind fanout failed: %s; closing bind_nonce=%d before aborting!", day, b_errs, bind_nonce)
+                # 必须先用同 nonce 占位交易关闭 bind_nonce（既消除空洞又防止超时节点事后打包旧 bind），确认后再结算释放解绑
+                closed_b = await self._ensure_nonce_closed(bind_nonce, allow_reclaim=False)
+                if closed_b:
+                    await self._finalize_with_receipt(day, open_ts, "", batch_gp_wei, snap, None)
                 return
             brec = await self._wait_receipt(sent_b, timeout_sec=10.5)
             log.info("Day %d bind receipt: %s (block=%s)", day, brec.get("status") if brec else "timeout", brec.get("blockNumber") if brec else "none")
 
-        # 关键 Blocker #1 修复：按 bind 回执块高（或持续重读直至开闸前 1.5s）并发竞速复核 eth_getCode，绝不因读到落后 1 块的旧节点误弃整车！
+        # 关键复核：在同一 bind_blk_tag 批量同读 eth_getCode 与 eth_getTransactionCount，必须同时满足 code == exp_deleg_code 且 cur_n == authRevoke.nonce！
         bind_blk_tag = brec["blockNumber"] if (brec and brec.get("blockNumber")) else "latest"
-        post_bind_codes: List[Any] = []
+        post_bind_res: List[Any] = []
         ready_orders: List[Dict[str, Any]] = []
         while True:
             try:
-                post_bind_codes = await self.rpc.read_batch_fast(
-                    [("eth_getCode", [pt["user"], bind_blk_tag]) for pt in selected],
-                    timeout_sec=2.0,
-                )
+                p_calls: List[Tuple[str, list]] = []
+                for pt in selected:
+                    p_calls.append(("eth_getCode", [pt["user"], bind_blk_tag]))
+                    p_calls.append(("eth_getTransactionCount", [pt["user"], bind_blk_tag]))
+                post_bind_res = await self.rpc.read_batch_fast(p_calls, timeout_sec=2.0)
             except Exception as e:
-                log.warning("post_bind_codes read retry err: %s", e)
-                post_bind_codes = []
-            ready_orders = [
-                pt for pt, c in zip(selected, post_bind_codes)
-                if isinstance(c, str) and c.lower() == exp_deleg_code
-            ] if len(post_bind_codes) == len(selected) else []
+                log.warning("post_bind_res read retry err: %s", e)
+                post_bind_res = []
+            ready_orders = []
+            if len(post_bind_res) == 2 * len(selected):
+                for p_idx, pt in enumerate(selected):
+                    c = post_bind_res[2 * p_idx]
+                    n_hex = post_bind_res[2 * p_idx + 1]
+                    if (
+                        isinstance(c, str)
+                        and c.lower() == exp_deleg_code
+                        and isinstance(n_hex, str)
+                        and int(n_hex, 16) == int(pt["authRevoke"]["nonce"])
+                    ):
+                        ready_orders.append(pt)
             if len(ready_orders) == len(selected) or time.time() >= open_ts - 1.5:
                 break
             await asyncio.sleep(0.35)
 
-        for pt, c in zip(selected, post_bind_codes if len(post_bind_codes) == len(selected) else [None] * len(selected)):
-            if not (isinstance(c, str) and c.lower() == exp_deleg_code):
-                skipped_results.append({
-                    "day": day, "user": pt["user"], "won": False, "skipped": True,
-                    "chargedWei": "0", "chargedDai": 0.0, "reasonCode": 8,
-                    "execTx": "", "revokedClean": False, "note": "7702 绑定未确认，已安全跳过（0 扣费）",
-                })
-        snap = {"validUsers": [x["user"] for x in ready_orders], "skippedResults": skipped_results}
+        ready_set = {x["user"] for x in ready_orders}
+        for p_idx, pt in enumerate(selected):
+            if pt["user"] not in ready_set:
+                c_obs = post_bind_res[2 * p_idx] if len(post_bind_res) == 2 * len(selected) else None
+                skipped_results.append(_mk_skip(day, pt["user"], 8, "7702 绑定或 Nonce 对齐未确认，已安全跳过（0 扣费）", isinstance(c_obs, str) and c_obs.lower() == "0x"))
+        snap = {"validUsers": [x["user"] for x in ready_orders], "skippedResults": skipped_results, "poolAddr": pool_addr}
         self.store.save_run(day, "bound", open_ts, batch_gp_wei=batch_gp_wei, snapshot=snap)
         if not ready_orders:
-            log.error("Day %d 0 users confirmed delegated before open; aborting executeBatch", day)
+            log.error("Day %d 0 users confirmed delegated+nonce-aligned before open; aborting executeBatch", day)
             await self._finalize_with_receipt(day, open_ts, "", batch_gp_wei, snap, None)
             return
 
-        # 7) 预编码并预签名 executeBatch：若 bind 已确认直接取 bind_nonce + 1（零额外 RPC 延迟），否则快速竞速查 pending Nonce
-        calldata = SEL_EXEC_BATCH + abi_encode(
+        # 7) 预编码并预签名 executeBatch（同步在 snap 落盘 calldataTail + poolAddr 供两阶段满额早退 12 gwei 分摊复原）
+        calldata_tail = abi_encode(
             ["uint256", "(address,uint256,uint256,uint256,uint256,uint256,uint256,uint8,bytes32,bytes32)[]"],
             [day, [x["order_tuple"] for x in ready_orders]],
         )
+        calldata = SEL_EXEC_BATCH + calldata_tail
+        snap["poolAddr"] = pool_addr
+        snap["calldataTail"] = calldata_tail.hex()
         if brec is not None and bind_nonce >= 0:
-            exec_nonce = bind_nonce + 1
+            exec_nonce = self.store.reserve_relayer_nonce(self.acct.address, bind_nonce + 1, min_nonce=bind_nonce + 1, purpose="execute_batch")
         else:
-            exec_nonce = await self._next_relayer_nonce(min_nonce=(bind_nonce + 1 if bind_nonce >= 0 else 0), fast=True)
-        gas_lim = min(HARD_MAX_BATCH_GAS_LIMIT, 250_000 + 285_000 * len(ready_orders))
+            exec_nonce = await self._next_relayer_nonce(min_nonce=(bind_nonce + 1 if bind_nonce >= 0 else 0), fast=True, purpose="execute_batch")
+        gas_lim = _calc_batch_gas_limit(len(ready_orders))
         tx_dict = {
             "chainId": CHAIN_ID,
             "nonce": exec_nonce,
@@ -1435,16 +2019,19 @@ class Burn7702Engine:
         raw_exec = "0x" + signed_exec.raw_transaction.hex()
         exec_tx_hash = "0x" + signed_exec.hash.hex()
 
-        # 8) 监听新加坡本地 WS newHeads 精准卡开闸前 ~0.35s；关键 Blocker #2 修复：若已超过 open_ts + MAX_LATE_LAUNCH_SEC 硬截止，绝不盲发必败高价交易！
+        # 8) 监听新加坡本地 WS newHeads 精准卡开闸前 ~0.35s；关键防空洞：若越过硬截止未广播，先事务回退 exec_nonce（或发占位闭环）再调用 _finalize_with_receipt！
         await self._wait_until_trigger(open_ts - 0.35)
         if time.time() > open_ts + MAX_LATE_LAUNCH_SEC:
             log.error(
-                "Day %d missed hard launch cutoff (now=%.2f > open_ts+%.1fs); aborting raw_exec to protect relayer gas!",
-                day, time.time(), MAX_LATE_LAUNCH_SEC,
+                "Day %d missed hard launch cutoff (now=%.2f > open_ts+%.1fs); reclaiming unbroadcast exec_nonce=%d to protect relayer gas & revokes!",
+                day, time.time(), MAX_LATE_LAUNCH_SEC, exec_nonce,
             )
-            await self._finalize_with_receipt(day, open_ts, "", batch_gp_wei, snap, None)
+            closed_e = await self._ensure_nonce_closed(exec_nonce, allow_reclaim=True)
+            if closed_e:
+                await self._finalize_with_receipt(day, open_ts, "", batch_gp_wei, snap, None)
             return
 
+        self.store.record_relayer_tx(self.acct.address, exec_nonce, "execute_batch", exec_tx_hash, raw_exec, status="broadcast")
         self.store.save_run(
             day, "executing", open_ts,
             batch_gp_wei=batch_gp_wei,
@@ -1487,38 +2074,59 @@ class Burn7702Engine:
 
     async def run_forever(self):
         log.info(
-            "Burn7702Engine started | DRY_RUN=%s | db=%s | relayer=%s | pool=%s",
-            DRY_RUN, STATE_DB, self.acct.address if self.acct else "NONE", POOL_ADDR or "UNSET",
+            "Burn7702Engine started | DRY_RUN=%s | db=%s | relayer=%s | pool=%s | settle=%d gwei",
+            DRY_RUN, STATE_DB, self.acct.address if self.acct else "NONE", POOL_ADDR or "UNSET", SETTLE_GWEI,
         )
         while True:
+            # 1) 优先对账未完成的发车回执、早退结算与孤立解绑（独立异常隔离，绝不因 API 抖动中断）
             try:
-                # 1) 优先对账未完成的发车回执与 Outbox（保障故障恢复闭环）
                 await self.reconcile_incomplete_runs()
+            except Exception as e:
+                log.error("reconcile_incomplete_runs error: %s", e)
 
+            probe = None
+            sched = None
+            try:
                 probe = await self.fetch_day_probe()
                 sched = probe["schedule"]
-                cur_day = int(sched["currentDay"])
-                target_day = int(sched["targetDay"])
-                open_ts = int(sched["targetOpenTs"])
-                now = time.time()
-                sec_to_open = open_ts - now
-
-                # 2) 距开闸 <= 90 秒期间保护核心发车时序，暂缓解绑轮询与战报统计
-                if sec_to_open > 90 or sec_to_open < -20:
-                    await self.process_revoke_queue()
-                    await self.flush_outbox()
-                    if sched.get("todayClosed") and self.last_stats_day < cur_day:
-                        ok_stat = await self.collect_and_report_daily_stats(cur_day)
-                        if ok_stat:
-                            self.last_stats_day = cur_day
-
-                # 3) 仅在 12 <= sec_to_open <= 32（确保充足时间完成认领与绑定，绝不过点开跑）且当日尚未建单时启动发车（已有任何状态均由 reconcile_incomplete_runs 接管，严禁重入覆盖原 exec_tx）
-                run_row = self.store.get_run(target_day)
-                already_started = bool(run_row is not None)
-                if not already_started and 12 <= sec_to_open <= 32:
-                    await self.execute_round(probe)
+                self.last_open_ts = int(sched["targetOpenTs"])
             except Exception as e:
-                log.error("Main loop error: %s", e)
+                log.error("fetch_day_probe error (local revoke/outbox will still run): %s", e)
+
+            now = time.time()
+            sec_to_open = (self.last_open_ts - now) if self.last_open_ts > 0 else 9999.0
+            in_launch_guard = (-20 <= sec_to_open <= 90)
+
+            # 2) 本地解绑与 Outbox 投递与网站 API 解耦：非开闸保护窗内始终独立推进！
+            if not in_launch_guard:
+                try:
+                    await self.process_revoke_queue()
+                except Exception as e:
+                    log.error("process_revoke_queue error: %s", e)
+                try:
+                    await self.flush_outbox()
+                except Exception as e:
+                    log.error("flush_outbox error: %s", e)
+                if sched and sched.get("todayClosed"):
+                    cur_day = int(sched["currentDay"])
+                    if self.last_stats_day < cur_day:
+                        try:
+                            ok_stat = await self.collect_and_report_daily_stats(cur_day)
+                            if ok_stat:
+                                self.last_stats_day = cur_day
+                        except Exception as e:
+                            log.error("collect_and_report_daily_stats error: %s", e)
+
+            # 3) 仅在 12 <= sec_to_open <= 32 且当日尚未建单（或上次在 claiming 阶段重试）时启动发车
+            if probe is not None and sched is not None:
+                try:
+                    target_day = int(sched["targetDay"])
+                    run_row = self.store.get_run(target_day)
+                    can_start = (run_row is None) or (run_row["status"] == "claiming")
+                    if can_start and 12 <= sec_to_open <= 32:
+                        await self.execute_round(probe)
+                except Exception as e:
+                    log.error("execute_round error: %s", e)
             await asyncio.sleep(5)
 
 

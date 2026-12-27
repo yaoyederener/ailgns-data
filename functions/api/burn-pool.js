@@ -17,18 +17,19 @@ const GATE = "0xb975fd9b03ff440d6a43a52a7f072154cb520a4b";
 const CLOCK = "0x6c5352e15a8327c3f44898fe220100edc2989c58";
 const FIXED_LGNS = 500000000000n;
 const MAX_WINDOW_SEC = 15n;
-const MAX_BILLED_GAS = 280000n;
+const MAX_BILLED_GAS = 295000n;
 const MIN_GAS_PRICE_WEI = 500000n * 1000000000n;       // 50 万 gwei 防低价毒化底线
 const HARD_MAX_GAS_PRICE = 3000000n * 1000000000n;     // 300 万 gwei 合约硬顶
 const MIN_TOTAL_COST_WEI = 50n * 1000000000000000000n; // 50 DAI 最低合理封顶
-const HARD_MAX_SUCCESS_FEE = 10n * 1000000000000000000n;
+const DEFAULT_FEE_BPS = 1000n;                         // 默认成功加收实耗 Gas 的 10%（满额早退/失败 0%）
+const HARD_MAX_FEE_BPS = 2000n;                        // 合约硬顶 20%
 const CUTOFF_BEFORE_OPEN_SEC = 90;                     // 开闸前 90 秒（11:57:30）停止入队与撤单
 const CLAIM_EARLIEST_BEFORE_OPEN_SEC = 35;             // 最早开闸前 35 秒（11:58:25）允许认领，为 KV 最终一致留足 55 秒缓冲
 const COMPETITIVE_FLOOR_BPS = 9500n;                   // 与守护进程对齐的 95% 市场中位底线
 const MAX_BATCH_SIZE = 55;
 const SECP256K1N_HALF = 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0n;
 const UINT256_MAX = (1n << 256n) - 1n;
-const SIGNER_SHA256_DEFAULT = "0c391589e10fb5234c5ee68a07daddfef4995ac1e2b1b2f16ec6e03e759f851b";
+const SIGNER_SHA256_DEFAULT = "316a5197ab34727cc446d49e699e43d9ac175acb42699bd98d90e1370e0d00f6";
 
 const DEFAULT_BATTLE_STATS = {
   updatedAt: 1798387200000,
@@ -43,6 +44,7 @@ const DEFAULT_BATTLE_STATS = {
 };
 
 const TPREFIX = "bp:t:";
+const CLAIM_PREFIX = "bp:claim:";
 const CFG_KEY = "bp:cfg";
 const STATS_KEY = "bp:stats";
 const RUNS_KEY = "bp:runs";
@@ -109,9 +111,34 @@ function parseUint256(val, label) {
 }
 
 function hasUnsafeRawInteger(rawText) {
-  // 检测原始 JSON 中未加引号且长度 >= 16 位的大整数（防 JSON.parse 丢精度）
+  // 精确检测原始 JSON 中超出 JS Number.MAX_SAFE_INTEGER (9007199254740991) 的未加引号整数字面量（防 JSON.parse 丢精度，同时不误杀 <= MAX_SAFE_INTEGER 的合法气价整数）
   const stripped = rawText.replace(/"(?:\\.|[^"\\])*"/g, "\"\"");
-  return /(?:[:,\[\s])-?[0-9]{16,}(?=[,\]\}\s]|$)/.test(stripped);
+  const matches = stripped.match(/(?:^|[:,\[\s])-?[0-9]{16,}(?=[,\]\}\s]|$)/g);
+  if (!matches) return false;
+  for (let i = 0; i < matches.length; i++) {
+    const numStr = matches[i].replace(/^[^0-9-]+/, "");
+    try {
+      const v = BigInt(numStr);
+      if (v > 9007199254740991n || v < -9007199254740991n) return true;
+    } catch (e) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function weiToDaiNumber(weiStr) {
+  const v = parseUint256(weiStr, "chargedWei");
+  const scaled = (v * 10000n) / 1000000000000000000n;
+  return Number(scaled) / 10000;
+}
+
+function ticketFingerprint(authBind, authRevoke, intent) {
+  return JSON.stringify([
+    authBind.chainId, authBind.address, authBind.nonce, authBind.yParity, authBind.r, authBind.s,
+    authRevoke.chainId, authRevoke.address, authRevoke.nonce, authRevoke.yParity, authRevoke.r, authRevoke.s,
+    intent.user, intent.targetDay, intent.deadline, intent.maxGasPriceWei, intent.maxTotalCostWei, intent.maxFeeBps, intent.intentNonce, intent.v, intent.r, intent.s,
+  ]);
 }
 
 function containsSensitiveKey(obj, depth) {
@@ -135,7 +162,7 @@ const EIP712_DOMAIN_TYPEHASH = keccak256(enc.encode("EIP712Domain(string name,st
 const DOMAIN_NAME_HASH = keccak256(enc.encode("AiLGNS BurnOnly7702"));
 const DOMAIN_VERSION_HASH = keccak256(enc.encode("1"));
 const BURN_INTENT_TYPEHASH = keccak256(enc.encode(
-  "Burn500Intent(address user,address pool,address delegate,uint256 targetDay,uint256 deadline,uint256 maxGasPriceWei,uint256 maxTotalCostWei,uint256 maxSuccessFeeWei,uint256 intentNonce)"
+  "Burn500Intent(address user,address pool,address delegate,uint256 targetDay,uint256 deadline,uint256 maxGasPriceWei,uint256 maxTotalCostWei,uint256 maxFeeBps,uint256 intentNonce)"
 ));
 
 function recoverDigestLowS(digest, yParity, rHex, sHex) {
@@ -187,14 +214,14 @@ function verifyBurnIntent(intent, poolAddr, delegateAddr) {
   if (!isAddr(intent.user)) return { ok: false, err: "user 地址非法" };
   const v = Number(intent.v);
   if (v !== 27 && v !== 28) return { ok: false, err: "EIP-712 v 必须为 27 或 28" };
-  let targetDay, deadline, maxGas, maxCost, maxFee, iNonce;
+  let targetDay, deadline, maxGas, maxCost, maxFeeBps, iNonce;
   try {
     targetDay = parseUint256(intent.targetDay, "targetDay");
     deadline = parseUint256(intent.deadline, "deadline");
     maxGas = parseUint256(intent.maxGasPriceWei, "maxGasPriceWei");
     maxCost = parseUint256(intent.maxTotalCostWei, "maxTotalCostWei");
-    const rawFee = intent.maxSuccessFeeWei !== undefined ? intent.maxSuccessFeeWei : "0";
-    maxFee = parseUint256(rawFee, "maxSuccessFeeWei");
+    const rawFeeBps = intent.maxFeeBps !== undefined ? intent.maxFeeBps : "1000";
+    maxFeeBps = parseUint256(rawFeeBps, "maxFeeBps");
     iNonce = parseUint256(intent.intentNonce, "intentNonce");
   } catch (e) {
     return { ok: false, err: e.message };
@@ -207,8 +234,8 @@ function verifyBurnIntent(intent, poolAddr, delegateAddr) {
   if (maxCost < MIN_TOTAL_COST_WEI) {
     return { ok: false, err: "maxTotalCostWei 最低需设 50 DAI（防低价毒化或押金不足）" };
   }
-  if (maxFee > HARD_MAX_SUCCESS_FEE || maxFee > maxCost) {
-    return { ok: false, err: "maxSuccessFeeWei 非法或超过 maxTotalCostWei" };
+  if (maxFeeBps > HARD_MAX_FEE_BPS) {
+    return { ok: false, err: "maxFeeBps 超过合约硬顶 20% (2000 bps)" };
   }
   const domSep = keccak256(concat(
     EIP712_DOMAIN_TYPEHASH, DOMAIN_NAME_HASH, DOMAIN_VERSION_HASH, u256Bytes(CHAIN_ID), addrWord(delegateAddr)
@@ -216,7 +243,7 @@ function verifyBurnIntent(intent, poolAddr, delegateAddr) {
   const structHash = keccak256(concat(
     BURN_INTENT_TYPEHASH,
     addrWord(intent.user), addrWord(poolAddr), addrWord(delegateAddr),
-    u256Bytes(targetDay), u256Bytes(deadline), u256Bytes(maxGas), u256Bytes(maxCost), u256Bytes(maxFee), u256Bytes(iNonce)
+    u256Bytes(targetDay), u256Bytes(deadline), u256Bytes(maxGas), u256Bytes(maxCost), u256Bytes(maxFeeBps), u256Bytes(iNonce)
   ));
   const digest = keccak256(concat(new Uint8Array([0x19, 0x01]), domSep, structHash));
   const signer = recoverDigestLowS(digest, v - 27, intent.r, intent.s);
@@ -228,7 +255,7 @@ function verifyBurnIntent(intent, poolAddr, delegateAddr) {
     deadline,
     maxGas,
     maxCost,
-    maxFee,
+    maxFeeBps,
     iNonce,
     clean: {
       user: signer,
@@ -236,7 +263,7 @@ function verifyBurnIntent(intent, poolAddr, delegateAddr) {
       deadline: Number(deadline),
       maxGasPriceWei: maxGas.toString(),
       maxTotalCostWei: maxCost.toString(),
-      maxSuccessFeeWei: maxFee.toString(),
+      maxFeeBps: maxFeeBps.toString(),
       intentNonce: iNonce.toString(),
       v: v,
       r: String(intent.r).toLowerCase(),
@@ -304,11 +331,13 @@ const SEL = {
   dailyMaxLgns:     fnSel("dailyMaximumLgns()"), // 0x020bb577
   burnedLgnsToday:  fnSel("burnedLgnsToday()"),  // 0xcb9ebaf2
   minimumStake:     fnSel("minimumStake()"),     // 0xec5ffac2
-  successFeeWei:    fnSel("successFeeWei()"),    // 0x68caa9cd
+  feeBps:           fnSel("feeBps()"),
   stakeOf:          fnSel("stakeOf(address)"),   // 0x42623360
   balanceOf:        fnSel("balanceOf(address)"), // 0x70a08231
   burnEpochOf:      fnSel("burnEpochOf(address)"),// 0x99e02c2d
-  poolBalances:     fnSel("balances(address)"),  // 0x27e235e3
+  poolBalances:     fnSel("balances(address)"),           // 0x27e235e3
+  usedIntentNonce:  fnSel("usedIntentNonce(address,uint256)"),
+  dayStatus:        fnSel("dayStatus(uint256,address)"),
 };
 
 async function readChainSchedule(poolAddr) {
@@ -322,7 +351,7 @@ async function readChainSchedule(poolAddr) {
     ["eth_getBlockByNumber", ["latest", false]],
   ];
   if (isAddr(poolAddr)) {
-    b1Calls.push(["eth_call", [{ to: poolAddr, data: SEL.successFeeWei }, "latest"]]);
+    b1Calls.push(["eth_call", [{ to: poolAddr, data: SEL.feeBps }, "latest"]]);
   }
   const b1 = await rpcBatch(b1Calls);
   const curDay = biStrict(b1[0], "currentDay");
@@ -336,7 +365,7 @@ async function readChainSchedule(poolAddr) {
   }
   const blockTs = Number(biStrict(b1[6].timestamp, "block.timestamp"));
   const blockNum = Number(biStrict(b1[6].number, "block.number"));
-  const successFeeWei = isAddr(poolAddr) ? biStrict(b1[7], "successFeeWei") : 0n;
+  const feeBps = isAddr(poolAddr) ? biStrict(b1[7], "feeBps") : DEFAULT_FEE_BPS;
 
   if (curDay <= 0n || opensAfter <= 0n || dailyMax <= 0n) {
     throw new Error("链上 Clock/Gate 参数读取异常");
@@ -363,7 +392,7 @@ async function readChainSchedule(poolAddr) {
     burnedTodayLgns: burnedToday.toString(),
     remainingSlotsToday: remSlotsToday,
     minimumStakeLgns: minStake.toString(),
-    successFeeWei: successFeeWei.toString(),
+    feeBps: Number(feeBps),
     todayOpenTs,
     todayClosed,
     targetDay,
@@ -408,6 +437,8 @@ async function getConfig(env) {
   return {
     poolAddr,
     delegateAddr,
+    envPoolPinned: !!envPool,
+    envDelPinned: !!envDel,
     envPinned: !!(envPool && envDel),
     poolReady: !!(poolAddr && delegateAddr),
     signerSha256,
@@ -450,7 +481,7 @@ function summarizeBattle(statsObj) {
   let totalSlots = 0, batchWon = 0, soloWon = 0, soloFail = 0;
   for (let i = 0; i < recent.length; i++) {
     const d = recent[i];
-    totalSlots += Number(d.totalSlots || 400);
+    totalSlots += (d.totalSlots !== undefined && d.totalSlots !== null) ? Number(d.totalSlots) : 400;
     batchWon += Number(d.batchWon || 0);
     soloWon += Number(d.soloWon || 0);
     soloFail += Number(d.soloFail || 0);
@@ -462,11 +493,11 @@ function summarizeBattle(statsObj) {
     daysCount: recent.length,
     totalSlots,
     batchWon,
-    batchSharePct: totalSlots > 0 ? Number(((batchWon / totalSlots) * 100).toFixed(2)) : 99.25,
+    batchSharePct: totalSlots > 0 ? Number(((batchWon / totalSlots) * 100).toFixed(2)) : null,
     soloWon,
     soloFail,
-    soloWinPct: soloAttempts > 0 ? Number(((soloWon / soloAttempts) * 100).toFixed(1)) : 2.3,
-    soloFailPct: soloAttempts > 0 ? Number(((soloFail / soloAttempts) * 100).toFixed(1)) : 97.7,
+    soloWinPct: soloAttempts > 0 ? Number(((soloWon / soloAttempts) * 100).toFixed(1)) : null,
+    soloFailPct: soloAttempts > 0 ? Number(((soloFail / soloAttempts) * 100).toFixed(1)) : null,
     latest,
     days: recent,
   };
@@ -474,6 +505,23 @@ function summarizeBattle(statsObj) {
 
 function publicTicketView(t) {
   if (!t) return null;
+  let pubResult = null;
+  if (t.result && typeof t.result === "object") {
+    let derivedDai = null;
+    if (typeof t.result.chargedWei === "string" && /^[0-9]{1,78}$/.test(t.result.chargedWei)) {
+      try { derivedDai = weiToDaiNumber(t.result.chargedWei); } catch (e) {}
+    }
+    pubResult = {
+      won: t.result.won === true,
+      chargedWei: typeof t.result.chargedWei === "string" ? t.result.chargedWei : null,
+      chargedDai: derivedDai,
+      reasonCode: t.result.reasonCode !== undefined ? Number(t.result.reasonCode) : 0,
+      execTx: t.result.execTx ? String(t.result.execTx) : "",
+      settleTx: t.result.settleTx ? String(t.result.settleTx) : "",
+      revokedClean: t.result.revokedClean === true,
+      note: String(t.result.note || ""),
+    };
+  }
   return {
     user: t.user,
     targetDay: t.targetDay,
@@ -483,7 +531,8 @@ function publicTicketView(t) {
     intentNonce: t.intent ? String(t.intent.intentNonce) : null,
     maxGasPriceGwei: t.intent ? Math.round(Number(BigInt(t.intent.maxGasPriceWei) / 1000000000n)) : 0,
     maxTotalCostDai: t.intent ? Number((Number(BigInt(t.intent.maxTotalCostWei) / 10000000000000000n) / 100).toFixed(2)) : 0,
-    result: t.result || null,
+    maxFeeBps: t.intent && t.intent.maxFeeBps !== undefined ? Number(t.intent.maxFeeBps) : Number(DEFAULT_FEE_BPS),
+    result: pubResult,
   };
 }
 
@@ -495,7 +544,7 @@ export async function onRequestGet({ request, env }) {
 
     const cfg = await getConfig(env);
     let sched = null;
-    try { sched = await readChainSchedule(cfg.poolAddr); } catch (e) {}
+    try { sched = await readChainSchedule(cfg.poolAddr); } catch (e) { console.error("readChainSchedule failed:", e && e.message ? e.message : String(e)); }
 
     let statsObj = DEFAULT_BATTLE_STATS;
     let runs = [];
@@ -533,6 +582,7 @@ export async function onRequestGet({ request, env }) {
     }
 
     let queueCount = 0;
+    let queueUnavailable = false;
     let medianCapGwei = 0;
     let myTicket = null;
     if (env && env.KV && sched) {
@@ -541,16 +591,31 @@ export async function onRequestGet({ request, env }) {
         const queued = tickets.filter((t) => t.state === "queued" || t.state === "claimed");
         queueCount = queued.length;
         if (queued.length) {
+          const feeBpsBig = BigInt(sched.feeBps !== undefined ? sched.feeBps : Number(DEFAULT_FEE_BPS));
           const caps = queued
-            .map((t) => Number(BigInt(t.intent.maxGasPriceWei) / 1000000000n))
+            .map((t) => {
+              const rawGp = BigInt(t.intent.maxGasPriceWei);
+              const costCap = BigInt(t.intent.maxTotalCostWei);
+              const effByCost = (costCap * 10000n) / (MAX_BILLED_GAS * (10000n + feeBpsBig));
+              const effGp = rawGp < effByCost ? rawGp : effByCost;
+              return Number(effGp / 1000000000n);
+            })
             .sort((a, b) => a - b);
           medianCapGwei = caps[Math.floor(caps.length / 2)];
         }
         if (isAddr(addrQ)) {
-          const mine = tickets.find((t) => t.user === addrQ) || await env.KV.get(TPREFIX + String(sched.currentDay) + ":" + addrQ, "json");
+          let mine = tickets.find((t) => t.user === addrQ) || null;
+          if (!mine && sched.currentDay !== sched.targetDay) {
+            mine = await env.KV.get(TPREFIX + String(sched.currentDay) + ":" + addrQ, "json");
+          }
+          if (!mine && sched.targetDay > 1) {
+            mine = await env.KV.get(TPREFIX + String(sched.targetDay - 1) + ":" + addrQ, "json");
+          }
           myTicket = publicTicketView(mine);
         }
-      } catch (e) {}
+      } catch (e) {
+        queueUnavailable = true;
+      }
     }
 
     return jres({
@@ -564,6 +629,7 @@ export async function onRequestGet({ request, env }) {
       queue: {
         targetDay: sched ? sched.targetDay : null,
         count: queueCount,
+        unavailable: queueUnavailable,
         maxBatch: MAX_BATCH_SIZE,
         medianCapGwei,
         cutoffBeforeOpenSec: CUTOFF_BEFORE_OPEN_SEC,
@@ -600,40 +666,48 @@ export async function onRequestPost({ request, env }) {
 
     const action = String(body.action || "submit");
 
-    // 1) 管理配置（仅允许专属 BURN7702_KEY，且 env 固化的合约地址不可被覆盖）
+    // 1) 管理配置（仅允许专属 BURN7702_KEY，且 env 固化的任一合约地址不可被覆盖）
     if (action === "admin_config") {
       if (!keyOk(request, env)) return jres({ ok: false, error: "无权操作" }, 401);
       const curCfg = await getConfig(env);
+      if (curCfg.envPoolPinned && isAddr(body.poolAddr) && body.poolAddr.toLowerCase() !== curCfg.poolAddr) {
+        return jres({ ok: false, error: "Pool 地址已由环境变量锁定，禁止通过 KV 覆盖" }, 403);
+      }
+      if (curCfg.envDelPinned && isAddr(body.delegateAddr) && body.delegateAddr.toLowerCase() !== curCfg.delegateAddr) {
+        return jres({ ok: false, error: "Delegate 地址已由环境变量锁定，禁止通过 KV 覆盖" }, 403);
+      }
       const next = {
-        poolAddr: curCfg.envPinned ? curCfg.poolAddr : (isAddr(body.poolAddr) ? body.poolAddr.toLowerCase() : curCfg.poolAddr),
-        delegateAddr: curCfg.envPinned ? curCfg.delegateAddr : (isAddr(body.delegateAddr) ? body.delegateAddr.toLowerCase() : curCfg.delegateAddr),
+        poolAddr: curCfg.envPoolPinned ? curCfg.poolAddr : (isAddr(body.poolAddr) ? body.poolAddr.toLowerCase() : curCfg.poolAddr),
+        delegateAddr: curCfg.envDelPinned ? curCfg.delegateAddr : (isAddr(body.delegateAddr) ? body.delegateAddr.toLowerCase() : curCfg.delegateAddr),
         signerSha256: typeof body.signerSha256 === "string" && /^[0-9a-f]{64}$/i.test(body.signerSha256)
           ? body.signerSha256.toLowerCase()
           : curCfg.signerSha256,
         updatedAt: Date.now(),
       };
-      if (curCfg.envPinned && (isAddr(body.poolAddr) || isAddr(body.delegateAddr))) {
-        if ((isAddr(body.poolAddr) && body.poolAddr.toLowerCase() !== curCfg.poolAddr) ||
-            (isAddr(body.delegateAddr) && body.delegateAddr.toLowerCase() !== curCfg.delegateAddr)) {
-          return jres({ ok: false, error: "合约地址已由环境变量锁定，禁止通过 KV 覆盖" }, 403);
-        }
-      }
       await env.KV.put(CFG_KEY, JSON.stringify(next));
       return jres({ ok: true, config: next });
     }
 
-    // 2) 守护进程每日自动回传链上战报（与内置 5 日基准按 day 合并，永不清空历史）
+    // 2) 守护进程每日自动回传链上战报（写路径读失败严格 503 中止，绝不用默认历史覆盖覆盖已有记录）
     if (action === "report_stats") {
       if (!keyOk(request, env)) return jres({ ok: false, error: "无权操作" }, 401);
       if (!body.dayStat || typeof body.dayStat !== "object" || !Number.isSafeInteger(Number(body.dayStat.day))) {
         return jres({ ok: false, error: "缺少合法 dayStat" }, 400);
       }
-      let cur = { updatedAt: Date.now(), source: "onchain-verified", days: DEFAULT_BATTLE_STATS.days.slice() };
+      let ex;
       try {
-        const ex = await env.KV.get(STATS_KEY, "json");
-        if (ex && Array.isArray(ex.days) && ex.days.length) cur = ex;
-      } catch (e) {}
+        ex = await env.KV.get(STATS_KEY, "json");
+      } catch (e) {
+        return jres({ ok: false, error: "KV 读取战报历史失败，已中止写入请重试" }, 503);
+      }
+      const cur = (ex && Array.isArray(ex.days) && ex.days.length)
+        ? ex
+        : { updatedAt: Date.now(), source: "onchain-verified", days: DEFAULT_BATTLE_STATS.days.slice() };
       const d = body.dayStat;
+      if (d.medWinGwei !== undefined && (!Number.isFinite(Number(d.medWinGwei)) || Number(d.medWinGwei) < 0)) {
+        return jres({ ok: false, error: "dayStat.medWinGwei 非法" }, 400);
+      }
+      if (d.medWinGwei !== undefined) d.medWinGwei = Math.floor(Number(d.medWinGwei));
       const byDay = new Map();
       for (let i = 0; i < DEFAULT_BATTLE_STATS.days.length; i++) byDay.set(Number(DEFAULT_BATTLE_STATS.days[i].day), DEFAULT_BATTLE_STATS.days[i]);
       for (let i = 0; i < cur.days.length; i++) if (cur.days[i] && Number(cur.days[i].day) > 0) byDay.set(Number(cur.days[i].day), cur.days[i]);
@@ -644,28 +718,72 @@ export async function onRequestPost({ request, env }) {
       return jres({ ok: true, days: merged.length });
     }
 
-    // 3) 守护进程发车认领（T-45s ~ T+15s 之间将 queued -> claimed 锁定，彻底杜绝 cancel 竞态与超 55 人）
+    // 3) 守护进程发车认领（持久化不可变有序认领快照 bp:claim:<day>：重试/排期切换后仍按原顺序与原 claimId 幂等返回，彻底避免早退 HASH_MISMATCH）
     if (action === "claim_day") {
       if (!keyOk(request, env)) return jres({ ok: false, error: "无权操作" }, 401);
-      const cfg = await getConfig(env);
-      const sched = await readChainSchedule(cfg.poolAddr);
       const reqDay = Number(body.day || 0);
-      if (!Number.isSafeInteger(reqDay) || reqDay !== sched.targetDay) {
+      if (!Number.isSafeInteger(reqDay) || reqDay <= 0) {
+        return jres({ ok: false, error: "day 参数非法" }, 400);
+      }
+      const cfg = await getConfig(env);
+      const claimKey = CLAIM_PREFIX + String(reqDay);
+      let existingClaim;
+      try {
+        existingClaim = await env.KV.get(claimKey, "json");
+      } catch (e) {
+        return jres({ ok: false, error: "KV 读取认领快照失败，请重试" }, 503);
+      }
+      const sched = await readChainSchedule(cfg.poolAddr);
+
+      // 若该交易日已有持久化认领快照（包括排期刚切到次日后的崩溃恢复），直接原样返回原有序列表与原 claimId
+      if (existingClaim && Array.isArray(existingClaim.tickets)) {
+        return jres({
+          ok: true,
+          idempotent: true,
+          day: reqDay,
+          claimId: existingClaim.claimId,
+          poolAddr: existingClaim.poolAddr || cfg.poolAddr,
+          delegateAddr: existingClaim.delegateAddr || cfg.delegateAddr,
+          poolReady: cfg.poolReady,
+          schedule: existingClaim.schedule || sched,
+          tickets: existingClaim.tickets,
+          overflowSkipped: Number(existingClaim.overflowSkipped || 0),
+        });
+      }
+
+      if (reqDay !== sched.targetDay) {
         return jres({ ok: false, error: "排期已切换，请按最新 targetDay 重新拉取", targetDay: sched.targetDay, schedule: sched }, 409);
       }
       const claimEarliestTs = sched.targetOpenTs - CLAIM_EARLIEST_BEFORE_OPEN_SEC;
       if (sched.blockTs < claimEarliestTs) {
         return jres({ ok: false, error: "尚未到 T-35s 认领窗口（T-90s 至 T-35s 为 KV 传播安全缓冲期）", claimEarliestTs, blockTs: sched.blockTs }, 409);
       }
-      const claimId = String(body.claimId || ("c-" + String(reqDay) + "-" + String(Date.now())));
+      const claimId = String(body.claimId || ("c-" + String(reqDay)));
       const all = await listDayTickets(env.KV, reqDay);
-      // 已认领但未结算的（如守护进程重启恢复）一并返回；新 queued 按入队时间排序截取至总数 <= 55
-      const alreadyClaimed = all.filter((t) => t.state === "claimed");
-      const queued = all.filter((t) => t.state === "queued").sort((a, b) => Number(a.queuedAt || 0) - Number(b.queuedAt || 0));
+      const sortStable = (a, b) => (Number(a.queuedAt || 0) - Number(b.queuedAt || 0)) || String(a.user).localeCompare(String(b.user));
+      const alreadyClaimed = all.filter((t) => t.state === "claimed").sort(sortStable);
+      const queued = all.filter((t) => t.state === "queued").sort(sortStable);
       const slotsLeft = Math.max(0, MAX_BATCH_SIZE - alreadyClaimed.length);
       const toClaim = queued.slice(0, slotsLeft);
       const overflow = queued.slice(slotsLeft);
       const nowMs = Date.now();
+
+      const claimedBatch = alreadyClaimed.concat(
+        toClaim.map((rec) => ({ ...rec, state: "claimed", claimId, claimedAt: nowMs }))
+      ).sort(sortStable).slice(0, MAX_BATCH_SIZE);
+
+      // 先落盘不可变有序认领快照，再更新逐户票据状态（防中途失败导致重试重排）
+      const claimSnapshot = {
+        day: reqDay,
+        claimId,
+        claimedAt: nowMs,
+        poolAddr: cfg.poolAddr,
+        delegateAddr: cfg.delegateAddr,
+        schedule: sched,
+        tickets: claimedBatch,
+        overflowSkipped: overflow.length,
+      };
+      await env.KV.put(claimKey, JSON.stringify(claimSnapshot), { expirationTtl: TICKET_TTL });
 
       for (let i = 0; i < toClaim.length; i++) {
         const rec = toClaim[i];
@@ -677,10 +795,9 @@ export async function onRequestPost({ request, env }) {
       for (let i = 0; i < overflow.length; i++) {
         const rec = overflow[i];
         rec.state = "skipped";
-        rec.result = { won: false, chargedWei: "0", chargedDai: 0, reasonCode: 99, note: "超过单批 55 户上限，0 扣费自动跳过", revokedClean: true };
+        rec.result = { won: false, chargedWei: "0", chargedDai: 0, reasonCode: 99, execTx: "", settleTx: "", note: "超过单批 55 户上限，0 扣费自动跳过", revokedClean: false };
         await env.KV.put(TPREFIX + String(reqDay) + ":" + rec.user, JSON.stringify(rec), { expirationTtl: TICKET_TTL });
       }
-      const claimedBatch = alreadyClaimed.concat(toClaim).slice(0, MAX_BATCH_SIZE);
       return jres({
         ok: true,
         day: reqDay,
@@ -694,55 +811,168 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    // 4) 守护进程分批幂等回传发车结果与逐户确认（禁止覆盖终态或未执行撤单）
+    // 4) 守护进程分批幂等回传发车结果：严格布尔/金额校验 + 冻结终态非破坏合并 + 支持早退 settleTx 二阶段补齐 + 先落逐户再更新 RUNS_KEY（读失败 503 绝不空覆盖）
     if (action === "report_run") {
       if (!keyOk(request, env)) return jres({ ok: false, error: "无权操作" }, 401);
-      const run = body.run;
-      if (run && typeof run === "object" && Number.isSafeInteger(Number(run.day))) {
-        let runs = [];
-        try {
-          const ex = await env.KV.get(RUNS_KEY, "json");
-          if (Array.isArray(ex)) runs = ex;
-        } catch (e) {}
-        const dedup = runs.filter((x) => !(Number(x.day) === Number(run.day) && String(x.execTx || "") === String(run.execTx || "")));
-        dedup.unshift({ ...run, reportedAt: Date.now() });
-        await env.KV.put(RUNS_KEY, JSON.stringify(dedup.slice(0, 30)));
-      }
+      const items = Array.isArray(body.results) ? body.results : [];
       const updated = [];
       const missing = [];
-      const items = Array.isArray(body.results) ? body.results : [];
+
+      // 先校验全部项类型与结构，防止局部写入脏数据
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        if (!item || !isAddr(item.user) || !Number.isSafeInteger(Number(item.day))) continue;
-        const uAddr = item.user.toLowerCase();
-        const k = TPREFIX + String(item.day) + ":" + uAddr;
-        const cur = await env.KV.get(k, "json");
-        if (!cur) { missing.push(uAddr); continue; }
-        const curState = String(cur.state || "");
-        const sameExec = !!(cur.result && item.execTx && cur.result.execTx === item.execTx);
-        // 仅允许 queued / claimed 迁移至终态，或同一 execTx 幂等更新（更新 revokedClean）
-        if (curState !== "queued" && curState !== "claimed" && !sameExec) {
-          if (curState === "canceled" && !item.won) {
-            updated.push(uAddr);
-            continue;
-          }
-          if (curState === "won" || curState === "failed" || curState === "skipped") {
-            updated.push(uAddr);
-            continue;
+        if (!item || typeof item !== "object" || !isAddr(item.user) || !Number.isSafeInteger(Number(item.day)) || Number(item.day) <= 0) {
+          return jres({ ok: false, error: "results[" + String(i) + "] 缺少合法 user 或 day" }, 400);
+        }
+        for (const bk of ["won", "aborted", "skipped", "revokedClean"]) {
+          if (item[bk] !== undefined && typeof item[bk] !== "boolean") {
+            return jres({ ok: false, error: "results[" + String(i) + "]." + bk + " 必须为布尔类型" }, 400);
           }
         }
-        cur.state = item.won ? "won" : (item.skipped ? "skipped" : "failed");
+        const flagCnt = (item.won === true ? 1 : 0) + (item.aborted === true ? 1 : 0) + (item.skipped === true ? 1 : 0);
+        if (flagCnt > 1) {
+          return jres({ ok: false, error: "results[" + String(i) + "] 状态标志互斥冲突 (won/aborted/skipped)" }, 400);
+        }
+        if (item.execTx !== undefined && item.execTx !== "" && !isHex32(item.execTx)) {
+          return jres({ ok: false, error: "results[" + String(i) + "].execTx 格式非法" }, 400);
+        }
+        if (item.settleTx !== undefined && item.settleTx !== "" && !isHex32(item.settleTx)) {
+          return jres({ ok: false, error: "results[" + String(i) + "].settleTx 格式非法" }, 400);
+        }
+        if (item.chargedWei !== undefined) {
+          try { parseUint256(item.chargedWei, "chargedWei"); } catch (e) {
+            return jres({ ok: false, error: "results[" + String(i) + "]." + e.message }, 400);
+          }
+        }
+      }
+
+      // 第一步：严格校验状态迁移并落库逐户票据（任何冲突返回 409，KV 读取异常返回 503）
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const uAddr = item.user.toLowerCase();
+        const k = TPREFIX + String(item.day) + ":" + uAddr;
+        let cur;
+        try {
+          cur = await env.KV.get(k, "json");
+        } catch (e) {
+          return jres({ ok: false, error: "KV 读取票据失败，已中止上报请重试" }, 503);
+        }
+        if (!cur) { missing.push(uAddr); continue; }
+
+        const curState = String(cur.state || "");
+        const inExec = item.execTx ? String(item.execTx).toLowerCase() : "";
+        const inSettle = item.settleTx ? String(item.settleTx).toLowerCase() : "";
+        const isTerminal = (curState === "won" || curState === "failed" || curState === "skipped" || curState === "aborted");
+
+        if (curState === "canceled") {
+          // 已撤单票据严禁被改写为 won / failed / aborted；仅允许 0 扣费 skipped 确认
+          if (item.skipped === true && (item.chargedWei === undefined || item.chargedWei === "0") && !inExec) {
+            updated.push(uAddr);
+            continue;
+          }
+          return jres({ ok: false, error: "状态冲突：用户 " + uAddr + " 已撤单，不可覆写为非跳过终态" }, 409);
+        }
+
+        if (curState === "queued") {
+          // 未经认领的 queued 票据仅允许 0 扣费 pre-claim skip，禁止直接写执行终态
+          if (item.skipped !== true || (item.chargedWei !== undefined && item.chargedWei !== "0") || inExec) {
+            return jres({ ok: false, error: "状态冲突：用户 " + uAddr + " 尚未被认领(queued)，不可写入执行终态" }, 409);
+          }
+        }
+
+        if (isTerminal) {
+          const prevRes = (cur.result && typeof cur.result === "object") ? cur.result : {};
+          const prevExec = String(prevRes.execTx || "").toLowerCase();
+          const prevSettle = String(prevRes.settleTx || "").toLowerCase();
+
+          // 不同 execTx 冲突一律返回 409，绝不静默伪造成功
+          if (prevExec && inExec && prevExec !== inExec) {
+            return jres({ ok: false, error: "回执冲突：用户 " + uAddr + " 已确认 execTx=" + prevExec + "，拒绝覆盖为 " + inExec }, 409);
+          }
+          if (prevSettle && inSettle && prevSettle !== inSettle) {
+            return jres({ ok: false, error: "回执冲突：用户 " + uAddr + " 已确认 settleTx=" + prevSettle + "，拒绝覆盖为 " + inSettle }, 409);
+          }
+
+          // 二阶段满额早退实扣补报：aborted 状态首次补齐 settleTx + chargedWei
+          if (curState === "aborted" && inSettle && !prevSettle) {
+            if (typeof item.chargedWei !== "string") {
+              return jres({ ok: false, error: "早退结算补报必须显式提供规范十进制 chargedWei" }, 400);
+            }
+            const derivedDai = weiToDaiNumber(item.chargedWei);
+            cur.result = {
+              ...prevRes,
+              won: false,
+              chargedWei: item.chargedWei,
+              chargedDai: derivedDai,
+              settleTx: inSettle,
+              revokedClean: prevRes.revokedClean === true || item.revokedClean === true,
+              note: item.note ? String(item.note).slice(0, 140) : String(prevRes.note || ""),
+            };
+            await env.KV.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+            updated.push(uAddr);
+            continue;
+          }
+
+          // 同交易幂等/补报 revokedClean：严禁破坏已冻结的 state / won / chargedWei / chargedDai！
+          if (item.won !== undefined && item.won !== (prevRes.won === true)) {
+            return jres({ ok: false, error: "不可变字段冲突：用户 " + uAddr + " 已冻结 won=" + String(prevRes.won === true) }, 409);
+          }
+          if (item.chargedWei !== undefined && prevRes.chargedWei !== undefined && String(item.chargedWei) !== String(prevRes.chargedWei)) {
+            return jres({ ok: false, error: "不可变字段冲突：用户 " + uAddr + " 已冻结 chargedWei=" + String(prevRes.chargedWei) }, 409);
+          }
+          const nextRevokedClean = prevRes.revokedClean === true || item.revokedClean === true;
+          const nextNote = (!prevRes.note && item.note) ? String(item.note).slice(0, 140) : String(prevRes.note || "");
+          if (nextRevokedClean !== (prevRes.revokedClean === true) || nextNote !== String(prevRes.note || "")) {
+            cur.result = {
+              ...prevRes,
+              chargedDai: typeof prevRes.chargedWei === "string" ? weiToDaiNumber(prevRes.chargedWei) : prevRes.chargedDai,
+              revokedClean: nextRevokedClean,
+              note: nextNote,
+            };
+            await env.KV.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+          }
+          updated.push(uAddr);
+          continue;
+        }
+
+        // 首次从 claimed (或 pre-claim skip) 进入终态：要求显式规范 chargedWei 并由此精确换算 chargedDai
+        if (typeof item.chargedWei !== "string") {
+          return jres({ ok: false, error: "首次写入终态必须显式提供规范十进制字符串 chargedWei（零扣费须传 \"0\"）" }, 400);
+        }
+        const nextState = item.won === true ? "won" : (item.aborted === true ? "aborted" : (item.skipped === true ? "skipped" : "failed"));
+        const derivedDai = weiToDaiNumber(item.chargedWei);
+        cur.state = nextState;
         cur.result = {
-          won: !!item.won,
-          chargedWei: typeof item.chargedWei === "string" && /^[0-9]+$/.test(item.chargedWei) ? item.chargedWei : "0",
-          chargedDai: Number(item.chargedDai || 0),
+          won: item.won === true,
+          chargedWei: item.chargedWei,
+          chargedDai: derivedDai,
           reasonCode: item.reasonCode !== undefined ? Number(item.reasonCode) : 0,
-          execTx: item.execTx ? String(item.execTx) : "",
+          execTx: inExec,
+          settleTx: inSettle,
           revokedClean: item.revokedClean === true,
           note: String(item.note || "").slice(0, 140),
         };
         await env.KV.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
         updated.push(uAddr);
+      }
+
+      // 第二步：逐户结果全部成功落库后，再更新 RUNS_KEY（读取异常直接 503 中止，绝不空覆盖历史！）
+      const run = body.run;
+      if (run && typeof run === "object" && Number.isSafeInteger(Number(run.day))) {
+        let exRuns;
+        try {
+          exRuns = await env.KV.get(RUNS_KEY, "json");
+        } catch (e) {
+          return jres({ ok: false, error: "KV 读取运行历史失败，已中止更新 RUNS_KEY 请重试" }, 503);
+        }
+        const runs = Array.isArray(exRuns) ? exRuns : [];
+        const cleanRun = { ...run, reportedAt: Date.now() };
+        if (typeof cleanRun.totalChargedWei === "string" && /^[0-9]{1,78}$/.test(cleanRun.totalChargedWei)) {
+          cleanRun.totalChargedDai = weiToDaiNumber(cleanRun.totalChargedWei);
+        }
+        const dedup = runs.filter((x) => !(Number(x.day) === Number(cleanRun.day) && String(x.execTx || "") === String(cleanRun.execTx || "")));
+        dedup.unshift(cleanRun);
+        await env.KV.put(RUNS_KEY, JSON.stringify(dedup.slice(0, 30)));
       }
       return jres({ ok: true, updated, missing });
     }
@@ -776,6 +1006,9 @@ export async function onRequestPost({ request, env }) {
       if (!rec || rec.toLowerCase() !== user) return jres({ ok: false, error: "退出签名校验失败" }, 401);
       cur.state = "canceled";
       cur.canceledAt = Date.now();
+      const prevCanceled = Array.isArray(cur.canceledNonces) ? cur.canceledNonces.slice(-20) : [];
+      if (!prevCanceled.includes(nonceTag)) prevCanceled.push(nonceTag);
+      cur.canceledNonces = prevCanceled;
       await env.KV.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
       return jres({ ok: true, canceled: true });
     }
@@ -804,6 +1037,7 @@ export async function onRequestPost({ request, env }) {
     if (!vInt.ok) return jres({ ok: false, error: "③ 销毁意图 EIP-712 校验失败：" + vInt.err }, 400);
     if (vInt.signer !== vBind.signer) return jres({ ok: false, error: "EIP-712 签名地址与 7702 授权地址不一致" }, 400);
 
+    const submitStartMs = Date.now();
     const user = vBind.signer;
     const sched = await readChainSchedule(cfg.poolAddr);
     if (Number(vInt.targetDay) !== sched.targetDay) {
@@ -816,37 +1050,68 @@ export async function onRequestPost({ request, env }) {
       return jres({ ok: false, error: "距离开闸不足 90 秒（已过 11:57:30 截单时间），请改报下一场次" }, 409);
     }
 
-    const liveSuccessFee = BigInt(sched.successFeeWei);
-    if (vInt.maxFee < liveSuccessFee) {
-      return jres({ ok: false, error: "您签名的服务费上限低于当前合约成功服务费，请重新签名" }, 400);
+    const liveFeeBps = BigInt(sched.feeBps !== undefined ? sched.feeBps : Number(DEFAULT_FEE_BPS));
+    if (vInt.maxFeeBps < liveFeeBps) {
+      return jres({ ok: false, error: "您签名的成功服务费比例上限(" + (Number(vInt.maxFeeBps) / 100).toFixed(1) + "%)低于当前合约费率(" + (Number(liveFeeBps) / 100).toFixed(1) + "%)，请重新签名" }, 400);
     }
-    // 动态市场底线校验（95% 近期中位 Gas × 280,000 gas，与守护进程严格一致，避免受理必然被跳过的低价票）
+    // 动态市场底线校验（95% 近期中位 Gas × 295,000 gas × (1 + feeBps)，与合约和守护进程严格一致，避免受理必然被跳过的低价票）
     let statsForFloor = DEFAULT_BATTLE_STATS;
     try {
       const s2 = await env.KV.get(STATS_KEY, "json");
       if (s2 && Array.isArray(s2.days) && s2.days.length) statsForFloor = s2;
     } catch (e) {}
     const battleNow = summarizeBattle(statsForFloor);
-    const latMedGwei = BigInt(Number((battleNow.latest && battleNow.latest.medWinGwei) || 1202099));
+    const latMedGwei = BigInt(Math.max(1, Math.floor(Number((battleNow.latest && battleNow.latest.medWinGwei) || 1202099))));
     const dynFloorGas = (latMedGwei * 1000000000n * COMPETITIVE_FLOOR_BPS) / 10000n;
     const effFloorGas = dynFloorGas > MIN_GAS_PRICE_WEI ? dynFloorGas : MIN_GAS_PRICE_WEI;
     if (vInt.maxGas < effFloorGas) {
       return jres({ ok: false, error: "您的最高 Gas 上限低于近期市场竞价底线（需 ≥ " + String(Number(effFloorGas / 1000000000n)) + " gwei），过低出价无法中标且会拖累整车" }, 400);
     }
-    const minSolventCap = MAX_BILLED_GAS * effFloorGas + liveSuccessFee;
+    const worstFloorGas = MAX_BILLED_GAS * effFloorGas;
+    const minSolventCap = worstFloorGas + (worstFloorGas * liveFeeBps) / 10000n;
     if (vInt.maxCost < minSolventCap) {
       const minDaiStr = (Number(minSolventCap / 10000000000000000n) / 100).toFixed(1);
-      return jres({ ok: false, error: "单号封顶须至少覆盖当前市场底线最坏实耗（≥ " + minDaiStr + " DAI；实际仅按真实耗气扣费，余款原地保留随时可提）" }, 400);
+      return jres({ ok: false, error: "单号封顶须至少覆盖当前市场底线最坏实耗（含成功 " + (Number(liveFeeBps) / 100).toFixed(0) + "% 服务费，需 ≥ " + minDaiStr + " DAI；实际仅按真实耗气结账，余款原地保留随时可提）" }, 400);
     }
 
-    // 禁止覆盖已认领或已结算票据
+    // 幂等与撤单防重放预检：相同 intentNonce 撤单后严禁复活；相同 queued 票据幂等返回原顺位；相同 nonce 参数冲突返回 409
     const myKey = TPREFIX + String(sched.targetDay) + ":" + user;
+    const inNonceStr = String(vInt.iNonce);
+    const inFp = ticketFingerprint(vBind.clean, vRev.clean, vInt.clean);
     const prevTicket = await env.KV.get(myKey, "json");
-    if (prevTicket && (prevTicket.state === "claimed" || prevTicket.state === "won" || prevTicket.state === "failed" || prevTicket.state === "skipped")) {
-      return jres({ ok: false, error: "本交易日已有状态为 " + prevTicket.state + " 的记录，不可重复提交" }, 409);
+    const checkPrevConflict = (pt) => {
+      if (!pt) return { ok: true, idempotent: false, canceledNonces: [] };
+      const cList = Array.isArray(pt.canceledNonces) ? pt.canceledNonces.slice(-20) : [];
+      const ptNonce = pt.intent && pt.intent.intentNonce ? String(pt.intent.intentNonce) : "";
+      if (pt.state === "canceled" && ptNonce && !cList.includes(ptNonce)) cList.push(ptNonce);
+      if (pt.state === "claimed" || pt.state === "won" || pt.state === "failed" || pt.state === "skipped" || pt.state === "aborted") {
+        return { ok: false, status: 409, error: "本交易日已有状态为 " + pt.state + " 的记录，不可重复提交" };
+      }
+      if (cList.includes(inNonceStr)) {
+        return { ok: false, status: 409, error: "该票据号 (intentNonce) 已撤单作废，禁止重放；如需重新报名请用离线签名器生成新票据" };
+      }
+      if (pt.state === "queued" && ptNonce === inNonceStr) {
+        const ptFp = pt.fingerprint || (pt.authBind && pt.authRevoke && pt.intent ? ticketFingerprint(pt.authBind, pt.authRevoke, pt.intent) : "");
+        if (ptFp === inFp) {
+          return { ok: true, idempotent: true, existing: pt, canceledNonces: cList };
+        }
+        return { ok: false, status: 409, error: "相同票据号 (intentNonce) 参数不一致，请用离线签名器重新生成新票据" };
+      }
+      if (pt.state === "queued" && ptNonce && ptNonce !== inNonceStr && !cList.includes(ptNonce)) {
+        cList.push(ptNonce);
+      }
+      return { ok: true, idempotent: false, canceledNonces: cList.slice(-20), preserveQueuedAt: pt.state === "queued" ? Number(pt.queuedAt || 0) : 0 };
+    };
+
+    const preCheck = checkPrevConflict(prevTicket);
+    if (!preCheck.ok) return jres({ ok: false, error: preCheck.error }, preCheck.status);
+    if (preCheck.idempotent) {
+      const exList = await listDayTickets(env.KV, sched.targetDay);
+      const qCount = exList.filter((t) => t.state === "queued" || t.state === "claimed").length;
+      return jres({ ok: true, queued: true, idempotent: true, targetDay: sched.targetDay, queueCount: qCount, ticket: publicTicketView(preCheck.existing) });
     }
 
-    // 链上实时核验：老质押 ≥ 2万、余额 ≥ 500 LGNS、本周期未烧、池内押金 >= maxTotalCostWei、EOA Nonce 与委托状态匹配
+    // 链上实时核验：老质押 ≥ 2万、余额 ≥ 500 LGNS、本周期未烧、池内押金 >= maxTotalCostWei、EOA Nonce 与委托状态匹配、且 usedIntentNonce 与 dayStatus 均为未使用
     const pUser = padAddr(user);
     const onchain = await rpcBatch([
       ["eth_call", [{ to: GATE, data: SEL.stakeOf + pUser }, "latest"]],
@@ -855,6 +1120,8 @@ export async function onRequestPost({ request, env }) {
       ["eth_getTransactionCount", [user, "latest"]],
       ["eth_call", [{ to: cfg.poolAddr, data: SEL.poolBalances + pUser }, "latest"]],
       ["eth_getCode", [user, "latest"]],
+      ["eth_call", [{ to: cfg.poolAddr, data: SEL.usedIntentNonce + pUser + padU256(vInt.iNonce) }, "latest"]],
+      ["eth_call", [{ to: cfg.poolAddr, data: SEL.dayStatus + padU256(sched.targetDay) + pUser }, "latest"]],
     ]);
     const stakeLgns = biStrict(onchain[0], "stakeOf");
     const lgnsBal = biStrict(onchain[1], "lgnsBal");
@@ -862,8 +1129,16 @@ export async function onRequestPost({ request, env }) {
     const chainNonce = Number(biStrict(onchain[3], "nonce"));
     const poolBal = biStrict(onchain[4], "poolBal");
     const codeHex = String(onchain[5] || "").toLowerCase();
+    const nonceUsedOnchain = biStrict(onchain[6], "usedIntentNonce") !== 0n;
+    const dayStatusOnchain = biStrict(onchain[7], "dayStatus");
     const minStake = BigInt(sched.minimumStakeLgns);
 
+    if (nonceUsedOnchain) {
+      return jres({ ok: false, error: "该票据号 (intentNonce) 已在链上消费过，请重新用离线签名器生成新票据" }, 400);
+    }
+    if (dayStatusOnchain !== 0n) {
+      return jres({ ok: false, error: "该钱包在本交易日已在链上处理过，无需重复入队" }, 409);
+    }
     if (stakeLgns < minStake) {
       return jres({ ok: false, error: "老质押不足 20,000 LGNS（当前 " + (Number(stakeLgns) / 1e9).toFixed(0) + " LGNS），官方合约会拒绝销毁" }, 400);
     }
@@ -888,7 +1163,22 @@ export async function onRequestPost({ request, env }) {
     if (poolBal < vInt.maxCost) {
       const needDai = (Number(vInt.maxCost / 10000000000000000n) / 100).toFixed(2);
       const curDai = (Number(poolBal / 10000000000000000n) / 100).toFixed(2);
-      return jres({ ok: false, error: "池内押金不足您亲笔签名的封顶额（需存足 " + needDai + " DAI，当前 " + curDai + " DAI；未抢中 0 扣费且除 75 秒锁窗外随时全额秒提）" }, 400);
+      return jres({ ok: false, error: "池内押金不足您亲笔签名的封顶额（需存足 " + needDai + " DAI，当前 " + curDai + " DAI；未抢中 0 扣费且除锁窗外随时全额秒提）" }, 400);
+    }
+
+    // RPC 完成后二次复核截单时间、最新票据状态与队列容量（防止慢速 RPC 期间越过 T-90s 或覆盖并发撤单/认领）
+    const elapsedSec = Math.ceil((Date.now() - submitStartMs) / 1000);
+    const estNowTs = Math.max(sched.blockTs + elapsedSec, Math.floor(Date.now() / 1000));
+    if (estNowTs >= sched.cutoffTs) {
+      return jres({ ok: false, error: "链上校验期间已进入开闸前 90 秒封窗，请改报下一场次" }, 409);
+    }
+    const latestPrev = await env.KV.get(myKey, "json");
+    const postCheck = checkPrevConflict(latestPrev);
+    if (!postCheck.ok) return jres({ ok: false, error: postCheck.error }, postCheck.status);
+    if (postCheck.idempotent) {
+      const exList = await listDayTickets(env.KV, sched.targetDay);
+      const qCount = exList.filter((t) => t.state === "queued" || t.state === "claimed").length;
+      return jres({ ok: true, queued: true, idempotent: true, targetDay: sched.targetDay, queueCount: qCount, ticket: publicTicketView(postCheck.existing) });
     }
 
     const existing = await listDayTickets(env.KV, sched.targetDay);
@@ -903,7 +1193,9 @@ export async function onRequestPost({ request, env }) {
       user,
       targetDay: sched.targetDay,
       state: "queued",
-      queuedAt: Date.now(),
+      queuedAt: postCheck.preserveQueuedAt > 0 ? postCheck.preserveQueuedAt : Date.now(),
+      fingerprint: inFp,
+      canceledNonces: postCheck.canceledNonces,
       authBind: vBind.clean,
       authRevoke: vRev.clean,
       intent: vInt.clean,
@@ -911,11 +1203,26 @@ export async function onRequestPost({ request, env }) {
     };
     await env.KV.put(myKey, JSON.stringify(record), { expirationTtl: TICKET_TTL });
 
+    // 写后按确定性顺位复查：若并发竞态导致超 55 席且本户落于第 56+ 位，立即回滚清理并返回 409
+    const afterList = await listDayTickets(env.KV, sched.targetDay);
+    const afterActive = afterList
+      .filter((t) => t.state === "queued" || t.state === "claimed")
+      .sort((a, b) => (Number(a.queuedAt || 0) - Number(b.queuedAt || 0)) || String(a.user).localeCompare(String(b.user)));
+    const myRank = afterActive.findIndex((t) => t.user === user);
+    if (myRank >= MAX_BATCH_SIZE) {
+      if (latestPrev) {
+        await env.KV.put(myKey, JSON.stringify(latestPrev), { expirationTtl: TICKET_TTL });
+      } else {
+        await env.KV.delete(myKey);
+      }
+      return jres({ ok: false, error: "本场 55 户车队刚刚满员，请明日再来或等后续扩容" }, 409);
+    }
+
     return jres({
       ok: true,
       queued: true,
       targetDay: sched.targetDay,
-      queueCount: activeOthers.length + 1,
+      queueCount: Math.min(MAX_BATCH_SIZE, afterActive.length),
       ticket: publicTicketView(record),
     });
   } catch (e) {

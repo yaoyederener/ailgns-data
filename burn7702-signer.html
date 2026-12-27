@@ -43,16 +43,17 @@ textarea{min-height:130px;resize:vertical;word-break:break-all}
   <div class="card">
     <h2>① 核对当日拼车参数（从 ailgns.dev/#/power 复制或核对）</h2>
     <div class="grid">
-      <label>拼车池合约地址 (Pool)<input id="fPool" placeholder="0x..."></label>
-      <label>极窄白名单 7702 合约 (Delegate)<input id="fDelegate" placeholder="0x..."></label>
+      <label>拼车池合约地址 (Pool · 主网白名单锁定)<input id="fPool" placeholder="主网合约部署后自动固化锁定" readonly></label>
+      <label>极窄白名单 7702 合约 (Delegate · 主网白名单锁定)<input id="fDelegate" placeholder="主网合约部署后自动固化锁定" readonly></label>
       <label>目标链上交易日 (targetDay)<input id="fDay" type="number" step="1" placeholder="如 92"></label>
       <label>截止时间戳 (deadline, ≤ 开闸+15秒)<input id="fDeadline" type="number" step="1" placeholder="Unix 秒"></label>
       <label>当前钱包 Nonce (链上已确认数)<input id="fNonce" type="number" step="1" min="0" placeholder="如 42"></label>
       <label>最高可接受 Gas 价 (万 gwei，≥50)<input id="fMaxGwei" type="number" step="1" value="130"></label>
-      <label>单号成功最高扣费封顶 (DAI，≥50)<input id="fMaxCost" type="number" step="1" value="365"></label>
-      <label>最高可接受成功服务费 (DAI，默认 0)<input id="fMaxFee" type="number" step="1" value="0"></label>
+      <label>单号成功最高扣费封顶 (DAI，含成功服务费)<input id="fMaxCost" type="number" step="1" value="425"></label>
+      <label>最高可接受成功服务费比例上限 (% ，默认 10%，失败 0%)<input id="fMaxFeePct" type="text" inputmode="decimal" value="10"></label>
     </div>
-    <p style="margin-top:10px;color:#6b5f94">固定规则：仅限 Anubis 主网（ChainID <code>6714</code>）、仅授权 <code>BurnOnly7702Delegate</code> 销毁固定 <code>500 LGNS</code> 换 <code>1,000 DAI</code> 算力入本地址、15 秒失效、并同时预签 <code>nonce+1</code> 解绑为 <code>0x0000...0000</code>。</p>
+    <p id="effGasHint" style="margin-top:8px;color:#5b21b6;font-weight:700"></p>
+    <p style="margin-top:8px;color:#6b5f94">固定规则（方案 B）：仅限 Anubis 主网（ChainID <code>6714</code>）、仅授权编译期固化的官方白名单 <code>BurnOnly7702Delegate</code> 销毁固定 <code>500 LGNS</code> 换 <code>1,000 DAI</code> 算力入本地址、15 秒失效、并同时预签 <code>nonce+1</code> 解绑为 <code>0x0000...0000</code>。<b>费率透明：</b>成功按实耗 Gas 加收合约当前费率（默认 10%，严格不超过您签名的服务费比例上限与总扣费封顶）；若全网 400 名额已被抢光触发满额早退，由合约两阶段 12 gwei 按全队人数均摊极低早退实耗（50 户约 8–9 DAI、0% 服务费）；未执行尾单 0 扣费；签完后至 11:59:05 前切勿转走 500 LGNS 或动钱包。</p>
   </div>
 
   <div class="card">
@@ -214,10 +215,14 @@ function rlpEncodeList(items) {
 
 const CHAIN_ID = 6714n;
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
+// 主网正式合约部署后固化以下两项白名单常量；未固化前严格拒签，严禁 URL hash 注入任意 Pool/Delegate 防钓鱼！
+const PINNED_POOL = "";
+const PINNED_DELEGATE = "";
+const MAX_BILLED_GAS = 295000n;
 const EIP712_DOMAIN_TYPEHASH = keccak256(utf8("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"));
 const DOMAIN_NAME_HASH = keccak256(utf8("AiLGNS BurnOnly7702"));
 const DOMAIN_VERSION_HASH = keccak256(utf8("1"));
-const BURN_INTENT_TYPEHASH = keccak256(utf8("Burn500Intent(address user,address pool,address delegate,uint256 targetDay,uint256 deadline,uint256 maxGasPriceWei,uint256 maxTotalCostWei,uint256 maxSuccessFeeWei,uint256 intentNonce)"));
+const BURN_INTENT_TYPEHASH = keccak256(utf8("Burn500Intent(address user,address pool,address delegate,uint256 targetDay,uint256 deadline,uint256 maxGasPriceWei,uint256 maxTotalCostWei,uint256 maxFeeBps,uint256 intentNonce)"));
 
 function privToAddr(privBytes) {
   const pub = SECP.getPublicKey(privBytes, false);
@@ -256,7 +261,7 @@ function signBurnIntent(privBytes, p) {
     BURN_INTENT_TYPEHASH,
     addrWord(p.user), addrWord(p.pool), addrWord(p.delegate),
     u256Bytes(p.targetDay), u256Bytes(p.deadline),
-    u256Bytes(p.maxGasPriceWei), u256Bytes(p.maxTotalCostWei), u256Bytes(p.maxSuccessFeeWei), u256Bytes(p.intentNonce)
+    u256Bytes(p.maxGasPriceWei), u256Bytes(p.maxTotalCostWei), u256Bytes(p.maxFeeBps), u256Bytes(p.intentNonce)
   ));
   const digest = keccak256(SECP.etc.concatBytes(new Uint8Array([0x19, 0x01]), domSep, structHash));
   const sig = signHashLowS(digest, privBytes);
@@ -266,7 +271,7 @@ function signBurnIntent(privBytes, p) {
     deadline: Number(p.deadline),
     maxGasPriceWei: p.maxGasPriceWei.toString(),
     maxTotalCostWei: p.maxTotalCostWei.toString(),
-    maxSuccessFeeWei: p.maxSuccessFeeWei.toString(),
+    maxFeeBps: p.maxFeeBps.toString(),
     intentNonce: p.intentNonce.toString(),
     v: sig.v,
     r: sig.r,
@@ -275,13 +280,61 @@ function signBurnIntent(privBytes, p) {
   };
 }
 
-// Auto-fill from URL hash params if opened from #/power (never reads privateKey from URL!)
+// Auto-fill ONLY safe dynamic schedule params from URL hash (NEVER allows URL hash to set Pool/Delegate or privateKey!)
+function parseFixedDecimal(str, decimals, label) {
+  const s = String(str || "").trim();
+  const re = new RegExp("^[0-9]+(?:\\.[0-9]{1," + decimals + "})?$");
+  if (!re.test(s)) throw new Error(label + " 格式非法（须为最多 " + decimals + " 位小数的非负数）");
+  const parts = s.split(".");
+  const whole = BigInt(parts[0]);
+  const frac = (parts[1] || "").padEnd(decimals, "0");
+  return whole * (10n ** BigInt(decimals)) + BigInt(frac || "0");
+}
+function invalidateOutput() {
+  const outCard = document.getElementById("outCard");
+  const outJson = document.getElementById("outJson");
+  if (outCard) outCard.style.display = "none";
+  if (outJson) outJson.value = "";
+}
+function updateEffGasHint() {
+  const el = document.getElementById("effGasHint");
+  if (!el) return;
+  try {
+    const costCents = parseFixedDecimal(document.getElementById("fMaxCost").value, 2, "封顶");
+    const feeBps = parseFixedDecimal(document.getElementById("fMaxFeePct").value, 2, "费率");
+    const wantGwei = parseFixedDecimal(document.getElementById("fMaxGwei").value, 2, "Gas") * 100n;
+    const budgetWei = costCents * 10000000000000000n;
+    const effWei = (budgetWei * 10000n) / (MAX_BILLED_GAS * (10000n + feeBps));
+    const effWan = Number(effWei / 1000000000n) / 10000;
+    const capNote = effWei < wantGwei * 1000000000n ? ("（低于所填 " + (Number(wantGwei)/10000) + " 万 gwei，实际发车将被压低至此档，请调高封顶 DAI）") : "（充足覆盖所填 Gas 档位）";
+    el.textContent = "📊 按当前封顶与 " + (Number(feeBps)/100).toFixed(2).replace(/\.00$/, "") + "% 费率上限，实际最高可支撑出价：约 " + effWan.toFixed(1) + " 万 gwei " + capNote;
+  } catch (e) {
+    el.textContent = "";
+  }
+}
 function loadHashParams() {
+  const poolEl = document.getElementById("fPool");
+  const delEl = document.getElementById("fDelegate");
+  if (PINNED_POOL && PINNED_DELEGATE) {
+    if (poolEl) poolEl.value = PINNED_POOL;
+    if (delEl) delEl.value = PINNED_DELEGATE;
+  } else {
+    if (poolEl) poolEl.value = "";
+    if (delEl) delEl.value = "";
+  }
   try {
     const q = new URLSearchParams(location.hash.replace(/^#/, ""));
-    const map = [["pool","fPool"],["delegate","fDelegate"],["day","fDay"],["deadline","fDeadline"],["nonce","fNonce"],["maxGwei","fMaxGwei"],["maxCost","fMaxCost"],["maxFee","fMaxFee"]];
+    // 严禁从 URL hash 读取 pool / delegate（防钓鱼链接注入恶意 7702 委托）
+    const map = [["day","fDay"],["deadline","fDeadline"],["nonce","fNonce"],["maxGwei","fMaxGwei"],["maxCost","fMaxCost"],["maxFeePct","fMaxFeePct"]];
     map.forEach(([k, id]) => { const v = q.get(k); if (v && document.getElementById(id)) document.getElementById(id).value = v; });
+    if (q.get("maxFeeBps") && !q.get("maxFeePct")) {
+      const bpsStr = q.get("maxFeeBps").trim();
+      if (/^[0-9]{1,4}$/.test(bpsStr) && Number(bpsStr) <= 2000) {
+        document.getElementById("fMaxFeePct").value = (Number(bpsStr) / 100).toString();
+      }
+    }
   } catch (e) {}
+  updateEffGasHint();
 }
 function updateNet() {
   const el = document.getElementById("netState");
@@ -296,12 +349,17 @@ function updateNet() {
 }
 window.addEventListener("online", updateNet);
 window.addEventListener("offline", updateNet);
+["fDay","fDeadline","fNonce","fMaxGwei","fMaxCost","fMaxFeePct","fPk"].forEach((id) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("input", () => { invalidateOutput(); updateEffGasHint(); });
+});
 updateNet();
 loadHashParams();
 
 document.getElementById("btnClear").addEventListener("click", () => {
   document.getElementById("fPk").value = "";
-  document.getElementById("signMsg").textContent = "🧹 私钥输入框已清空。";
+  invalidateOutput();
+  document.getElementById("signMsg").textContent = "🧹 私钥输入框与旧票据输出已清空。";
 });
 
 function genIntentNonce(targetDay, nonce) {
@@ -317,35 +375,38 @@ document.getElementById("btnSign").addEventListener("click", () => {
   const msgEl = document.getElementById("signMsg");
   const outCard = document.getElementById("outCard");
   const pkEl = document.getElementById("fPk");
+  invalidateOutput();
   let privBytes = null;
   let rawPk = "";
   try {
+    if (!/^0x[0-9a-fA-F]{40}$/.test(PINNED_POOL) || !/^0x[0-9a-fA-F]{40}$/.test(PINNED_DELEGATE) ||
+        PINNED_POOL.toLowerCase() === ZERO_ADDR || PINNED_DELEGATE.toLowerCase() === ZERO_ADDR) {
+      throw new Error("主网白名单合约地址尚未固化至本离线签名器（防钓鱼锁已生效），请等待正式合约部署并下载新版签名器。");
+    }
     const pool = document.getElementById("fPool").value.trim();
     const delegate = document.getElementById("fDelegate").value.trim();
+    if (pool.toLowerCase() !== PINNED_POOL.toLowerCase() || delegate.toLowerCase() !== PINNED_DELEGATE.toLowerCase()) {
+      throw new Error("Pool / Delegate 与本签名器内置官方主网白名单不匹配，已拒绝签发！");
+    }
     const dayStr = document.getElementById("fDay").value.trim();
     const dlStr = document.getElementById("fDeadline").value.trim();
     const nonceStr = document.getElementById("fNonce").value.trim();
-    if (!/^[0-9]+$/.test(dayStr) || !/^[0-9]+$/.test(dlStr) || !/^[0-9]+$/.test(nonceStr)) {
-      throw new Error("targetDay / deadline / nonce 必须为非负整数");
+    if (!/^[0-9]{1,7}$/.test(dayStr) || !/^[0-9]{10}$/.test(dlStr) || !/^[0-9]{1,16}$/.test(nonceStr)) {
+      throw new Error("targetDay（1~1000000）、deadline（10 位 Unix 秒）或 nonce 格式非法");
     }
     const targetDay = BigInt(dayStr);
     const deadline = BigInt(dlStr);
     const nonce = BigInt(nonceStr);
-    const maxGweiNum = Number(document.getElementById("fMaxGwei").value.trim());
-    const maxCostNum = Number(document.getElementById("fMaxCost").value.trim());
-    const maxFeeNum = Number(document.getElementById("fMaxFee").value.trim());
-    if (!Number.isFinite(maxGweiNum) || !Number.isFinite(maxCostNum) || !Number.isFinite(maxFeeNum)) {
-      throw new Error("Gas 或 DAI 上限数值非法");
-    }
-    const maxGwei = BigInt(Math.round(maxGweiNum * 10000));
-    const maxCostCents = BigInt(Math.round(maxCostNum * 100));
-    const maxFeeCents = BigInt(Math.round(maxFeeNum * 100));
-    if (!/^0x[0-9a-fA-F]{40}$/.test(pool) || pool.toLowerCase() === ZERO_ADDR) throw new Error("请填写合法的拼车池 Pool 地址");
-    if (!/^0x[0-9a-fA-F]{40}$/.test(delegate) || delegate.toLowerCase() === ZERO_ADDR) throw new Error("请填写合法的白名单 Delegate 地址");
-    if (targetDay <= 0n || deadline <= 0n || nonce < 0n || nonce > 9007199254740990n) throw new Error("请检查 targetDay / deadline / nonce");
+    if (targetDay < 1n || targetDay > 1000000n) throw new Error("targetDay 超出合法范围（1 ~ 1,000,000）");
+    if (deadline < 1700000000n || deadline > 4102444800n) throw new Error("deadline 必须为合法 10 位 Unix 秒级时间戳");
+    if (nonce < 0n || nonce > 9007199254740990n) throw new Error("nonce 超出安全整数范围");
+
+    const maxGwei = parseFixedDecimal(document.getElementById("fMaxGwei").value, 2, "最高 Gas 价") * 100n;
+    const maxCostCents = parseFixedDecimal(document.getElementById("fMaxCost").value, 2, "最高扣费封顶");
+    const maxFeeBps = parseFixedDecimal(document.getElementById("fMaxFeePct").value, 2, "成功服务费比例上限");
     if (maxGwei < 500000n || maxGwei > 3000000n) throw new Error("Gas 上限需在 50 ~ 300 万 gwei 之间（防低价毒化）");
-    if (maxCostCents < 5000n || maxCostCents > 50000n) throw new Error("单号最高封顶需在 50 ~ 500 DAI 之间");
-    if (maxFeeCents < 0n || maxFeeCents > 1000n) throw new Error("服务费封顶需在 0 ~ 10 DAI 之间");
+    if (maxCostCents < 5000n || maxCostCents > 100000n) throw new Error("单号最高封顶需在 50 ~ 1,000 DAI 之间");
+    if (maxFeeBps < 0n || maxFeeBps > 2000n) throw new Error("成功服务费比例上限需在 0% ~ 20% 之间");
 
     rawPk = pkEl.value.trim().replace(/^0x/i, "");
     if (!/^[0-9a-fA-F]{64}$/.test(rawPk)) throw new Error("私钥必须是 64 位十六进制字符");
@@ -363,7 +424,7 @@ document.getElementById("btnSign").addEventListener("click", () => {
       deadline,
       maxGasPriceWei: maxGwei * 1000000000n,
       maxTotalCostWei: maxCostCents * 10000000000000000n,
-      maxSuccessFeeWei: maxFeeCents * 10000000000000000n,
+      maxFeeBps,
       intentNonce
     });
 
