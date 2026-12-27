@@ -53,7 +53,7 @@ textarea{min-height:130px;resize:vertical;word-break:break-all}
       <label>最高可接受成功服务费比例上限 (% ，默认 10%，失败 0%)<input id="fMaxFeePct" type="text" inputmode="decimal" value="10"></label>
     </div>
     <p id="effGasHint" style="margin-top:8px;color:#5b21b6;font-weight:700"></p>
-    <p style="margin-top:8px;color:#6b5f94">固定规则（方案 B）：仅限 Anubis 主网（ChainID <code>6714</code>）、仅授权编译期固化的官方白名单 <code>BurnOnly7702Delegate</code> 销毁固定 <code>500 LGNS</code> 换 <code>1,000 DAI</code> 算力入本地址、15 秒失效、并同时预签 <code>nonce+1</code> 解绑为 <code>0x0000...0000</code>。<b>费率透明：</b>成功按实耗 Gas 加收合约当前费率（默认 10%，严格不超过您签名的服务费比例上限与总扣费封顶）；若全网 400 名额已被抢光触发满额早退，由合约两阶段 12 gwei 按全队人数均摊极低早退实耗（50 户约 8–9 DAI、0% 服务费）；未执行尾单 0 扣费；签完后至 11:59:05 前切勿转走 500 LGNS 或动钱包。</p>
+    <p style="margin-top:8px;color:#6b5f94">固定规则（方案 B）：仅限 Anubis 主网（ChainID <code>6714</code>）、仅授权编译期固化的官方白名单 <code>BurnOnly7702Delegate</code> 销毁固定 <code>500 LGNS</code> 换 <code>1,000 DAI</code> 算力入本地址、销毁意图 15 秒限时失效、并同时预签 <code>nonce+1</code> 解绑为 <code>0x0000...0000</code>。<b>费率透明：</b>成功按实耗 Gas 加收合约当前费率（默认 10%，严格不超过您签名的服务费比例上限与总扣费封顶）；若全网 400 名额已被抢光触发满额早退，由合约两阶段 12 gwei 按全队人数均摊极低早退实耗（50 户约 8–9 DAI、0% 服务费）；未执行尾单 0 扣费；签完后至 11:59:05 前切勿转走 500 LGNS 或动钱包。</p>
   </div>
 
   <div class="card">
@@ -215,9 +215,9 @@ function rlpEncodeList(items) {
 
 const CHAIN_ID = 6714n;
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
-// 主网正式合约部署后固化以下两项白名单常量；未固化前严格拒签，严禁 URL hash 注入任意 Pool/Delegate 防钓鱼！
-const PINNED_POOL = "";
-const PINNED_DELEGATE = "";
+// 主网正式合约（区块 22775768 部署验证）固化白名单常量；严禁 URL hash 注入任意 Pool/Delegate 防钓鱼！
+const PINNED_POOL = "0x55a4523BC80085818C8E0281cCF81bc839A16D62";
+const PINNED_DELEGATE = "0xdfEa061375810CFcfA06242eE88d0C6888d6c9E6";
 const MAX_BILLED_GAS = 295000n;
 const EIP712_DOMAIN_TYPEHASH = keccak256(utf8("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"));
 const DOMAIN_NAME_HASH = keccak256(utf8("AiLGNS BurnOnly7702"));
@@ -463,17 +463,20 @@ document.getElementById("btnSign").addEventListener("click", () => {
 
 document.getElementById("btnCopy").addEventListener("click", () => {
   const ta = document.getElementById("outJson");
+  const okMsg = "✅ 已复制授权票据（不含私钥），请回到 ailgns.dev/#/power 粘贴入队！";
+  const fallbackCopy = () => {
+    ta.select();
+    try { document.execCommand("copy"); alert(okMsg); } catch (e) { alert("请长按上方文本框全选并复制授权票据 JSON。"); }
+  };
   ta.select();
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(ta.value).then(() => alert("✅ 已复制授权票据（不含私钥），请回到 ailgns.dev/#/power 粘贴入队！"));
+      navigator.clipboard.writeText(ta.value).then(() => alert(okMsg)).catch(fallbackCopy);
     } else {
-      document.execCommand("copy");
-      alert("✅ 已复制授权票据（不含私钥），请回到 ailgns.dev/#/power 粘贴入队！");
+      fallbackCopy();
     }
   } catch (e) {
-    document.execCommand("copy");
-    alert("✅ 已复制授权票据（不含私钥）！");
+    fallbackCopy();
   }
 });
 
