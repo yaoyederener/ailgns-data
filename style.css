@@ -609,11 +609,14 @@ button:not(.ghost) .vip-mini { box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
 .mcard .vip-emb { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)); }
 @media (max-width: 600px) { .plans { grid-template-columns: 1fr; } }
 
-/* 右下角机器人客服 */
+/* 左下角在线客服 */
+/* 站长 2026-12-27：客户说有的页面找不到，改成全站每一页都在左下角、放大；点 × 收成左边的小耳朵，点小耳朵再放出来。
+   新页面别再按页面把它藏掉、挪到右边、缩小（打包时会提醒）；挡住东西就给那一页底部留白。例外只有：斗地主牌桌、站长后台页、话题弹层打开时 */
 /* 站长 2026-11-12（工单 #136 老误点）：客服按钮从右下角移到左下角，右边留给「撤单」「卖出」这些按钮 */
-.cb { position: fixed; left: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 40; font-size: 14px; }
-.cb-fab { display: flex; align-items: center; gap: 6px; background: var(--grad); color: #fff; border: 0; border-radius: 999px; padding: 12px 18px 12px 14px; font-weight: 700; box-shadow: 0 10px 30px rgba(73, 54, 255, .35); }
-.cb-fab svg { width: 22px; height: 22px; color: #fff; }
+:root { --cb-b: 18px; } /* 客服按钮离屏幕底部多高；哪一页底部有固定的操作条，就只改这个数 */
+.cb { position: fixed; left: 18px; bottom: calc(var(--cb-b) + env(safe-area-inset-bottom)); z-index: 40; font-size: 14px; }
+.cb-fab { display: flex; align-items: center; gap: 9px; min-height: 58px; background: var(--grad); color: #fff; border: 0; border-radius: 999px; padding: 0 24px 0 18px; font-size: 18px; font-weight: 700; white-space: nowrap; box-shadow: 0 10px 30px rgba(73, 54, 255, .35); }
+.cb-fab svg { width: 28px; height: 28px; flex: none; color: #fff; }
 .cb.open .cb-fab { display: none; }
 .cb-panel { width: 360px; height: min(560px, calc(100vh - 40px)); background: var(--panel); border-radius: 20px; box-shadow: 0 20px 60px rgba(25, 24, 57, .25), 0 0 0 1px var(--line); display: flex; flex-direction: column; overflow: hidden; }
 .cb-panel[hidden] { display: none; }
@@ -645,8 +648,10 @@ button:not(.ghost) .vip-mini { box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
 .cb-typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes cbdot { 50% { opacity: 1; transform: translateY(-2px); } }
 @media (max-width: 600px) {
-  .cb { left: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }
-  .cb-fab { padding: 11px 14px 11px 12px; }
+  :root { --cb-b: 12px; }
+  .cb { left: 12px; }
+  .cb-fab { min-height: 54px; gap: 8px; padding: 0 20px 0 15px; font-size: 17px; }
+  .cb-fab svg { width: 26px; height: 26px; }
   .cb.open { inset: 0; right: 0; bottom: 0; }
   .cb-panel { width: 100%; height: 100%; border-radius: 0; }
   .cb-head { padding-top: calc(14px + env(safe-area-inset-top)); }
@@ -1283,14 +1288,27 @@ html.dw-lock, html.dw-lock body { overflow: hidden; }
 .cb-tag { display: inline-block; font-size: 11px; font-weight: 700; color: #c2410c; background: #ffedd5; border-radius: 999px; padding: 1px 8px; margin: 0 0 4px; }
 .cb-fab { position: relative; }
 /* 站长 2026-11-12（工单 #136 老误点）：客服按钮左上角加 ×，点了缩成屏幕左边的小耳朵，点小耳朵再放出来 */
-.cb-hide { position: absolute; right: -9px; top: -9px; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 1px solid #d9d4f5; background: #fff; color: #6b7280; font-size: 15px; line-height: 1; box-shadow: 0 2px 8px rgba(73, 54, 255, .18); }
+.cb-hide { position: absolute; right: -9px; top: -11px; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid #d9d4f5; background: #fff; color: #6b7280; font-size: 17px; line-height: 1; box-shadow: 0 2px 8px rgba(73, 54, 255, .18); }
 .cb-hide::after { content: ""; position: absolute; inset: -8px; }
-.cb-tab { display: none; position: fixed; left: 0; bottom: calc(26px + env(safe-area-inset-bottom)); width: 22px; padding: 10px 0; border: 0; border-radius: 0 10px 10px 0; background: rgba(112, 39, 217, .5); color: #fff; font-size: 12px; font-weight: 700; line-height: 1.15; writing-mode: vertical-rl; letter-spacing: 2px; }
+.cb-tab { display: none; position: fixed; left: 0; bottom: calc(var(--cb-b) + 10px + env(safe-area-inset-bottom)); flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 29px; min-height: 92px; padding: 10px 0; border: 0; border-radius: 0 14px 14px 0; background: var(--grad); color: #fff; font-size: 16px; font-weight: 700; line-height: 1.15; box-shadow: 0 6px 20px rgba(73, 54, 255, .32); }
+.cb-tab::before { content: ""; position: absolute; inset: -6px -12px -6px 0; } /* 看着 29px，手指点得到的有 41px：再宽就压到卡片里的数字 */
+.cb-tab svg { width: 19px; height: 19px; flex: none; color: #fff; }
+.cb-tab span { writing-mode: vertical-rl; letter-spacing: 2px; }
 .cb.mini .cb-fab, .cb.mini .cb-hide, .cb.open .cb-hide { display: none; }
-.cb.mini .cb-tab { display: block; }
+.cb.mini .cb-tab { display: flex; }
 .cb.open .cb-tab { display: none; }
-.cb.mini:has(.cb-new) .cb-tab::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #ef4444; border: 2px solid #fff; }
+.cb:has(.cb-new) .cb-tab::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #ef4444; border: 2px solid #fff; }
 .cb-fab.cb-new::after { content: ""; position: absolute; top: -2px; right: -2px; width: 12px; height: 12px; border-radius: 50%; background: #ef4444; border: 2px solid #fff; }
+/* 手机和平板：给左下角的客服按钮让位。页脚最后一行滚到底要能点；工单 / 留言提示条停在按钮上面。
+   交易所模式页：底部「买入 / 卖出」条以前把它整个盖住，抬到条上面；大按钮会压住表单里的下单按钮，所以这页只放小耳朵，点一下直接打开客服 */
+@media (max-width: 900px) {
+  body:has(.tr2-bar) { --cb-b: 82px; }
+  body:has(.tr2-bar) .cb:not(.open) .cb-fab, body:has(.tr2-bar) .cb:not(.open) .cb-hide { display: none; }
+  body:has(.tr2-bar) .cb:not(.open) .cb-tab { display: flex; }
+  .foot { padding-bottom: calc(var(--cb-b) + 74px + env(safe-area-inset-bottom)); }
+  body .msg-pill, body .fb-pill { bottom: calc(var(--cb-b) + 72px + env(safe-area-inset-bottom)); }
+  body:has(.msg-pill) .fb-pill { bottom: calc(var(--cb-b) + 122px + env(safe-area-inset-bottom)); }
+}
 /* 手机上市场切换缩小：三列、小字、窄内边距，少占屏幕 */
 @media (max-width: 600px) {
   .mkt-tabs { grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 10px; }
@@ -10731,9 +10749,7 @@ body .swp-pro .stk-pk-head input:focus {
     padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
   }
   /* 闪兑页移动端为底部客服胶囊留出安全区，绝不遮挡按钮与数字 */
-  body:has(.swp-pro) .u2d.swp.swp-pro { padding-bottom: 58px; }
-  body:has(.swp-pro) .cb-fab { padding: 8px 12px 8px 10px; font-size: 12px; }
-  body:has(.swp-pro) .cb-fab svg { width: 18px; height: 18px; }
+  body:has(.swp-pro) .u2d.swp.swp-pro { padding-bottom: 80px; }
 }
 
 /* 🌙 夜间模式完整适配（.swp-pro） */
@@ -12260,9 +12276,6 @@ html.night .lm-aud-chk.warn { background: rgba(120, 53, 15, .36); border-color: 
 }
 
 /* ✨ 2026-12-14 LP 拼车旗舰重塑（保留全站统一彩色顶栏药丸与角标，不改栏目颜色） */
-@media (max-width: 1380px) {
-  body:has(#lm-root) .cb:not(.open) { display: none !important; }
-}
 .lm .en-hero { background: rgba(255, 255, 255, .94); border: 1px solid rgba(109, 40, 217, .11); border-radius: 22px; box-shadow: 0 4px 18px rgba(65, 38, 125, .045); padding: 18px 20px; gap: 14px; }
 .lm .en-card { background: rgba(255, 255, 255, .94); border: 1px solid rgba(109, 40, 217, .11); border-radius: 22px; box-shadow: 0 4px 18px rgba(65, 38, 125, .045); }
 .lm-stage { padding: 14px 18px 12px; border-radius: 20px; background: radial-gradient(circle at 82% 16%, rgba(255, 217, 139, .14) 0%, rgba(124, 58, 237, 0) 46%), linear-gradient(142deg, #321570 0%, #4b21a8 52%, #240e57 100%); border: 1px solid rgba(241, 199, 137, .28); box-shadow: 0 8px 24px rgba(76, 29, 149, .12), inset 0 1px 0 rgba(255, 255, 255, .22); gap: 10px; color: #f6f3ff; }
@@ -12505,7 +12518,6 @@ html.night .lm-bp-kind, html.night .lm-bp-tail { background: rgba(167, 139, 250,
 html.night .lm-bp-addr code { color: #e9d5ff; }
 html.night .lm-bp-v2bar { background: rgba(6, 78, 59, .28); border: 0; color: #a7f3d0; }
 
-body:has(.lm-wiz) .cb:not(.open) { display: none !important; }
 @media (max-width: 900px) {
   .lm-wiz-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -12572,7 +12584,6 @@ body:has(.lm-wiz) .cb:not(.open) { display: none !important; }
 
 /* 🧮 算力与 LP 收益计算器 #/calc（极简 3 步引导复投 + 折叠专业模式 · 浅紫白通透玻璃 + 夜间双模） */
 /* 仅作用于 #/calc 页面：柔和降噪顶部六色业务导航让视觉聚焦核心数字；桌面二级栏单行全显；手机折叠九宫格 + 44px 顶栏零重叠 + 内联客服防遮挡 */
-body.calc-page .cb:not(.open) { display: none !important; }
 body.calc-page header.top .tabs a {
   background-image: none !important;
   box-shadow: none !important;
@@ -13882,7 +13893,6 @@ html.ap-ui .err-tip {
 }
 
 /* 🎉 随机派对（GPT-6.3 Astra 白金中奖彩票视觉精修 · #/party 与 #/teahouse + 后台管理） */
-body:has(.tea) .cb:not(.open) { display: none; }
 .tea {
   --ink: #211b36;
   --sub: #716b83;
@@ -15305,7 +15315,6 @@ html.night .cnh-mini.pri { background: linear-gradient(135deg, #7543e8, #6028c9)
 html.night .cnh-help-mob { background: rgba(124, 58, 237, .28); border-color: rgba(167, 139, 250, .42); color: #ede9fe; }
 
 @media (max-width: 760px) {
-  body:has(.cnh) .cb:not(.open) { display: none !important; }
   .cnh { gap: 9px; }
   .cnh > .card { border-radius: 16px; padding: 12px; }
   .cnh-hero { gap: 8px; }
@@ -16276,10 +16285,6 @@ html.night .tm-calc-r b { color: #f5f2ff; }
 
 /* #/topics 保留全站统一彩色顶栏药丸与角标（不改栏目颜色） */
 body.page-topics:has(.tm-sheet-bg) .cb { display: none !important; }
-/* 视口宽度 ≤1380px（含 1280 桌面与手机端）时侧边留白不足以容纳悬浮客服，收起悬浮球以实现盘口卡片 0 遮挡（顶栏已有工单与加群入口） */
-@media (max-width: 1380px) {
-  body.page-topics .cb:not(.open) { display: none !important; }
-}
 .tm-check-pend {
   min-height: 48px; border-radius: 14px; border: 1.5px solid rgba(105, 65, 222, .32);
   background: #f4f0ff; color: #5b33d6; font-size: 15px; font-weight: 800; cursor: pointer;
@@ -16294,23 +16299,10 @@ body.page-topics:has(.tm-sheet-bg) .cb { display: none !important; }
 html.night .tm-warn-bar { background: rgba(245, 158, 11, .14); border-color: rgba(245, 158, 11, .32); color: #fcd34d; }
 html.night .tm-check-pend { background: #2d2647; border-color: rgba(181, 154, 255, .36); color: #cbb6ff; }
 
-/* 手机端 #/topics：紧凑 2×2 概览 + 轻量边框筛选 + 防断词标题 + 右下角 44px 触控客服圆标（保留全站统一彩色顶栏） */
+/* 手机端 #/topics：紧凑 2×2 概览 + 轻量边框筛选 + 防断词标题（保留全站统一彩色顶栏） */
 @media (max-width: 760px) {
   body.page-topics .pred-sw { margin: 0 0 4px; padding: 2px; }
   body.page-topics .pred-sw-item { min-height: 44px; padding: 4px 4px; }
-  body.page-topics .cb {
-    left: auto !important; right: 10px !important;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
-    width: 44px; height: 44px;
-    display: flex; align-items: center; justify-content: center;
-    transition: transform .18s ease;
-  }
-  body.page-topics .cb-fab {
-    width: 38px; height: 38px; padding: 0; border-radius: 50%; justify-content: center;
-    opacity: .94;
-    box-shadow: 0 4px 12px rgba(105, 65, 222, .22);
-  }
-  body.page-topics .cb-fab span, body.page-topics .cb-hide { display: none !important; }
   .tm-page { gap: 6px; padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)); }
   /* 手机端单层玻璃卡 + 1px 淡十字分隔线（去除双层嵌套边框感） */
   .tm-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: 2px 4px; border-radius: 16px; }
@@ -17662,34 +17654,6 @@ body.names-lux .mono { font-family: var(--nmx-mono); font-variant-numeric: tabul
 /* 顶部导航栏完整沿用全站统一色调背景，仅隐藏域名页冗余引导卡 */
 body.names-lux #guide,
 body.names-lux #promo:empty { display: none; }
-
-/* 客服悬浮按钮（.cb / .cb-fab）收敛为深空暗紫磨砂胶囊，关闭按钮 44×44 独立触控热区 */
-body.names-lux .cb {
-  left: auto !important;
-  right: 16px !important;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
-}
-body.names-lux .cb-fab {
-  min-height: 44px !important;
-  background: rgba(20, 17, 36, .92) !important;
-  border: 1px solid rgba(255, 255, 255, .14) !important;
-  color: #efeaff !important;
-  padding: 10px 15px 10px 13px !important;
-  font-size: 13px !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .52) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-body.names-lux .cb-fab svg { width: 18px !important; height: 18px !important; flex: none; }
-body.names-lux .cb-fab svg circle { fill: #141124 !important; }
-body.names-lux .cb-hide { display: none !important; }
-body.names-lux .cb-tab {
-  left: auto !important;
-  right: 0 !important;
-  min-height: 44px !important;
-  border-radius: 10px 0 0 10px !important;
-  background: rgba(139, 92, 246, .42) !important;
-}
 
 /* 桌面安装提示条 #a2hs 深空暗紫玻璃适配 */
 body.names-lux #a2hs .a2hs {
@@ -19401,11 +19365,7 @@ body.names-lux footer.foot .debox-group {
     flex: none;
   }
 
-  /* 手机端移除右下角固定悬浮客服，改由页内 44×44 入口唤起，彻底零遮挡商品卡与按钮 */
   body.names-lux main.wrap { padding-bottom: 28px; }
-  body.names-lux .cb-fab,
-  body.names-lux .cb-hide,
-  body.names-lux .cb-tab { display: none !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   body.names-lux .nmx-sbtn::after,
@@ -19454,15 +19414,7 @@ html:not(.night) body.names-lux footer.foot .debox-group svg circle {
   fill: #f3eeff !important;
 }
 
-/* 白天桌面客服胶囊与 #a2hs 安装条 */
-html:not(.night) body.names-lux .cb-fab {
-  background: rgba(255, 255, 255, .94) !important;
-  border: 1px solid #dfd8f0 !important;
-  color: #1c1632 !important;
-  box-shadow: 0 6px 22px rgba(50, 22, 98, .12) !important;
-}
-html:not(.night) body.names-lux .cb-fab svg path { fill: #642ee1 !important; }
-html:not(.night) body.names-lux .cb-fab svg circle { fill: #ffffff !important; }
+/* 白天 #a2hs 安装条 */
 html:not(.night) body.names-lux #a2hs .a2hs {
   background: rgba(255, 255, 255, .92) !important;
   border: 1px solid #e6e1f2 !important;
@@ -22629,11 +22581,8 @@ html.night .orv-chip-btn.hi { background: rgba(117, 65, 220, .32); border-color:
 html.night .orv-refill { background: linear-gradient(135deg, rgba(255, 218, 133, .12), rgba(117, 65, 220, .14)); border-color: rgba(255, 218, 133, .32); }
 html.night .orv-refill p { color: #e2daf5; }
 
-/* 手机端 390px 精准适配：悬浮客服并入向导右侧，彻底零遮挡 */
+/* 手机端 390px 精准适配 */
 @media (max-width: 760px) {
-  body:has(#orv-root) .cb-fab,
-  body:has(#orv-root) .cb-hide,
-  body:has(#orv-root) .cb-mini { display: none !important; }
   .orv-wrap, .orv-wrap > div { gap: 14px; }
   .card.orv-card { padding: 16px; border-radius: 18px; }
   .card.or-pool.orv-vault { padding: 18px 14px 16px; border-radius: 18px; gap: 8px; }
@@ -23585,7 +23534,7 @@ html.night .oc1-modal .oc1-m-loss { background: rgba(255, 137, 158, .14); border
 @media (max-width: 760px) {
   body:has(#otc-form).otc-form-focus .cb:not(.open) .cb-fab,
   body:has(#otc-form).otc-form-focus .cb:not(.open) .cb-hide { display: none !important; }
-  body:has(#otc-form).otc-form-focus .cb:not(.open) .cb-tab { display: block; opacity: .72; }
+  body:has(#otc-form).otc-form-focus .cb:not(.open) .cb-tab { display: flex; }
   #otc-form.card.tea-otc { padding: 10px 11px 11px; border-radius: 17px; }
   .tea-otc .oc1-top { flex-direction: column; align-items: stretch; gap: 6px; margin-bottom: 7px; }
   .tea-otc .oc1-title-w { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 6px; width: 100%; flex: none; }
@@ -23955,10 +23904,7 @@ html.night .lk-koi-card.is-first {
 .lk-empty-draw h2 { margin: 0 0 8px; font-size: 18px; }
 .lk-empty-draw p { margin: 0 auto; max-width: 580px; font-size: 14px; color: var(--lk-mut); line-height: 1.65; }
 
-/* 移动端避让浮动客服按钮，避免遮挡左侧截图上传控件 */
 @media (max-width: 780px) {
-  body.lucky-page .cb { left: auto !important; right: 12px !important; bottom: calc(16px + env(safe-area-inset-bottom)) !important; }
-  body.lucky-page .cb-fab { padding: 9px 12px 9px 10px !important; font-size: 12.5px !important; opacity: .92; }
   .lk-top, .lk-gcols, .lk-cfields, .lk-adm-grid { grid-template-columns: 1fr; }
   .lk-card { padding: 18px 16px; border-radius: 18px; }
   .lk-spot-card { padding: 0; }
@@ -25264,8 +25210,6 @@ html.night .cnh-rcpt-btn.pri { background: linear-gradient(135deg, #7c3aed, #6d2
 }
 
 @media (max-width: 760px) {
-  /* 移动端签到页使用顶部内联「💬 问客服」按钮，避免左下悬浮气泡遮挡晒单文案与表单 */
-  body.checkin-page .cb:not(.open) { display: none !important; }
   body.checkin-page #app { padding-bottom: 32px; }
   .chk-page-t h1 { font-size: 19px; }
   .chk-help-btn { min-height: 44px; padding: 8px 14px; }
@@ -26441,7 +26385,6 @@ html.night .rv-sel { background: rgba(18, 15, 31, 0.88); color: #f5f2ff; }
   .rv-cgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
-  body.revoke-page .cb:not(.open) { display: none !important; }
   body.revoke-page #app { padding-bottom: 36px; }
   .rv-card + .rv-card,
   .rv-card + .rv-overview,
