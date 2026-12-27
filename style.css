@@ -27264,6 +27264,10 @@ html.night .stl-tok-ic img.an { border-color: #1b1533; }
   background: rgba(109,93,252,0.82); border-color: rgba(245,209,132,0.72); color: #FFF9E6;
   box-shadow: 0 0 16px rgba(139,92,246,0.52);
 }
+.zd-snd-btn.wait {
+  background: rgba(25,22,48,0.84); border-color: rgba(245,209,132,0.68); color: #FDE9B8;
+  box-shadow: 0 0 12px rgba(245,209,132,0.36);
+}
 .zd-snd-ic { font-size: 14px; line-height: 1; }
 .zd-snd-txt { white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 720px) {

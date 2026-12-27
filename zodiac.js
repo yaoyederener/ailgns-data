@@ -242,11 +242,19 @@ function mount(rid, init) {
     mobFilterOpen: false,
     sweepIds: {},          // C 版批量扫货勾选项
     sweeping: false,
+    audioPref: (function () { try { return sessionStorage.getItem("zdAudioPref") !== "0"; } catch (e) { return true; } })(), // 默认自动开启生肖原声（手动静音跨重进保持记忆）
+    soundToken: 0,
+    soundOwner: null,
     toast: "",
     errMsg: ""
   };
 
   var vidObs = null;
+  var audioUnlockArmed = false;
+  function saveAudioPref(on) {
+    st.audioPref = !!on;
+    try { sessionStorage.setItem("zdAudioPref", st.audioPref ? "1" : "0"); } catch (e) {}
+  }
   function showToast(msg) {
     st.toast = msg || ""; st.errMsg = ""; paint();
     if (msg) setTimeout(function () { if (st.toast === msg && A.isCurrent(rid)) { st.toast = ""; paint(); } }, 3600);
@@ -427,7 +435,13 @@ function mount(rid, init) {
     mod.className = "modal zd-mod-bg";
     mod.setAttribute("data-zd-ver", st.ver);
     mod.innerHTML = '<div class="modal-box zd-mod ' + (extraCls || "") + '">' + innerHtml + "</div>";
-    var close = function () { if (mod.parentNode) mod.remove(); };
+    var close = function () {
+      [].forEach.call(mod.querySelectorAll("video.zd-vid"), function (mv) {
+        if (st.soundOwner === mv) st.soundOwner = null;
+        try { mv.muted = true; mv.pause(); } catch (e) {}
+      });
+      if (mod.parentNode) mod.remove();
+    };
     mod.onclick = function (e) { if (e.target === mod) close(); };
     host.appendChild(mod);
     var mx = gid("zd-mx"); if (mx) mx.onclick = close;
@@ -582,76 +596,165 @@ function mount(rid, init) {
   function hydrateMediaAndTilt(root) {
     var box = root || A.app;
     var coarse = isTouch();
-    var setBtnState = function (btn, on) {
+    var setBtnState = function (btn, state) {
       if (!btn) return;
-      btn.classList.toggle("on", !!on);
+      var on = state === "on", wait = state === "wait";
+      btn.classList.toggle("on", on);
+      btn.classList.toggle("wait", wait);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
-      var ic = btn.querySelector(".zd-snd-ic"); if (ic) ic.textContent = on ? "🔊" : "🔇";
-      var tx = btn.querySelector(".zd-snd-txt"); if (tx) tx.textContent = on ? (btn.getAttribute("data-snd-lbl") || "原声播放中") : "开启原声";
+      var ic = btn.querySelector(".zd-snd-ic"); if (ic) ic.textContent = on ? "🔊" : (wait ? "🔊" : "🔇");
+      var tx = btn.querySelector(".zd-snd-txt");
+      if (tx) tx.textContent = on ? (btn.getAttribute("data-snd-lbl") || "原声播放中") : (wait ? "轻触任意处发声" : "开启原声");
     };
     var muteAllVideos = function (exceptV) {
       [].forEach.call(D.querySelectorAll("video.zd-vid"), function (ov) {
         if (ov === exceptV) return;
+        if (st.soundOwner === ov) st.soundOwner = null;
         try { ov.muted = true; } catch (e) {}
         var p = ov.parentNode;
         var ob = p && p.querySelector ? p.querySelector(".zd-snd-btn") : null;
-        setBtnState(ob, false);
+        setBtnState(ob, "off");
       });
     };
-    if (!vidObs && typeof IntersectionObserver !== "undefined") {
-      vidObs = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) {
-          var v = en.target;
-          if (!en.isIntersecting) {
-            try { v.muted = true; v.pause(); } catch (e) {}
-            var ob = v.parentNode && v.parentNode.querySelector ? v.parentNode.querySelector(".zd-snd-btn") : null;
-            setBtnState(ob, false);
-          } else if (v.hasAttribute("autoplay") && v.dataset.loaded === "1") {
-            v.play().catch(function () {});
-          }
-        });
-      }, { rootMargin: "120px" });
-    }
-    var loadVid = function (v, unmute) {
-      if (!v || v.dataset.failed === "1") return;
+    var isElVisible = function (el) {
+      if (!el || !el.isConnected || !el.getBoundingClientRect) return false;
+      var r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < (W.innerHeight || 900);
+    };
+    var tryPlay = function (v, sb, wantAudio, onSuccess) {
+      if (!v || !v.isConnected || v.dataset.failed === "1") return;
       if (v.dataset.loaded !== "1") {
         var src = v.getAttribute("data-src");
         if (!src) return;
         v.dataset.loaded = "1";
-        v.muted = !unmute;
         v.playsInline = true;
         v.onerror = function () { v.dataset.failed = "1"; v.classList.remove("ready"); };
         v.onloadeddata = function () { v.classList.add("ready"); };
         v.src = src;
         v.load();
       }
-      v.muted = !unmute;
-      if (unmute) { try { v.volume = 0.85; } catch (e) {} }
-      v.play().catch(function () {});
+      if (wantAudio) {
+        var tok = ++st.soundToken;
+        muteAllVideos(v);
+        st.soundOwner = v;
+        v.muted = false;
+        try { v.volume = 0.85; } catch (e) {}
+        var pr = v.play();
+        if (pr && pr.then) {
+          pr.then(function () {
+            if (!A.isCurrent(rid) || !v.isConnected || v.muted || !st.audioPref || tok !== st.soundToken) return;
+            st.soundOwner = v;
+            setBtnState(sb, "on");
+            if (onSuccess) onSuccess();
+          }).catch(function (err) {
+            if (!A.isCurrent(rid) || !v.isConnected) return;
+            if (tok !== st.soundToken) {
+              // 已被更新的发声请求取代：仅当仍可见且自动播放时恢复静音流畅播放，绝不复活已被 IO 暂停的离屏视频
+              if (v.hasAttribute("autoplay") && v.paused && isElVisible(v)) {
+                try { v.muted = true; } catch (e) {}
+                setBtnState(sb, "off");
+                v.play().catch(function () {});
+              }
+              return;
+            }
+            if (st.soundOwner === v) st.soundOwner = null;
+            if (!err || err.name !== "NotAllowedError") {
+              setBtnState(sb, "off");
+              return; // 忽略离屏/关弹窗/重渲染触发的 AbortError 及解码异常，不复活静音播放
+            }
+            try { v.muted = true; } catch (e) {}
+            setBtnState(sb, st.audioPref ? "wait" : "off");
+            v.play().catch(function () {});
+            armAudioUnlock();
+          });
+        } else {
+          setBtnState(sb, "on");
+          if (onSuccess) onSuccess();
+        }
+      } else {
+        if (st.soundOwner === v) st.soundOwner = null;
+        try { v.muted = true; } catch (e) {}
+        setBtnState(sb, "off");
+        v.play().catch(function () {});
+      }
     };
+    var armAudioUnlock = function () {
+      if (audioUnlockArmed || !st.audioPref) return;
+      audioUnlockArmed = true;
+      // 按 HTML User Activation 规范：使用 click / touchend / pointerup / keydown 确保 iOS Safari & Android WebView 一次触碰即激活原声
+      var evs = ["click", "touchend", "pointerup", "keydown"];
+      var cleanup = function () {
+        audioUnlockArmed = false;
+        evs.forEach(function (evName) { D.removeEventListener(evName, unlockHandler, true); });
+      };
+      var unlockHandler = function (ev) {
+        if (!A.isCurrent(rid) || !st.audioPref) { cleanup(); return; }
+        // 若已有视频处于主动有声播放（例如用户刚点了某个声音按钮），立即撤销全局解锁监听，绝不抢走音轨
+        if (st.soundOwner && st.soundOwner.isConnected && !st.soundOwner.muted && !st.soundOwner.paused) { cleanup(); return; }
+        // 若用户直接点了静音/声音按钮本身，交给按钮 onclick 自行处理
+        if (ev && ev.target && ev.target.closest && ev.target.closest(".zd-snd-btn")) return;
+        var mod = gid("zd-modal");
+        var scope = mod || gid("zd-root") || A.app;
+        var vids = scope && scope.querySelectorAll ? [].slice.call(scope.querySelectorAll("video.zd-vid[autoplay]")) : [];
+        var targetV = vids.filter(function (vv) { return vv.dataset.failed !== "1" && isElVisible(vv); })[0];
+        if (!targetV) return;
+        var tBtn = targetV.parentNode && targetV.parentNode.querySelector ? targetV.parentNode.querySelector(".zd-snd-btn") : null;
+        // 仅在有声 play() 真正成功后才移除监听，避免未授予激活的事件误撤监听
+        tryPlay(targetV, tBtn, true, cleanup);
+      };
+      evs.forEach(function (evName) { D.addEventListener(evName, unlockHandler, { capture: true, passive: true }); });
+    };
+    if (!vidObs && typeof IntersectionObserver !== "undefined") {
+      vidObs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          var v = en.target;
+          var ob = v.parentNode && v.parentNode.querySelector ? v.parentNode.querySelector(".zd-snd-btn") : null;
+          if (!en.isIntersecting) {
+            if (st.soundOwner === v) st.soundOwner = null;
+            try { v.muted = true; v.pause(); } catch (e) {}
+            setBtnState(ob, "off");
+          } else if (v.hasAttribute("autoplay") && v.dataset.loaded === "1") {
+            var mod = gid("zd-modal");
+            var allowedByModal = !mod || mod.contains(v);
+            var hasActiveOwner = st.soundOwner && st.soundOwner !== v && st.soundOwner.isConnected && !st.soundOwner.muted && !st.soundOwner.paused;
+            var wantAud = !!st.audioPref && !audioUnlockArmed && allowedByModal && !hasActiveOwner;
+            tryPlay(v, ob, wantAud);
+          }
+        });
+      }, { rootMargin: "120px" });
+    }
+    var primaryAutoClaimed = false;
     [].forEach.call(box.querySelectorAll(".zd-media"), function (el) {
       var v = el.querySelector("video.zd-vid");
       var sb = el.querySelector(".zd-snd-btn");
       if (v) {
         if (vidObs) vidObs.observe(v);
-        if (v.hasAttribute("autoplay")) loadVid(v, false);
+        if (v.hasAttribute("autoplay")) {
+          var mod = gid("zd-modal");
+          var allowedByModal = !mod || mod.contains(v);
+          var wantSound = !!st.audioPref && allowedByModal && !primaryAutoClaimed;
+          if (wantSound) primaryAutoClaimed = true;
+          tryPlay(v, sb, wantSound);
+        }
         if (sb) {
           sb.onclick = function (ev) {
             ev.stopPropagation();
             ev.preventDefault();
             var wantOn = v.muted || v.paused;
             if (wantOn) {
-              muteAllVideos(v);
-              loadVid(v, true);
-              setBtnState(sb, true);
+              saveAudioPref(true);
+              tryPlay(v, sb, true);
             } else {
+              saveAudioPref(false);
+              st.soundToken++;
+              if (st.soundOwner === v) st.soundOwner = null;
               try { v.muted = true; } catch (e) {}
-              setBtnState(sb, false);
+              setBtnState(sb, "off");
             }
           };
         }
         var hoverT = 0;
-        el.onmouseenter = function () { hoverT = setTimeout(function () { if (v.paused) loadVid(v, !v.muted); }, 120); };
+        el.onmouseenter = function () { hoverT = setTimeout(function () { if (v.paused) tryPlay(v, sb, !v.muted); }, 120); };
         el.onmouseleave = function () { clearTimeout(hoverT); if (!v.hasAttribute("autoplay") && v.muted) { try { v.pause(); } catch (e) {} } };
       }
       if (!coarse && el.getAttribute("data-tilt") === "1") {
