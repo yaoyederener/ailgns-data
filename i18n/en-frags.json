@@ -10603,5 +10603,21 @@
   "每 3 天统一结算后，你的 541 分红会累加到这里；开启自动复投满 0.005 AiLGNS 自动 0 Gas 入池，关闭后随时可手动领到钱包。": "Your 541 rewards accrue here every 3 days; with Auto-Reinvest ON, balances ≥ 0.005 AiLGNS auto-compound with 0 Gas, or disable to claim manually.",
   "默认自动复投": "Default Auto-Reinvest",
   "自动复投": "Auto-Reinvest",
-  "已自动复投进拼车": "Auto-Reinvested"
+  "已自动复投进拼车": "Auto-Reinvested",
+  "AiLGNS 生态客户真实价值看板": "AiLGNS Ecosystem Verified Client Value",
+  "链上可验 · 实时累计": "On-Chain Verified · Live",
+  "累计为生态客户创造总收益": "Total Cumulative Value Created for Clients",
+  "LP 拼车累计净分红折合 DAI + OTC 担保对比 DEX 实省总额": "LP Match cumulative net rewards (in DAI) + OTC escrow total savings vs DEX",
+  "LP 拼车累计净收益": "LP Match Cumulative Net Yield",
+  "OTC 累计为客户多赚": "OTC Escrow Total Saved vs DEX",
+  "已分账": "Distributed",
+  "份在池": "positions active",
+  "每 3 天链上分账": "On-chain payouts every 3 days",
+  "笔链上成交": "on-chain fills",
+  "对比 DEX 实省滑点与卖税": "Real slippage & sell-tax saved vs DEX",
+  "正在读取全站 OTC 链上省费统计": "Loading live site-wide OTC savings stats",
+  "同步中…": "Syncing…",
+  "最新净分": "Latest Net",
+  "展开明细": "Show Details",
+  "收起明细": "Hide Details"
 }

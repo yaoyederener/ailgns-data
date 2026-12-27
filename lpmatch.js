@@ -83,6 +83,7 @@
 
   var pageId = 0, account = null, hooked = false, busy = false;
   var apiReqSeq = 0, apiDoneSeq = 0;
+  var otcSavedAll = null, otcSavedAt = 0, otcSavedInFlight = null;
   var tab = "match"; // match | mine | admin
   var selCoin = ""; // "ailgns" | "glgns" | "lgns"
   var selBatchId = "";
@@ -1254,6 +1255,25 @@
     });
   }
 
+  function loadOtcSaved() {
+    var now = Date.now();
+    if (otcSavedAll && (now - otcSavedAt) < 300000) return Promise.resolve(otcSavedAll);
+    if (otcSavedInFlight) return otcSavedInFlight;
+    otcSavedInFlight = fetch("/api/saved")
+      .then(function (r) { return r && r.ok ? r.json() : null; })
+      .then(function (j) {
+        otcSavedInFlight = null;
+        var a = j && j.all;
+        var dai = Number(a && a.dai), n = Number(a && a.n), vol = Number(a && a.vol);
+        if (isFinite(dai) && dai > 0) {
+          otcSavedAll = { dai: dai, n: isFinite(n) && n > 0 ? Math.round(n) : 0, vol: isFinite(vol) && vol > 0 ? vol : 0 };
+          otcSavedAt = Date.now();
+        }
+        return otcSavedAll;
+      }, function () { otcSavedInFlight = null; return otcSavedAll; });
+    return otcSavedInFlight;
+  }
+
   function refreshAll(opts) {
     var curPid = pageId;
     var initial = !!(opts && opts.initial);
@@ -1267,9 +1287,10 @@
       }
       autoPickDefaultCoin();
       paintAll();
-      // 涡轮与域名核验在后台静默补齐，绝不卡首屏
+      // 涡轮、域名核验与全站 OTC 累计省费在后台静默补齐，绝不卡首屏
       loadVaultTurbine().then(repaint);
       loadDomainVerify().then(repaint);
+      loadOtcSaved().then(repaint);
       if (!initial || admRoute || !hasFreshServerPools(resApi)) {
         return loadPools().then(repaint);
       }
@@ -8047,16 +8068,69 @@
       '<p class="lm-v3-note">' + T("统计口径：仅计入链上核验通过的有效 AiLGNS 拼车份额（已自动剔除退款及撤销订单）；展示主域名或脱敏地址，点击即可在中文账本核验链上记录。") + "</p>";
   }
 
+  function renderImpactHighlight(list) {
+    var stStats = (apiData && apiData.stats) || {};
+    var sumNet = 0;
+    (list || []).forEach(function (s) { sumNet += Number(s && s.netAil) || 0; });
+    var lpNetAil = Number(stStats.totalDistributedNetAil) || sumNet || 0;
+    var ailPx = (poolInfo && poolInfo.ailPx) || (apiData && apiData.chain && apiData.chain.ailPx) || 0;
+    var lpNetDai = lpNetAil > 0 && ailPx > 0 ? lpNetAil * ailPx : 0;
+    var otcDai = otcSavedAll && otcSavedAll.dai > 0 ? otcSavedAll.dai : 0;
+    var otcN = otcSavedAll && otcSavedAll.n > 0 ? otcSavedAll.n : 0;
+    var totalDai = lpNetDai + otcDai;
+    var activePos = Number(stStats.activePositions || stStats.activeEntries) || 0;
+    var settleCnt = (list || []).length;
+    if (!(lpNetAil > 0 || otcDai > 0)) return "";
+    var totalHtml = totalDai > 0
+      ? ('<b class="lm-imp-tot" data-nolang>' + fmtUsdEst(totalDai) + ' <small>DAI</small></b>')
+      : ('<b class="lm-imp-tot" data-nolang>' + fmtNum(lpNetAil, 2) + ' <small>AiLGNS</small></b>');
+    var otcValHtml = otcDai > 0
+      ? ('<b data-nolang>' + fmtUsdEst(otcDai) + ' <small>DAI</small></b>')
+      : ('<b class="muted">' + T("同步中…") + '</b>');
+    var otcSubHtml = otcDai > 0
+      ? ((otcN > 0 ? (fmtNum(otcN, 0) + " " + T("笔链上成交") + " · ") : "") + T("对比 DEX 实省滑点与卖税"))
+      : T("正在读取全站 OTC 链上省费统计");
+    return '<section class="lm-impact">' +
+      '<div class="lm-imp-hd"><b>✨ ' + T("AiLGNS 生态客户真实价值看板") + '</b><span class="lm-imp-pill">' + T("链上可验 · 实时累计") + '</span></div>' +
+      '<div class="lm-imp-hero">' +
+        '<span class="lm-imp-lb">' + T("累计为生态客户创造总收益") + '</span>' +
+        totalHtml +
+        '<span class="lm-imp-sub">' + T("LP 拼车累计净分红折合 DAI + OTC 担保对比 DEX 实省总额") + '</span>' +
+      '</div>' +
+      '<div class="lm-imp-grid">' +
+        '<div class="lm-imp-card lp">' +
+          '<span class="lm-imp-clb">🚗 ' + T("LP 拼车累计净收益") + '</span>' +
+          '<b data-nolang>' + fmtNum(lpNetAil, 2) + ' <small>AiLGNS</small></b>' +
+          '<small>' + (lpNetDai > 0 ? ("≈ " + fmtUsdEst(lpNetDai) + " DAI · ") : "") + (settleCnt > 0 ? (T("已分账") + " " + settleCnt + " " + T("期")) : T("每 3 天链上分账")) + (activePos > 0 ? (" · " + fmtNum(activePos, 0) + " " + T("份在池")) : "") + '</small>' +
+        '</div>' +
+        '<div class="lm-imp-card otc">' +
+          '<span class="lm-imp-clb">💚 ' + T("OTC 累计为客户多赚") + '</span>' +
+          otcValHtml +
+          '<small>' + otcSubHtml + '</small>' +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
+
   function renderSettleList() {
     var list = (apiData && apiData.settles) || [];
-    if (!list.length) return "";
+    var impactHtml = renderImpactHighlight(list);
+    if (!list.length) return impactHtml;
+    var latest = list[0];
     var rows = list.slice(0, 12).map(function (st) {
       return '<div class="lm-st-row">' +
         '<div><b>' + fmtDateTime(st.at) + '</b><small>' + (st.poolId === "glgns" ? "AiLGNS/gLGNS" : st.poolId === "lgns" ? "AiLGNS/LGNS" : T("全部活跃池")) + " · " + (st.entryCount || st.posCount || 0) + " " + T("份") + "</small></div>" +
         '<div class="lm-st-r"><b>' + T("净分") + " " + fmtNum(st.netAil, 4) + ' AiLGNS</b><small>' + T("毛") + " " + fmtNum(st.grossAil, 4) + " · " + T("已扣除涡轮成本") + ' · <a href="#/scan/' + esc(st.unlockTx) + '">' + T("查链上") + "</a></small></div>" +
       "</div>";
     }).join("");
-    return '<div class="lm-settles"><div class="en-sec-h"><b>📢 ' + T("历期 541 分账公示") + "</b></div>" + rows + "</div>";
+    var foldHtml = '<details class="lm-settles-fold">' +
+      '<summary class="lm-settles-sum">' +
+        '<div class="lm-settles-sum-l"><b>📢 ' + T("历期 541 分账公示") + '</b><small>' + T("共") + " " + list.length + " " + T("期") + (latest ? (' · ' + T("最新净分") + ' <span class="lm-nw" data-nolang>' + fmtNum(latest.netAil, 4) + " AiLGNS</span>") : "") + '</small></div>' +
+        '<span class="lm-fold-act"><span class="lm-fold-open">' + T("展开明细") + '</span><span class="lm-fold-close">' + T("收起明细") + '</span><i>▾</i></span>' +
+      '</summary>' +
+      '<div class="lm-settles-body">' + rows + '</div>' +
+    '</details>';
+    return '<div class="lm-settles">' + impactHtml + foldHtml + "</div>";
   }
 
   function paintAll() { paintHero(); paintTabs(); paintBody(true); wire(); ensureCountdownTimer(); }
