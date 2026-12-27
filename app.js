@@ -8,7 +8,7 @@
     (function () {
       var h = String(location.hostname || "").toLowerCase().replace(/\.+$/, ""); // 2026-11-26：有的浏览器把网址写成 ailgns.dev.（末尾多一个点，是合法写法），以前被当成仿冒站弹红色警告；比对前先去掉末尾的点
       var mine = /^(.+\.)?(ailgns\.dev|ailgnsotc\.(com|net|org|cc|xyz)|ailgns-data\.pages\.dev)$/.test(h);
-      var local = h === "" || h === "localhost" || h === "127.0.0.1" || h === "[::1]" || /\.(localhost|test)$/.test(h) || h === "140.235.99.27"; // 140.235.99.27 = 本站香港中转机（ailgns.dev 解析到的就是它），直接用 IP 打开的不算仿冒（2026-11-30 错误日志）
+      var local = h === "" || h === "localhost" || h === "127.0.0.1" || h === "[::1]" || /\.(localhost|test)$/.test(h); // 2026-12-26 已退掉旧香港小机 140.235.99.27，不再对其免检
       if (mine || local) return;
       try { var b = JSON.stringify({ p: "host-check", m: "仿冒域名：" + location.protocol + "//" + location.host, ua: navigator.userAgent, v: "" }); if (!(navigator.sendBeacon && navigator.sendBeacon("https://ailgns.dev/api/err", b))) fetch("https://ailgns.dev/api/err", { method: "POST", body: b, mode: "no-cors", keepalive: true }).catch(function () {}); } catch (e) {}
       var show = function () {
