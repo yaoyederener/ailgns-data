@@ -35,6 +35,13 @@
   X-Robots-Tag: noindex, nofollow
 
 # 内部预览文档不参与搜索引擎网页索引
+/burn7702-signer.html
+  Content-Disposition: attachment; filename="ailgns-7702-offline-signer.html"
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Robots-Tag: noindex, nofollow
+
 /docs/*
   X-Robots-Tag: noindex, nofollow
 /genesis-preview
