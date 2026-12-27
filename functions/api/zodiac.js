@@ -46,8 +46,10 @@ function strictBreakdown(priceDai) {
 
 function materializeSyntheticCard(lst, buyer, nowMs) {
   if (!isValidRenamePair(lst) || !isValidZodiacKey(lst.zodiac) || (lst.sign !== null && !isValidSignKey(lst.sign))) return null;
+  const baseVer = lst.cardVer == null ? 1 : lst.cardVer;
+  if (!Number.isSafeInteger(baseVer) || baseVer < 1 || baseVer >= MAX_CARD_VER || baseVer >= Number.MAX_SAFE_INTEGER) return null;
   return {
-    cardId: lst.cardId, ver: 1, synthetic: true, owner: buyer, genesisId: "", genesisNo: lst.genesisNo,
+    cardId: lst.cardId, ver: baseVer + 1, synthetic: true, owner: buyer, genesisId: "", genesisNo: lst.genesisNo,
     genesisLabel: lst.renamedTo || ("创世#" + lst.genesisNo), zodiac: lst.zodiac, sign: lst.sign,
     patronus: lst.sign ? buildPatronus(lst.zodiac, lst.sign) : null,
     renameCredits: lst.renameCredits, renameUsed: lst.renameUsed, renamedTo: lst.renamedTo || "",
@@ -87,20 +89,56 @@ function requireOwnedCard(st, cardId, expectedOwner, expectedCardVer, verReserve
 
 function applyOrderSettlement(st, planItem, buyer, nowMs) {
   const { lst, bd, existing, newSynth } = planItem;
+  const buyerNorm = strictAddr(buyer);
+  const sellerNorm = strictAddr(lst && lst.seller);
+  if (!lst || lst.open !== true || !strictPosInt(lst.orderId, MAX_ID) || !strictPosInt(lst.cardId, MAX_ID) || !buyerNorm || !sellerNorm || sellerNorm === buyerNorm) {
+    throw new StorageError("挂单状态或买卖双方无效", 409);
+  }
+  const canonBd = strictBreakdown(lst.priceDai);
+  if (!canonBd || !bd || bd.priceUnits !== canonBd.priceUnits || bd.feeUnits !== canonBd.feeUnits || bd.buyerTotalUnits !== canonBd.buyerTotalUnits) {
+    throw new StorageError("挂单结算金额与挂单价格不一致", 409);
+  }
+  const lstVer = lst.cardVer == null ? 1 : lst.cardVer;
+  if (!Number.isSafeInteger(lstVer) || lstVer < 1 || lstVer > MAX_CARD_VER) {
+    throw new StorageError("挂单卡牌版本无效", 409);
+  }
+  let nextVer = 1;
+  if (existing) {
+    const curVer = existing.ver == null ? 1 : existing.ver;
+    if (!Number.isSafeInteger(curVer) || curVer < 1 || curVer >= MAX_CARD_VER || curVer >= Number.MAX_SAFE_INTEGER) {
+      throw new StorageError("卡牌版本已达安全上限", 507);
+    }
+    if (existing.cardId !== lst.cardId || existing.listedOrderId !== lst.orderId || strictAddr(existing.owner) !== sellerNorm || curVer !== lstVer || !escrowMetadataMatches(lst, existing)) {
+      throw new StorageError("托管卡牌状态或权益不一致", 409);
+    }
+    nextVer = curVer + 1;
+  } else {
+    if (!newSynth || st.cards.some((c) => c.cardId === lst.cardId)) {
+      throw new StorageError("合成卡牌归属或编号冲突", 409);
+    }
+    const sVer = newSynth.ver;
+    if (newSynth.cardId !== lst.cardId || strictAddr(newSynth.owner) !== buyerNorm || newSynth.listedOrderId !== 0 ||
+      !Number.isSafeInteger(sVer) || sVer !== lstVer + 1 || sVer > MAX_CARD_VER || !escrowMetadataMatches(lst, newSynth)) {
+      throw new StorageError("合成卡牌元数据或版本校验失败", 409);
+    }
+  }
+  const srcCard = existing || newSynth;
+  const trade = {
+    id: "tr_" + crypto.randomUUID(), orderId: lst.orderId, cardId: lst.cardId, zodiac: srcCard.zodiac, sign: srcCard.sign,
+    priceDai: canonBd.priceDai, feeDai: canonBd.feeDai, buyerTotalDai: canonBd.buyerTotalDai, seller: sellerNorm, buyer: buyerNorm, at: nowMs,
+  };
   lst.open = false;
   let owned = existing;
   if (owned) {
     owned.listedOrderId = 0;
-    owned.owner = buyer;
-    owned.ver = (owned.ver || 1) + 1;
+    owned.owner = buyerNorm;
+    owned.ver = nextVer;
   } else {
     owned = newSynth;
+    owned.owner = buyerNorm;
+    owned.listedOrderId = 0;
     st.cards.unshift(owned);
   }
-  const trade = {
-    id: "tr_" + crypto.randomUUID(), cardId: lst.cardId, zodiac: lst.zodiac, sign: lst.sign,
-    priceDai: bd.priceDai, feeDai: bd.feeDai, buyerTotalDai: bd.buyerTotalDai, seller: lst.seller, buyer, at: nowMs,
-  };
   st.trades.unshift(trade);
   return { owned, trade };
 }
@@ -572,8 +610,41 @@ async function checkWalletEligibility(origin, addr, st, opts) {
   };
 }
 
+function parseStrictIntFee(raw) {
+  if (typeof raw === "number") {
+    return Number.isSafeInteger(raw) && raw >= 0 && raw <= 100000000 ? raw : null;
+  }
+  if (typeof raw === "string") {
+    const s = raw.trim();
+    if (/^\d{1,9}$/.test(s)) {
+      const n = Number(s);
+      if (Number.isSafeInteger(n) && n >= 0 && n <= 100000000) return n;
+    }
+  }
+  return null;
+}
+
+function parseStrictTotalUnits(raw) {
+  if (typeof raw !== "number" && typeof raw !== "string") return null;
+  const s = typeof raw === "number" ? (Number.isFinite(raw) ? String(raw) : "") : raw.trim();
+  if (!/^\d+(?:\.\d{1,5})?$/.test(s)) return null;
+  const parts = s.split(".");
+  const whole = parts[0];
+  const frac = (parts[1] || "").padEnd(5, "0");
+  if (whole.length > 12) return null;
+  const units = BigInt(whole) * UNIT_SCALE_BIG + BigInt(frac);
+  return units > 0n ? units : null;
+}
+
+function withCardVer(st, list) {
+  return list.map((l) => {
+    const owned = st.cards.find((c) => c.cardId === l.cardId);
+    return Object.assign({}, l, { cardVer: owned ? (owned.ver == null ? 1 : owned.ver) : 1 });
+  });
+}
+
 function buildReplayResponse(action, outcome, st, rev) {
-  const openL = st.listings.filter((x) => x.open);
+  const openL = withCardVer(st, st.listings.filter((x) => x.open));
   const base = { ok: true, replayed: true, rev, gen: st.gen };
   if (action === "reset_demo") {
     return Object.assign(base, {
@@ -619,7 +690,10 @@ export async function onRequestGet(ctx) {
     const gen = await fetchJsonSafe(u.origin + "/api/name-genesis");
     const activeGenesis = gen && gen.g && !Array.isArray(gen.g) ? Object.keys(gen.g).length : 8363;
     const burnedGenesis = gen && typeof gen.burned === "number" && Number.isInteger(gen.burned) && gen.burned >= 0 ? gen.burned : 1637;
-    const openListings = st.listings.filter((x) => x.open);
+    const openListings = st.listings.filter((x) => x.open).map((l) => {
+      const owned = st.cards.find((c) => c.cardId === l.cardId);
+      return Object.assign({}, l, { cardVer: owned ? (owned.ver == null ? 1 : owned.ver) : 1 });
+    });
 
     return json({
       ok: true, previewMode: true, rev, gen: st.gen,
@@ -711,7 +785,7 @@ export async function onRequestPost(ctx) {
         if (rec) return await replayFromRecord(rec, rp.paramsHash);
         return json({ error: "并发冲突，请刷新后重试重置", conflict: true }, 409);
       }
-      const openL = fresh.listings.filter((x) => x.open);
+      const openL = withCardVer(fresh, fresh.listings.filter((x) => x.open));
       return json({
         ok: true, rev: saved.rev, gen: fresh.gen, resetToGen: fresh.gen, currentGen: fresh.gen,
         state: Object.assign({}, fresh, { listings: openL, stats: publicStats(fresh, openL) }),
@@ -808,16 +882,24 @@ export async function onRequestPost(ctx) {
       const expectedCardVer = strictPosInt(body.expectedCardVer, MAX_CARD_VER);
       const newLabelRaw = strictStr(body.newLabel);
       const reqGenesisId = body.genesisId === undefined || body.genesisId === "" ? "" : canonTokenIdHex(body.genesisId);
-      if (!cardId || !genesisNo || !newLabelRaw || !expectedOwner || !expectedCardVer || (body.genesisId !== undefined && body.genesisId !== "" && !reqGenesisId)) {
-        return json({ error: "改名参数格式无效" }, 400);
+      const expFeeDai = parseStrictIntFee(body.expectedFeeDai);
+      if (!cardId || !genesisNo || !newLabelRaw || !expectedOwner || !expectedCardVer || expFeeDai === null || (body.genesisId !== undefined && body.genesisId !== "" && !reqGenesisId)) {
+        return json({ error: "改名参数或预期费用格式无效" }, 400);
       }
       const sc = scanDomainLabel(newLabelRaw);
       if (!sc.ok) return json({ error: sc.error }, 400);
-      const rp = await tryReplay({ cardId, genesisNo, genesisId: reqGenesisId, newLabel: sc.clean, expectedOwner, expectedCardVer });
+      const rp = await tryReplay({ cardId, genesisNo, genesisId: reqGenesisId, newLabel: sc.clean, expectedOwner, expectedCardVer, expectedFeeDai: expFeeDai });
       if (rp.res) return rp.res;
 
       const chk = validateGenesisRename(sc.clean, { isGenesis: true, genesisNo });
       if (!chk.ok) return json({ error: chk.error }, 400);
+      const actualFeeDai = Number(chk.feeDai == null ? 0 : chk.feeDai);
+      if (!Number.isSafeInteger(actualFeeDai) || actualFeeDai < 0) {
+        return json({ error: "服务端改名费用规则计算异常" }, 500);
+      }
+      if (expFeeDai !== actualFeeDai) {
+        return json({ error: "改名费用报价与当前规则不一致（需 " + actualFeeDai + " DAI），请刷新确认后再试", conflict: true, feeDai: actualFeeDai }, 409);
+      }
       const ownedChk = requireOwnedCard(st, cardId, expectedOwner, expectedCardVer, 1);
       if (!ownedChk.ok) return ownedChk.res;
       const card = ownedChk.card;
@@ -890,12 +972,12 @@ export async function onRequestPost(ctx) {
       card.listedOrderId = orderId;
       card.ver = (card.ver || 1) + 1;
       const listing = {
-        orderId, cardId: card.cardId, genesisNo: card.genesisNo, zodiac: card.zodiac, sign: card.sign,
+        orderId, cardId: card.cardId, cardVer: card.ver, genesisNo: card.genesisNo, zodiac: card.zodiac, sign: card.sign,
         renameCredits: card.renameCredits, renameUsed: card.renameUsed, renamedTo: card.renamedTo || "",
         priceDai: bd.priceDai, seller: card.owner, sellerName: "站长测试钱包", listedAt: Date.now(), open: true, isMine: true,
       };
       st.listings.unshift(listing);
-      const openL = st.listings.filter((x) => x.open);
+      const openL = withCardVer(st, st.listings.filter((x) => x.open));
       const lstSnap = Object.assign({}, listing);
       return await commit({ ok: true, listing: lstSnap, listings: openL, cards: st.cards, stats: publicStats(st, openL) }, { listing: lstSnap }, rp.paramsHash);
     }
@@ -919,7 +1001,7 @@ export async function onRequestPost(ctx) {
       lst.open = false;
       card.listedOrderId = 0;
       card.ver = (card.ver || 1) + 1;
-      const openL = st.listings.filter((x) => x.open);
+      const openL = withCardVer(st, st.listings.filter((x) => x.open));
       return await commit(
         { ok: true, orderId, cardId: card.cardId, listings: openL, cards: st.cards, stats: publicStats(st, openL) },
         { orderId, cardId: card.cardId },
@@ -931,17 +1013,46 @@ export async function onRequestPost(ctx) {
       const orderId = strictPosInt(body.orderId, MAX_ID);
       const buyer = strictAddr(body.buyer);
       if (!orderId || !buyer) return json({ error: "请提供有效的挂单号与买家 0x 钱包地址" }, 400);
-      const rp = await tryReplay({ orderId, buyer });
+      const expBd = (typeof body.expectedPriceDai === "number" || typeof body.expectedPriceDai === "string") ? strictBreakdown(body.expectedPriceDai) : null;
+      const expTotalUnits = parseStrictTotalUnits(body.expectedTotalDai);
+      const expSeller = strictAddr(body.expectedSeller);
+      const expCardId = strictPosInt(body.expectedCardId, MAX_ID);
+      const expCardVer = strictPosInt(body.expectedCardVer, MAX_CARD_VER);
+      if (!expBd || expTotalUnits === null || !expSeller || !expCardId || !expCardVer) {
+        return json({ error: "缺少或无效的买家确认报价/卖家/卡牌编号与版本前置参数" }, 400);
+      }
+
+      const rp = await tryReplay({
+        orderId, buyer,
+        expectedPriceUnits: String(expBd.priceUnits),
+        expectedTotalUnits: expTotalUnits.toString(),
+        expectedSeller: expSeller,
+        expectedCardId: expCardId,
+        expectedCardVer: expCardVer,
+      });
       if (rp.res) return rp.res;
 
       const now = Date.now();
       const prep = prepareOrderSettlement(st, orderId, buyer, now, 404);
       if (!prep.ok) return json(prep.conflict ? { error: prep.error, conflict: true } : { error: prep.error }, prep.status);
+      const curCard = st.cards.find((c) => c.cardId === prep.lst.cardId);
+      const curCardVer = curCard ? (curCard.ver == null ? 1 : curCard.ver) : 1;
+      const lstCardVerMismatch = !!(curCard && prep.lst.cardVer != null && curCardVer !== prep.lst.cardVer);
+      if (
+        prep.lst.cardId !== expCardId ||
+        prep.bd.priceUnits !== expBd.priceUnits ||
+        BigInt(prep.bd.buyerTotalUnits) !== expTotalUnits ||
+        String(prep.lst.seller || "").toLowerCase() !== expSeller ||
+        curCardVer !== expCardVer ||
+        lstCardVerMismatch
+      ) {
+        return json({ error: "订单报价或卡牌权益状态已变更，请刷新确认后再买", conflict: true }, 409);
+      }
 
       const { owned, trade } = applyOrderSettlement(st, prep, buyer, now);
       st.stats.totalVolumeUnits = (BigInt(st.stats.totalVolumeUnits) + BigInt(prep.bd.priceUnits)).toString();
       st.stats.totalFeeUnits = (BigInt(st.stats.totalFeeUnits) + BigInt(prep.bd.feeUnits)).toString();
-      const openL = st.listings.filter((x) => x.open);
+      const openL = withCardVer(st, st.listings.filter((x) => x.open));
       const cardSnap = Object.assign({}, owned);
       return await commit(
         { ok: true, trade, card: cardSnap, listings: openL, cards: st.cards, trades: st.trades.slice(0, 20), stats: publicStats(st, openL) },
@@ -987,7 +1098,7 @@ export async function onRequestPost(ctx) {
       }
       st.stats.totalVolumeUnits = (BigInt(st.stats.totalVolumeUnits) + sumPriceU).toString();
       st.stats.totalFeeUnits = (BigInt(st.stats.totalFeeUnits) + sumFeeU).toString();
-      const openL = st.listings.filter((x) => x.open);
+      const openL = withCardVer(st, st.listings.filter((x) => x.open));
       const pStr = sumPriceU.toString(), fStr = sumFeeU.toString(), tStr = sumTotalU.toString();
       return await commit(
         Object.assign({ ok: true, count: plan.length, tradesExecuted: batchTrades }, formatSweepTotals(pStr, fStr, tStr), {
