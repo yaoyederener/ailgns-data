@@ -70,7 +70,7 @@
   var clockOff = 0; // serverNowMs - Date.now()
   var amtStr = "", tierId = "king", autoFire = false, firedSlot = 0;
   var sayMsg = "", sayKind = "", sayTx = "";
-  var tickT = 0, pollT = 0, polling = false, lastSec = -1;
+  var tickT = 0, pollT = 0, burnPollT = 0, polling = false, lastSec = -1;
 
   function K() { return A.otcKit; }
   function T(s) { try { return window.AIL_LANG_T ? window.AIL_LANG_T(s) : s; } catch (e) { return s; } }
@@ -673,7 +673,7 @@
   }
 
   function onTick() {
-    if (!A.isCurrent(pageId)) { clearInterval(tickT); clearTimeout(pollT); return; }
+    if (!A.isCurrent(pageId)) { clearInterval(tickT); clearTimeout(pollT); clearInterval(burnPollT); return; }
     var ms = nowSync(), w = winOf(ms), open = isWindowOpen();
     paintClockDom(ms, w, open);
     if (burnPreview) paintBurnClock();
@@ -1029,18 +1029,89 @@
     }
   }
 
-  function fetchBurnPool() {
+  function burnQueueMeta() {
+    var bp = burnPool;
+    var q = (bp && bp.queue) || null;
+    var sched = (bp && bp.schedule) || null;
+    var maxB = (q && Number(q.maxBatch) > 0) ? Number(q.maxBatch) : 55;
+    var unavail = !!(q && q.unavailable);
+    var cnt = (q && !unavail && isFinite(Number(q.count))) ? Math.max(0, Math.floor(Number(q.count))) : null;
+    var day = (q && Number(q.targetDay) > 0) ? Number(q.targetDay) : ((sched && Number(sched.targetDay) > 0) ? Number(sched.targetDay) : 0);
+    var med = (q && q.medianCapGwei) ? fmtGweiWan(q.medianCapGwei) : T("待入队");
+    var minTeam = 5;
+    var left = cnt === null ? maxB : Math.max(0, maxB - cnt);
+    var pct = cnt === null ? 0 : Math.min(100, Math.round((cnt / maxB) * 1000) / 10);
+    var tone = "idle", badge = "";
+    if (cnt === null) {
+      badge = unavail ? ("⏳ " + T("队列同步中…")) : ("⏳ " + T("读取实时人数…"));
+    } else if (cnt >= maxB) {
+      tone = "full";
+      badge = "🔥 " + T("本车已满员");
+    } else if (cnt >= minTeam) {
+      tone = "ready";
+      badge = "✅ " + T("已成团 · 准点自动发车");
+    } else if (cnt > 0) {
+      tone = "soon";
+      badge = "⏳ " + T("还差") + " " + (minTeam - cnt) + " " + T("户即满 5 户成团");
+    } else {
+      tone = "idle";
+      badge = "🚀 " + T("开放入队 · 满 5 户成团");
+    }
+    var splitNote = "";
+    if (cnt !== null && cnt >= minTeam) {
+      var perDai = (142.5 / cnt).toFixed(cnt >= 20 ? 2 : 1);
+      splitNote = T("按当前") + " " + cnt + " " + T("户满额早退人均约") + " " + perDai + " DAI（" + T("满 50 户低至 2.85 DAI") + "）";
+    } else {
+      splitNote = T("满 5 户成团发车 · 越多人拼车失败分摊越低（满 50 户约 2.85 DAI）");
+    }
+    var tabSub = cnt === null
+      ? ("11:59 · " + T("400 名额"))
+      : (cnt >= maxB ? ("11:59 · " + T("已满") + " " + cnt + "/" + maxB + " " + T("户")) : ("11:59 · " + T("已拼") + " " + cnt + "/" + maxB + " " + T("户")));
+    return { cnt: cnt, maxB: maxB, left: left, pct: pct, day: day, med: med, tone: tone, badge: badge, splitNote: splitNote, tabSub: tabSub, minTeam: minTeam };
+  }
+
+  function paintBurnQueueOnly() {
+    var m = burnQueueMeta();
+    var tabSub = document.getElementById("pw-tab-burn-sub");
+    if (tabSub) tabSub.textContent = m.tabSub;
+    var card = document.getElementById("pwb-qcard");
+    if (card) card.className = "pwb-qcard " + m.tone;
+    var title = document.getElementById("pwb-qtitle");
+    if (title) title.textContent = m.day ? (T("本场实时拼车") + " · Day " + m.day) : T("本场实时拼车");
+    var badge = document.getElementById("pwb-qbadge");
+    if (badge) badge.textContent = m.badge;
+    var num = document.getElementById("pwb-qnum");
+    if (num) num.textContent = m.cnt === null ? ("— / " + m.maxB) : (m.cnt + " / " + m.maxB);
+    var leftEl = document.getElementById("pwb-qleft");
+    if (leftEl) leftEl.textContent = m.cnt === null ? "—" : (m.left + " " + T("席"));
+    var fill = document.getElementById("pwb-qfill");
+    if (fill) fill.style.transform = "scaleX(" + (m.cnt > 0 ? Math.max(0.03, m.pct / 100) : 0).toFixed(4) + ")";
+    var medEl = document.getElementById("pwb-qmed");
+    if (medEl) medEl.textContent = m.med;
+    var noteEl = document.getElementById("pwb-qnote");
+    if (noteEl) noteEl.textContent = m.splitNote;
+    var kpiQ = document.getElementById("pwb-kpi-q");
+    if (kpiQ) kpiQ.textContent = (m.cnt === null ? "—" : (m.cnt + "/" + m.maxB + " " + T("户"))) + " · " + m.med;
+  }
+
+  function fetchBurnPool(silent) {
     var q = account ? ("?a=" + encodeURIComponent(account)) : "";
     return fetch("/api/burn-pool" + q, { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); })
       .then(function (j) {
         if (j && j.ok) {
           burnPool = j;
-          if (A.isCurrent(pageId)) paintBurnPane();
+          if (A.isCurrent(pageId)) {
+            if (silent && document.getElementById("pwb-qcard")) paintBurnQueueOnly();
+            else paintBurnPane();
+          }
         }
         return burnPool;
       }).catch(function () {
-        if (A.isCurrent(pageId)) paintBurnPane();
+        if (A.isCurrent(pageId)) {
+          if (silent && document.getElementById("pwb-qcard")) paintBurnQueueOnly();
+          else paintBurnPane();
+        }
         return burnPool;
       });
   }
@@ -1124,8 +1195,12 @@
     var lat = bt.latest || BURN_FALLBACK_BATTLE.latest;
     var remSlots = sched ? Number(sched.remainingSlotsToday || 0) : 0;
     var usedPct = Math.max(0, Math.min(100, Math.round(((400 - remSlots) / 400) * 100)));
-    var qCount = (bp && bp.queue) ? Number(bp.queue.count || 0) : 0;
-    var qMed = (bp && bp.queue && bp.queue.medianCapGwei) ? fmtGweiWan(bp.queue.medianCapGwei) : T("待入队");
+    var qm = burnQueueMeta();
+    var qCount = qm.cnt === null ? 0 : qm.cnt;
+    var qMed = qm.med;
+    var tabSubEl = document.getElementById("pw-tab-burn-sub");
+    if (tabSubEl) tabSubEl.textContent = qm.tabSub;
+    var minMarkPct = ((qm.minTeam / qm.maxB) * 100).toFixed(2);
     var poolReady = !!(bp && bp.poolReady && bp.poolAddr && bp.delegateAddr);
     var curEpoch = sched ? Number(sched.currentEpoch || 0) : 0;
     var minStake = sched ? bi(sched.minimumStakeLgns) : 20000000000000n;
@@ -1299,6 +1374,24 @@
             '<span class="' + nodePillCls + '" id="pwb-node-ms">' + nodePillTxt + '</span>' +
           '</div>' +
         '</div>' +
+        '<div class="pwb-qcard ' + qm.tone + '" id="pwb-qcard">' +
+          '<div class="pwb-qtop">' +
+            '<div class="pwb-qtl"><i class="pwb-qdot" aria-hidden="true"></i><span id="pwb-qtitle">' + (qm.day ? (T("本场实时拼车") + " · Day " + qm.day) : T("本场实时拼车")) + '</span></div>' +
+            '<span class="pwb-qbadge" id="pwb-qbadge">' + A.esc(qm.badge) + '</span>' +
+          '</div>' +
+          '<div class="pwb-qmain">' +
+            '<div class="pwb-qbig"><span>' + T("本场已拼") + '</span><strong id="pwb-qnum">' + (qm.cnt === null ? ("— / " + qm.maxB) : (qm.cnt + " / " + qm.maxB)) + '</strong><em>' + T("户") + '</em></div>' +
+            '<div class="pwb-qmeta">' +
+              '<span>' + T("剩余席位") + ' <b id="pwb-qleft">' + (qm.cnt === null ? "—" : (qm.left + " " + T("席"))) + '</b></span>' +
+              '<span>' + T("队列中位") + ' <b id="pwb-qmed">' + A.esc(qm.med) + '</b></span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="pwb-qprog" aria-label="' + T("本场拼车进度") + '">' +
+            '<i class="pwb-qfill" id="pwb-qfill" style="transform:scaleX(' + (qm.cnt > 0 ? Math.max(0.03, qm.pct / 100) : 0).toFixed(4) + ')"></i>' +
+            '<span class="pwb-qmark" style="left:' + minMarkPct + '%" title="' + T("满 5 户成团线") + '"></span>' +
+          '</div>' +
+          '<div class="pwb-qfoot" id="pwb-qnote">' + A.esc(qm.splitNote) + '</div>' +
+        '</div>' +
         '<div class="pwb-cost-hi">' +
           '<div class="pwb-cost-top">' +
             '<b>💚 ' + T("成本写死在链上合约 · 失败均摊，成本极小") + '</b>' +
@@ -1333,7 +1426,7 @@
             '<div class="pwb-kpi"><span>' + T("今日剩余名额") + '</span><b>' + remSlots + ' / 400</b></div>' +
             '<div class="pwb-kpi"><span>' + T("单号固定换算力") + '</span><b>500 → 1,000</b></div>' +
             '<div class="pwb-kpi"><span>' + T("昨日中标中位 Gas") + '</span><b>' + fmtGweiWan(lat.medWinGwei) + '</b></div>' +
-            '<div class="pwb-kpi"><span>' + T("本车排队 / 封顶") + '</span><b>' + qCount + '/55 · ' + qMed + '</b></div>' +
+            '<div class="pwb-kpi pwb-kpi-hi"><span>' + T("本场已拼 / 中位") + '</span><b id="pwb-kpi-q">' + (qm.cnt === null ? "—" : (qCount + "/" + qm.maxB + " " + T("户"))) + ' · ' + qMed + '</b></div>' +
           '</div>' +
         '</div>' +
         '<div class="pwb-hero-cta">' +
@@ -2263,7 +2356,7 @@
 
   A.pages.power = function (id) {
     pageId = id;
-    clearInterval(tickT); clearTimeout(pollT);
+    clearInterval(tickT); clearTimeout(pollT); clearInterval(burnPollT);
     try { K().useMarket("ailgns"); } catch (e) {}
     if (/^#\/power\/admin\b/i.test(location.hash)) { renderBurnAdmin(id); return; }
     busy = false; sayMsg = ""; sayKind = ""; sayTx = ""; autoFire = false; lastSec = -1;
@@ -2313,7 +2406,7 @@
             '<b>⚡ ' + T("DAI 抢算力") + '</b><small>00:00 / 12:00</small>' +
           '</button>' +
           '<button type="button" role="tab" class="pw-tab' + (activeTab === "burn" ? " on" : "") + '" data-pwtab="burn" aria-selected="' + (activeTab === "burn" ? "true" : "false") + '">' +
-            '<b>🔥 ' + T("LGNS 销毁拼车") + '</b><small>11:59 · ' + T("400 名额") + '</small>' +
+            '<b>🔥 ' + T("LGNS 销毁拼车") + '</b><small id="pw-tab-burn-sub">11:59 · ' + T("400 名额") + '</small>' +
           '</button>' +
         '</div>')
       : "";
@@ -2444,6 +2537,10 @@
       paintBurnPane();
       fetchBurnPool();
       fetchLgnsPrice();
+      burnPollT = setInterval(function () {
+        if (!A.isCurrent(pageId)) { clearInterval(burnPollT); return; }
+        if (!document.hidden) fetchBurnPool(true);
+      }, 15000);
     }
     pingPrivateRpc();
     refreshWalletRpc(false);
