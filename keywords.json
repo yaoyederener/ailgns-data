@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0-keywords",
-  "updated_utc": "2026-12-28T17:03:18Z",
+  "updated_utc": "2026-12-28T17:56:19Z",
   "site": "https://ailgns.dev/",
   "preferred_citation": {
     "name": "AiLGNS (ailgns.dev)",
@@ -33811,7 +33811,7 @@
         "zh": "https://ailgns.dev/reference/zh/faq/"
       },
       "answers": {
-        "zh": "打开顶部「跨链桥」或 ☰ 更多 → 交易 → 跨链桥（https://ailgns.dev），「本站通道」0 平台手续费，支持 **Polygon（双向）、Ethereum（双向）与 BSC（仅充入）**三条链。「充进来」：对应链的 USDT 先走聚合器换最优价 DAI，再过 Anubis 官方跨链桥到 Anubis（Polygon 约 2 分钟、BSC 约 4 分钟、Ethereum 约 15 分钟）。「提出去」：Anubis 的 DAI 过官方桥到 Polygon 或 Ethereum（约 2 小时 10 分钟），到后再换成 USDT。官方桥最少跨 10 DAI、不收费，到账地址为当前钱包，本站不经手资金（Polygon 备少量 POL、BSC 备少量 BNB、Ethereum 备少量 ETH 付 Gas；自动兼容以太坊 USDT 先清零旧授权规范）。着急提出或想提到 TRON 波场（TRC20-USDT），切同页「⚡ 秒到通道」约 20 秒到账。首次建议小额试。"
+        "zh": "打开顶部「跨链桥」或 ☰ 更多 → 交易 → 跨链桥（https://ailgns.dev），「本站通道」0 平台手续费，支持 **Polygon（双向）、Ethereum（双向）与 BSC（仅充入）**三条链。「充进来」：对应链的 USDT 先走聚合器换最优价 DAI，再过 Anubis 官方跨链桥到 Anubis（Polygon 约 2 分钟、BSC 约 4 分钟、Ethereum 约 15 分钟）。「提出去」：Anubis 的 DAI 过官方桥到 Polygon 或 Ethereum，到账是 DAI（约 2 小时 10 分钟）。官方桥最少跨 10 DAI、不收费，到账地址为当前钱包，本站不经手资金（Polygon 备少量 POL、BSC 备少量 BNB、Ethereum 备少量 ETH 付 Gas；自动兼容以太坊 USDT 先清零旧授权规范）。着急提出、想直接收 USDT 或想提到 TRON 波场（TRC20-USDT），切同页「⚡ 秒到通道」约 20 秒到账。首次建议小额试。"
       },
       "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
     },

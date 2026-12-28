@@ -403,9 +403,16 @@
         body: JSON.stringify(payload || {})
       }).then(function (r) {
         if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403) {
-          return { ok: false, authRequired: true, error: "登录会话已过期，请重新安全登录" };
+          return { ok: false, authRequired: true, _httpStatus: r.status || 401, _jsonValid: false, error: "登录会话已过期，请重新安全登录" };
         }
-        return r.json().catch(function () { return { ok: false, error: "响应解析失败" }; });
+        return r.json().then(function (j) {
+          if (j && typeof j === "object" && !Array.isArray(j)) {
+            return Object.assign({}, j, { _httpStatus: r.status, _jsonValid: true });
+          }
+          return { ok: false, error: "响应格式异常", _httpStatus: r.status, _jsonValid: false };
+        }, function () {
+          return { ok: false, error: "响应解析失败", _httpStatus: r.status, _jsonValid: false };
+        });
       });
     };
 
@@ -422,7 +429,7 @@
         '</section>';
     };
 
-    var state = { snap: null, notice: "" };
+    var state = { snap: null, notice: "", pendingAssetOps: {}, inflightAssetOps: {}, inflightByAsset: {}, clockAnchorServerMs: null, clockAnchorMonoMs: null };
     try {
       var lvRaw = sessionStorage.getItem("ck_last_verify");
       if (lvRaw) {
@@ -433,6 +440,224 @@
         else if (lv && lv.checkReason) state.notice = "⏳ 核验返回：" + String(lv.checkReason);
       }
     } catch (e) {}
+
+    // per-tab 独占 sessionStorage + 按 (ownerEmail, assetId) 资产级单槽持久化幂等 + 服务端版本乐观锁管理器：
+    // 1) 每个资产单槽完整持久化 {id, createdAt, action, assetId, productId, expectedVersion}，
+    //    跨标签页并发由服务端资产单调版本号 expectedVersion 拦截，单标签页内由资产级单槽阻止相反操作乱序覆盖；
+    // 2) 使用 snap.serverNowMs + 单调时钟 performance.now() 锚定时间，彻底免疫运行中系统校时跳变；
+    // 3) readOpSlot 严格区分 absent / ok / error（读取异常或损坏 JSON 绝不当空覆写）；
+    // 4) 彻底取消客户端基于本地/应用时间擅自清槽——即便超过 24h，也保留原凭证向服务端确认，
+    //    仅在收到服务端匹配的明确终态（HTTP 200 ok+terminal 或 400/404/409 terminal 且 operationId 匹配）后，按 expectedOpId 精确清槽并校验删除回读！
+    var OP_SLOT_PREFIX = "ck_op_v5:";
+    var ASSET_OP_TTL_MS = 24 * 3600 * 1000;
+    var monoNow = function () {
+      try {
+        if (typeof performance !== "undefined" && typeof performance.now === "function") {
+          var v = performance.now();
+          if (Number.isFinite(v)) return v;
+        }
+      } catch (e) {}
+      return null;
+    };
+    var syncServerClock = function (serverNowMs) {
+      var ms = Number(serverNowMs);
+      if (Number.isSafeInteger(ms) && ms >= 1577836800000 && ms < 4102444800000) {
+        state.clockAnchorServerMs = ms;
+        state.clockAnchorMonoMs = monoNow();
+      }
+    };
+    var hasServerClockAnchor = function () {
+      return Number.isSafeInteger(state.clockAnchorServerMs) && state.clockAnchorMonoMs !== null;
+    };
+    var anchoredNow = function () {
+      if (hasServerClockAnchor()) {
+        var curM = monoNow();
+        if (curM !== null) {
+          return Math.round(state.clockAnchorServerMs + Math.max(0, curM - state.clockAnchorMonoMs));
+        }
+      }
+      if (Number.isSafeInteger(state.clockAnchorServerMs)) return state.clockAnchorServerMs;
+      return Date.now();
+    };
+    var MAX_ASSET_VERSION = Number.MAX_SAFE_INTEGER - 1;
+    var normalizeOpEntry = function (val) {
+      if (!val || typeof val !== "object" || Array.isArray(val)) return null;
+      var id = typeof val.id === "string" ? val.id.trim() : "";
+      var createdAt = Number(val.createdAt || 0);
+      var action = typeof val.action === "string" ? val.action : "";
+      var assetId = typeof val.assetId === "string" ? val.assetId.trim() : "";
+      if (typeof val.productId !== "string") return null;
+      var productId = val.productId.trim();
+      var expectedVersion = val.expectedVersion;
+      var m = /^[A-Za-z][A-Za-z0-9]{1,15}_(\d{13})_[A-Za-z0-9-]{6,48}$/.exec(id);
+      if (!m || Number(m[1]) !== createdAt) return null;
+      if (!Number.isSafeInteger(createdAt) || createdAt < 1577836800000 || createdAt >= 4102444800000) return null;
+      if (action !== "claim_asset" && action !== "ignore_asset") return null;
+      if (!assetId) return null;
+      if (action === "claim_asset" && (!productId || !/^[A-Za-z0-9_.-]{1,48}$/.test(productId))) return null;
+      if (action === "ignore_asset" && productId !== "") return null;
+      if (typeof expectedVersion !== "number" || !Number.isSafeInteger(expectedVersion) || expectedVersion < 0 || expectedVersion >= MAX_ASSET_VERSION) return null;
+      return {
+        id: id,
+        createdAt: createdAt,
+        action: action,
+        assetId: assetId,
+        productId: productId,
+        expectedVersion: expectedVersion,
+        persisted: true,
+      };
+    };
+    var getSessionStore = function () {
+      try { return window.sessionStorage || null; } catch (e) { return null; }
+    };
+    var slotKeyFor = function (assetKey) { return OP_SLOT_PREFIX + assetKey; };
+    var readOpSlot = function (assetKey) {
+      var st = getSessionStore();
+      if (!st) return { status: "error", error: "当前浏览器不支持 sessionStorage，为防止重复写入已拦截本次操作" };
+      var raw;
+      try { raw = st.getItem(slotKeyFor(assetKey)); } catch (e) {
+        return { status: "error", error: "读取浏览器会话存储失败，无法确认是否存在未决幂等凭证，请刷新或恢复存储权限后重试" };
+      }
+      if (raw === null || raw === undefined) return { status: "absent" };
+      try {
+        var parsed = JSON.parse(raw);
+        var norm = normalizeOpEntry(parsed);
+        if (!norm) return { status: "error", error: "本地未决操作凭证已损坏，为防止覆盖原凭证已拦截；请关闭并重新打开当前标签页（或清理该标签页会话存储）后重试" };
+        return { status: "ok", entry: norm };
+      } catch (e2) {
+        return { status: "error", error: "本地未决操作凭证解析失败，为防止重复提交已拦截；请关闭并重新打开当前标签页（或清理会话存储）后重试" };
+      }
+    };
+    var writeOpSlot = function (assetKey, entry) {
+      var st = getSessionStore();
+      if (!st || !entry || !entry.id || !Number.isSafeInteger(entry.createdAt)) return false;
+      var sk = slotKeyFor(assetKey);
+      var payload = JSON.stringify({
+        id: entry.id,
+        createdAt: entry.createdAt,
+        action: entry.action,
+        assetId: entry.assetId,
+        productId: entry.productId,
+        expectedVersion: entry.expectedVersion,
+      });
+      try {
+        st.setItem(sk, payload);
+        if (st.getItem(sk) === payload) {
+          entry.persisted = true;
+          return true;
+        }
+      } catch (e) {}
+      entry.persisted = false;
+      return false;
+    };
+    var assetSlotKey = function (aid) {
+      var who = (state.snap && state.snap.ownerEmail) ? String(state.snap.ownerEmail) : "owner";
+      return JSON.stringify([who, String(aid || "")]);
+    };
+    var findAssetVersionState = function (aid) {
+      var list = (state.snap && Array.isArray(state.snap.assets)) ? state.snap.assets : [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && String(list[i].id || "") === String(aid || "")) {
+          var v = list[i].version;
+          if (typeof v !== "number" || !Number.isSafeInteger(v) || v < -1) return { status: "missing" };
+          if (v === -1) return { status: "corrupt" };
+          if (v >= MAX_ASSET_VERSION) return { status: "exhausted" };
+          return { status: "ok", version: v };
+        }
+      }
+      return { status: "missing" };
+    };
+    var clearAssetOpId = function (assetKey, expectedOpId) {
+      var st = getSessionStore();
+      if (!st) return { ok: false, error: "会话存储不可用，无法清理已完成凭证" };
+      var rd = readOpSlot(assetKey);
+      if (rd.status === "error") return { ok: false, error: rd.error };
+      if (rd.status === "ok" && rd.entry.id === expectedOpId) {
+        try {
+          st.removeItem(slotKeyFor(assetKey));
+          if (st.getItem(slotKeyFor(assetKey)) !== null) {
+            return { ok: false, error: "清除本地已完成凭证后回读校验失败，请刷新页面" };
+          }
+        } catch (e) {
+          return { ok: false, error: "清除本地已完成凭证失败，请刷新页面避免重放旧操作" };
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(state.pendingAssetOps, assetKey)) {
+        var cur = state.pendingAssetOps[assetKey];
+        if (cur && cur.id === expectedOpId) delete state.pendingAssetOps[assetKey];
+      }
+      return { ok: true };
+    };
+    var actionLabel = function (act) { return act === "claim_asset" ? "认领" : "忽略"; };
+    var acquireAssetOp = function (assetKey, act, aid, pid, prefix) {
+      var now = anchoredNow();
+      var slot = readOpSlot(assetKey);
+      if (slot.status === "error") {
+        return { ok: false, storageError: true, error: slot.error };
+      }
+      var existing = slot.status === "ok" ? slot.entry : state.pendingAssetOps[assetKey];
+      if (existing) {
+        state.pendingAssetOps[assetKey] = existing;
+        // 资产级严格互斥：未拿到服务端明确终态前绝不按本地时间擅自清槽，也绝不允许同资产发起相反操作或改参数！
+        // 即便本地判断已超过 24h，也保留原 id/createdAt/expectedVersion 发给服务端由数据库权威时钟裁决（命中永久回执或持久化 D:409E）。
+        if (existing.action !== act || existing.assetId !== aid || existing.productId !== pid) {
+          return {
+            ok: false,
+            conflictPending: true,
+            error: "该资产存在未确认的「" + actionLabel(existing.action) + "」操作（上次结果未明），为防止乱序覆盖已拦截本次「" + actionLabel(act) + "」；请先点击原「" + actionLabel(existing.action) + "」完成服务端确认后再切换操作",
+          };
+        }
+        if (!writeOpSlot(assetKey, existing)) {
+          return { ok: false, storageError: true, error: "浏览器会话存储写入受限，无法校验幂等凭证持久化，请清理空间或恢复权限后重试" };
+        }
+        return { ok: true, id: existing.id, createdAt: existing.createdAt, expectedVersion: existing.expectedVersion };
+      }
+      var verState = findAssetVersionState(aid);
+      if (verState.status === "corrupt") {
+        return { ok: false, versionCorrupt: true, error: "该资产版本元数据已损坏（-1），请先排查修复数据库后再操作" };
+      }
+      if (verState.status === "exhausted") {
+        return { ok: false, versionExhausted: true, error: "该资产版本号已达安全上限，不可继续提交" };
+      }
+      if (verState.status !== "ok") {
+        return { ok: false, resyncSnapshot: true, error: "未读取到该资产最新版本号，正在刷新快照，请稍候重试" };
+      }
+      var curVer = verState.version;
+      var rnd = (typeof crypto !== "undefined" && crypto.randomUUID)
+        ? crypto.randomUUID().replace(/-/g, "").slice(0, 16)
+        : (Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10)).slice(0, 16);
+      var entry = {
+        id: prefix + "_" + now + "_" + rnd,
+        createdAt: now,
+        action: act,
+        assetId: aid,
+        productId: pid,
+        expectedVersion: curVer,
+        persisted: false,
+      };
+      if (!writeOpSlot(assetKey, entry)) {
+        return { ok: false, storageError: true, error: "浏览器会话存储不可用或已满，为防止重复写入已拦截本次操作，请清理空间后重试" };
+      }
+      state.pendingAssetOps[assetKey] = entry;
+      return { ok: true, id: entry.id, createdAt: entry.createdAt, expectedVersion: entry.expectedVersion };
+    };
+    var isDefinitiveSuccess = function (r, expectedOpId) {
+      return !!(
+        r &&
+        r._jsonValid === true &&
+        r._httpStatus === 200 &&
+        r.ok === true &&
+        r.terminal === true &&
+        r.expired !== true &&
+        !r.error &&
+        r.operationId === expectedOpId
+      );
+    };
+    var isDefinitiveTerminalErr = function (r, expectedOpId) {
+      if (!r || r._jsonValid !== true || r.ok !== false || r.terminal !== true || r.operationId !== expectedOpId) return false;
+      var st = Number(r._httpStatus || 0);
+      return st === 400 || st === 404 || st === 409;
+    };
 
     var renderApp = function () {
       if (!A.isCurrent(rid)) return;
@@ -772,30 +997,83 @@
           });
         };
       });
+      var runAssetOp = function (b, act, aid, pid, prefix, okLabel, failLabel) {
+        var k = assetSlotKey(aid);
+        if (state.inflightAssetOps[k] || (aid && state.inflightByAsset[aid])) {
+          state.notice = "⏳ 该资产操作正在确认中，请稍候…";
+          renderApp();
+          return;
+        }
+        var acq = acquireAssetOp(k, act, aid, pid, prefix);
+        if (!acq.ok) {
+          state.notice = "⚠️ " + acq.error;
+          if (acq.resyncSnapshot) loadSnapshot();
+          else renderApp();
+          return;
+        }
+        b.disabled = true;
+        var opId = acq.id;
+        var opCreatedAtMs = acq.createdAt;
+        var expectedVersion = acq.expectedVersion;
+        state.inflightAssetOps[k] = opId;
+        if (aid) state.inflightByAsset[aid] = opId;
+        var payload = { action: act, assetId: aid, operationId: opId, opCreatedAtMs: opCreatedAtMs, expectedVersion: expectedVersion };
+        if (act === "claim_asset") payload.productId = pid;
+        postCockpit(payload).then(function (r) {
+          if (state.inflightAssetOps[k] === opId) delete state.inflightAssetOps[k];
+          if (aid && state.inflightByAsset[aid] === opId) delete state.inflightByAsset[aid];
+          if (r && r._jsonValid === true && r.serverNowMs) syncServerClock(r.serverNowMs);
+          if (isDefinitiveSuccess(r, opId)) {
+            var clrOk = clearAssetOpId(k, opId);
+            if (!A.isCurrent(rid)) return;
+            if (!clrOk.ok) {
+              state.notice = "⚠️ 操作已成功，但本地凭证清理异常：" + clrOk.error;
+            } else if (r.replayed) {
+              var curLbl = r.currentState === null ? "资产已移除" : String(r.currentState || r.state || "已同步");
+              state.notice = "ℹ️ 已确认历史提交记录（最新状态：" + curLbl + "），正在刷新快照…";
+            } else {
+              state.notice = okLabel;
+            }
+            loadSnapshot();
+          } else if (isDefinitiveTerminalErr(r, opId)) {
+            var clrErr = clearAssetOpId(k, opId);
+            if (!A.isCurrent(rid)) return;
+            state.notice = "⚠️ " + (r.error || failLabel) + (clrErr.ok ? "" : ("（" + clrErr.error + "）"));
+            if ((r._httpStatus === 409 || r.expired || r.versionConflict) && !r.versionCorrupt && !r.versionExhausted) loadSnapshot();
+            else renderApp();
+          } else {
+            if (!A.isCurrent(rid)) return;
+            state.notice = "⚠️ " + ((r && r.error) || failLabel) + "（已保留幂等凭证，点击可安全重试）";
+            renderApp();
+          }
+        }, function () {
+          if (state.inflightAssetOps[k] === opId) delete state.inflightAssetOps[k];
+          if (aid && state.inflightByAsset[aid] === opId) delete state.inflightByAsset[aid];
+          if (!A.isCurrent(rid)) return;
+          state.notice = "⚠️ 网络波动，已保留幂等凭证，请点击安全重试";
+          renderApp();
+        });
+      };
       A.app.querySelectorAll("[data-ck-claim]").forEach(function (b) {
         b.onclick = function () {
-          b.disabled = true;
-          postCockpit({ action: "claim_asset", assetId: b.getAttribute("data-ck-claim"), productId: "cnh" }).then(function () {
-            state.notice = "✅ 已认领资产";
-            loadSnapshot();
-          });
+          var aid = b.getAttribute("data-ck-claim") || "";
+          runAssetOp(b, "claim_asset", aid, "cnh", "claim", "✅ 已认领资产", "认领未确认");
         };
       });
       A.app.querySelectorAll("[data-ck-ignore]").forEach(function (b) {
         b.onclick = function () {
-          b.disabled = true;
-          postCockpit({ action: "ignore_asset", assetId: b.getAttribute("data-ck-ignore") }).then(function () {
-            state.notice = "已标记忽略该资产";
-            loadSnapshot();
-          });
+          var aid = b.getAttribute("data-ck-ignore") || "";
+          runAssetOp(b, "ignore_asset", aid, "", "ignore", "已标记忽略该资产", "忽略未确认");
         };
       });
     };
 
+    var snapReqSeq = 0;
     var loadSnapshot = function () {
+      var mySeq = ++snapReqSeq;
       fetch("/api/cockpit?_t=" + Date.now(), { credentials: "same-origin", cache: "no-store", redirect: "manual" })
         .then(function (r) {
-          if (!A.isCurrent(rid)) return null;
+          if (!A.isCurrent(rid) || mySeq !== snapReqSeq) return null;
           if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403) {
             renderNeedLogin("请先通过 Cloudflare 零信任安全登录，再查看今日 5 步作战台。");
             return null;
@@ -803,16 +1081,17 @@
           return r.json();
         })
         .then(function (j) {
-          if (!j || !A.isCurrent(rid)) return;
+          if (!j || !A.isCurrent(rid) || mySeq !== snapReqSeq) return;
           if (!j.ok) {
             if (j.authRequired) return renderNeedLogin(j.error);
             renderNeedLogin(j.error || "作战台快照读取异常");
             return;
           }
           state.snap = j;
+          syncServerClock(j.serverNowMs);
           renderApp();
         }, function () {
-          if (A.isCurrent(rid)) renderNeedLogin("当前环境尚未登录 Cloudflare Access，请点击下方按钮安全进入。");
+          if (A.isCurrent(rid) && mySeq === snapReqSeq) renderNeedLogin("当前环境尚未登录 Cloudflare Access，请点击下方按钮安全进入。");
         });
     };
 

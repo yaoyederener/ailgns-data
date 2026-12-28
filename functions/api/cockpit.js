@@ -1,6 +1,6 @@
 // 🧭 AiLGNS 站长每日一步步作战台主 API（/api/cockpit）
 import { isAllowedCockpitHost, isAllowedCockpitOrigin, verifyAccessJwt, jsonNoStore } from "../../lib/cockpit-auth.js";
-import { loadCockpitSnapshot, updateProductTierChecked, ensureDailyPlanFrozen, setMeta, getMetaMap } from "../../lib/cockpit-db.js";
+import { loadCockpitSnapshot, updateProductTierChecked, ensureDailyPlanFrozen, setMeta, getMetaMap, claimAssetAtomic } from "../../lib/cockpit-db.js";
 import { applyReadFreshness, isStepTargetSatisfied, isTerminalStepStatus, planDateBj, DEFAULT_REVENUE_K_USD } from "../../lib/cockpit-core.js";
 import { TODO } from "../../lib/todo.js";
 
@@ -176,14 +176,48 @@ export async function onRequestPost({ request, env }) {
   }
 
   if (action === "claim_asset" || action === "ignore_asset") {
-    const assetId = String(body.assetId || "").trim(), productId = String(body.productId || "").trim(), nextState = action === "claim_asset" ? "claimed" : "ignored";
-    const cur = await db.prepare("SELECT * FROM ck_asset WHERE id = ?").bind(assetId).first();
-    if (!cur) return jsonNoStore({ ok: false, error: "资产不存在" }, 404);
-    await db.batch([
-      db.prepare("UPDATE ck_asset SET state = ?, product_id = ?, miss_count = 0 WHERE id = ?").bind(nextState, productId || cur.product_id, assetId),
-      db.prepare("INSERT INTO ck_event (ts, actor, type, ref_id, from_state, to_state, reason, data_json) VALUES (?, ?, ?, ?, ?, ?, ?, '{}')").bind(nowMs, actor, action, assetId, cur.state, nextState, productId || "none"),
-    ]);
-    return jsonNoStore({ ok: true, state: nextState }, 200);
+    const hasOpId = Object.prototype.hasOwnProperty.call(body, "operationId");
+    const opId = hasOpId ? body.operationId : request.headers.get("Idempotency-Key");
+    const hasCreatedAt = Object.prototype.hasOwnProperty.call(body, "opCreatedAtMs");
+    const hasExpectedVer = Object.prototype.hasOwnProperty.call(body, "expectedVersion");
+    const res = await claimAssetAtomic(db, {
+      assetId: body.assetId,
+      productId: body.productId,
+      nextState: action === "claim_asset" ? "claimed" : "ignored",
+      operationId: opId,
+      ...(hasCreatedAt ? { opCreatedAtMs: body.opCreatedAtMs } : {}),
+      ...(hasExpectedVer ? { expectedVersion: body.expectedVersion } : {}),
+      actor,
+      nowMs,
+    });
+    return jsonNoStore(
+      res.ok
+        ? {
+            ok: true,
+            state: res.state,
+            currentState: res.currentState != null ? res.currentState : null,
+            currentVersion: Number(res.currentVersion || 0),
+            serverNowMs: Number.isSafeInteger(res.serverNowMs) ? res.serverNowMs : nowMs,
+            operationId: res.operationId || "",
+            replayed: Boolean(res.replayed),
+            terminal: true,
+          }
+        : {
+            ok: false,
+            error: res.error,
+            currentState: res.currentState != null ? res.currentState : null,
+            currentVersion: Number.isSafeInteger(res.currentVersion) ? res.currentVersion : null,
+            serverNowMs: Number.isSafeInteger(res.serverNowMs) ? res.serverNowMs : nowMs,
+            operationId: res.operationId || "",
+            replayed: Boolean(res.replayed),
+            expired: Boolean(res.expired),
+            versionConflict: Boolean(res.versionConflict),
+            versionCorrupt: Boolean(res.versionCorrupt),
+            versionExhausted: Boolean(res.versionExhausted),
+            terminal: Boolean(res.terminal),
+          },
+      res.status || 400
+    );
   }
 
   if (action === "update_tier") {
