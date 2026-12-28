@@ -21,12 +21,12 @@
   var walRpcState = "init", walGuideOpen = false, walGuideTab = "", walHookedEth = null;
   var BURN_PUBLIC = false, burnPreview = false;
   var activeTab = "dai"; // "dai" | "burn"
-  var burnPool = null, burnUser = null, burnBusy = false, burnPresetId = "p130", burnDepStr = "425", burnSayMsg = "", burnSayKind = "", burnSayTx = "", privPingMs = null;
-  var BURN_MAX_DEP_DAI = 500, BURN_MIN_DEP_DAI = 50;
+  var burnPool = null, burnUser = null, burnBusy = false, burnPresetId = "p62", burnDepStr = "200", burnSayMsg = "", burnSayKind = "", burnSayTx = "", privPingMs = null;
+  var BURN_MAX_DEP_DAI = 200, BURN_MIN_DEP_DAI = 50;
   var BURN_PRESETS = [
-    { id: "p120", gweiWan: 120, costDai: 395, estMin: 245, estMax: 300, label: "稳健档", sub: "120万 gwei · 封顶 395 DAI（含10%服务费）" },
-    { id: "p130", gweiWan: 130, costDai: 425, estMin: 265, estMax: 325, label: "推荐档", sub: "130万 gwei · 封顶 425 DAI（含10%服务费）" },
-    { id: "p140", gweiWan: 140, costDai: 460, estMin: 285, estMax: 350, label: "冲刺档", sub: "140万 gwei · 封顶 460 DAI（含10%服务费）" }
+    { id: "p40", gweiWan: 40, costDai: 130, estMin: 88, estMax: 108, label: "省钱档", sub: "40万 gwei · 封顶 130 DAI（含10%服务费）" },
+    { id: "p50", gweiWan: 50, costDai: 165, estMin: 110, estMax: 135, label: "推荐档", sub: "50万 gwei · 封顶 165 DAI（含10%服务费）" },
+    { id: "p62", gweiWan: 62, costDai: 200, estMin: 136, estMax: 168, label: "极限捡漏档", sub: "62万 gwei · 封顶 200 DAI（含10%服务费）" }
   ];
   var SEL = {
     bal: "0x70a08231",
@@ -972,11 +972,11 @@
 
   function curBurnPreset() {
     for (var i = 0; i < BURN_PRESETS.length; i++) if (BURN_PRESETS[i].id === burnPresetId) return BURN_PRESETS[i];
-    return BURN_PRESETS[1];
+    return BURN_PRESETS[2];
   }
   function burnMaxDepDai() {
     var m = Number(burnPool && burnPool.maxDepositDai);
-    return (isFinite(m) && m >= 100 && m <= 1000) ? Math.floor(m) : BURN_MAX_DEP_DAI;
+    return (isFinite(m) && m >= BURN_MIN_DEP_DAI && m <= BURN_MAX_DEP_DAI) ? Math.min(BURN_MAX_DEP_DAI, Math.floor(m)) : BURN_MAX_DEP_DAI;
   }
   function burnMaxDepWei() { return BigInt(burnMaxDepDai()) * 10n ** 18n; }
   function burnRemDepWei() {
@@ -1132,31 +1132,56 @@
     var curEpoch = sched ? Number(sched.currentEpoch || 0) : 0;
     var minStake = sched ? bi(sched.minimumStakeLgns) : 20000000000000n;
 
-    // 实时性价比红绿灯计算（500 LGNS 现值 + 拼车实耗 Gas × (1 + 10% 成功服务费)）
-    var lgns500Usd = 500 * lgnsPriceUsd;
-    var feeBpsNow = (sched && sched.feeBps !== undefined) ? Number(sched.feeBps) : 1000;
-    var estBatchGasDai = ((Number(lat.medWinGwei || 1202099) * 124000) / 1e9) * (1 + feeBpsNow / 10000);
-    var totalEstDai = lgns500Usd + estBatchGasDai;
+    // 方案 A 实时性价比 & 双重熔断雷达（fail-closed：仅当 sched 与 profitGuard.canLaunch === true 同时成立时开放入队，提现始终可用）
+    var pg = (bp && bp.profitGuard) || null;
+    var minProfitLim = pg && pg.minProfitDai ? Number(pg.minProfitDai) : 50;
+    var warnProfitLim = pg && pg.warnProfitDai ? Number(pg.warnProfitDai) : 60;
+    var maxCapGwei = pg && pg.maxPoolGasGwei ? Number(pg.maxPoolGasGwei) : 616332;
+    var guardCanLaunch = !!(pg && pg.canLaunch === true && sched);
+    var guardPaused = !guardCanLaunch;
+    var lgns500Usd = (pg && pg.lgns500CostDai !== null && pg.lgns500CostDai !== undefined) ? Number(pg.lgns500CostDai) : (500 * lgnsPriceUsd);
+    var daiBenchUsd = (pg && pg.daiChannelCostDai !== null && pg.daiChannelCostDai !== undefined) ? Number(pg.daiChannelCostDai) : 400;
     var estSoloFailDai = (Number(lat.maxSoloFailGwei || 911111) * 165749) / 1e9;
-    var radarTone = totalEstDai < 260 ? "good" : totalEstDai < 330 ? "mid" : "bad";
-    var saveDai = Math.max(0, 400 - totalEstDai).toFixed(0);
-    var radarLead = radarTone === "good"
-      ? (T("🟢 性价比充裕 · 省约") + " " + saveDai + " DAI")
-      : radarTone === "mid"
-        ? (T("🟡 利润收窄 · 仅省约") + " " + saveDai + " DAI")
-        : (T("🔴 逼近盈亏红线 · 约") + " " + totalEstDai.toFixed(0) + " DAI");
-    var radarDesc = radarTone === "good"
-      ? (T("按昨日中位拼车约") + " " + totalEstDai.toFixed(0) + " DAI " + T("换等价 400 DAI 算力"))
-      : radarTone === "mid"
-        ? (T("按昨日中位拼车约") + " " + totalEstDai.toFixed(0) + " DAI，" + T("请严控封顶价"))
-        : T("强烈建议观望或改走上方 DAI 00:00/12:00 通道！");
+    var radarTone = "mid", radarLead = "", radarDesc = "";
+    if (pg) {
+      if (guardCanLaunch) {
+        var np = Number(pg.estNetProfitDai || 0);
+        radarTone = np >= warnProfitLim ? "good" : "mid";
+        radarLead = (radarTone === "good" ? ("🟢 " + T("方案 A 可抢窗口 · 预估净省约 ")) : ("🟡 " + T("利润贴近红线 · 仅省约 "))) + np.toFixed(0) + " DAI";
+        radarDesc = T("预计出价 ") + fmtGweiWan(pg.plannedBidGwei) + " · 500 LGNS " + T("约") + " " + lgns500Usd.toFixed(0) + " DAI + " + T("Gas/费约") + " " + Number(pg.estGasFeeDai || 0).toFixed(0) + " DAI（" + T("对比 DAI 通道") + " " + daiBenchUsd.toFixed(0) + " DAI，" + T("低于") + " " + minProfitLim + " DAI " + T("自动停枪") + "）";
+      } else if (pg.reason === "gas_over_cap") {
+        radarTone = "bad";
+        radarLead = "🛡️ " + T("自动休眠保护中（0 扣费）· 对手超 200 DAI 封顶");
+        radarDesc = T("昨日中标 ") + fmtGweiWan(pg.latMedGwei) + " > " + T("本池 200 DAI 极限 ") + fmtGweiWan(maxCapGwei) + "，" + T("硬抢必败已自动停枪；建议改走 00:00/12:00 DAI 通道或等对手降温后自动开闸");
+      } else if (pg.reason === "low_profit") {
+        radarTone = "bad";
+        radarLead = "🛑 " + T("低利润自动熔断停枪（0 扣费）· 跌破 ") + minProfitLim + " DAI " + T("红线");
+        radarDesc = T("当前预估单号净省约 ") + (pg.estNetProfitDai !== null && pg.estNetProfitDai !== undefined ? Number(pg.estNetProfitDai).toFixed(1) : "0.0") + " DAI < " + minProfitLim + " DAI " + T("利润红线，已自动停枪保护本金，建议改走 00:00/12:00 DAI 通道或观望");
+      } else {
+        radarTone = "mid";
+        radarLead = "⚠️ " + T("链上币价校验中 · 暂缓开枪（0 扣费）");
+        radarDesc = T("待链上 LGNS 实时深池价格与排期校验通过后自动开放入队");
+      }
+    } else {
+      var feeBpsNow = (sched && sched.feeBps !== undefined) ? Number(sched.feeBps) : 1000;
+      var estBatchGasDai = ((Number(lat.medWinGwei || 1202099) * 246000) / 1e9) * (1 + feeBpsNow / 10000);
+      var totalEstDai = lgns500Usd + estBatchGasDai;
+      var saveDai = Math.max(0, daiBenchUsd - totalEstDai);
+      radarTone = Number(lat.medWinGwei || 1202099) * 0.95 > maxCapGwei || saveDai < minProfitLim ? "bad" : "mid";
+      radarLead = radarTone === "bad"
+        ? ("🛡️ " + T("自动休眠保护中（0 扣费）· 超 200 DAI 封顶或低于 50 DAI 利润线"))
+        : ("⚠️ " + T("链上币价校验中 · 暂缓开枪（0 扣费）"));
+      radarDesc = T("单钱包最高 200 DAI 封顶（约 ") + fmtGweiWan(maxCapGwei) + "），" + T("对手超价或净省低于 50 DAI 自动停枪 0 扣费");
+    }
 
     var heroCtaText = !account
       ? ("🔗 " + T("连接钱包 · 自查 4 项资格"))
-      : (!poolReady ? ("📋 " + T("查看 3 步参与流程与风险说明")) : ("⚡ " + T("前往第一步 · 存入押金入队")));
+      : (!poolReady ? ("📋 " + T("查看 3 步参与流程与风险说明")) : (guardPaused ? ("🛡️ " + T("查看熔断状态与提现管理")) : ("⚡ " + T("前往第一步 · 存入押金入队"))));
     var heroHintText = !poolReady
       ? T("合约正完成 L2 终审签章 · 当前可先查资格、查行情与下载核验开源签名器")
-      : (!account ? T("先连钱包核验老质押 ≥ 2 万与 7 天周期资格，零私钥上传") : T("钱包已连接 · 非锁窗随时可存入与全额秒提 DAI 押金"));
+      : (guardPaused
+        ? T("当前处于方案 A 自动熔断休眠期（0 扣费停枪），已有押金随时可全额秒提，对手降温且利润 ≥ 50 DAI 时自动开闸")
+        : (!account ? T("先连钱包核验老质押 ≥ 2 万与 7 天周期资格，零私钥上传") : T("钱包已连接 · 单钱包最高 200 DAI 封顶，非锁窗随时可存入与全额秒提")));
 
     // 4 项资格实测卡片
     var qHtml = "";
@@ -1218,16 +1243,18 @@
 
     var capBarHtml = '<div class="pwb-cap-bar' + (atCap ? " full" : "") + '">' +
       '<div class="pwb-cap-top">' +
-        '<b>🛡️ ' + T("单钱包建议限存（页面限额）：") + maxDepDai + ' DAI</b>' +
-        '<span>' + (account ? (T("还可存入 ") + '<b>' + f(remDepWei, 2) + ' DAI</b>') : (T("最高档封顶 ") + '460 DAI · ' + T("签名封顶硬顶 500 DAI"))) + '</span>' +
+        '<b>🛡️ ' + T("方案 A · 单钱包最高封顶：") + maxDepDai + ' DAI</b>' +
+        '<span>' + (account ? (T("还可存入 ") + '<b>' + f(remDepWei, 2) + ' DAI</b>') : (T("最高出价约 ") + fmtGweiWan(maxCapGwei) + ' · ' + T("利润低于 ") + minProfitLim + ' DAI ' + T("自动停枪"))) + '</span>' +
       '</div>' +
       '<div class="pwb-cap-prog"><i style="width:' + capPct.toFixed(1) + '%"></i></div>' +
       '<div class="pwb-cap-foot">' +
-        '<span>' + T("每号每 7 天仅限烧 1 次 500 LGNS，页面限存与单票签名封顶均以") + ' ' + maxDepDai + ' DAI ' + T("为上限；") + T("当前所选") + '「' + T(curPre.label) + '」' + T("实耗预计仅扣约") + ' ' + curPre.estMin + '–' + curPre.estMax + ' DAI，' + T("余款随时秒提") + '。</span>' +
+        '<span>' + T("单钱包押金与单票封顶均严格限制在") + ' ' + maxDepDai + ' DAI ' + T("以内；当前所选") + '「' + T(curPre.label) + '」' + T("实耗预计仅扣约") + ' ' + curPre.estMin + '–' + curPre.estMax + ' DAI，' + T("对手超价或净省跌破") + ' ' + minProfitLim + ' DAI ' + T("自动 0 扣费停枪，余款随时秒提") + '。</span>' +
         (account && poolReady && burnUser
-          ? (gapNeedWei > 0n
-            ? '<button type="button" class="pwb-cap-fill" id="pwb-fill-need" data-need="' + A.esc(fPlain(gapNeedWei)) + '">⚡ ' + T("一键补齐本档") + ' ' + f(gapNeedWei, 2) + ' DAI</button>'
-            : '<span class="pwb-cap-ok">✅ ' + T("池内押金已覆盖当前档位，无需多存") + '</span>')
+          ? (curPoolBal > maxDepWei
+            ? '<span class="pwb-cap-ok">ℹ️ ' + T("当前池内余额高于 200 DAI 封顶，可随时点下方全额提现") + '</span>'
+            : (gapNeedWei > 0n
+              ? '<button type="button" class="pwb-cap-fill" id="pwb-fill-need" data-need="' + A.esc(fPlain(gapNeedWei)) + '">⚡ ' + T("一键补齐本档") + ' ' + f(gapNeedWei, 2) + ' DAI</button>'
+              : '<span class="pwb-cap-ok">✅ ' + T("池内押金已覆盖当前档位，无需多存") + '</span>'))
           : '') +
       '</div>' +
     '</div>';
@@ -1268,7 +1295,7 @@
         '<div class="pwb-htop">' +
           '<div class="pw-hleft">' +
             '<span class="pwb-hico" aria-hidden="true">🔥</span>' +
-            '<div><h2>' + T("11:59 LGNS 销毁反垄断拼车") + '</h2><p class="pw-hsub">' + T("开源极窄 7702 聚合 · 零私钥上传 · 成功加收 10% 服务费 · 早退 50 户均摊仅约 8–9 DAI") + '</p></div>' +
+            '<div><h2>' + T("11:59 LGNS 销毁捡漏拼车（方案 A）") + '</h2><p class="pw-hsub">' + T("单号硬封顶 200 DAI · 利润跌破 50 DAI 自动停枪 · 零私钥上传 · 成功加收 10% 服务费") + '</p></div>' +
           '</div>' +
           '<div class="pwb-htop-r">' +
             '<span class="' + nodePillCls + '" id="pwb-node-ms">' + nodePillTxt + '</span>' +
@@ -1326,6 +1353,7 @@
       // ③ 极度清晰的「第一步、第二步、第三步」操作流
       '<section class="u2d-card pw-card pwb-steps" id="pwb-steps-sec">' +
         (!poolReady ? '<div class="pwb-prelaunch"><b>⏳ ' + T("拼车池合约正完成 L2 最终安全签章与主网部署") + '</b><p>' + T("合约已通过 Anubis 主网 eth_simulateV1 120 万 gwei 全量攻防验证；部署上线后本页将立即开放押金存入与 11:59 自动发车，目前可先用上方看板查行情、查资格、下载核验开源离线签名器。") + '</p></div>' : '') +
+        (poolReady && guardPaused ? '<div class="pwb-guard-box"><b>' + A.esc(radarLead) + '</b><p>' + A.esc(radarDesc) + '</p><p class="muted">' + T("本池采用方案 A 严格风控：仅在真能抢中且单号净省 ≥ ") + minProfitLim + T(" DAI 时才自动开闸收单发车；休眠期间不浪费一分 Gas，已有池内押金随时可一键全额提现。") + '</p></div>' : '') +
 
         '<div class="pwb-step">' +
           '<div class="pwb-shd"><span class="pwb-snum">' + T("第一步") + '</span><b>' + T("充入可随时秒提的 DAI Gas 押金，并选定个人封顶红线") + '</b></div>' +
@@ -1349,7 +1377,7 @@
             (poolReady
               ? ('<span>Pool: <a class="mono" href="#/scan/address/' + A.esc(bp.poolAddr) + '">' + A.short(bp.poolAddr) + '</a> · Delegate: <a class="mono" href="#/scan/address/' + A.esc(bp.delegateAddr) + '">' + A.short(bp.delegateAddr) + '</a></span>')
               : ('<span>' + T("合约源码已开源：contracts/AilgnsBurn7702Pool.sol（零存储 · 不可升级 · 无转币函数）") + '</span>')) +
-            '<span class="mono">Signer SHA256: ' + A.esc((bp && bp.signerSha256 ? bp.signerSha256 : "140faf17c32e0997").slice(0, 16)) + '…</span>' +
+            '<span class="mono">Signer SHA256: ' + A.esc((bp && bp.signerSha256 ? bp.signerSha256 : "c43bfa9547776511").slice(0, 16)) + '…</span>' +
           '</div>' +
           '<div class="pwb-acts">' +
             '<a class="pw-node-btn" id="pwb-dl-signer" href="' + A.esc(buildSignerHref()) + '" download="ailgns-7702-offline-signer.html">⬇️ ' + T("下载开源断网离线签名器 (.html)") + '</a>' +
@@ -1357,7 +1385,7 @@
           '</div>' +
           ticketStatusHtml +
           '<textarea id="pwb-ticket-inp" class="pwb-ta" rows="4" spellcheck="false" placeholder="' + T("在此粘贴离线签名器生成的授权票据 JSON（不含任何私钥；若误贴私钥将被浏览器本地立即拦截拒绝）") + '">' + A.esc(savedTa) + '</textarea>' +
-          '<button type="button" class="pwb-cta' + (poolReady ? '' : ' wait') + '" id="pwb-submit-ticket"' + (poolReady && !burnBusy ? '' : ' disabled') + '>✅ ' + (poolReady ? T("核验三重签名并加入 11:59 车队") : T("合约待部署 · 部署后开启入队")) + '</button>' +
+          '<button type="button" class="pwb-cta' + ((poolReady && !guardPaused) ? '' : ' wait') + '" id="pwb-submit-ticket"' + (poolReady && !guardPaused && !burnBusy ? '' : ' disabled') + '>' + (!poolReady ? ('✅ ' + T("合约待部署 · 部署后开启入队")) : (guardPaused ? ('🛡️ ' + T("当前处于自动熔断休眠期 · 暂不收单（0 扣费）")) : ('✅ ' + T("核验三重签名并加入 11:59 车队")))) + '</button>' +
         '</div>' +
 
         '<div class="pwb-step">' +
@@ -1377,7 +1405,7 @@
         '<div class="pwb-rhd"><b>⚠️ ' + T("风险披露与真实成功率 / 失败率说明（参与前必读）") + '</b></div>' +
         '<ol class="pwb-rlist">' +
           '<li><b>' + T("真实成功率、失败率与费率透明（绝不承诺包中）：") + '</b>' + T("近 5 日链上实测显示，散户单号直冲成功率仅 2.3%（昨日 0.0%）、失败率 97.7%，且单次失败常白烧 140–200 DAI。加入 30–55 户 7702 拼车团后，出价领先对手时首块预期成功率约 80%–95%，成功按实耗 Gas 加收 10% 平台服务费（严格不超签名封顶）；若对手出价压过我方封顶（失败率约 5%–20%，极端内卷期更高）触发满额早退，合约将在开闸后以 12 gwei 延迟验签按全队人数均摊极低早退 Gas（50 户每人约 8–9 DAI、10 户约 18–20 DAI，人数越少均摊越高，合约单户硬顶 115,000 gas × 发车气价，0% 服务费），未执行尾单与预检跳过单严格 0 扣费，余款 100% 保留可提。") + '</li>' +
-          '<li><b>' + T("Gas 持续内卷与收益倒挂风险：") + '</b>' + T("中标 Gas 近 5 日从 77 万涨至 120 万 gwei（每日涨幅约 10%–20%）。请务必参考上方红绿灯雷达设定封顶，一旦综合成本逼近 400 DAI 通道等价线，请果断放弃硬卷。") + '</li>' +
+          '<li><b>' + T("方案 A 双重停枪与收益保护机制：") + '</b>' + T("单钱包押金与单票封顶均严格控制在 200 DAI 以内（10% 费率下合约最高可支撑约 61.6 万 gwei，实耗约 88–165 DAI）；一旦对手中标气价超出本池封顶极限导致无法真抢中，或链上实时测算单号净省（对比 DAI 通道）跌破 50 DAI（40–60 DAI 红线），网站入队与新加坡发车引擎将同步自动休眠停枪（0 扣费），绝不盲目硬卷帮矿工打工。") + '</li>' +
           '<li><b>' + T("签完授权后至 11:59:05 前切勿动该钱包或转走 500 LGNS：") + '</b>' + T("期间若发其他交易导致 Nonce 变动，发车引擎会在 T-30s 自动跳过（0 扣费）；若通过 T-30s 预检后在开闸前最后几秒临阵转走 500 LGNS 或撤质押导致链上违约，合约将拦截并仅实扣该户产生的极低废气报销中继（0% 服务费），防止恶意刷干中继钱包。") + '</li>' +
           '<li><b>' + T("零私钥红线与新手慎用提醒：") + '</b>' + T("本站网页与服务器永不索要、永不接触私钥。离线签名器必须下载后彻底断网（开启飞行模式/拔网线）并在干净设备运行；若您不熟悉离线签名流程或电脑/手机安全不可控，请勿强行参与，直接参考上方战况看板避坑即可。") + '</li>' +
           '<li><b>' + T("EIP-7702 委托持续性与链上复查责任：") + '</b>' + T("EIP-7702 委托在链上具有持续性。本白名单合约仅含 burn500 单一函数、零存储、限定 15 秒窗口且无任何转币能力，发车引擎目标在确认终态后约 2–5 秒自动广播您的 nonce+1 解绑签名；但受链上拥堵或 Nonce 异常影响不能做绝对瞬时保证，请发车后务必点击上方「一键核验 EOA 纯净度」确认 eth_getCode == 0x。") + '</li>' +
@@ -1640,7 +1668,7 @@
       if (tabBtn) { switchPwTab(tabBtn.getAttribute("data-pwtab")); return; }
       var bpre = e.target.closest("[data-bpre]");
       if (bpre) {
-        burnPresetId = bpre.getAttribute("data-bpre") || "p130";
+        burnPresetId = bpre.getAttribute("data-bpre") || "p61";
         var wantWei = BigInt(curBurnPreset().costDai) * 10n ** 18n;
         var curP = (burnUser && burnUser.poolBal) ? burnUser.poolBal : 0n;
         var remW = burnRemDepWei();
@@ -1885,12 +1913,18 @@
     function paintAdmin(d) {
       var box = document.getElementById("pwb-adm-body"); if (!box) return;
       clearInterval(admAgeTimer);
-      var p = d.pool || null, hb = d.hb || null, capInfo = d.capacity || null, sched = d.schedule || {};
+      var p = d.pool || null, hb = d.hb || null, capInfo = d.capacity || null, sched = d.schedule || {}, pg = d.profitGuard || null;
       var poolErr = (p && p.rpcError) ? String(p.rpcError) : (!p ? "合约未就绪或链上暂不可读" : "");
       var hbV = computeHbView(d);
 
       var maxU = capInfo ? Number(capInfo.maxUsers || 0) : 0;
-      var refGwei = capInfo ? Number(capInfo.refGwei || 1202099) : 1202099;
+      var refGwei = capInfo ? Number(capInfo.refGwei || 616332) : 616332;
+      var pgTone = !pg ? "warn" : (pg.canLaunch ? (Number(pg.estNetProfitDai || 0) >= Number(pg.warnProfitDai || 60) ? "ok" : "warn") : "bad");
+      var pgSummary = !pg
+        ? "⚠️ 方案 A 利润熔断状态暂不可读"
+        : (pg.canLaunch
+          ? ("🟢 方案 A 可抢窗口 · 预估出价 " + fmtGweiWan(pg.plannedBidGwei) + " · 单号净省约 " + Number(pg.estNetProfitDai || 0).toFixed(1) + " DAI（≥ " + Number(pg.minProfitDai || 50) + " DAI 红线）")
+          : ("🛡️ 方案 A 自动停枪休眠（0 扣费）· " + String(pg.reasonText || "")));
       var tiersHtml = (capInfo && capInfo.tiers) ? capInfo.tiers.map(function (tr) {
         var okT = tr.shortfallDai <= 0;
         return '<span class="pwb-atier ' + (okT ? "ok" : "") + '">' + tr.users + ' 户需 ' + Math.ceil(tr.needDai) + ' DAI' + (okT ? " ✓" : ("（差 " + Math.ceil(tr.shortfallDai) + "）")) + '</span>';
@@ -1981,7 +2015,15 @@
             '<span>待上报 Outbox：<b>' + Number(hb.pendingOutbox || 0) + '</b></span>' +
             '<span>早退结算气价：<b>' + Number(hb.settleGwei || 12) + ' gwei</b></span>' +
             '<span>自动报销：<b>' + (hb.autoClaimEnabled === false ? "已关闭" : ("≥ " + n2(hb.autoClaimMinDai || 5) + " DAI")) + '</b></span>' +
+            '<span>方案 A 红线：' + ((hb.maxDepositDai == null || hb.minProfitDai == null)
+              ? '<b class="bad-txt">未上报（引擎待升级）</b>'
+              : ((Number(hb.maxDepositDai) !== Number(d.maxDepositDai || 200) || Number(hb.minProfitDai) !== Number(d.minProfitDai || 50))
+                ? ('<b class="bad-txt">⚠️ 配置偏差（引擎 ' + Number(hb.maxDepositDai) + '/' + Number(hb.minProfitDai) + ' ≠ 网站 ' + Number(d.maxDepositDai || 200) + '/' + Number(d.minProfitDai || 50) + '）</b>')
+                : ('<b class="ok-txt">封顶 ' + Number(hb.maxDepositDai) + ' DAI · 净省 ≥ ' + Number(hb.minProfitDai) + ' DAI ✓</b>'))) + '</span>' +
           '</div>') : '') +
+          '<div class="pwb-adm-guard ' + pgTone + '"><b>' + A.esc(pgSummary) + '</b>' +
+            (pg && pg.daiChannelCostDai !== null ? ('<span>500 LGNS 约 ' + Number(pg.lgns500CostDai || 0).toFixed(1) + ' DAI · DAI 通道基准 ' + Number(pg.daiChannelCostDai || 400).toFixed(0) + ' DAI · 200 DAI 最高气价 ' + fmtGweiWan(pg.maxPoolGasGwei) + ' · 利润死线气价 ' + fmtGweiWan(pg.profitMaxGasGwei) + '</span>') : '') +
+          '</div>' +
         '</section>' +
 
         // 2) 四大资金与承载力核心 KPI 卡
@@ -2010,7 +2052,7 @@
             '<span class="pwb-ak-l">🏦 客户押金池 & 链上守恒核验</span>' +
             '<b class="pwb-ak-v">' + (!poolErr && p.totalUserBalancesDai !== undefined ? n2(p.totalUserBalancesDai) + ' DAI' : '—') + '</b>' +
             '<p class="pwb-ak-s">合约实持：<b>' + (!poolErr && p.poolDai !== undefined ? n2(p.poolDai) + ' DAI' : '—') + '</b> · ' + invHtml + '</p>' +
-            '<p class="pwb-ak-s muted">单户页面/签名上限：<b>' + Number(d.maxDepositDai || 500) + ' DAI</b> · 锁窗：' + lockHtml + '</p>' +
+            '<p class="pwb-ak-s muted">单户页面/签名上限：<b>' + Number(d.maxDepositDai || 200) + ' DAI</b> · 锁窗：' + lockHtml + '</p>' +
           '</div>' +
         '</section>' +
 

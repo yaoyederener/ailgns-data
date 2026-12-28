@@ -6,6 +6,7 @@ import fcntl
 import json
 import logging
 import os
+import re
 import sqlite3
 import time
 import urllib.parse
@@ -35,12 +36,31 @@ LGNS_ADDR = "0x4D1D808a081FdAc440703b3765FC61f8028C06B8"
 LEDGER_ADDR = "0x9E68F61E2615cc1D2C4a2D0026bFc1EBFdf68C1b"
 GATE_ADDR = "0xb975Fd9B03fF440d6a43a52A7F072154CB520a4B"
 CLOCK_ADDR = "0x6C5352E15A8327C3F44898FE220100Edc2989C58"
+LGNS_DAI_POOL_ADDR = "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0"
 FIXED_LGNS = 500_000_000_000
 MAX_BATCH_SIZE = 55
 MAX_BILLED_GAS = 295_000
+EST_ACTUAL_WIN_GAS = 246_000  # 保守估算单户实耗气（覆盖未预授 LGNS 的 7702 首单用户实耗约 24.6 万 gas，预授用户约 20 万 gas 净省更多）
 HARD_MAX_GAS_PRICE_WEI = 3_000_000 * 10**9
+MAX_SUBMIT_GAS_PRICE_WEI = 650_000 * 10**9  # 方案 A：200 DAI 封顶对应最高提交气价 65 万 gwei（10% 费率下合约实际封顶约 61.6 万 gwei）
+HARD_MAX_DEPOSIT_DAI = 200
+HARD_MAX_DEPOSIT_CENTS = HARD_MAX_DEPOSIT_DAI * 100
+HARD_MAX_TOTAL_COST_WEI = HARD_MAX_DEPOSIT_DAI * 10**18
+DEFAULT_MIN_PROFIT_CENTS = 5_000
+MIN_PROFIT_FLOOR_CENTS = 4_000  # 硬下限 40.00 DAI（严禁穿透 40–60 DAI 红线）
+MAX_PROFIT_CEIL_CENTS = 35_000
+HARD_MAX_FEE_BPS = 2_000
+MIN_DAI_RATE_BPS = 10_000
+MAX_DAI_RATE_BPS = 100_000
+MIN_LGNS_POWER_RATE_WEI = 10**17
+MAX_LGNS_POWER_RATE_WEI = 100 * 10**18
+MIN_DEX_DAI_WEI = 50_000 * 10**18
+MIN_DEX_LGNS_9 = 50_000 * 10**9
 HARD_MAX_BATCH_GAS_LIMIT = 17_500_000
 REPORT_CHUNK_SIZE = 12  # 单次上报最多 12 户，体积远低于 32KB API 限制
+_STRICT_DAI_RE = re.compile(r"^(\d{1,3})(?:\.(\d{1,2}))?$")
+_U256_WORD_RE = re.compile(r"^0x[0-9a-fA-F]{64}$")
+_QTY_HEX_RE = re.compile(r"^0x[0-9a-fA-F]+$")
 
 # ---------- Runtime Config ----------
 LOCAL_HTTP_RPC = os.getenv("ANUBIS_LOCAL_HTTP", "http://127.0.0.1:8557")
@@ -64,10 +84,64 @@ STATE_DB = os.getenv("BURN7702_STATE_DB", _DEFAULT_DB)
 
 GAS_BUFFER_BPS = int(os.getenv("BURN7702_GAS_BUFFER_BPS", "10500"))        # 相对昨日中位上浮 5%
 FLOOR_BPS = int(os.getenv("BURN7702_FLOOR_BPS", "9500"))                   # 低于昨日中位 95% 的低价票剔除，防拖垮全车出价
-MIN_COMPETITIVE_GWEI = int(os.getenv("BURN7702_MIN_COMPETITIVE_GWEI", "500000"))  # 最低 50 万 gwei 竞价底线
+MIN_COMPETITIVE_GWEI = int(os.getenv("BURN7702_MIN_COMPETITIVE_GWEI", "200000"))  # 方案 A：最低 20 万 gwei 捡漏底线
 MAX_MAINT_GWEI = int(os.getenv("BURN7702_MAX_MAINT_GWEI", "50000"))        # bind/revoke 维护交易动态出价上限（5 万 gwei）
 SETTLE_GWEI = int(os.getenv("BURN7702_SETTLE_GWEI", "12"))
 SETTLE_GAS_PRICE_WEI = SETTLE_GWEI * 10**9
+
+
+def _parse_dai_value_cents(raw_val: Any, min_cents: int, max_cents: int) -> Optional[int]:
+    """与 API 完全一致的严格十进制整数美分解析器（拒绝科学计数、超 2 位小数与越界值）。"""
+    if raw_val is None or isinstance(raw_val, bool):
+        return None
+    raw = str(raw_val).strip()
+    m = _STRICT_DAI_RE.fullmatch(raw)
+    if not m:
+        return None
+    whole = int(m.group(1))
+    frac = int((m.group(2) or "").ljust(2, "0"))
+    cents = whole * 100 + frac
+    if cents < min_cents or cents > max_cents:
+        return None
+    return cents
+
+
+def _parse_strict_dai_cents(env_name: str, default_cents: int, min_cents: int, max_cents: int) -> Tuple[int, float, int]:
+    raw = os.getenv(env_name, "").strip()
+    if raw == "":
+        cents = default_cents
+    else:
+        parsed = _parse_dai_value_cents(raw, min_cents, max_cents)
+        if parsed is None:
+            log.warning("Invalid %s=%r; falling back to %.2f DAI", env_name, raw, default_cents / 100.0)
+            cents = default_cents
+        else:
+            cents = parsed
+    return cents, cents / 100.0, cents * 10**16
+
+
+def _parse_u256_word(val: Any, label: str) -> int:
+    if not isinstance(val, str) or not _U256_WORD_RE.fullmatch(val):
+        raise ValueError(f"{label} invalid 32-byte ABI uint256 word: {str(val)[:32]!r}")
+    return int(val, 16)
+
+
+def _parse_qty_hex(val: Any, label: str) -> int:
+    if not isinstance(val, str) or not _QTY_HEX_RE.fullmatch(val):
+        raise ValueError(f"{label} invalid hex quantity: {str(val)[:32]!r}")
+    return int(val, 16)
+
+
+_MAX_DEP_CENTS_RAW, _MAX_DEP_DAI_RAW, _MAX_COST_WEI_RAW = _parse_strict_dai_cents(
+    "BURN7702_MAX_DEPOSIT_DAI", HARD_MAX_DEPOSIT_CENTS, 5_000, HARD_MAX_DEPOSIT_CENTS
+)
+MAX_DEPOSIT_CENTS = min(_MAX_DEP_CENTS_RAW, HARD_MAX_DEPOSIT_CENTS)
+MAX_DEPOSIT_DAI = min(_MAX_DEP_DAI_RAW, float(HARD_MAX_DEPOSIT_DAI))
+MAX_TOTAL_COST_WEI = min(_MAX_COST_WEI_RAW, HARD_MAX_TOTAL_COST_WEI)
+
+MIN_PROFIT_CENTS, MIN_PROFIT_DAI, MIN_PROFIT_WEI = _parse_strict_dai_cents(
+    "BURN7702_MIN_PROFIT_DAI", DEFAULT_MIN_PROFIT_CENTS, MIN_PROFIT_FLOOR_CENTS, MAX_PROFIT_CEIL_CENTS
+)
 
 
 def _parse_auto_claim_min() -> Tuple[bool, float, int]:
@@ -131,6 +205,8 @@ SEL_BURN_EPOCH = keccak(b"burnEpochOf(address)")[:4]
 SEL_CUR_DAY = keccak(b"currentDay()")[:4]
 SEL_DAY_START = keccak(b"dayStart(uint256)")[:4]
 SEL_OPENS_AFTER = keccak(b"DAILY_OPENS_AFTER()")[:4]
+SEL_DAI_RATE_BPS = bytes.fromhex("be7f8c68")
+SEL_LGNS_POWER_RATE = keccak(b"lgnsPowerRate()")[:4]
 
 TOPIC_ORDER_EXECUTED = "0x" + keccak(b"OrderExecuted(uint256,address,bool,uint256,uint256)").hex()
 TOPIC_ORDER_SKIPPED = "0x" + keccak(b"OrderSkipped(uint256,address,uint8)").hex()
@@ -855,8 +931,9 @@ def parse_ticket_strict(
     s_int = int(is_str, 16)
     if v not in (27, 28) or r_int <= 0 or r_int >= SECP256K1_N or s_int <= 0 or s_int > SECP256K1_HALF_N:
         raise ValueError("bad intent v/r/s or high-S")
-    if max_gp <= 0 or max_cost <= 0 or max_fee_bps < 0 or max_fee_bps > 2000 or i_nonce < 0 or i_nonce >= (1 << 256):
-        raise ValueError("intent uint out of range")
+    effective_hard_cost_cap = min(MAX_TOTAL_COST_WEI, HARD_MAX_TOTAL_COST_WEI)
+    if max_gp <= 0 or max_gp > MAX_SUBMIT_GAS_PRICE_WEI or max_cost <= 0 or max_cost > effective_hard_cost_cap or max_fee_bps < 0 or max_fee_bps > HARD_MAX_FEE_BPS or i_nonce < 0 or i_nonce >= (1 << 256):
+        raise ValueError("intent uint out of Option A range")
 
     r_bytes = r_int.to_bytes(32, "big")
     s_bytes = s_int.to_bytes(32, "big")
@@ -1274,6 +1351,8 @@ class Burn7702Engine:
             "lastClaimTx": self.last_claim_tx,
             "lastClaimDai": self.last_claim_dai,
             "lastClaimAt": self.last_claim_at,
+            "maxDepositDai": int(MAX_DEPOSIT_DAI),
+            "minProfitDai": MIN_PROFIT_DAI,
         }
         try:
             r = await self.api.post(API_BASE, headers=self._api_headers(), json=payload, timeout=5.0)
@@ -1651,10 +1730,18 @@ class Burn7702Engine:
                 if status == "claiming":
                     if open_ts > 0 and now > open_ts + 25:
                         log.warning("Day %d stuck in claiming past open window; closing empty.", day)
+                        claim_skips = list(snap.get("skippedResults", []))
+                        seen_sk = {str(x.get("user") or "").lower() for x in claim_skips if isinstance(x, dict)}
+                        for cu in snap.get("claimedUsers", []):
+                            cu_l = str(cu or "").lower()
+                            if cu_l and cu_l not in seen_sk:
+                                seen_sk.add(cu_l)
+                                claim_skips.append(_mk_skip(day, cu_l, 95, "认领阶段中断未发车（0 扣费）", False))
+                        self.store.release_day_revokes(day)
                         self.store.commit_settlement_and_outbox(
                             day,
                             {"day": day, "submitted": 0, "won": 0, "gasPriceGwei": 0, "totalChargedWei": "0", "totalChargedDai": 0.0, "execTx": "", "note": "认领阶段中断未发车（0 扣费）"},
-                            snap.get("skippedResults", []),
+                            claim_skips,
                             target_open_ts=open_ts,
                         )
                     continue
@@ -1946,8 +2033,77 @@ class Burn7702Engine:
         except Exception:
             pass
 
+    async def _fetch_public_guard_context(self) -> Tuple[Optional[int], int]:
+        """重试拉取公开战报中位气价与 API 利润红线（3 次短重试 + 24h 本地缓存兜底；彻底不可用时返回 None 触发 fail-closed，绝不误报对手超价）。"""
+        api_min_profit_cents = MIN_PROFIT_CENTS
+        for attempt in range(3):
+            try:
+                pub = await self.api.get(API_BASE, timeout=4.0)
+                if pub.status_code == 200:
+                    pj = pub.json()
+                    m_raw = (pj.get("battle") or {}).get("latest", {}).get("medWinGwei")
+                    m = int(float(m_raw or 0))
+                    api_mp = _parse_dai_value_cents(pj.get("minProfitDai"), MIN_PROFIT_FLOOR_CENTS, MAX_PROFIT_CEIL_CENTS)
+                    if api_mp is not None:
+                        api_min_profit_cents = max(MIN_PROFIT_CENTS, api_mp)
+                    if m > 0:
+                        self.store.set_meta("last_med_win_gwei", str(m))
+                        self.store.set_meta("last_med_win_ts", str(int(time.time())))
+                        self.store.set_meta("last_api_min_profit_cents", str(api_min_profit_cents))
+                        return m, api_min_profit_cents
+            except Exception as e:
+                log.warning("Public battle fetch attempt %d/3 failed: %s", attempt + 1, e)
+            if attempt < 2:
+                await asyncio.sleep(0.5)
+        try:
+            cached_m = int(self.store.get_meta("last_med_win_gwei", "0") or "0")
+            cached_ts = int(self.store.get_meta("last_med_win_ts", "0") or "0")
+            cached_mp = int(self.store.get_meta("last_api_min_profit_cents", str(MIN_PROFIT_CENTS)) or str(MIN_PROFIT_CENTS))
+            if cached_m > 0 and cached_ts > 0 and (int(time.time()) - cached_ts) <= 86400:
+                log.warning("Using cached med_win_gwei=%d (age=%ds) after API retries failed", cached_m, int(time.time()) - cached_ts)
+                return cached_m, max(MIN_PROFIT_CENTS, min(MAX_PROFIT_CEIL_CENTS, cached_mp))
+        except Exception:
+            pass
+        return None, api_min_profit_cents
+
+    async def _read_pinned_market_snapshot(self, pool_addr: str, fast: bool = False) -> Tuple[int, int, int, int, int, str]:
+        """在同一确定性区块高度原子读取 live_fee_bps、PowerLedger 倍率与 LGNS/DAI 深池双储备，严格校验 32 字节 ABI 与合理区间。"""
+        if fast:
+            blk_raw = (await self.rpc.read_batch_fast([("eth_blockNumber", [])], timeout_sec=1.5))[0]
+        else:
+            blk_raw = await self.rpc.call_one("eth_blockNumber", [], prefer_local=False)
+        blk_num = _parse_qty_hex(blk_raw, "eth_blockNumber")
+        if blk_num <= 0:
+            raise ValueError("invalid blockNumber <= 0")
+        blk_tag = hex(blk_num)
+        p_dex = LGNS_DAI_POOL_ADDR[2:].lower().rjust(64, "0")
+        m_calls: List[Tuple[str, list]] = [
+            ("eth_call", [{"to": pool_addr, "data": "0x" + SEL_FEE_BPS.hex()}, blk_tag]),
+            ("eth_call", [{"to": LEDGER_ADDR, "data": "0x" + SEL_DAI_RATE_BPS.hex()}, blk_tag]),
+            ("eth_call", [{"to": LEDGER_ADDR, "data": "0x" + SEL_LGNS_POWER_RATE.hex()}, blk_tag]),
+            ("eth_call", [{"to": DAI_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + p_dex}, blk_tag]),
+            ("eth_call", [{"to": LGNS_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + p_dex}, blk_tag]),
+        ]
+        res = await (self.rpc.read_batch_fast(m_calls, timeout_sec=1.8) if fast else self.rpc.read_batch(m_calls, prefer_local=False))
+        if len(res) != 5:
+            raise ValueError(f"market batch len mismatch: {len(res)} != 5")
+        fee_bps = _parse_u256_word(res[0], "feeBps")
+        dai_rate_bps = _parse_u256_word(res[1], "daiRateBps")
+        lgns_power_rate_wei = _parse_u256_word(res[2], "lgnsPowerRate")
+        dex_dai_wei = _parse_u256_word(res[3], "dexDai")
+        dex_lgns_9 = _parse_u256_word(res[4], "dexLgns")
+        if fee_bps > HARD_MAX_FEE_BPS:
+            raise ValueError(f"feeBps out of range: {fee_bps}")
+        if dai_rate_bps < MIN_DAI_RATE_BPS or dai_rate_bps > MAX_DAI_RATE_BPS:
+            raise ValueError(f"daiRateBps out of range: {dai_rate_bps}")
+        if lgns_power_rate_wei < MIN_LGNS_POWER_RATE_WEI or lgns_power_rate_wei > MAX_LGNS_POWER_RATE_WEI:
+            raise ValueError(f"lgnsPowerRate out of range: {lgns_power_rate_wei}")
+        if dex_dai_wei < MIN_DEX_DAI_WEI or dex_lgns_9 < MIN_DEX_LGNS_9:
+            raise ValueError(f"DEX pool depth below floor: dai={dex_dai_wei} lgns={dex_lgns_9}")
+        return fee_bps, dai_rate_bps, lgns_power_rate_wei, dex_dai_wei, dex_lgns_9, blk_tag
+
     async def execute_round(self, probe: Dict[str, Any]):
-        """单日发车完整流水线（严格一致日核验 -> 认领 -> 预解析与竞价防毒化 -> 绑定核验 -> 精准开闸发车 -> 对账解绑）。"""
+        """单日发车完整流水线（严格一致日核验 -> 认领 -> 锁块行情与防毒化熔断 -> 绑前复核 -> 精准开闸发车 -> 对账解绑）。"""
         sched = probe["schedule"]
         day = int(sched["targetDay"])
         open_ts = int(sched["targetOpenTs"])
@@ -1986,8 +2142,9 @@ class Burn7702Engine:
             sched = claimed["schedule"]
             open_ts = int(sched["targetOpenTs"])
             raw_tickets = claimed["tickets"]
-            # 收到响应立即落盘原始票据快照，避免后续链上预检抛错导致远端认领失联
-            self.store.save_run(day, "claiming", open_ts, snapshot={"claimId": claim_id, "poolAddr": pool_addr, "rawTicketCount": len(raw_tickets)})
+            # 收到响应立即落盘原始票据用户名单，避免后续链上预检抛错或崩溃导致远端认领失联卡死在 claimed
+            claimed_users = [str(x.get("user") or "").lower() for x in raw_tickets if isinstance(x, dict) and x.get("user")]
+            self.store.save_run(day, "claiming", open_ts, snapshot={"claimId": claim_id, "poolAddr": pool_addr, "rawTicketCount": len(raw_tickets), "claimedUsers": claimed_users})
 
         if not raw_tickets:
             log.info("Day %d has 0 claimed tickets.", day)
@@ -2025,48 +2182,155 @@ class Burn7702Engine:
                 await self.flush_outbox()
             return
 
-        # 3) 链上全量预检（含 live feeBps、老质押、LGNS 余额、周期、池内押金 >= maxTotalCostWei、EOA code 与 Nonce 对齐）
-        calls: List[Tuple[str, list]] = [
-            ("eth_call", [{"to": pool_addr, "data": "0x" + SEL_FEE_BPS.hex()}, "latest"]),
-        ]
-        for pt in parsed:
-            p_u = pt["user"][2:].rjust(64, "0")
-            calls.extend([
-                ("eth_call", [{"to": GATE_ADDR, "data": "0x" + SEL_STAKE_OF.hex() + p_u}, "latest"]),
-                ("eth_call", [{"to": LGNS_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + p_u}, "latest"]),
-                ("eth_call", [{"to": GATE_ADDR, "data": "0x" + SEL_BURN_EPOCH.hex() + p_u}, "latest"]),
-                ("eth_call", [{"to": pool_addr, "data": "0x" + SEL_POOL_BAL.hex() + p_u}, "latest"]),
-                ("eth_getTransactionCount", [pt["user"], "latest"]),
-                ("eth_getCode", [pt["user"], "latest"]),
-            ])
-        onchain = await self.rpc.read_batch(calls, prefer_local=False)
-        live_fee_bps = int(onchain[0], 16)
+        # 提前定义零扣费停枪落库函数：任何行情/预检/熔断异常统一进入可恢复的 0 扣费 skipped(95) 终态，绝不让 KV 票据卡死在 claimed！
+        async def _abort_round_zero_cost(stop_note: str, targets: Optional[List[Dict[str, Any]]] = None):
+            log.info("Day %d Option-A circuit-breaker STOP (0 cost): %s", day, stop_note)
+            if DRY_RUN:
+                return
+            stop_list = parsed if targets is None else targets
+            seen_u = {str(x.get("user") or "").lower() for x in skipped_results}
+            for pt_s in stop_list:
+                if pt_s["user"] not in seen_u:
+                    seen_u.add(pt_s["user"])
+                    skipped_results.append(_mk_skip(day, pt_s["user"], 95, stop_note, bool(pt_s.get("obs_clean", False))))
+            self.store.release_day_revokes(day)
+            self.store.commit_settlement_and_outbox(day, _mk_empty_run(day, stop_note), skipped_results, target_open_ts=open_ts)
+            await self.flush_outbox()
+
+        # 2.5) 先拉取战报中位气价与网站端利润红线（置于 RPC 批读前缩短预检至 bind 窗口，并取两端更严格的红线）
+        med_win_gwei, eff_min_profit_cents = await self._fetch_public_guard_context()
+        eff_min_profit_dai = eff_min_profit_cents / 100.0
+        eff_min_profit_wei = eff_min_profit_cents * 10**16
+        if med_win_gwei is None:
+            await _abort_round_zero_cost("战报中位气价接口不可用，触发安全停枪（0 扣费）")
+            return
+
+        # 3) 同一确定性区块快照原子预检（先固定 eth_blockNumber，全部 5 + 6*N 项共享同一区块号，严校验长度与 32 字节 ABI）
+        p_dex = LGNS_DAI_POOL_ADDR[2:].lower().rjust(64, "0")
+        exp_batch_len = 5 + 6 * len(parsed)
+        onchain: Optional[List[Any]] = None
+        live_fee_bps = dai_rate_bps = lgns_power_rate_wei = dex_dai_wei = dex_lgns_9 = 0
+        precheck_err = ""
+        for pre_try in range(3):
+            try:
+                blk_raw = await self.rpc.call_one("eth_blockNumber", [], prefer_local=False)
+                blk_num = _parse_qty_hex(blk_raw, "eth_blockNumber")
+                if blk_num <= 0:
+                    raise ValueError("eth_blockNumber <= 0")
+                blk_tag = hex(blk_num)
+                calls: List[Tuple[str, list]] = [
+                    ("eth_call", [{"to": pool_addr, "data": "0x" + SEL_FEE_BPS.hex()}, blk_tag]),
+                    ("eth_call", [{"to": LEDGER_ADDR, "data": "0x" + SEL_DAI_RATE_BPS.hex()}, blk_tag]),
+                    ("eth_call", [{"to": LEDGER_ADDR, "data": "0x" + SEL_LGNS_POWER_RATE.hex()}, blk_tag]),
+                    ("eth_call", [{"to": DAI_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + p_dex}, blk_tag]),
+                    ("eth_call", [{"to": LGNS_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + p_dex}, blk_tag]),
+                ]
+                for pt in parsed:
+                    p_u = pt["user"][2:].rjust(64, "0")
+                    calls.extend([
+                        ("eth_call", [{"to": GATE_ADDR, "data": "0x" + SEL_STAKE_OF.hex() + p_u}, blk_tag]),
+                        ("eth_call", [{"to": LGNS_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + p_u}, blk_tag]),
+                        ("eth_call", [{"to": GATE_ADDR, "data": "0x" + SEL_BURN_EPOCH.hex() + p_u}, blk_tag]),
+                        ("eth_call", [{"to": pool_addr, "data": "0x" + SEL_POOL_BAL.hex() + p_u}, blk_tag]),
+                        ("eth_getTransactionCount", [pt["user"], blk_tag]),
+                        ("eth_getCode", [pt["user"], blk_tag]),
+                    ])
+                cand = await self.rpc.read_batch(calls, prefer_local=False)
+                if len(cand) != exp_batch_len:
+                    raise ValueError(f"precheck batch len {len(cand)} != {exp_batch_len}")
+                c_fee = _parse_u256_word(cand[0], "feeBps")
+                c_drb = _parse_u256_word(cand[1], "daiRateBps")
+                c_lpr = _parse_u256_word(cand[2], "lgnsPowerRate")
+                c_dai = _parse_u256_word(cand[3], "dexDai")
+                c_lgn = _parse_u256_word(cand[4], "dexLgns")
+                # 校验全部用户 6 元组返回格式完好
+                for idx in range(len(parsed)):
+                    b0 = 5 + idx * 6
+                    _parse_u256_word(cand[b0 + 0], "stakeOf")
+                    _parse_u256_word(cand[b0 + 1], "lgnsBal")
+                    _parse_u256_word(cand[b0 + 2], "burnEpoch")
+                    _parse_u256_word(cand[b0 + 3], "poolBal")
+                    _parse_qty_hex(cand[b0 + 4], "userNonce")
+                    if not isinstance(cand[b0 + 5], str) or not cand[b0 + 5].startswith("0x"):
+                        raise ValueError("userCode invalid hex")
+                onchain = cand
+                live_fee_bps, dai_rate_bps, lgns_power_rate_wei, dex_dai_wei, dex_lgns_9 = c_fee, c_drb, c_lpr, c_dai, c_lgn
+                break
+            except Exception as e:
+                precheck_err = str(e)
+                log.warning("Day %d pinned precheck attempt %d/3 failed: %s", day, pre_try + 1, precheck_err)
+                if pre_try < 2 and (open_ts <= 0 or time.time() < open_ts - 16.0):
+                    await asyncio.sleep(0.6)
+                else:
+                    break
+
+        if onchain is None:
+            for pt in parsed:
+                pt["obs_clean"] = False
+            await _abort_round_zero_cost("链上行情或预检快照读取异常，触发安全停枪（0 扣费）")
+            return
+
         min_stake = int(sched["minimumStakeLgns"])
         cur_epoch = int(sched["currentEpoch"])
         exp_deleg_code = "0xef0100" + del_addr[2:].lower()
 
-        # 读取近期战报中位 Gas 计算抗毒化竞价底线（同时保证 target_gp_wei >= competitive_floor_wei）
-        med_win_gwei = FALLBACK_MED_GWEI
-        try:
-            pub = await self.api.get(API_BASE)
-            if pub.status_code == 200:
-                pj = pub.json()
-                m = int(float((pj.get("battle") or {}).get("latest", {}).get("medWinGwei") or 0))
-                if m > 0:
-                    med_win_gwei = m
-        except Exception:
-            pass
+        # 记录各户链上 EOA 纯净度供熔断报告使用
+        for idx, pt in enumerate(parsed):
+            base_pre = 5 + idx * 6
+            pt["obs_clean"] = (str(onchain[base_pre + 5]).lower() == "0x")
+
+        if (
+            live_fee_bps > HARD_MAX_FEE_BPS
+            or dai_rate_bps < MIN_DAI_RATE_BPS
+            or dai_rate_bps > MAX_DAI_RATE_BPS
+            or lgns_power_rate_wei < MIN_LGNS_POWER_RATE_WEI
+            or lgns_power_rate_wei > MAX_LGNS_POWER_RATE_WEI
+            or dex_dai_wei < MIN_DEX_DAI_WEI
+            or dex_lgns_9 < MIN_DEX_LGNS_9
+        ):
+            await _abort_round_zero_cost("链上实时 LGNS 币价、池深或算力倍率越界，触发安全停枪（0 扣费）")
+            return
+
+        effective_hard_cost_cap = min(MAX_TOTAL_COST_WEI, HARD_MAX_TOTAL_COST_WEI)
+        expected_power_wei = (FIXED_LGNS * lgns_power_rate_wei) // 10**9
+        dai_channel_cost_wei = (expected_power_wei * 10_000) // dai_rate_bps
+        lgns_500_cost_wei = (FIXED_LGNS * dex_dai_wei) // dex_lgns_9
+        max_pool_gas_wei = (effective_hard_cost_cap * 10_000) // (MAX_BILLED_GAS * (10_000 + live_fee_bps))
+        cap_bid_limit_wei = min(max_pool_gas_wei, MAX_SUBMIT_GAS_PRICE_WEI)
+        profit_gas_budget_wei = max(0, dai_channel_cost_wei - lgns_500_cost_wei - eff_min_profit_wei)
+        profit_max_gas_wei = (profit_gas_budget_wei * 10_000) // (EST_ACTUAL_WIN_GAS * (10_000 + live_fee_bps))
+        effective_max_bid_wei = min(cap_bid_limit_wei, profit_max_gas_wei)
         competitive_floor_wei = max(MIN_COMPETITIVE_GWEI * 10**9, (med_win_gwei * 10**9 * FLOOR_BPS) // 10_000)
-        target_gp_wei = max(competitive_floor_wei, min((med_win_gwei * 10**9 * GAS_BUFFER_BPS) // 10_000, HARD_MAX_GAS_PRICE_WEI))
+
+        est_gas_at_min_wei = (EST_ACTUAL_WIN_GAS * (MIN_COMPETITIVE_GWEI * 10**9) * (10_000 + live_fee_bps)) // 10_000
+        est_profit_at_min_wei = dai_channel_cost_wei - lgns_500_cost_wei - est_gas_at_min_wei
+        if profit_max_gas_wei < MIN_COMPETITIVE_GWEI * 10**9:
+            await _abort_round_zero_cost(
+                f"触发低利润熔断停枪（即便按 {MIN_COMPETITIVE_GWEI // 10000} 万 gwei 底价预估净省仅 {est_profit_at_min_wei / 1e18:.1f} DAI < {eff_min_profit_dai:.2f} DAI 红线 · 0 扣费）"
+            )
+            return
+        if competitive_floor_wei > cap_bid_limit_wei:
+            await _abort_round_zero_cost(
+                f"对手中标中位 {med_win_gwei / 10000:.1f} 万 gwei 超出 200 DAI 封顶极限（{cap_bid_limit_wei / 1e13:.1f} 万 gwei），无法真抢中，自动休眠停枪（0 扣费）"
+            )
+            return
+        if competitive_floor_wei > profit_max_gas_wei:
+            est_profit_floor_dai = (dai_channel_cost_wei - lgns_500_cost_wei - (EST_ACTUAL_WIN_GAS * competitive_floor_wei * (10_000 + live_fee_bps)) // 10_000) / 1e18
+            await _abort_round_zero_cost(
+                f"触发低利润熔断停枪（按竞价底线预估净省仅 {est_profit_floor_dai:.1f} DAI < {eff_min_profit_dai:.2f} DAI 红线 · 0 扣费）"
+            )
+            return
+
+        target_gp_wei = max(competitive_floor_wei, min((med_win_gwei * 10**9 * GAS_BUFFER_BPS) // 10_000, effective_max_bid_wei, HARD_MAX_GAS_PRICE_WEI))
 
         eligible: List[Dict[str, Any]] = []
         for idx, pt in enumerate(parsed):
-            base = 1 + idx * 6
-            stake = int(onchain[base + 0], 16)
-            lgns_b = int(onchain[base + 1], 16)
-            b_ep = int(onchain[base + 2], 16)
-            p_bal = int(onchain[base + 3], 16)
-            cur_n = int(onchain[base + 4], 16)
+            base = 5 + idx * 6
+            stake = _parse_u256_word(onchain[base + 0], "stakeOf")
+            lgns_b = _parse_u256_word(onchain[base + 1], "lgnsBal")
+            b_ep = _parse_u256_word(onchain[base + 2], "burnEpoch")
+            p_bal = _parse_u256_word(onchain[base + 3], "poolBal")
+            cur_n = _parse_qty_hex(onchain[base + 4], "userNonce")
             code = str(onchain[base + 5]).lower()
             bind_n = pt["authBind"]["nonce"]
             rev_n = pt["authRevoke"]["nonce"]
@@ -2102,10 +2366,10 @@ class Burn7702Engine:
                     skip_note = "地址存在第三方未知 7702 委托"
 
             if not skip_note:
-                budget = min(pt["maxTotalCostWei"], p_bal)
+                budget = min(pt["maxTotalCostWei"], p_bal, effective_hard_cost_cap)
                 # 严格满足 worstGas + floor(worstGas * live_fee_bps / 10000) <= budget，绝不触发合约跳过码 13
                 max_gp_by_budget = (budget * 10_000) // (MAX_BILLED_GAS * (10_000 + live_fee_bps))
-                eff_cap_wei = min(pt["maxGasPriceWei"], max_gp_by_budget)
+                eff_cap_wei = min(pt["maxGasPriceWei"], max_gp_by_budget, effective_max_bid_wei)
                 if eff_cap_wei < competitive_floor_wei:
                     skip_note = f"可承受 Gas 上限({eff_cap_wei // 10**9:,} gwei)低于今日竞价底线({competitive_floor_wei // 10**9:,} gwei)"
                 else:
@@ -2131,22 +2395,23 @@ class Burn7702Engine:
                 await self.flush_outbox()
             return
 
-        # 批出价 = min(目标竞争价, 选中全员最低可承受单价)，绝不抬价超过任一选中用户签名上限！
+        # 批出价 = min(目标竞争价, 选中全员最低可承受单价)，绝不抬价超过任一选中用户签名上限
         batch_gp_wei = min(target_gp_wei, min(x["eff_cap_wei"] for x in selected))
         if batch_gp_wei <= 0:
+            await _abort_round_zero_cost("批出价计算异常为 0，触发安全停枪（0 扣费）", targets=selected)
             return
 
         if DRY_RUN:
             log.info(
-                "[DRY_RUN] Day %d would launch %d users (skipped=%d) at %d gwei (floor=%d, target=%d)",
-                day, len(selected), len(skipped_results), batch_gp_wei // 10**9, competitive_floor_wei // 10**9, target_gp_wei // 10**9,
+                "[DRY_RUN] Day %d would launch %d users (skipped=%d) at %d gwei (floor=%d, target=%d, minProfit=%.2f DAI)",
+                day, len(selected), len(skipped_results), batch_gp_wei // 10**9, competitive_floor_wei // 10**9, target_gp_wei // 10**9, eff_min_profit_dai,
             )
             return
 
         # 5) 核查中继器 DAI Gas 余额充足（完整预留 bind + revoke + 12gwei settle + executeBatch 费用 + 20 DAI 缓冲）
         assert self.acct is not None
         rel_bal_hex = await self.rpc.call_one("eth_call", [{"to": DAI_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + self.acct.address[2:].lower().rjust(64, "0")}, "latest"])
-        rel_bal = int(rel_bal_hex, 16)
+        rel_bal = _parse_u256_word(rel_bal_hex, "relayerDaiBal")
         maint_cap_wei = MAX_MAINT_GWEI * 10**9
         while selected:
             gas_lim = _calc_batch_gas_limit(len(selected))
@@ -2163,13 +2428,42 @@ class Burn7702Engine:
             await self.flush_outbox()
             return
 
-        # 6) 单一 SQLite 事务内原子写入全部 queued_wait 解绑记录并推进 day_runs -> claimed（窗口结束或执行确认前绝不提前解绑！）
-        snap = {"validUsers": [x["user"] for x in selected], "skippedResults": skipped_results, "poolAddr": pool_addr}
-        self.store.reserve_batch_and_claim(day, open_ts, batch_gp_wei, selected, del_addr, snap)
-
-        # 等待到 T-14s 再做 7702 绑定（尽量缩短委托停留时长）
+        # 等待到 T-14s 再做绑前最终锁块行情复核与 7702 绑定（既缩短委托停留时长，又在 bind 之前完成最新行情二次校验，0 成本停枪且绝不在 bind 后半途停枪！）
         while time.time() < open_ts - 14.0:
             await asyncio.sleep(0.25)
+
+        try:
+            f_fee_bps, f_drb, f_lpr, f_dai, f_lgn, f_blk = await self._read_pinned_market_snapshot(pool_addr, fast=True)
+            f_pow_wei = (FIXED_LGNS * f_lpr) // 10**9
+            f_dai_ch_wei = (f_pow_wei * 10_000) // f_drb
+            f_lgns_500_wei = (FIXED_LGNS * f_dai) // f_lgn
+            f_gas_fee_wei = (EST_ACTUAL_WIN_GAS * batch_gp_wei * (10_000 + f_fee_bps)) // 10_000
+            f_profit_wei = f_dai_ch_wei - f_lgns_500_wei - f_gas_fee_wei
+            f_max_pool_gp = (effective_hard_cost_cap * 10_000) // (MAX_BILLED_GAS * (10_000 + f_fee_bps))
+            if f_fee_bps > live_fee_bps or any(pt["maxFeeBps"] < f_fee_bps for pt in selected):
+                await _abort_round_zero_cost(
+                    f"绑前实时费率上调（{f_fee_bps / 100:.1f}%），触发安全停枪（0 扣费）", targets=selected
+                )
+                return
+            if batch_gp_wei > min(f_max_pool_gp, MAX_SUBMIT_GAS_PRICE_WEI):
+                await _abort_round_zero_cost(
+                    "绑前复核批出价超出 200 DAI 封顶极限，触发安全停枪（0 扣费）", targets=selected
+                )
+                return
+            if f_profit_wei < eff_min_profit_wei:
+                await _abort_round_zero_cost(
+                    f"绑前最新行情复核触发低利润熔断（块 {f_blk} 预估净省 {f_profit_wei / 1e18:.1f} DAI < {eff_min_profit_dai:.2f} DAI 红线 · 0 扣费）",
+                    targets=selected,
+                )
+                return
+        except Exception as e:
+            log.warning("Day %d pre-bind fresh market recheck failed: %s", day, e)
+            await _abort_round_zero_cost("绑前最新行情快照读取异常，触发安全停枪（0 扣费）", targets=selected)
+            return
+
+        # 6) 绑前行情复核通过后，单一 SQLite 事务内原子写入全部 queued_wait 解绑记录并推进 day_runs -> claimed（窗口结束或执行确认前绝不提前解绑！）
+        snap = {"validUsers": [x["user"] for x in selected], "skippedResults": skipped_results, "poolAddr": pool_addr}
+        self.store.reserve_batch_and_claim(day, open_ts, batch_gp_wei, selected, del_addr, snap)
 
         bind_auths = [pt["authBind"] for pt in selected if pt["need_bind"]]
         bind_nonce = -1

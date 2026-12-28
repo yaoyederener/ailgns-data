@@ -16,24 +16,37 @@ const LGNS = "0x4d1d808a081fdac440703b3765fc61f8028c06b8";
 const LEDGER = "0x9e68f61e2615cc1d2c4a2d0026bfc1ebfdf68c1b";
 const GATE = "0xb975fd9b03ff440d6a43a52a7f072154cb520a4b";
 const CLOCK = "0x6c5352e15a8327c3f44898fe220100edc2989c58";
+const LGNS_DAI_POOL = "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0";
 const FIXED_LGNS = 500000000000n;
 const MAX_WINDOW_SEC = 15n;
 const MAX_BILLED_GAS = 295000n;
-const MIN_GAS_PRICE_WEI = 500000n * 1000000000n;       // 50 万 gwei 防低价毒化底线
-const MAX_SUBMIT_GAS_PRICE_WEI = 1500000n * 1000000000n; // 150 万 gwei 合理竞价上限（防止无限盲卷亏本）
-const HARD_MAX_GAS_PRICE = 3000000n * 1000000000n;     // 300 万 gwei 合约硬顶
-const MIN_TOTAL_COST_WEI = 50n * 1000000000000000000n; // 50 DAI 最低合理封顶
-const MAX_DEPOSIT_DAI = 500;                           // 单钱包池内最高押金限额 500 DAI（每号 7 天仅烧 1 次，严禁无限多存）
+const EST_ACTUAL_WIN_GAS = 246000n;                     // 保守估算单户实际中标耗气（覆盖未预授 LGNS 的 7702 首单用户实耗约 24.6 万 gas，预授用户约 20 万 gas 净省更多）
+const MIN_GAS_PRICE_WEI = 200000n * 1000000000n;        // 20 万 gwei 方案 A 捡漏底线
+const MAX_SUBMIT_GAS_PRICE_WEI = 650000n * 1000000000n; // 65 万 gwei 方案 A 200 DAI 封顶竞价上限（10% 费率下合约实际封顶约 61.6 万 gwei）
+const HARD_MAX_GAS_PRICE = 3000000n * 1000000000n;      // 300 万 gwei 合约硬顶
+const MIN_TOTAL_COST_WEI = 50n * 1000000000000000000n;  // 50 DAI 最低合理封顶
+const MAX_DEPOSIT_DAI = 200;                            // 方案 A：单钱包最高押金与单票封顶 200 DAI（严防高价内卷亏损）
 const MAX_TOTAL_COST_WEI = BigInt(MAX_DEPOSIT_DAI) * 1000000000000000000n;
-const DEFAULT_FEE_BPS = 1000n;                         // 默认成功加收实耗 Gas 的 10%（满额早退/失败 0%）
-const HARD_MAX_FEE_BPS = 2000n;                        // 合约硬顶 20%
-const CUTOFF_BEFORE_OPEN_SEC = 90;                     // 开闸前 90 秒（11:57:30）停止入队与撤单
-const CLAIM_EARLIEST_BEFORE_OPEN_SEC = 35;             // 最早开闸前 35 秒（11:58:25）允许认领，为 KV 最终一致留足 55 秒缓冲
-const COMPETITIVE_FLOOR_BPS = 9500n;                   // 与守护进程对齐的 95% 市场中位底线
+const DEFAULT_MIN_PROFIT_CENTS = 5000;                  // 站长拍板默认利润熔断线：50.00 DAI（40–60 DAI 红线中值）
+const MIN_PROFIT_FLOOR_CENTS = 4000;                    // 硬下限 40.00 DAI（严禁配置穿透 40–60 DAI 红线）
+const MAX_PROFIT_CEIL_CENTS = 35000;                    // 最高 350.00 DAI
+const DEFAULT_MIN_PROFIT_DAI = 50;
+const PROFIT_WARN_DAI = 60;                             // 利润 50–60 DAI 进入橙色预警区
+const DEFAULT_FEE_BPS = 1000n;                          // 默认成功加收实耗 Gas 的 10%（满额早退/失败 0%）
+const HARD_MAX_FEE_BPS = 2000n;                         // 合约硬顶 20%
+const MIN_DAI_RATE_BPS = 10000n;                        // PowerLedger DAI 通道算力倍率下限 1.0x
+const MAX_DAI_RATE_BPS = 100000n;                       // PowerLedger DAI 通道算力倍率上限 10.0x（实盘 25000 = 2.5x）
+const MIN_LGNS_POWER_RATE_WEI = 100000000000000000n;    // LGNS 销毁单币算力下限 0.1 DAI/LGNS
+const MAX_LGNS_POWER_RATE_WEI = 100000000000000000000n; // LGNS 销毁单币算力上限 100 DAI/LGNS（实盘 2e18）
+const MIN_DEX_DAI_WEI = 50000n * 1000000000000000000n;  // DEX 深池最低 DAI 深度门槛（5 万 DAI）
+const MIN_DEX_LGNS_9 = 50000n * 1000000000n;            // DEX 深池最低 LGNS 深度门槛（5 万 LGNS）
+const CUTOFF_BEFORE_OPEN_SEC = 90;                      // 开闸前 90 秒（11:57:30）停止入队与撤单
+const CLAIM_EARLIEST_BEFORE_OPEN_SEC = 35;              // 最早开闸前 35 秒（11:58:25）允许认领，为 KV 最终一致留足 55 秒缓冲
+const COMPETITIVE_FLOOR_BPS = 9500n;                    // 与守护进程对齐的 95% 市场中位底线
 const MAX_BATCH_SIZE = 55;
 const SECP256K1N_HALF = 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0n;
 const UINT256_MAX = (1n << 256n) - 1n;
-const SIGNER_SHA256_DEFAULT = "140faf17c32e099710cf0e18f04245a15b37157bdbb688f40301a02281d3f461";
+const SIGNER_SHA256_DEFAULT = "c43bfa954777651188207138e1578f7de10538c54051816f31a4ae2e04e0ec59";
 
 const DEFAULT_BATTLE_STATS = {
   updatedAt: 1798387200000,
@@ -234,10 +247,10 @@ function verifyBurnIntent(intent, poolAddr, delegateAddr) {
   if (targetDay <= 0n || targetDay > 1000000n) return { ok: false, err: "targetDay 非法" };
   if (deadline <= 0n || deadline > 4102444800n) return { ok: false, err: "deadline 非法" };
   if (maxGas < MIN_GAS_PRICE_WEI || maxGas > MAX_SUBMIT_GAS_PRICE_WEI || maxGas > HARD_MAX_GAS_PRICE) {
-    return { ok: false, err: "maxGasPriceWei 须在 50 万 ~ 150 万 gwei 之间（严防盲目无限抬价亏损）" };
+    return { ok: false, err: "maxGasPriceWei 须在 20 万 ~ 65 万 gwei 之间（方案 A 200 DAI 捡漏封顶区间，严防盲目抬价亏损）" };
   }
   if (maxCost < MIN_TOTAL_COST_WEI || maxCost > MAX_TOTAL_COST_WEI) {
-    return { ok: false, err: "单号封顶额须在 50 ~ " + String(MAX_DEPOSIT_DAI) + " DAI 之间（每号 7 天仅烧 1 次，严禁无限超额投入）" };
+    return { ok: false, err: "单号封顶额须在 50 ~ " + String(MAX_DEPOSIT_DAI) + " DAI 之间（方案 A 单钱包硬封顶 200 DAI）" };
   }
   if (maxFeeBps > HARD_MAX_FEE_BPS) {
     return { ok: false, err: "maxFeeBps 超过合约硬顶 20% (2000 bps)" };
@@ -324,6 +337,12 @@ const biStrict = (hex, label) => {
   if (typeof hex !== "string" || !/^0x[0-9a-fA-F]+$/.test(hex)) throw new Error("RPC 返回非十六进制: " + label);
   return BigInt(hex);
 };
+const u256WordStrict = (hex, label) => {
+  if (typeof hex !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(hex)) {
+    throw new Error("RPC 返回非完整 32 字节 ABI uint256: " + label);
+  }
+  return BigInt(hex);
+};
 const padAddr = (a) => a.slice(2).toLowerCase().padStart(64, "0");
 const padU256 = (n) => BigInt(n).toString(16).padStart(64, "0");
 const fnSel = (sig) => "0x" + toHex(keccak256(enc.encode(sig)).slice(0, 4));
@@ -351,7 +370,248 @@ const SEL = {
   lastExecutedDay:  fnSel("lastExecutedDay()"),           // 0xbf29ba1f
   usedIntentNonce:  fnSel("usedIntentNonce(address,uint256)"),
   dayStatus:        fnSel("dayStatus(uint256,address)"),
+  daiRateBps:       "0xbe7f8c68",
+  lgnsPowerRate:    fnSel("lgnsPowerRate()"),             // 0x3498100a
 };
+
+// 与守护进程完全一致的严格十进制整数美分解析器（拒绝科学计数、超 2 位小数、负值或越界值，零浮点误差）
+function parseStrictDaiCents(rawVal, minCents, maxCents, defaultCents) {
+  const raw = rawVal !== undefined && rawVal !== null ? String(rawVal).trim() : "";
+  const m = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(raw);
+  if (m) {
+    const cents = parseInt(m[1], 10) * 100 + parseInt((m[2] || "").padEnd(2, "0"), 10);
+    if (Number.isSafeInteger(cents) && cents >= minCents && cents <= maxCents) return cents;
+  }
+  return defaultCents;
+}
+
+function getMinProfitCents(env) {
+  return parseStrictDaiCents(
+    env && env.BURN7702_MIN_PROFIT_DAI,
+    MIN_PROFIT_FLOOR_CENTS,
+    MAX_PROFIT_CEIL_CENTS,
+    DEFAULT_MIN_PROFIT_CENTS
+  );
+}
+
+let _marketCache = { key: "", ts: 0, val: null };
+
+// 同一确定性区块快照原子读取 PowerLedger 倍率、LGNS/DAI 深池双储备与合约实时费率（彻底杜绝跨区块混读，任何异常 fail-closed）
+async function readMarketEconomics(pinnedBlockNum, poolAddr, useCache) {
+  const poolKey = isAddr(poolAddr) ? poolAddr.toLowerCase() : "";
+  if (useCache && _marketCache.val && _marketCache.key === poolKey && (Date.now() - _marketCache.ts) < 4000) {
+    return _marketCache.val;
+  }
+  const pPool = padAddr(LGNS_DAI_POOL);
+  const readAtBlockTag = async (tag, blkNum) => {
+    const calls = [
+      ["eth_call", [{ to: LEDGER, data: SEL.daiRateBps }, tag]],
+      ["eth_call", [{ to: LEDGER, data: SEL.lgnsPowerRate }, tag]],
+      ["eth_call", [{ to: DAI, data: SEL.balanceOf + pPool }, tag]],
+      ["eth_call", [{ to: LGNS, data: SEL.balanceOf + pPool }, tag]],
+    ];
+    if (poolKey) calls.push(["eth_call", [{ to: poolKey, data: SEL.feeBps }, tag]]);
+    const rs = await rpcBatch(calls);
+    const daiRateBps = u256WordStrict(rs[0], "daiRateBps");
+    const lgnsPowerRateWei = u256WordStrict(rs[1], "lgnsPowerRate");
+    const poolDaiWei = u256WordStrict(rs[2], "lgnsPoolDai");
+    const poolLgns9 = u256WordStrict(rs[3], "lgnsPoolLgns");
+    const feeBps = poolKey ? u256WordStrict(rs[4], "feeBps") : null;
+    if (
+      daiRateBps < MIN_DAI_RATE_BPS || daiRateBps > MAX_DAI_RATE_BPS ||
+      lgnsPowerRateWei < MIN_LGNS_POWER_RATE_WEI || lgnsPowerRateWei > MAX_LGNS_POWER_RATE_WEI ||
+      poolDaiWei < MIN_DEX_DAI_WEI || poolLgns9 < MIN_DEX_LGNS_9 ||
+      (feeBps !== null && feeBps > HARD_MAX_FEE_BPS)
+    ) {
+      return null;
+    }
+    return { blockNum: blkNum, daiRateBps, lgnsPowerRateWei, poolDaiWei, poolLgns9, feeBps };
+  };
+  try {
+    let res = null;
+    if (Number.isSafeInteger(pinnedBlockNum) && pinnedBlockNum > 0) {
+      try {
+        res = await readAtBlockTag("0x" + pinnedBlockNum.toString(16), pinnedBlockNum);
+      } catch (e) {
+        console.error("readMarketEconomics pinned block failed, retrying fresh block:", String((e && e.message) || e));
+      }
+    }
+    if (!res) {
+      const blkRes = await rpcBatch([["eth_blockNumber", []]]);
+      const freshNum = Number(biStrict(blkRes[0], "eth_blockNumber"));
+      if (!Number.isSafeInteger(freshNum) || freshNum <= 0) return null;
+      res = await readAtBlockTag("0x" + freshNum.toString(16), freshNum);
+    }
+    if (res && useCache) {
+      _marketCache = { key: poolKey, ts: Date.now(), val: res };
+    }
+    return res;
+  } catch (e) {
+    console.error("readMarketEconomics failed:", String((e && e.message) || e));
+    return null;
+  }
+}
+
+// 方案 A 双重自动熔断判定（纯 BigInt 精确计算，零浮点漂移，按保守未预授耗气 246,000 gas 兜底）：
+//   1. 200 DAI 封顶赢面校验：对手 95% 中位气价超过 min(200 DAI 合约极限, 65 万 gwei 提交硬顶) -> 自动休眠 0 扣费；
+//   2. 低利润熔断校验：客户预估净省（对比 DAI 00:00/12:00 通道）跌破 minProfitCents（默认 50 DAI，硬下限 40 DAI）-> 自动停枪 0 扣费；
+//   3. 排期或币价源 fail-closed：任一不可读时强制暂停入队与发车，严禁盲发。
+function evaluateProfitGuard(sched, battle, market, minProfitCentsInput) {
+  const minProfitCents = (Number.isSafeInteger(minProfitCentsInput) && minProfitCentsInput >= MIN_PROFIT_FLOOR_CENTS && minProfitCentsInput <= MAX_PROFIT_CEIL_CENTS)
+    ? minProfitCentsInput
+    : DEFAULT_MIN_PROFIT_CENTS;
+  const minProfitWei = BigInt(minProfitCents) * 10000000000000000n;
+  const minProfitNum = minProfitCents / 100;
+
+  let feeBps = DEFAULT_FEE_BPS;
+  if (market && typeof market.feeBps === "bigint" && market.feeBps >= 0n && market.feeBps <= HARD_MAX_FEE_BPS) {
+    feeBps = market.feeBps;
+  } else if (sched && sched.feeBps !== undefined && sched.feeBps !== null) {
+    const fbNum = Number(sched.feeBps);
+    if (Number.isInteger(fbNum) && fbNum >= 0 && fbNum <= Number(HARD_MAX_FEE_BPS)) feeBps = BigInt(fbNum);
+  }
+
+  const latMedGwei = BigInt(Math.max(1, Math.floor(Number((battle && battle.latest && battle.latest.medWinGwei) || 1202099))));
+  const maxPoolGasWei = (MAX_TOTAL_COST_WEI * 10000n) / (MAX_BILLED_GAS * (10000n + feeBps));
+  const capBidLimitWei = maxPoolGasWei < MAX_SUBMIT_GAS_PRICE_WEI ? maxPoolGasWei : MAX_SUBMIT_GAS_PRICE_WEI;
+  const maxPoolGasGwei = Number(capBidLimitWei / 1000000000n);
+  const dynFloorWei = (latMedGwei * 1000000000n * COMPETITIVE_FLOOR_BPS) / 10000n;
+  const competitiveFloorWei = dynFloorWei > MIN_GAS_PRICE_WEI ? dynFloorWei : MIN_GAS_PRICE_WEI;
+  const competitiveFloorGwei = Number(competitiveFloorWei / 1000000000n);
+
+  if (!sched) {
+    return {
+      mode: "paused",
+      canLaunch: false,
+      reason: "schedule_unavailable",
+      reasonText: "链上排期与费率暂不可读，已触发安全暂停（0 扣费）",
+      minProfitDai: minProfitNum,
+      warnProfitDai: Math.max(minProfitNum + 10, PROFIT_WARN_DAI),
+      maxDepositDai: MAX_DEPOSIT_DAI,
+      feeBps: Number(feeBps),
+      latMedGwei: Number(latMedGwei),
+      competitiveFloorGwei,
+      maxPoolGasGwei,
+      profitMaxGasGwei: 0,
+      effectiveMaxBidGwei: 0,
+      plannedBidGwei: 0,
+      daiChannelCostDai: null,
+      lgnsPriceDai: null,
+      lgns500CostDai: null,
+      estGasFeeDai: null,
+      estNetProfitDai: null,
+      estNetProfitAtCapDai: null,
+    };
+  }
+
+  if (!market) {
+    return {
+      mode: "paused",
+      canLaunch: false,
+      reason: "price_unavailable",
+      reasonText: "链上实时 LGNS 币价或算力倍率暂不可读，已触发安全暂停（0 扣费）",
+      minProfitDai: minProfitNum,
+      warnProfitDai: Math.max(minProfitNum + 10, PROFIT_WARN_DAI),
+      maxDepositDai: MAX_DEPOSIT_DAI,
+      feeBps: Number(feeBps),
+      latMedGwei: Number(latMedGwei),
+      competitiveFloorGwei,
+      maxPoolGasGwei,
+      profitMaxGasGwei: 0,
+      effectiveMaxBidGwei: 0,
+      plannedBidGwei: 0,
+      daiChannelCostDai: null,
+      lgnsPriceDai: null,
+      lgns500CostDai: null,
+      estGasFeeDai: null,
+      estNetProfitDai: null,
+      estNetProfitAtCapDai: null,
+    };
+  }
+
+  const expectedPowerWei = (FIXED_LGNS * market.lgnsPowerRateWei) / 1000000000n;
+  const daiChannelCostWei = (expectedPowerWei * 10000n) / market.daiRateBps;
+  const lgns500CostWei = (FIXED_LGNS * market.poolDaiWei) / market.poolLgns9;
+  const lgnsPriceScaled = (market.poolDaiWei * 1000000n) / (market.poolLgns9 * 1000000000n); // 1e6 scale
+  const lgnsPriceDai = Number(lgnsPriceScaled) / 1e6;
+
+  const profitBudgetWei = daiChannelCostWei > (lgns500CostWei + minProfitWei)
+    ? (daiChannelCostWei - lgns500CostWei - minProfitWei)
+    : 0n;
+  const profitMaxGasWei = (profitBudgetWei * 10000n) / (EST_ACTUAL_WIN_GAS * (10000n + feeBps));
+  const profitMaxGasGwei = Number(profitMaxGasWei / 1000000000n);
+  const effectiveMaxBidWei = capBidLimitWei < profitMaxGasWei ? capBidLimitWei : profitMaxGasWei;
+  const effectiveMaxBidGwei = Number(effectiveMaxBidWei / 1000000000n);
+
+  const calcGasFeeWei = (gpWei) => (EST_ACTUAL_WIN_GAS * gpWei * (10000n + feeBps)) / 10000n;
+  const signedDai = (w) => {
+    const neg = w < 0n;
+    const abs = neg ? -w : w;
+    const v = Number((abs * 100n) / 1000000000000000000n) / 100;
+    return neg ? -v : v;
+  };
+
+  const estGasFeeAtCapWei = calcGasFeeWei(capBidLimitWei);
+  const estNetProfitAtCapWei = daiChannelCostWei - lgns500CostWei - estGasFeeAtCapWei;
+  const estGasFeeAtMarketWei = calcGasFeeWei(competitiveFloorWei);
+  const estNetProfitAtMarketWei = daiChannelCostWei - lgns500CostWei - estGasFeeAtMarketWei;
+
+  let canLaunch = false;
+  let reason = "ok";
+  let reasonText = "";
+  let plannedBidWei = 0n;
+  let estGasFeeWei = estGasFeeAtMarketWei;
+  let estNetProfitWei = estNetProfitAtMarketWei;
+
+  const estGasFeeAtMinWei = calcGasFeeWei(MIN_GAS_PRICE_WEI);
+  const estNetProfitAtMinWei = daiChannelCostWei - lgns500CostWei - estGasFeeAtMinWei;
+  if (profitMaxGasWei < MIN_GAS_PRICE_WEI) {
+    reason = "low_profit";
+    estGasFeeWei = estGasFeeAtMinWei;
+    estNetProfitWei = estNetProfitAtMinWei;
+    reasonText = "触发低利润熔断（即便按 20 万 gwei 最低气价预估净省仅 " + signedDai(estNetProfitAtMinWei).toFixed(1) + " DAI，低于 " + minProfitNum + " DAI 红线 · 自动停枪 0 扣费）";
+  } else if (competitiveFloorWei > capBidLimitWei) {
+    reason = "gas_over_cap";
+    reasonText = "对手中标中位 " + (Number(latMedGwei) / 10000).toFixed(1) + " 万 gwei，超出方案 A 200 DAI 封顶极限（" + (maxPoolGasGwei / 10000).toFixed(1) + " 万 gwei），硬抢必败已自动休眠停枪（0 扣费）";
+  } else if (competitiveFloorWei > profitMaxGasWei) {
+    reason = "low_profit";
+    reasonText = "按昨日竞价底线预估净省仅 " + signedDai(estNetProfitAtMarketWei).toFixed(1) + " DAI，低于 " + minProfitNum + " DAI 利润熔断红线，已自动停枪（0 扣费）";
+  } else {
+    const rawTargetWei = (latMedGwei * 1000000000n * 10500n) / 10000n;
+    const boundedTarget = rawTargetWei > effectiveMaxBidWei ? effectiveMaxBidWei : rawTargetWei;
+    plannedBidWei = boundedTarget > competitiveFloorWei ? boundedTarget : competitiveFloorWei;
+    estGasFeeWei = calcGasFeeWei(plannedBidWei);
+    estNetProfitWei = daiChannelCostWei - lgns500CostWei - estGasFeeWei;
+    canLaunch = estNetProfitWei >= minProfitWei;
+    reason = canLaunch ? "ok" : "low_profit";
+    reasonText = canLaunch
+      ? ("当前处于可抢窗口：预估出价 " + (Number(plannedBidWei / 1000000000n) / 10000).toFixed(1) + " 万 gwei，预估单号净省约 " + signedDai(estNetProfitWei).toFixed(1) + " DAI（≥ " + minProfitNum + " DAI 利润红线）")
+      : ("预估净省 " + signedDai(estNetProfitWei).toFixed(1) + " DAI 低于 " + minProfitNum + " DAI 利润熔断红线，已自动停枪（0 扣费）");
+  }
+
+  return {
+    mode: canLaunch ? "active" : "paused",
+    canLaunch,
+    reason,
+    reasonText,
+    minProfitDai: minProfitNum,
+    warnProfitDai: Math.max(minProfitNum + 10, PROFIT_WARN_DAI),
+    maxDepositDai: MAX_DEPOSIT_DAI,
+    feeBps: Number(feeBps),
+    latMedGwei: Number(latMedGwei),
+    competitiveFloorGwei,
+    maxPoolGasGwei,
+    profitMaxGasGwei,
+    effectiveMaxBidGwei,
+    plannedBidGwei: Number(plannedBidWei / 1000000000n),
+    daiChannelCostDai: signedDai(daiChannelCostWei),
+    lgnsPriceDai: Number(lgnsPriceDai.toFixed(6)),
+    lgns500CostDai: signedDai(lgns500CostWei),
+    estGasFeeDai: signedDai(estGasFeeWei),
+    estNetProfitDai: signedDai(estNetProfitWei),
+    estNetProfitAtCapDai: signedDai(estNetProfitAtCapWei),
+  };
+}
 
 function wordToAddr(hex, allowZero) {
   if (typeof hex !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(hex)) {
@@ -389,7 +649,7 @@ function calcLaunchNeedWei(n, gpGwei) {
 }
 
 function calcRelayerCapacity(relayerDaiWei, refGwei) {
-  const gp = Math.max(500000, Math.floor(Number(refGwei) || 1202099));
+  const gp = Math.max(200000, Math.floor(Number(refGwei) || 616332));
   let maxUsers = 0;
   for (let n = 1; n <= MAX_BATCH_SIZE; n++) {
     if (relayerDaiWei >= calcLaunchNeedWei(n, gp)) maxUsers = n;
@@ -631,7 +891,9 @@ export async function onRequestGet({ request, env }) {
       if (!panelKeyOk(request, env)) return jres({ ok: false, error: "后台口令无效，请重新验证" }, 401);
       const cfgP = await getConfig(env);
       let schedP = null;
+      let marketP = null;
       try { schedP = await readChainSchedule(cfgP.poolAddr); } catch (e) {}
+      marketP = await readMarketEconomics(schedP ? schedP.blockNum : null, cfgP.poolAddr, false);
       let statsP = DEFAULT_BATTLE_STATS, runsP = [], hbP = null;
       if (kv) {
         try { const s = await kv.get(STATS_KEY, "json"); if (s && Array.isArray(s.days) && s.days.length) statsP = s; } catch (e) {}
@@ -639,6 +901,9 @@ export async function onRequestGet({ request, env }) {
         try { hbP = await kv.get(HB_KEY, "json"); } catch (e) {}
       }
       const battleP = summarizeBattle(statsP);
+      const minProfitCentsP = getMinProfitCents(env);
+      const minProfitDaiP = minProfitCentsP / 100;
+      const profitGuardP = evaluateProfitGuard(schedP, battleP, marketP, minProfitCentsP);
       const defDay = schedP ? schedP.targetDay : Number((battleP.latest && battleP.latest.day) || 1);
       const rawDayQ = Number(url.searchParams.get("day") || 0);
       const reqDay = (Number.isSafeInteger(rawDayQ) && rawDayQ >= Math.max(1, defDay - 14) && rawDayQ <= defDay + 1) ? rawDayQ : defDay;
@@ -746,7 +1011,8 @@ export async function onRequestGet({ request, env }) {
           }
 
           const latMed = Number((battleP.latest && battleP.latest.medWinGwei) || 1202099);
-          capacity = calcRelayerCapacity(relayerDaiBal, latMed);
+          const capRefGwei = Math.min(latMed, Math.max(200000, Number(profitGuardP.maxPoolGasGwei || 616332)));
+          capacity = calcRelayerCapacity(relayerDaiBal, capRefGwei);
           poolInfo = {
             blockNumber: snapBlock,
             owner: ownerAddr,
@@ -786,6 +1052,8 @@ export async function onRequestGet({ request, env }) {
         maxDepositDai: MAX_DEPOSIT_DAI,
         minDepositDai: 50,
         maxSubmitGwei: Number(MAX_SUBMIT_GAS_PRICE_WEI / 1000000000n),
+        minProfitDai: minProfitDaiP,
+        profitGuard: profitGuardP,
         schedule: schedP,
         pool: poolInfo,
         capacity,
@@ -799,7 +1067,12 @@ export async function onRequestGet({ request, env }) {
 
     const cfg = await getConfig(env);
     let sched = null;
-    try { sched = await readChainSchedule(cfg.poolAddr); } catch (e) { console.error("readChainSchedule failed:", e && e.message ? e.message : String(e)); }
+    try {
+      sched = await readChainSchedule(cfg.poolAddr);
+    } catch (e) {
+      console.error("readChainSchedule failed:", e && e.message ? e.message : String(e));
+    }
+    const market = await readMarketEconomics(sched ? sched.blockNum : null, cfg.poolAddr, true);
 
     let statsObj = DEFAULT_BATTLE_STATS;
     let runs = [];
@@ -815,6 +1088,9 @@ export async function onRequestGet({ request, env }) {
     }
 
     const battle = summarizeBattle(statsObj);
+    const minProfitCents = getMinProfitCents(env);
+    const minProfitDai = minProfitCents / 100;
+    const profitGuard = evaluateProfitGuard(sched, battle, market, minProfitCents);
 
     // 守护进程只读探测（仅返回调度与队列摘要；实际发车必须调用 POST action=claim_day 锁定认领）
     if (isAdmin) {
@@ -887,6 +1163,8 @@ export async function onRequestGet({ request, env }) {
       maxDepositDai: MAX_DEPOSIT_DAI,
       minDepositDai: 50,
       maxSubmitGwei: Number(MAX_SUBMIT_GAS_PRICE_WEI / 1000000000n),
+      minProfitDai,
+      profitGuard,
       schedule: sched,
       battle,
       queue: {
@@ -1033,6 +1311,8 @@ export async function onRequestPost({ request, env }) {
         lastClaimTx: claimTx,
         lastClaimDai: numOrZero(body.lastClaimDai, 1e9, 4),
         lastClaimAt: Math.floor(numOrZero(body.lastClaimAt, 9e15)),
+        maxDepositDai: numOrNull(body.maxDepositDai, 10000, 0),
+        minProfitDai: numOrNull(body.minProfitDai, 1000, 2),
       };
       await kv.put(HB_KEY, JSON.stringify(hbRec), { expirationTtl: 1800 });
       return jres({ ok: true, ts: hbRec.ts });
@@ -1400,22 +1680,30 @@ export async function onRequestPost({ request, env }) {
       return jres({ ok: false, error: "距离开闸不足 90 秒（已过 11:57:30 截单时间），请改报下一场次" }, 409);
     }
 
-    const liveFeeBps = BigInt(sched.feeBps !== undefined ? sched.feeBps : Number(DEFAULT_FEE_BPS));
-    if (vInt.maxFeeBps < liveFeeBps) {
-      return jres({ ok: false, error: "您签名的成功服务费比例上限(" + (Number(vInt.maxFeeBps) / 100).toFixed(1) + "%)低于当前合约费率(" + (Number(liveFeeBps) / 100).toFixed(1) + "%)，请重新签名" }, 400);
-    }
-    // 动态市场底线校验（95% 近期中位 Gas × 295,000 gas × (1 + feeBps)，与合约和守护进程严格一致，避免受理必然被跳过的低价票）
+    // 方案 A 双重自动熔断校验：同一区块快照原子读取深池双储备、算力倍率与合约费率，对手超 200 DAI 封顶极限或预估净省跌破红线时拒绝受理无效单日票据
     let statsForFloor = DEFAULT_BATTLE_STATS;
     try {
       const s2 = await kv.get(STATS_KEY, "json");
       if (s2 && Array.isArray(s2.days) && s2.days.length) statsForFloor = s2;
     } catch (e) {}
     const battleNow = summarizeBattle(statsForFloor);
+    const marketNow = await readMarketEconomics(sched.blockNum, cfg.poolAddr, false);
+    const minProfitSubmitCents = getMinProfitCents(env);
+    const guardNow = evaluateProfitGuard(sched, battleNow, marketNow, minProfitSubmitCents);
+    if (!guardNow.canLaunch) {
+      return jres({ ok: false, error: guardNow.reasonText, guard: guardNow }, (guardNow.reason === "price_unavailable" || guardNow.reason === "schedule_unavailable") ? 503 : 409);
+    }
+    const liveFeeBps = (marketNow && typeof marketNow.feeBps === "bigint")
+      ? marketNow.feeBps
+      : BigInt(sched.feeBps !== undefined && sched.feeBps !== null ? sched.feeBps : Number(DEFAULT_FEE_BPS));
+    if (vInt.maxFeeBps < liveFeeBps) {
+      return jres({ ok: false, error: "您签名的成功服务费比例上限(" + (Number(vInt.maxFeeBps) / 100).toFixed(1) + "%)低于当前合约费率(" + (Number(liveFeeBps) / 100).toFixed(1) + "%)，请重新签名" }, 400);
+    }
     const latMedGwei = BigInt(Math.max(1, Math.floor(Number((battleNow.latest && battleNow.latest.medWinGwei) || 1202099))));
     const dynFloorGas = (latMedGwei * 1000000000n * COMPETITIVE_FLOOR_BPS) / 10000n;
     const effFloorGas = dynFloorGas > MIN_GAS_PRICE_WEI ? dynFloorGas : MIN_GAS_PRICE_WEI;
     if (vInt.maxGas < effFloorGas) {
-      return jres({ ok: false, error: "您的最高 Gas 上限低于近期市场竞价底线（需 ≥ " + String(Number(effFloorGas / 1000000000n)) + " gwei），过低出价无法中标且会拖累整车" }, 400);
+      return jres({ ok: false, error: "您的最高 Gas 上限低于今日市场竞价底线（需 ≥ " + String(Number(effFloorGas / 1000000000n)) + " gwei），过低出价无法中标且会拖累整车" }, 400);
     }
     const worstFloorGas = MAX_BILLED_GAS * effFloorGas;
     const minSolventCap = worstFloorGas + (worstFloorGas * liveFeeBps) / 10000n;

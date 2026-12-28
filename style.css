@@ -11164,6 +11164,14 @@ html.night body .modal-box .pp-inp-w input:focus { background: transparent; bord
 .pwb-cap-fill { min-height: 36px; padding: 5px 12px; border-radius: 999px; border: 1px solid #cbbcf9; background: #f3ecff; color: #5b21b6; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .pwb-cap-fill:active { transform: scale(.97); }
 .pwb-cap-ok { font-size: 12px; font-weight: 800; color: #047857; white-space: nowrap; }
+.pwb-guard-box { padding: 14px 16px; border-radius: 14px; background: linear-gradient(135deg, #fffbeb 0%, #fef2f2 100%); border: 1.5px solid #fca5a5; color: #7f1d1d; display: grid; gap: 6px; font-size: 13px; line-height: 1.6; }
+.pwb-guard-box b { font-size: 14.5px; color: #991b1b; }
+.pwb-guard-box p { margin: 0; }
+.pwb-adm-guard { padding: 10px 12px; border-radius: 11px; display: grid; gap: 4px; font-size: 12.5px; line-height: 1.5; border: 1px solid #dfd4fa; background: rgba(255, 255, 255, .82); }
+.pwb-adm-guard.ok { border-color: #6ee7b7; background: rgba(236, 253, 245, .86); color: #065f46; }
+.pwb-adm-guard.warn { border-color: #fcd34d; background: rgba(255, 251, 235, .9); color: #92400e; }
+.pwb-adm-guard.bad { border-color: #fca5a5; background: rgba(254, 242, 242, .9); color: #991b1b; }
+.pwb-adm-guard span { opacity: .88; font-size: 12px; }
 
 /* 🔥 销毁拼车站长后台 (#/power/admin) */
 .pwb-adm { display: grid; gap: 14px; }
@@ -11250,6 +11258,11 @@ html.night .pwb-cd, html.night .pwb-kpi { background: rgba(25, 20, 42, .85); }
 html.night .pwb-clock { color: #f3e8ff; }
 html.night .pwb-cbox, html.night .pwb-step, html.night .pwb-preset, html.night .pwb-run, html.night .pwb-ta, html.night .pwb-bal-pill, html.night .pwb-meta-bar, html.night .pwb-cap-bar, html.night .pwb-aform, html.night .pwb-aaddr, html.night .pwb-aday { background: #251e39; border-color: #483d62; color: #e9e2ff; }
 html.night .pwb-cap-bar.full { background: rgba(120, 53, 15, .32); border-color: #f59e0b; }
+html.night .pwb-guard-box { background: rgba(127, 29, 29, .28); border-color: rgba(248, 113, 113, .48); color: #fecaca; }
+html.night .pwb-guard-box b { color: #fca5a5; }
+html.night .pwb-adm-guard.ok { background: rgba(6, 95, 70, .3); border-color: rgba(52, 211, 153, .45); color: #6ee7b7; }
+html.night .pwb-adm-guard.warn { background: rgba(120, 53, 15, .32); border-color: rgba(245, 158, 11, .5); color: #fde68a; }
+html.night .pwb-adm-guard.bad { background: rgba(127, 29, 29, .32); border-color: rgba(248, 113, 113, .5); color: #fecaca; }
 html.night .pwb-aday.on { background: #7c3aed; border-color: #a78bfa; color: #fff; }
 html.night .pwb-adm-hd h2, html.night .pwb-ak-v, html.night .pwb-aform b, html.night .pwb-cap-top b { color: #f6f2ff; }
 html.night .pwb-adm-hbt, html.night .pwb-ak-s, html.night .pwb-adm-hstats, html.night .pwb-aform label { color: #d5cbed; }
