@@ -19,10 +19,10 @@ const CLOCK = "0x6c5352e15a8327c3f44898fe220100edc2989c58";
 const LGNS_DAI_POOL = "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0";
 const FIXED_LGNS = 500000000000n;
 const MAX_WINDOW_SEC = 15n;
-const MAX_BILLED_GAS = 295000n;
-const EST_ACTUAL_WIN_GAS = 246000n;                     // 保守估算单户实际中标耗气（覆盖未预授 LGNS 的 7702 首单用户实耗约 24.6 万 gas，预授用户约 20 万 gas 净省更多）
+const MAX_BILLED_GAS = 142000n;
+const EST_ACTUAL_WIN_GAS = 135000n;                     // V2 三阶段主网实测保守估气（50 户满车 12.97 万/户，1000 LGNS 复烧户 13.45 万/户）
 const MIN_GAS_PRICE_WEI = 200000n * 1000000000n;        // 20 万 gwei 方案 A 捡漏底线
-const MAX_SUBMIT_GAS_PRICE_WEI = 650000n * 1000000000n; // 65 万 gwei 方案 A 200 DAI 封顶竞价上限（10% 费率下合约实际封顶约 61.6 万 gwei）
+const MAX_SUBMIT_GAS_PRICE_WEI = 1280000n * 1000000000n; // V2 200 DAI 封顶（10% 费率）可稳压 128 万 gwei（142k * 1.28M * 1.1 = 199.94 DAI）
 const HARD_MAX_GAS_PRICE = 3000000n * 1000000000n;      // 300 万 gwei 合约硬顶
 const MIN_TOTAL_COST_WEI = 50n * 1000000000000000000n;  // 50 DAI 最低合理封顶
 const MAX_DEPOSIT_DAI = 200;                            // 方案 A：单钱包最高押金与单票封顶 200 DAI（严防高价内卷亏损）
@@ -46,7 +46,7 @@ const COMPETITIVE_FLOOR_BPS = 9500n;                    // 与守护进程对齐
 const MAX_BATCH_SIZE = 55;
 const SECP256K1N_HALF = 0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF5D576E7357A4501DDFE92F46681B20A0n;
 const UINT256_MAX = (1n << 256n) - 1n;
-const SIGNER_SHA256_DEFAULT = "c43bfa954777651188207138e1578f7de10538c54051816f31a4ae2e04e0ec59";
+const SIGNER_SHA256_DEFAULT = "154a24230f3a7fe0cd93cd3793778120d32b10e03bde6ec9e32ee7a09bff5d68";
 
 const DEFAULT_BATTLE_STATS = {
   updatedAt: 1798387200000,
@@ -177,8 +177,8 @@ function containsSensitiveKey(obj, depth) {
 }
 
 const EIP712_DOMAIN_TYPEHASH = keccak256(enc.encode("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"));
-const DOMAIN_NAME_HASH = keccak256(enc.encode("AiLGNS BurnOnly7702"));
-const DOMAIN_VERSION_HASH = keccak256(enc.encode("1"));
+const DOMAIN_NAME_HASH = keccak256(enc.encode("AiLGNS BurnOnly7702 V2"));
+const DOMAIN_VERSION_HASH = keccak256(enc.encode("2"));
 const BURN_INTENT_TYPEHASH = keccak256(enc.encode(
   "Burn500Intent(address user,address pool,address delegate,uint256 targetDay,uint256 deadline,uint256 maxGasPriceWei,uint256 maxTotalCostWei,uint256 maxFeeBps,uint256 intentNonce)"
 ));
@@ -247,7 +247,7 @@ function verifyBurnIntent(intent, poolAddr, delegateAddr) {
   if (targetDay <= 0n || targetDay > 1000000n) return { ok: false, err: "targetDay 非法" };
   if (deadline <= 0n || deadline > 4102444800n) return { ok: false, err: "deadline 非法" };
   if (maxGas < MIN_GAS_PRICE_WEI || maxGas > MAX_SUBMIT_GAS_PRICE_WEI || maxGas > HARD_MAX_GAS_PRICE) {
-    return { ok: false, err: "maxGasPriceWei 须在 20 万 ~ 65 万 gwei 之间（方案 A 200 DAI 捡漏封顶区间，严防盲目抬价亏损）" };
+    return { ok: false, err: "maxGasPriceWei 须在 20 万 ~ 128 万 gwei 之间（V2 200 DAI 封顶稳压区间）" };
   }
   if (maxCost < MIN_TOTAL_COST_WEI || maxCost > MAX_TOTAL_COST_WEI) {
     return { ok: false, err: "单号封顶额须在 50 ~ " + String(MAX_DEPOSIT_DAI) + " DAI 之间（方案 A 单钱包硬封顶 200 DAI）" };
@@ -256,7 +256,7 @@ function verifyBurnIntent(intent, poolAddr, delegateAddr) {
     return { ok: false, err: "maxFeeBps 超过合约硬顶 20% (2000 bps)" };
   }
   const domSep = keccak256(concat(
-    EIP712_DOMAIN_TYPEHASH, DOMAIN_NAME_HASH, DOMAIN_VERSION_HASH, u256Bytes(CHAIN_ID), addrWord(delegateAddr)
+    EIP712_DOMAIN_TYPEHASH, DOMAIN_NAME_HASH, DOMAIN_VERSION_HASH, u256Bytes(CHAIN_ID), addrWord(poolAddr)
   ));
   const structHash = keccak256(concat(
     BURN_INTENT_TYPEHASH,
@@ -642,14 +642,18 @@ function publicRunView(r) {
 function calcLaunchNeedWei(n, gpGwei) {
   const cnt = Math.max(1, Math.min(MAX_BATCH_SIZE, Math.floor(Number(n) || 1)));
   const gp = BigInt(Math.max(1, Math.floor(Number(gpGwei) || 1202099)));
-  const gasLim = BigInt(Math.min(17500000, 250000 + 300000 * cnt));
-  const settleRes = BigInt(Math.min(4500000, 180000 + 55000 * cnt)) * 12n * 1000000000n;
-  const maintRes = BigInt(200000 + 70000 * cnt) * 50000n * 1000000000n + settleRes + 20n * 1000000000000000000n;
+  // V2 fireStaged 气限：340k 固定（覆盖入场与末户 400k 保护线）+ 165k/户（实测 130–135k/户）
+  const gasLim = BigInt(Math.min(17500000, 340000 + 165000 * cnt));
+  // 与守护进程硬签名上限 100% 对齐：stage 气价硬顶 10,000 gwei、settle/finalize 气价硬顶 25,000 gwei、bind/revoke 硬顶 50,000 gwei + 20 DAI 缓冲
+  const stageGasLim = BigInt(Math.min(8000000, 250000 + 120000 * cnt));
+  const settleGasLim = BigInt(Math.min(6000000, 250000 + 80000 * cnt));
+  const stageSettleRes = stageGasLim * 10000n * 1000000000n + settleGasLim * 25000n * 1000000000n;
+  const maintRes = BigInt(200000 + 70000 * cnt) * 50000n * 1000000000n + stageSettleRes + 20n * 1000000000000000000n;
   return gasLim * gp * 1000000000n + maintRes;
 }
 
 function calcRelayerCapacity(relayerDaiWei, refGwei) {
-  const gp = Math.max(200000, Math.floor(Number(refGwei) || 616332));
+  const gp = Math.max(200000, Math.floor(Number(refGwei) || 1280000));
   let maxUsers = 0;
   for (let n = 1; n <= MAX_BATCH_SIZE; n++) {
     if (relayerDaiWei >= calcLaunchNeedWei(n, gp)) maxUsers = n;
@@ -1011,7 +1015,7 @@ export async function onRequestGet({ request, env }) {
           }
 
           const latMed = Number((battleP.latest && battleP.latest.medWinGwei) || 1202099);
-          const capRefGwei = Math.min(latMed, Math.max(200000, Number(profitGuardP.maxPoolGasGwei || 616332)));
+          const capRefGwei = Math.min(latMed, Math.max(200000, Number(profitGuardP.maxPoolGasGwei || 1280000)));
           capacity = calcRelayerCapacity(relayerDaiBal, capRefGwei);
           poolInfo = {
             blockNumber: snapBlock,
@@ -1653,6 +1657,9 @@ export async function onRequestPost({ request, env }) {
     if (!ticket || typeof ticket !== "object" || Array.isArray(ticket)) {
       return jres({ ok: false, error: "缺少授权票据对象" }, 400);
     }
+    if (ticket.v !== 2) {
+      return jres({ ok: false, error: "授权票据版本不匹配（V2 超低气耗合约请重新下载最新离线签名器生成 v=2 票据）" }, 400);
+    }
 
     // 三重密码学验签（不消耗任何 RPC，非法请求立刻挡掉）
     const vBind = verify7702Auth(ticket.authBind, cfg.delegateAddr);
@@ -1673,8 +1680,8 @@ export async function onRequestPost({ request, env }) {
     if (Number(vInt.targetDay) !== sched.targetDay) {
       return jres({ ok: false, error: "票据目标交易日(" + String(vInt.targetDay) + ")与当前开放场次(" + String(sched.targetDay) + ")不匹配，请刷新页面重新复制参数" }, 400);
     }
-    if (Number(vInt.deadline) < sched.targetOpenTs || Number(vInt.deadline) > sched.targetOpenTs + Number(MAX_WINDOW_SEC)) {
-      return jres({ ok: false, error: "deadline 必须落在当日 11:59:00 ~ 11:59:15（15 秒限时窗口）内" }, 400);
+    if (Number(vInt.deadline) !== sched.targetOpenTs + Number(MAX_WINDOW_SEC)) {
+      return jres({ ok: false, error: "V2 合约要求 deadline 精确等于当日开闸 + 15 秒（" + String(sched.targetOpenTs + Number(MAX_WINDOW_SEC)) + "），请刷新页面重新复制参数" }, 400);
     }
     if (sched.blockTs >= sched.cutoffTs) {
       return jres({ ok: false, error: "距离开闸不足 90 秒（已过 11:57:30 截单时间），请改报下一场次" }, 409);
@@ -1825,9 +1832,9 @@ export async function onRequestPost({ request, env }) {
       return jres({ ok: false, error: "本场 55 户车队已满员，请明日再来或等后续扩容" }, 409);
     }
 
-    // 仅持久化经过严格规范化后的干净结构（全 uint256 均为十进制字符串）
+    // 仅持久化经过严格规范化后的干净结构（全 uint256 均为十进制字符串 · V2 票据版本 v=2）
     const record = {
-      v: 1,
+      v: 2,
       user,
       targetDay: sched.targetDay,
       state: "queued",

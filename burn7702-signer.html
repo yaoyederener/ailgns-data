@@ -46,14 +46,14 @@ textarea{min-height:130px;resize:vertical;word-break:break-all}
       <label>拼车池合约地址 (Pool · 主网白名单锁定)<input id="fPool" placeholder="主网合约部署后自动固化锁定" readonly></label>
       <label>极窄白名单 7702 合约 (Delegate · 主网白名单锁定)<input id="fDelegate" placeholder="主网合约部署后自动固化锁定" readonly></label>
       <label>目标链上交易日 (targetDay)<input id="fDay" type="number" step="1" placeholder="如 92"></label>
-      <label>截止时间戳 (deadline, ≤ 开闸+15秒)<input id="fDeadline" type="number" step="1" placeholder="Unix 秒"></label>
+      <label>截止时间戳 (deadline, = 开闸+15秒)<input id="fDeadline" type="number" step="1" placeholder="Unix 秒"></label>
       <label>当前钱包 Nonce (链上已确认数)<input id="fNonce" type="number" step="1" min="0" placeholder="如 42"></label>
-      <label>最高可接受 Gas 价 (万 gwei，20–65)<input id="fMaxGwei" type="number" step="1" min="20" max="65" value="62"></label>
+      <label>最高可接受 Gas 价 (万 gwei，20–128)<input id="fMaxGwei" type="number" step="1" min="20" max="128" value="128"></label>
       <label>单号成功最高扣费封顶 (DAI，50–200，含成功服务费)<input id="fMaxCost" type="number" step="1" min="50" max="200" value="200"></label>
       <label>最高可接受成功服务费比例上限 (% ，默认 10%，失败 0%)<input id="fMaxFeePct" type="text" inputmode="decimal" value="10"></label>
     </div>
     <p id="effGasHint" style="margin-top:8px;color:#5b21b6;font-weight:700"></p>
-    <p style="margin-top:8px;color:#6b5f94">固定规则（方案 A · 200 DAI 捡漏封顶 + 利润熔断）：仅限 Anubis 主网（ChainID <code>6714</code>）、仅授权编译期固化的官方白名单 <code>BurnOnly7702Delegate</code> 销毁固定 <code>500 LGNS</code> 换 <code>1,000 DAI</code> 算力入本地址、销毁意图 15 秒限时失效、并同时预签 <code>nonce+1</code> 解绑为 <code>0x0000...0000</code>。<b>双重停枪保护：</b>单号封顶严格不超过 200 DAI（10% 费率下合约最高支持约 61.6 万 gwei，实耗约 136–168 DAI）；当对手气价超封顶无法真抢中，或客户预估净省利润低于 50 DAI（40–60 DAI 红线）时，系统自动休眠停枪（0 扣费）；成功按实耗 Gas 加收合约当前费率（默认 10%）；满额早退 12 gwei 人头均摊极低实耗（0% 服务费）；未执行尾单 0 扣费；签完后至 11:59:05 前切勿转走 500 LGNS 或动钱包。</p>
+    <p style="margin-top:8px;color:#6b5f94">固定规则（V2 超低气耗三阶段 · 200 DAI 封顶稳压 128 万 gwei + 利润熔断）：仅限 Anubis 主网（ChainID <code>6714</code>）、仅授权编译期固化的官方白名单 <code>BurnOnly7702DelegateV2</code> 销毁固定 <code>500 LGNS</code> 换 <code>1,000 DAI</code> 算力入本地址、销毁意图精确绑定 15 秒限时窗口、并同时预签 <code>nonce+1</code> 解绑为 <code>0x0000...0000</code>。<b>V2 三阶段省气优势：</b>11:58:30 先由 12 gwei 自动预授并验签锁单，11:59:00 仅发 36 字节超轻交易把单户实耗压至约 13.0 万 gas（200 DAI 封顶含 10% 服务费最高稳压 <b>128 万 gwei</b>，实际约扣 182–190 DAI）；当对手气价超封顶或客户预估净省低于 50 DAI（40–60 DAI 红线）时自动休眠停枪（0 扣费）；满额早退 50 户人均仅约 2.85 DAI（0% 服务费）；未执行尾单 0 扣费；签完后至确认 7702 解绑归零前（通常 11:59:10 前，极端拥堵不超过 11:59+122 秒）切勿转走 500 LGNS 或动钱包。</p>
   </div>
 
   <div class="card">
@@ -215,13 +215,13 @@ function rlpEncodeList(items) {
 
 const CHAIN_ID = 6714n;
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
-// 主网正式合约（区块 22775768 部署验证）固化白名单常量；严禁 URL hash 注入任意 Pool/Delegate 防钓鱼！
-const PINNED_POOL = "0x55a4523BC80085818C8E0281cCF81bc839A16D62";
-const PINNED_DELEGATE = "0xdfEa061375810CFcfA06242eE88d0C6888d6c9E6";
-const MAX_BILLED_GAS = 295000n;
+// 主网正式 V2.2 合约（区块 22801256 部署验证 · Opus 5.6 终审签章）固化白名单常量；严禁 URL hash 注入任意 Pool/Delegate 防钓鱼！
+const PINNED_POOL = "0x3c199589131Fc69c34BC0b753c5267103E068Ad1";
+const PINNED_DELEGATE = "0xBbB2eA5530816aa62DdA821134735eb3f016eAbB";
+const MAX_BILLED_GAS = 142000n;
 const EIP712_DOMAIN_TYPEHASH = keccak256(utf8("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"));
-const DOMAIN_NAME_HASH = keccak256(utf8("AiLGNS BurnOnly7702"));
-const DOMAIN_VERSION_HASH = keccak256(utf8("1"));
+const DOMAIN_NAME_HASH = keccak256(utf8("AiLGNS BurnOnly7702 V2"));
+const DOMAIN_VERSION_HASH = keccak256(utf8("2"));
 const BURN_INTENT_TYPEHASH = keccak256(utf8("Burn500Intent(address user,address pool,address delegate,uint256 targetDay,uint256 deadline,uint256 maxGasPriceWei,uint256 maxTotalCostWei,uint256 maxFeeBps,uint256 intentNonce)"));
 
 function privToAddr(privBytes) {
@@ -255,7 +255,7 @@ function sign7702Auth(privBytes, targetAddr, nonce) {
 }
 function signBurnIntent(privBytes, p) {
   const domSep = keccak256(SECP.etc.concatBytes(
-    EIP712_DOMAIN_TYPEHASH, DOMAIN_NAME_HASH, DOMAIN_VERSION_HASH, u256Bytes(CHAIN_ID), addrWord(p.delegate)
+    EIP712_DOMAIN_TYPEHASH, DOMAIN_NAME_HASH, DOMAIN_VERSION_HASH, u256Bytes(CHAIN_ID), addrWord(p.pool)
   ));
   const structHash = keccak256(SECP.etc.concatBytes(
     BURN_INTENT_TYPEHASH,
@@ -404,7 +404,7 @@ document.getElementById("btnSign").addEventListener("click", () => {
     const maxGwei = parseFixedDecimal(document.getElementById("fMaxGwei").value, 2, "最高 Gas 价") * 100n;
     const maxCostCents = parseFixedDecimal(document.getElementById("fMaxCost").value, 2, "最高扣费封顶");
     const maxFeeBps = parseFixedDecimal(document.getElementById("fMaxFeePct").value, 2, "成功服务费比例上限");
-    if (maxGwei < 200000n || maxGwei > 650000n) throw new Error("Gas 上限需在 20 ~ 65 万 gwei 之间（方案 A 200 DAI 捡漏封顶区间，严防盲目抬价亏损）");
+    if (maxGwei < 200000n || maxGwei > 1280000n) throw new Error("Gas 上限需在 20 ~ 128 万 gwei 之间（V2 200 DAI 封顶稳压区间）");
     if (maxCostCents < 5000n || maxCostCents > 20000n) throw new Error("单号最高封顶需在 50 ~ 200 DAI 之间（方案 A 单钱包硬封顶 200 DAI）");
     if (maxFeeBps < 0n || maxFeeBps > 2000n) throw new Error("成功服务费比例上限需在 0% ~ 20% 之间");
 
@@ -436,7 +436,7 @@ document.getElementById("btnSign").addEventListener("click", () => {
     delete intent._recovered;
 
     const ticket = {
-      v: 1,
+      v: 2,
       chainId: 6714,
       user,
       pool: pool.toLowerCase(),
