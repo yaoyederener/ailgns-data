@@ -1625,6 +1625,15 @@
 
   function switchPwTab(tab) {
     activeTab = (burnPreview && tab === "burn") ? "burn" : "dai";
+    try {
+      var prevQ = /[?&]burn_preview=1(?:&|$)/i.test(location.hash) ? "burn_preview=1" : "";
+      var wantHash = activeTab === "burn"
+        ? ("#/power?" + (prevQ ? prevQ + "&" : "") + "tab=burn")
+        : (prevQ ? ("#/power?" + prevQ) : "#/power");
+      if (location.hash !== wantHash && window.history && history.replaceState) {
+        history.replaceState(null, "", wantHash);
+      }
+    } catch (e) {}
     var dPane = document.getElementById("pw-pane-dai");
     var bPane = document.getElementById("pw-pane-burn");
     if (dPane) dPane.hidden = activeTab !== "dai";
