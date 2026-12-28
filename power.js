@@ -19,7 +19,7 @@
   var PROBE_DATA = "0x61696c67";
   var PROBE_RES = "0x61696c676e732d70726976";
   var walRpcState = "init", walGuideOpen = false, walGuideTab = "", walHookedEth = null;
-  var BURN_PUBLIC = false, burnPreview = false;
+  var BURN_PUBLIC = true, burnPreview = false;
   var activeTab = "dai"; // "dai" | "burn"
   var burnPool = null, burnUser = null, burnBusy = false, burnPresetId = "p128", burnDepStr = "200", burnSayMsg = "", burnSayKind = "", burnSayTx = "", privPingMs = null;
   var BURN_MAX_DEP_DAI = 200, BURN_MIN_DEP_DAI = 50;
