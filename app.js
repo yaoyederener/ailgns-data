@@ -796,7 +796,7 @@
     if (redrew || Date.now() - routeAt > ms || window.scrollY > 80) return;
     if (document.documentElement.classList.contains("dw-lock")) return; // 菜单正开着：绝不在菜单底下撕碎重建整页（工单 #1366）
     var ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
-    if (modalOpen() || document.querySelector("dialog[open]")) return;
+    if (modalOpen() || document.querySelector("dialog[open], .u2d-pk")) return; // .u2d-pk = 跨链桥选币的小单子正开着：重画会把它收回去，客户以为没点上（2026-12-29）
     redrew = true; route();
   }
   window.addEventListener("ail:fresh", function (e) { if (e.detail && e.detail.changed) softRedraw(3000); });
