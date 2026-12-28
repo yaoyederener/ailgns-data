@@ -35,15 +35,13 @@
   X-Robots-Tag: noindex, nofollow
 
 # 内部预览文档不参与搜索引擎网页索引
-# 离线 7702 签名器同时覆盖 Pretty URL（/burn7702-signer）与原文件名，强制下载并物理禁网
+# 离线 7702 签名器同时覆盖 Pretty URL（/burn7702-signer）与原文件名，允许手机/电脑浏览器直接打开执行本地脚本，同时通过 CSP 物理禁网
 /burn7702-signer
-  Content-Disposition: attachment; filename="ailgns-7702-offline-signer.html"
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Robots-Tag: noindex, nofollow
 /burn7702-signer.html
-  Content-Disposition: attachment; filename="ailgns-7702-offline-signer.html"
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff

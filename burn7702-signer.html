@@ -4,78 +4,119 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; form-action 'none'; base-uri 'none';">
-<title>AiLGNS 开源断网离线 EIP-7702 签名器（零网络 · 仅签白名单销毁授权）</title>
+<title>AiLGNS 离线授权签名页（物理禁网 · 零私钥上传）</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;padding:20px 14px 48px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f5f2ff;color:#221647;line-height:1.55}
-.wrap{max-width:760px;margin:0 auto;display:grid;gap:14px}
-.card{background:#fff;border:1.5px solid #e4dbfb;border-radius:18px;padding:18px;box-shadow:0 8px 24px rgba(88,28,135,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;padding:16px 14px 48px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f2ff;color:#221647;line-height:1.55}
+.wrap{max-width:640px;margin:0 auto;display:grid;gap:12px}
+.card{background:#fff;border:1.5px solid #e4dbfb;border-radius:18px;padding:16px;box-shadow:0 8px 24px rgba(88,28,135,.06)}
+.top-card{background:linear-gradient(155deg,#faf7ff 0%,#ffffff 100%)}
 .warn{background:#fffbeb;border-color:#f59e0b;color:#78350f}
 .ok{background:#ecfdf5;border-color:#10b981;color:#065f46}
 .bad{background:#fef2f2;border-color:#f87171;color:#991b1b}
-h1{margin:0 0 6px;font-size:20px;color:#2d1569}
-h2{margin:0 0 10px;font-size:15.5px;color:#3b1d8f}
+h1{margin:0 0 6px;font-size:19px;color:#2d1569;letter-spacing:-.01em}
+h2{margin:0 0 8px;font-size:15.5px;color:#3b1d8f;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.step-tag{display:inline-flex;align-items:center;justify-content:center;padding:2px 9px;border-radius:999px;background:#7c3aed;color:#fff;font-size:12px;font-weight:800}
 p{margin:6px 0;font-size:13.5px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.muted{color:#66588f;font-size:13px}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 8px}
+@media(max-width:520px){.sum-grid{grid-template-columns:1fr 1fr}}
+.sum-it{background:#faf8ff;border:1px solid #e6defa;border-radius:12px;padding:10px 11px;display:grid;gap:2px}
+.sum-it span{font-size:11.5px;color:#6c5e99;font-weight:600}
+.sum-it b{font-size:14.5px;color:#221647;word-break:break-word}
+.sum-it small{font-size:11px;color:#6c5e99}
+.sum-it.hi{background:#ecfdf5;border-color:#a7f3d0}
+.sum-it.hi b{color:#065f46}
+.trust-line{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#f5f3ff;color:#4c1d95;font-size:12px;font-weight:600}
+.qbox{margin-top:10px;padding:12px;border-radius:12px;background:#fffbeb;border:1.5px solid #fcd34d;display:grid;gap:8px}
+.qbox p{margin:0;color:#78350f;font-size:13px;font-weight:600}
+details.adv{margin-top:10px;border-top:1px dashed #e4dbfb;padding-top:10px}
+details.adv summary{cursor:pointer;font-size:12.5px;font-weight:700;color:#6c5e99;list-style:none;display:flex;align-items:center;gap:6px;user-select:none}
+details.adv summary::-webkit-details-marker{display:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 @media(max-width:600px){.grid{grid-template-columns:1fr}}
 label{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:#4c3b7a}
-input,textarea{width:100%;padding:10px 12px;border-radius:11px;border:1.5px solid #dfd4fa;background:#faf8ff;color:#221647;font-size:13.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-input:focus,textarea:focus{outline:none;border-color:#7c3aed;background:#fff}
-textarea{min-height:130px;resize:vertical;word-break:break-all}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 18px;border:0;border-radius:13px;background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;width:100%}
+input,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid #dfd4fa;background:#faf8ff;color:#221647;font-size:16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+input:focus,textarea:focus{outline:none;border-color:#7c3aed;background:#fff;box-shadow:0 0 0 3px rgba(124,58,237,.12)}
+textarea{min-height:84px;resize:vertical;word-break:break-all;font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:11px 18px;border:0;border-radius:13px;background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff;font-size:15px;font-weight:800;cursor:pointer;width:100%;text-decoration:none;touch-action:manipulation;transition:transform .1s ease}
 .btn:active{transform:scale(.98)}
+.btn.okbtn{background:linear-gradient(135deg,#10b981,#059669)}
 .btn.sec{background:#fff;color:#4c1d95;border:1.5px solid #c4b5fd}
+.btn.sm{min-height:42px;font-size:13.5px}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .row .btn{flex:1 1 180px}
-.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-size:11.5px;font-weight:800}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;font-size:12px}
-.net{font-weight:800;padding:8px 12px;border-radius:10px;font-size:13px;margin-top:8px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11.5px;font-weight:800}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;font-size:12.5px}
+.net{font-weight:700;padding:10px 12px;border-radius:12px;font-size:13px;margin-top:8px;line-height:1.5}
+.out-card{background:linear-gradient(180deg,#ecfdf5 0%,#ffffff 48%);border-color:#34d399}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="card warn">
-    <h1>🔒 AiLGNS 开源断网离线 EIP-7702 签名器</h1>
-    <p><b>硬安全声明：</b>本文件内置 <code>Content-Security-Policy: connect-src 'none'</code>，浏览器内核物理禁止任何对外发包。<b>仍强烈建议您保存到本地后断开 Wi-Fi / 开启飞行模式再输入私钥签名</b>，签完点击「清空私钥」并关闭窗口，仅复制下方不含私钥的 JSON 授权票据回网页提交。</p>
-    <div id="netState" class="net">正在检测当前网络状态…</div>
+  <div class="card top-card">
+    <h1>🔒 AiLGNS 极简断网签名页</h1>
+    <p class="muted">只需 10 秒：<b>贴私钥 → 点生成 → 复制授权码回拼车页粘贴</b>。所有参数已自动填好，私钥仅在您手机本地计算后立即销毁，绝不上传。</p>
+    <div id="netState" class="net bad">⚠️ 如果您一直看到这行提示，说明当前预览器禁用了脚本（如苹果「文件」预览）。请点右上角「在 Safari / 浏览器中打开」，或回到 ailgns.dev 拼车页直接点「打开离线签名页」即可正常使用！</div>
   </div>
 
   <div class="card">
-    <h2>① 核对当日拼车参数（从 ailgns.dev/#/power 复制或核对）</h2>
-    <div class="grid">
-      <label>拼车池合约地址 (Pool · 主网白名单锁定)<input id="fPool" placeholder="主网合约部署后自动固化锁定" readonly></label>
-      <label>极窄白名单 7702 合约 (Delegate · 主网白名单锁定)<input id="fDelegate" placeholder="主网合约部署后自动固化锁定" readonly></label>
-      <label>目标链上交易日 (targetDay)<input id="fDay" type="number" step="1" placeholder="如 92"></label>
-      <label>截止时间戳 (deadline, = 开闸+15秒)<input id="fDeadline" type="number" step="1" placeholder="Unix 秒"></label>
-      <label>当前钱包 Nonce (链上已确认数)<input id="fNonce" type="number" step="1" min="0" placeholder="如 42"></label>
-      <label>最高可接受 Gas 价 (万 gwei，20–128)<input id="fMaxGwei" type="number" step="1" min="20" max="128" value="128"></label>
-      <label>单号成功最高扣费封顶 (DAI，50–200，含成功服务费)<input id="fMaxCost" type="number" step="1" min="50" max="200" value="200"></label>
-      <label>最高可接受成功服务费比例上限 (% ，默认 10%，失败 0%)<input id="fMaxFeePct" type="text" inputmode="decimal" value="10"></label>
+    <h2><span class="step-tag">第 1 步</span> 核对本场信息（已自动填好，不用手填）</h2>
+    <div id="sumWrap">
+      <div class="sum-grid">
+        <div class="sum-it"><span>发车场次（北京时间）</span><b id="sTime">等待带入</b><small id="sDay">满 5 户成团发车</small></div>
+        <div class="sum-it"><span>固定销毁换算力</span><b>500 LGNS → 1,000 DAI</b><small>直入本钱包</small></div>
+        <div class="sum-it hi"><span>最高扣费封顶</span><b id="sCost">200 DAI</b><small id="sCostSub">含10%成功费 · 失败极低均摊/0扣费</small></div>
+        <div class="sum-it"><span>钱包序号（防重放）</span><b id="sNonce">等待带入</b><small id="sWallet">签完至发车前勿动本钱包</small></div>
+      </div>
+      <div class="trust-line">🛡️ 已固化官方不可升级白名单合约（0x3c19…8Ad1），仅限烧 500 LGNS，绝无任何转币权限。</div>
     </div>
-    <p id="effGasHint" style="margin-top:8px;color:#5b21b6;font-weight:700"></p>
-    <p style="margin-top:8px;color:#6b5f94">固定规则（V2 超低气耗三阶段 · 200 DAI 封顶稳压 128 万 gwei + 利润熔断）：仅限 Anubis 主网（ChainID <code>6714</code>）、仅授权编译期固化的官方白名单 <code>BurnOnly7702DelegateV2</code> 销毁固定 <code>500 LGNS</code> 换 <code>1,000 DAI</code> 算力入本地址、销毁意图精确绑定 15 秒限时窗口、并同时预签 <code>nonce+1</code> 解绑为 <code>0x0000...0000</code>。<b>V2 三阶段省气优势：</b>11:58:30 先由 12 gwei 自动预授并验签锁单，11:59:00 仅发 36 字节超轻交易把单户实耗压至约 13.0 万 gas（200 DAI 封顶含 10% 服务费最高稳压 <b>128 万 gwei</b>，实际约扣 182–190 DAI）；当对手气价超封顶或客户预估净省低于 50 DAI（40–60 DAI 红线）时自动休眠停枪（0 扣费）；满额早退 50 户人均仅约 2.85 DAI（0% 服务费）；未执行尾单 0 扣费；签完后至确认 7702 解绑归零前（通常 11:59:10 前，极端拥堵不超过 11:59+122 秒）切勿转走 500 LGNS 或动钱包。</p>
+
+    <div id="quickCodeBox" class="qbox" style="display:none">
+      <p>👇 当前未自动带入场次与钱包序号：请回到 ailgns.dev 拼车页先连钱包再点「打开离线签名页」，或在下方粘贴「一键参数码」自动填好：</p>
+      <input id="fQuickCode" type="text" autocomplete="off" spellcheck="false" placeholder="在此粘贴一键参数码（如 AIL7702|93|...）">
+      <div id="quickMsg" class="muted" style="font-size:12px"></div>
+    </div>
+
+    <details class="adv" id="advBox">
+      <summary>⚙️ 查看或修改高级技术参数（已自动填好，普通用户不用点）</summary>
+      <div class="grid">
+        <label>拼车池合约地址 (Pool · 主网固化)<input id="fPool" value="0x3c199589131Fc69c34BC0b753c5267103E068Ad1" readonly></label>
+        <label>白名单 7702 合约 (Delegate · 主网固化)<input id="fDelegate" value="0xBbB2eA5530816aa62DdA821134735eb3f016eAbB" readonly></label>
+        <label>目标链上交易日 (targetDay)<input id="fDay" type="number" step="1" placeholder="自动带入"></label>
+        <label>截止时间戳 (deadline Unix 秒)<input id="fDeadline" type="number" step="1" placeholder="自动带入"></label>
+        <label>当前钱包 Nonce (链上已确认数)<input id="fNonce" type="number" step="1" min="0" placeholder="自动带入"></label>
+        <label>最高可接受 Gas 价 (万 gwei，20–128)<input id="fMaxGwei" type="number" step="1" min="20" max="128" value="128"></label>
+        <label>单号成功最高扣费封顶 (DAI，50–200)<input id="fMaxCost" type="number" step="1" min="50" max="200" value="200"></label>
+        <label>最高成功服务费比例上限 (% ，默认 10%)<input id="fMaxFeePct" type="text" inputmode="decimal" value="10"></label>
+      </div>
+      <p id="effGasHint" style="margin-top:8px;color:#5b21b6;font-weight:700;font-size:12.5px"></p>
+    </details>
   </div>
 
   <div class="card">
-    <h2>② 本地输入私钥并生成 3 条零私钥授权票据（私钥绝不出本机）</h2>
-    <label>钱包私钥（仅在内存瞬时运算，签完自动擦除；绝不写入结果）
-      <input id="fPk" type="password" autocomplete="off" spellcheck="false" placeholder="0x 开头的 64 位十六进制私钥（请先断网）">
+    <h2><span class="step-tag">第 2 步</span> 粘贴私钥，一键生成「不含私钥的授权码」</h2>
+    <p class="muted">建议先下拉手机开启 <b>飞行模式（断网）</b> 再粘贴私钥；生成瞬间私钥即自动销毁清空，绝不写入授权码。</p>
+    <label style="margin-top:8px">本钱包私钥（唯一需要填写的格子）
+      <input id="fPk" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴 64 位私钥（带不带 0x 都可以）">
     </label>
     <div class="row">
-      <button type="button" class="btn" id="btnSign">✍️ 离线生成并自验 3 条授权票据</button>
-      <button type="button" class="btn sec" id="btnClear">🧹 立即清空私钥与内存</button>
+      <button type="button" class="btn" id="btnSign">✍️ 一键生成授权码（不含私钥）</button>
+      <button type="button" class="btn sec sm" id="btnClear" style="flex:0 1 140px">🧹 清空私钥</button>
     </div>
     <div id="signMsg" style="margin-top:10px;font-size:13px"></div>
   </div>
 
-  <div class="card" id="outCard" style="display:none">
-    <h2>③ 零私钥授权票据（已内置本地 ecrecover 三重自验通过）</h2>
-    <p>签名地址：<b id="outAddr" class="mono"></b> <span class="pill">不含任何私钥</span></p>
-    <textarea id="outJson" readonly></textarea>
-    <div class="row">
-      <button type="button" class="btn" id="btnCopy">📋 复制授权票据 JSON（回到 ailgns.dev/#/power 粘贴）</button>
+  <div class="card out-card" id="outCard" style="display:none">
+    <h2><span class="step-tag" style="background:#059669">第 3 步</span> 复制授权码，回到拼车页粘贴提交！</h2>
+    <p>签名钱包：<b id="outAddr" class="mono"></b> <span class="pill">不含任何私钥 · 已自动销毁私钥</span></p>
+    <div class="row" style="margin-top:8px">
+      <button type="button" class="btn okbtn" id="btnCopy">📋 一键复制授权码</button>
+      <a class="btn sec" id="btnBack" href="https://ailgns.dev/#/power?tab=burn">↩️ 关飞行模式后，点此返回拼车页</a>
     </div>
-    <p style="margin-top:8px;color:#92400e"><b>⚠️ 重要提醒：</b>签完后到当日 <code>11:59:05</code> 前请勿用该钱包发其他交易，避免 Nonce 变动导致本轮自动跳过（跳过 0 扣费）。</p>
+    <div id="copyTip" style="margin-top:8px;font-size:13px;font-weight:700;color:#065f46"></div>
+    <textarea id="outJson" readonly style="margin-top:8px"></textarea>
+    <p style="margin-top:8px;color:#92400e;font-size:12.5px"><b>⚠️ 温馨提醒：</b>回到拼车页把刚复制的授权码粘贴提交后，到明日 <code>11:59:10</code> 发车解绑前请勿用该钱包转其他账（避免序号变化自动 0 扣费跳过）。</p>
   </div>
 </div>
 
@@ -312,6 +353,85 @@ function updateEffGasHint() {
     el.textContent = "";
   }
 }
+let expectedAddr = "";
+function shortAddr(a) {
+  return /^0x[0-9a-fA-F]{40}$/.test(a || "") ? (a.slice(0, 6) + "…" + a.slice(-4)) : "";
+}
+function fmtBjtTime(dlStr) {
+  const n = Number(dlStr || 0);
+  if (!Number.isFinite(n) || n < 1700000000) return "等待带入";
+  const d = new Date((n - 15 + 8 * 3600) * 1000);
+  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(d.getUTCDate()).padStart(2, "0");
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mi = String(d.getUTCMinutes()).padStart(2, "0");
+  return mm + "月" + dd + "日 " + hh + ":" + mi;
+}
+function updateSummaryView() {
+  const dayStr = document.getElementById("fDay").value.trim();
+  const dlStr = document.getElementById("fDeadline").value.trim();
+  const nonceStr = document.getElementById("fNonce").value.trim();
+  const costStr = document.getElementById("fMaxCost").value.trim() || "200";
+  const feeStr = document.getElementById("fMaxFeePct").value.trim() || "10";
+  const gweiStr = document.getElementById("fMaxGwei").value.trim() || "128";
+  const hasCore = /^[0-9]{1,7}$/.test(dayStr) && /^[0-9]{10}$/.test(dlStr) && /^[0-9]{1,16}$/.test(nonceStr);
+  const sTime = document.getElementById("sTime");
+  const sDay = document.getElementById("sDay");
+  const sCost = document.getElementById("sCost");
+  const sCostSub = document.getElementById("sCostSub");
+  const sNonce = document.getElementById("sNonce");
+  const sWallet = document.getElementById("sWallet");
+  const qBox = document.getElementById("quickCodeBox");
+  if (sTime) sTime.textContent = hasCore ? fmtBjtTime(dlStr) : "待带入";
+  if (sDay) sDay.textContent = hasCore ? ("第 " + dayStr + " 场 · 满 5 户成团发车") : "点拼车页按钮自动带入";
+  if (sCost) sCost.textContent = costStr + " DAI（" + gweiStr + "万 gwei）";
+  if (sCostSub) sCostSub.textContent = "含" + feeStr + "%成功费 · 失败极低均摊/0扣费";
+  if (sNonce) sNonce.textContent = /^[0-9]{1,16}$/.test(nonceStr) ? ("#" + nonceStr) : "待带入";
+  if (sWallet) sWallet.textContent = expectedAddr ? ("钱包 " + shortAddr(expectedAddr) + " · 发车前勿动") : "签完至发车前勿动本钱包";
+  if (qBox) qBox.style.display = hasCore ? "none" : "grid";
+}
+function applyQuickCode(raw) {
+  const txt = String(raw || "").trim();
+  const qm = document.getElementById("quickMsg");
+  if (!txt) { if (qm) qm.textContent = ""; return false; }
+  let applied = false;
+  // Format A: AIL7702|day|deadline|nonce|maxGwei|maxCost|maxFeePct|addr
+  const mCompact = txt.match(/AIL7702\|([0-9]{1,7})\|([0-9]{10})\|([0-9]{1,16})\|([0-9.]+)\|([0-9.]+)\|([0-9.]+)(?:\|(0x[0-9a-fA-F]{40}))?/i);
+  if (mCompact) {
+    document.getElementById("fDay").value = mCompact[1];
+    document.getElementById("fDeadline").value = mCompact[2];
+    document.getElementById("fNonce").value = mCompact[3];
+    document.getElementById("fMaxGwei").value = mCompact[4];
+    document.getElementById("fMaxCost").value = mCompact[5];
+    document.getElementById("fMaxFeePct").value = mCompact[6];
+    if (mCompact[7]) expectedAddr = mCompact[7].toLowerCase();
+    applied = true;
+  } else {
+    // Format B: multi-line key: value text
+    const pick = (re) => { const m = txt.match(re); return m ? m[1].trim() : ""; };
+    const d = pick(/targetDay\s*[:：]\s*([0-9]{1,7})/i);
+    const dl = pick(/deadline\s*[:：]\s*([0-9]{10})/i);
+    const nn = pick(/nonce\s*[:：]\s*([0-9]{1,16})/i);
+    const mg = pick(/maxGas[^:：]*[:：]\s*([0-9.]+)/i);
+    const mc = pick(/maxCost[^:：]*[:：]\s*([0-9.]+)/i);
+    const ad = pick(/wallet|addr[^:：]*[:：]\s*(0x[0-9a-fA-F]{40})/i);
+    if (d) { document.getElementById("fDay").value = d; applied = true; }
+    if (dl) { document.getElementById("fDeadline").value = dl; applied = true; }
+    if (nn) { document.getElementById("fNonce").value = nn; applied = true; }
+    if (mg) document.getElementById("fMaxGwei").value = mg;
+    if (mc) document.getElementById("fMaxCost").value = mc;
+    if (ad && /^0x[0-9a-fA-F]{40}$/.test(ad)) expectedAddr = ad.toLowerCase();
+  }
+  if (applied) {
+    invalidateOutput();
+    updateEffGasHint();
+    updateSummaryView();
+    if (qm) qm.textContent = "✅ 参数已自动填好，直接到第 2 步粘贴私钥即可！";
+  } else if (qm) {
+    qm.textContent = "⚠️ 未识别参数码格式，请回到 ailgns.dev 拼车页点击「复制一键参数码」或直接点「打开离线签名页」。";
+  }
+  return applied;
+}
 function loadHashParams() {
   const poolEl = document.getElementById("fPool");
   const delEl = document.getElementById("fDelegate");
@@ -333,33 +453,40 @@ function loadHashParams() {
         document.getElementById("fMaxFeePct").value = (Number(bpsStr) / 100).toString();
       }
     }
+    const addrParam = (q.get("addr") || "").trim();
+    if (/^0x[0-9a-fA-F]{40}$/.test(addrParam)) expectedAddr = addrParam.toLowerCase();
   } catch (e) {}
   updateEffGasHint();
+  updateSummaryView();
 }
 function updateNet() {
   const el = document.getElementById("netState");
   if (!el) return;
   if (navigator.onLine) {
-    el.className = "net bad";
-    el.textContent = "⚠️ 检测到设备当前仍处于联网状态！强烈建议先断开 Wi-Fi / 拔网线 / 开飞行模式后再输入私钥。";
+    el.className = "net warn";
+    el.textContent = "🔒 本页已物理禁网（代码级零发包）· 建议先下拉手机开启「飞行模式」再输私钥，更安心";
   } else {
     el.className = "net ok";
-    el.textContent = "✅ 设备当前已断网（离线安全环境），且本页 CSP 已物理封锁全部对外连接。";
+    el.textContent = "✅ 已检测到手机断网（飞行模式生效），请放心粘贴私钥生成授权码！";
   }
 }
 window.addEventListener("online", updateNet);
 window.addEventListener("offline", updateNet);
 ["fDay","fDeadline","fNonce","fMaxGwei","fMaxCost","fMaxFeePct","fPk"].forEach((id) => {
   const el = document.getElementById(id);
-  if (el) el.addEventListener("input", () => { invalidateOutput(); updateEffGasHint(); });
+  if (el) el.addEventListener("input", () => { invalidateOutput(); updateEffGasHint(); updateSummaryView(); });
 });
+const quickEl = document.getElementById("fQuickCode");
+if (quickEl) quickEl.addEventListener("input", () => applyQuickCode(quickEl.value));
 updateNet();
 loadHashParams();
 
 document.getElementById("btnClear").addEventListener("click", () => {
   document.getElementById("fPk").value = "";
   invalidateOutput();
-  document.getElementById("signMsg").textContent = "🧹 私钥输入框与旧票据输出已清空。";
+  const msgEl = document.getElementById("signMsg");
+  msgEl.className = "net ok";
+  msgEl.textContent = "🧹 私钥与旧授权码已彻底清空。";
 });
 
 function genIntentNonce(targetDay, nonce) {
@@ -375,43 +502,48 @@ document.getElementById("btnSign").addEventListener("click", () => {
   const msgEl = document.getElementById("signMsg");
   const outCard = document.getElementById("outCard");
   const pkEl = document.getElementById("fPk");
+  const copyTip = document.getElementById("copyTip");
+  if (copyTip) copyTip.textContent = "";
   invalidateOutput();
   let privBytes = null;
   let rawPk = "";
   try {
     if (!/^0x[0-9a-fA-F]{40}$/.test(PINNED_POOL) || !/^0x[0-9a-fA-F]{40}$/.test(PINNED_DELEGATE) ||
         PINNED_POOL.toLowerCase() === ZERO_ADDR || PINNED_DELEGATE.toLowerCase() === ZERO_ADDR) {
-      throw new Error("主网白名单合约地址尚未固化至本离线签名器（防钓鱼锁已生效），请等待正式合约部署并下载新版签名器。");
+      throw new Error("官方合约地址尚未固化至签名页，请从 ailgns.dev 拼车页重新打开。");
     }
     const pool = document.getElementById("fPool").value.trim();
     const delegate = document.getElementById("fDelegate").value.trim();
     if (pool.toLowerCase() !== PINNED_POOL.toLowerCase() || delegate.toLowerCase() !== PINNED_DELEGATE.toLowerCase()) {
-      throw new Error("Pool / Delegate 与本签名器内置官方主网白名单不匹配，已拒绝签发！");
+      throw new Error("合约地址与内置官方白名单不一致，已拒绝签发！");
     }
     const dayStr = document.getElementById("fDay").value.trim();
     const dlStr = document.getElementById("fDeadline").value.trim();
     const nonceStr = document.getElementById("fNonce").value.trim();
     if (!/^[0-9]{1,7}$/.test(dayStr) || !/^[0-9]{10}$/.test(dlStr) || !/^[0-9]{1,16}$/.test(nonceStr)) {
-      throw new Error("targetDay（1~1000000）、deadline（10 位 Unix 秒）或 nonce 格式非法");
+      throw new Error("还没有带入本场信息与钱包序号！请回到 ailgns.dev 拼车页先连接钱包，再点「打开离线签名页」（或在上方粘贴一键参数码）。");
     }
     const targetDay = BigInt(dayStr);
     const deadline = BigInt(dlStr);
     const nonce = BigInt(nonceStr);
-    if (targetDay < 1n || targetDay > 1000000n) throw new Error("targetDay 超出合法范围（1 ~ 1,000,000）");
-    if (deadline < 1700000000n || deadline > 4102444800n) throw new Error("deadline 必须为合法 10 位 Unix 秒级时间戳");
-    if (nonce < 0n || nonce > 9007199254740990n) throw new Error("nonce 超出安全整数范围");
+    if (targetDay < 1n || targetDay > 1000000n) throw new Error("场次编号超出合法范围");
+    if (deadline < 1700000000n || deadline > 4102444800n) throw new Error("发车时间戳格式非法");
+    if (nonce < 0n || nonce > 9007199254740990n) throw new Error("钱包序号超出合法范围");
 
     const maxGwei = parseFixedDecimal(document.getElementById("fMaxGwei").value, 2, "最高 Gas 价") * 100n;
     const maxCostCents = parseFixedDecimal(document.getElementById("fMaxCost").value, 2, "最高扣费封顶");
     const maxFeeBps = parseFixedDecimal(document.getElementById("fMaxFeePct").value, 2, "成功服务费比例上限");
-    if (maxGwei < 200000n || maxGwei > 1280000n) throw new Error("Gas 上限需在 20 ~ 128 万 gwei 之间（V2 200 DAI 封顶稳压区间）");
-    if (maxCostCents < 5000n || maxCostCents > 20000n) throw new Error("单号最高封顶需在 50 ~ 200 DAI 之间（方案 A 单钱包硬封顶 200 DAI）");
+    if (maxGwei < 200000n || maxGwei > 1280000n) throw new Error("Gas 上限需在 20 ~ 128 万 gwei 之间");
+    if (maxCostCents < 5000n || maxCostCents > 20000n) throw new Error("单号最高封顶需在 50 ~ 200 DAI 之间");
     if (maxFeeBps < 0n || maxFeeBps > 2000n) throw new Error("成功服务费比例上限需在 0% ~ 20% 之间");
 
-    rawPk = pkEl.value.trim().replace(/^0x/i, "");
-    if (!/^[0-9a-fA-F]{64}$/.test(rawPk)) throw new Error("私钥必须是 64 位十六进制字符");
+    rawPk = pkEl.value.replace(/\s+/g, "").replace(/^0x/i, "");
+    if (!/^[0-9a-fA-F]{64}$/.test(rawPk)) throw new Error("私钥格式不对：请粘贴 64 位字母数字私钥（不要粘贴助记词，也不要多复制汉字或空格）");
     privBytes = fromHex(rawPk);
     const user = privToAddr(privBytes);
+    if (expectedAddr && user.toLowerCase() !== expectedAddr.toLowerCase()) {
+      throw new Error("私钥贴错钱包了！您贴的私钥属于 " + shortAddr(user) + "，但拼车页连接的是 " + shortAddr(expectedAddr) + "。请核对导出正确钱包的私钥，或回拼车页切换钱包后重新打开签名页。");
+    }
 
     const intentNonce = genIntentNonce(targetDay, nonce);
     const authBind = sign7702Auth(privBytes, delegate, nonce);
@@ -429,7 +561,7 @@ document.getElementById("btnSign").addEventListener("click", () => {
     });
 
     if (authBind._recovered !== user || authRevoke._recovered !== user || intent._recovered !== user) {
-      throw new Error("本地自验签名恢复地址不一致，已中止！");
+      throw new Error("本地自验签名不一致，已安全中止！");
     }
     delete authBind._recovered;
     delete authRevoke._recovered;
@@ -446,10 +578,13 @@ document.getElementById("btnSign").addEventListener("click", () => {
       intent
     };
     document.getElementById("outAddr").textContent = user;
-    document.getElementById("outJson").value = JSON.stringify(ticket, null, 2);
+    document.getElementById("outJson").value = JSON.stringify(ticket);
     outCard.style.display = "block";
     msgEl.className = "net ok";
-    msgEl.textContent = "✅ 3 条授权票据已离线生成并通过本地 ecrecover 三重核验！已清空输入框并覆写私钥字节缓冲，请复制后立即关闭窗口。";
+    msgEl.textContent = "✅ 授权码已生成，私钥已自动销毁！请点下方绿色按钮复制并回到拼车页粘贴提交。";
+    const cpBtn = document.getElementById("btnCopy");
+    if (cpBtn) cpBtn.textContent = "📋 一键复制授权码";
+    try { outCard.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
   } catch (e) {
     msgEl.className = "net bad";
     msgEl.textContent = "❌ " + (e && e.message ? e.message : String(e));
@@ -463,15 +598,23 @@ document.getElementById("btnSign").addEventListener("click", () => {
 
 document.getElementById("btnCopy").addEventListener("click", () => {
   const ta = document.getElementById("outJson");
-  const okMsg = "✅ 已复制授权票据（不含私钥），请回到 ailgns.dev/#/power 粘贴入队！";
-  const fallbackCopy = () => {
-    ta.select();
-    try { document.execCommand("copy"); alert(okMsg); } catch (e) { alert("请长按上方文本框全选并复制授权票据 JSON。"); }
+  const btn = document.getElementById("btnCopy");
+  const tip = document.getElementById("copyTip");
+  const markOk = () => {
+    if (btn) btn.textContent = "✅ 已复制授权码！快回拼车页粘贴";
+    if (tip) tip.textContent = "✅ 已复制到剪贴板！关闭飞行模式后点上方「返回拼车页」，在第二步粘贴提交即可。";
   };
-  ta.select();
+  const fallbackCopy = () => {
+    ta.focus();
+    ta.select();
+    try {
+      if (document.execCommand("copy")) { markOk(); return; }
+    } catch (e) {}
+    if (tip) tip.textContent = "请长按下方文本框点「全选 → 复制」，再回到拼车页粘贴。";
+  };
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(ta.value).then(() => alert(okMsg)).catch(fallbackCopy);
+      navigator.clipboard.writeText(ta.value).then(markOk).catch(fallbackCopy);
     } else {
       fallbackCopy();
     }

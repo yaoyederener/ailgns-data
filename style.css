@@ -11247,7 +11247,22 @@ html.night body .modal-box .pp-inp-w input:focus { background: transparent; bord
 .pwb-subnote { margin: -4px 0 0; font-size: 12.5px; color: #6c5e99; line-height: 1.55; }
 .pwb-meta-bar { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #fff; font-size: 12px; color: #544583; overflow-wrap: anywhere; }
 .pwb-meta-bar > span:last-child { text-align: right; }
-.pwb-ta { width: 100%; min-height: 96px; padding: 11px 12px; border-radius: 12px; border: 1px solid #dfd4fa; background: #fff; color: #241942; font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; word-break: break-all; }
+.pwb-mini3 { margin: 0; padding: 11px 13px 11px 28px; border-radius: 12px; background: #fff; border: 1px solid #e6def7; display: grid; gap: 6px; font-size: 13px; line-height: 1.55; color: #3d2c68; }
+.pwb-mini3 b { color: #241942; }
+.pwb-auto-pill { padding: 10px 12px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 13px; font-weight: 700; line-height: 1.5; }
+.pwb-pk-wrap { display: grid; gap: 6px; }
+.pwb-pk-wrap label { font-size: 13px; font-weight: 700; color: #3d2c68; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pwb-pk-wrap label em { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #166534; }
+.pwb-pkinp { width: 100%; min-height: 48px; padding: 11px 13px; border-radius: 12px; border: 1.5px solid #cbbcf9; background: #fff; color: #241942; font-size: 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.pwb-pkinp:focus { outline: none; border-color: #6938d3; box-shadow: 0 0 0 3px rgba(105, 56, 211, .14); }
+.pwb-ta-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pwb-ta-hd span { font-size: 12.5px; font-weight: 700; color: #544583; }
+.pwb-paste-btn { min-height: 36px; padding: 6px 12px; border-radius: 10px; border: 1px solid #c4b5fd; background: #f5f3ff; color: #5b21b6; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.pwb-paste-btn:active { transform: scale(.97); }
+.pwb-geek { border-top: 1px dashed #e2d8f8; padding-top: 8px; display: grid; gap: 8px; }
+.pwb-geek > summary { cursor: pointer; font-size: 12.5px; color: #6c5e99; font-weight: 700; }
+.pwb-cta-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.pwb-ta { width: 100%; min-height: 82px; padding: 11px 12px; border-radius: 12px; border: 1px solid #dfd4fa; background: #fff; color: #241942; font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; word-break: break-all; }
 .pwb-ta:focus { outline: none; border-color: #6938d3; box-shadow: 0 0 0 3px rgba(105, 56, 211, .12); }
 .pwb-queued { padding: 12px 14px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; display: grid; gap: 6px; font-size: 13px; }
 .pwb-queued p { margin: 0; font-size: 12.5px; }
@@ -11276,7 +11291,12 @@ html.night .pwb-cost-it strong { color: #34d399; }
 html.night .pwb-cost-it.main strong { color: #c4b5fd; }
 html.night .pwb-cost-it small { color: #bfb4df; }
 html.night .pwb-clock { color: #f3e8ff; }
-html.night .pwb-cbox, html.night .pwb-step, html.night .pwb-preset, html.night .pwb-run, html.night .pwb-ta, html.night .pwb-bal-pill, html.night .pwb-meta-bar, html.night .pwb-cap-bar, html.night .pwb-aform, html.night .pwb-aaddr, html.night .pwb-aday { background: #251e39; border-color: #483d62; color: #e9e2ff; }
+html.night .pwb-cbox, html.night .pwb-step, html.night .pwb-preset, html.night .pwb-run, html.night .pwb-ta, html.night .pwb-pkinp, html.night .pwb-bal-pill, html.night .pwb-meta-bar, html.night .pwb-mini3, html.night .pwb-cap-bar, html.night .pwb-aform, html.night .pwb-aaddr, html.night .pwb-aday { background: #251e39; border-color: #483d62; color: #e9e2ff; }
+html.night .pwb-auto-pill { background: rgba(6, 95, 70, .30); border-color: rgba(52, 211, 153, .45); color: #6ee7b7; }
+html.night .pwb-pk-wrap label { color: #e9e2ff; }
+html.night .pwb-pk-wrap label em { background: rgba(6, 95, 70, .4); color: #6ee7b7; }
+html.night .pwb-mini3 b, html.night .pwb-ta-hd span { color: #f6f2ff; }
+html.night .pwb-paste-btn { background: #2e244c; border-color: #6d55a6; color: #ddd6fe; }
 html.night .pwb-cap-bar.full { background: rgba(120, 53, 15, .32); border-color: #f59e0b; }
 html.night .pwb-guard-box { background: rgba(127, 29, 29, .28); border-color: rgba(248, 113, 113, .48); color: #fecaca; }
 html.night .pwb-guard-box b { color: #fca5a5; }

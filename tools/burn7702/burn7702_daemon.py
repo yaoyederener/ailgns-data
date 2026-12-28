@@ -38,6 +38,7 @@ GATE_ADDR = "0xb975Fd9B03fF440d6a43a52A7F072154CB520a4B"
 CLOCK_ADDR = "0x6C5352E15A8327C3F44898FE220100Edc2989C58"
 LGNS_DAI_POOL_ADDR = "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0"
 FIXED_LGNS = 500_000_000_000
+MIN_LAUNCH_USERS = max(1, int(os.getenv("BURN7702_MIN_LAUNCH_USERS", "5")))  # 满 5 户成团发车（5 × 25,000 gas = 125k > 111k 早退实耗，早退 100% 全额报销不倒贴）
 MAX_BATCH_SIZE = 55
 MAX_BILLED_GAS = 142_000
 EST_ACTUAL_WIN_GAS = 135_000  # V2 三阶段主网实测保守估气（50 户满车 12.97 万/户，1000 LGNS 复烧户 13.45 万/户）
@@ -2880,6 +2881,13 @@ class Burn7702Engine:
             self.store.commit_settlement_and_outbox(day, _mk_empty_run(day, "中继器 Gas 余额不足未发车", batch_gp_wei // 10**9), skipped_results, target_open_ts=open_ts)
             await self.flush_outbox()
             return
+        if len(selected) < MIN_LAUNCH_USERS:
+            log.info("Day %d valid users %d < MIN_LAUNCH_USERS=%d; auto-pausing at 0 cost", day, len(selected), MIN_LAUNCH_USERS)
+            await _abort_round_zero_cost(
+                f"本场有效成团人数不足 {MIN_LAUNCH_USERS} 户（当前 {len(selected)} 户），自动 0 扣费休眠（押金原地保留随时秒提）",
+                targets=selected,
+            )
+            return
 
         # V2 三阶段时序：T-32s（11:58:28，已落入 11:58:15 锁窗与 11:58:20 stage 窗）完成最终锁块行情复核 -> 7702 bind -> 12 gwei stageBatch 预授锁单
         while time.time() < open_ts - 32.0:
@@ -2985,14 +2993,20 @@ class Burn7702Engine:
                 skipped_results.append(_mk_skip(day, pt["user"], 8, "7702 绑定或 Nonce 对齐未确认，已安全跳过（0 扣费）", isinstance(c_obs, str) and c_obs.lower() == "0x"))
         snap = {"validUsers": [x["user"] for x in ready_orders], "skippedResults": skipped_results, "poolAddr": pool_addr}
         self.store.save_run(day, "bound", open_ts, batch_gp_wei=batch_gp_wei, snapshot=snap)
-        if not ready_orders:
-            log.error("Day %d 0 users confirmed delegated+nonce-aligned before stageBatch; aborting", day)
+        if len(ready_orders) < MIN_LAUNCH_USERS:
+            log.warning("Day %d only %d users confirmed delegated (< MIN_LAUNCH_USERS=%d) before stageBatch; aborting at 0 cost", day, len(ready_orders), MIN_LAUNCH_USERS)
+            for pt_rem in ready_orders:
+                skipped_results.append(_mk_skip(day, pt_rem["user"], 97, f"绑后成团不足 {MIN_LAUNCH_USERS} 户，自动 0 扣费停枪", False))
+            snap["validUsers"] = []
+            snap["skippedResults"] = skipped_results
+            self.store.save_run(day, "bound", open_ts, batch_gp_wei=batch_gp_wei, snapshot=snap)
             await self._finalize_with_receipt(day, open_ts, "", batch_gp_wei, snap, None)
             return
 
         # 7A) V2 阶段 1：stageBatch(day, batch_gp_wei, orders)（硬顶 STAGE_MAX_GWEI 验签 + 预授精准 500 LGNS + 固化名单）
         stage_gp = min(stage_cap_wei, max(SETTLE_GAS_PRICE_WEI, await self._dynamic_maint_gas_price(fast=True)))
         # 绑后 / stage 前按最终批次与真实余额二次核验，确保 stage + fire + settle_max + revoke_max 100% 充足
+        pre_stage_underfunded = False
         try:
             rel_bal_pre_stage = _parse_u256_word(
                 await self.rpc.call_one("eth_call", [{"to": DAI_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + self.acct.address[2:].lower().rjust(64, "0")}, "latest"]),
@@ -3011,16 +3025,20 @@ class Burn7702Engine:
                     break
                 dropped_r = ready_orders.pop()
                 skipped_results.append(_mk_skip(day, dropped_r["user"], 96, "预授锁单前中继器余额复核缩容（0 扣费）", False))
-            if not ready_orders:
-                snap["validUsers"] = []
-                snap["skippedResults"] = skipped_results
-                log.error("ALERT: Relayer DAI balance %.2f insufficient before stageBatch!", rel_bal_pre_stage / 1e18)
-                await self._finalize_with_receipt(day, open_ts, "", batch_gp_wei, snap, None)
-                return
-            snap["validUsers"] = [x["user"] for x in ready_orders]
-            snap["skippedResults"] = skipped_results
+            if len(ready_orders) < MIN_LAUNCH_USERS:
+                pre_stage_underfunded = True
+                log.error("ALERT: Pre-stage ready_orders %d < MIN_LAUNCH_USERS=%d (bal=%.2f DAI); aborting cleanly!", len(ready_orders), MIN_LAUNCH_USERS, rel_bal_pre_stage / 1e18)
         except Exception as e:
             log.warning("Pre-stage relayer balance recheck err (continuing with bound reserve): %s", e)
+        if pre_stage_underfunded:
+            for pt_rem in ready_orders:
+                skipped_results.append(_mk_skip(day, pt_rem["user"], 97, f"缩容后成团不足 {MIN_LAUNCH_USERS} 户，自动 0 扣费停枪", False))
+            snap["validUsers"] = []
+            snap["skippedResults"] = skipped_results
+            await self._finalize_with_receipt(day, open_ts, "", batch_gp_wei, snap, None)
+            return
+        snap["validUsers"] = [x["user"] for x in ready_orders]
+        snap["skippedResults"] = skipped_results
 
         stage_data = SEL_STAGE_BATCH + abi_encode(
             ["uint256", "uint256", "(address,uint256,uint256,uint256,uint256,uint256,uint256,uint8,bytes32,bytes32)[]"],
@@ -3142,8 +3160,8 @@ class Burn7702Engine:
         snap["skippedResults"] = skipped_results
         self.store.save_run(day, "staged", open_ts, batch_gp_wei=batch_gp_wei, snapshot=snap)
         log.info("Day %d stageBatch CONFIRMED (block=%s, staged=%d, skipped_in_stage=%d)", day, srec.get("blockNumber"), staged_count, len(stage_skipped_map))
-        if staged_count <= 0 or not staged_users:
-            log.warning("Day %d 0 users staged; aborting fireStaged cleanly", day)
+        if staged_count < MIN_LAUNCH_USERS or len(staged_users) < MIN_LAUNCH_USERS:
+            log.warning("Day %d staged users %d < MIN_LAUNCH_USERS=%d; aborting fireStaged cleanly at 0 cost", day, staged_count, MIN_LAUNCH_USERS)
             await self._finalize_with_receipt(day, open_ts, "", batch_gp_wei, snap, None)
             return
 
