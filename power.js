@@ -1392,24 +1392,25 @@
         '</div>' +
 
         '<div class="pwb-step">' +
-          '<div class="pwb-shd"><span class="pwb-snum">' + T("第二步") + '</span><b>' + T("一键本地授权并自动入队（无需填任何参数）") + '</b></div>' +
-          '<p class="pwb-sd">' + T("手机钱包暂不支持 7702 拼车授权，只需粘贴一次私钥在您手机本地生成授权（私钥绝不上传、点完即刻自动销毁），所有场次、封顶、入队、11:59 自动发车与发车后自动解绑全部由系统自动完成！") + '</p>' +
-          '<div class="pwb-auto-pill">✅ ' + T("已自动配好：") + (sched && sched.targetDay ? (T("第 ") + sched.targetDay + T(" 场（11:59）")) : T("下一场 11:59")) + ' · ' + T("封顶") + ' ' + curPre.costDai + ' DAI（' + curPre.gweiWan + T("万 gwei") + '）· ' + T("满 5 户成团 · 失败极低均摊/停枪 0 扣费") + '</div>' +
-          ticketStatusHtml +
-          '<div class="pwb-pk-wrap">' +
-            '<label for="pwb-pk-inp"><span>' + T("本钱包私钥（全页只需贴这一格）") + '</span><em>🔒 ' + T("仅本机计算 · 点完秒毁 · 绝不上传") + '</em></label>' +
-            '<input id="pwb-pk-inp" class="pwb-pkinp" type="password" autocomplete="off" spellcheck="false" placeholder="' + T("在此粘贴本钱包 64 位私钥（带不带 0x 都可以）") + '">' +
+          '<div class="pwb-shd"><span class="pwb-snum">' + T("第二步") + '</span><b>' + T("打开独立断网签名页生成「不含私钥的授权码」入队") + '</b></div>' +
+          '<div class="pwb-auto-pill">🛡️ ' + T("安全铁律：本网页绝不索要私钥、绝不放私钥输入框！请到独立物理断网页开飞行模式签名（不熟悉的新手建议改走 00:00/12:00 DAI 通道，0 私钥且 Gas 仅约 1.38 DAI）。") + '</div>' +
+          '<ol class="pwb-mini3">' +
+            '<li><b>' + T("点下方紫色按钮打开独立断网签名页：") + '</b>' + T("本场次（") + (sched && sched.targetDay ? (T("第 ") + sched.targetDay + T(" 场")) : "11:59") + T("）、封顶 ") + curPre.costDai + T(" DAI 与钱包序号已全部自动填好，1 个字不用手填（页面物理禁网零发包）。") + '</li>' +
+            '<li><b>' + T("开飞行模式断网 → 贴私钥生成并复制：") + '</b>' + T("进入签名页后先下拉手机开启「飞行模式」，再粘贴私钥点生成（生成瞬间自动销毁私钥），复制不含私钥的授权码。") + '</li>' +
+            '<li><b>' + T("关飞行模式回本页粘贴入队：") + '</b>' + T("恢复网络回到本页，点下方「一键粘贴授权码」并提交即可，其余 11:59 自动发车与自动解绑全部由系统完成。") + '</li>' +
+          '</ol>' +
+          '<div class="pwb-acts">' +
+            '<a class="pwb-cta pwb-cta-link" id="pwb-open-signer" href="' + A.esc(buildSignerHref()) + '" target="_blank" rel="noopener">🔐 ' + T("一键打开独立断网签名页（参数已自动填好 · 物理禁网）") + '</a>' +
           '</div>' +
-          '<button type="button" class="pwb-cta' + ((poolReady && !guardPaused) ? '' : ' wait') + '" id="pwb-local-sign-btn"' + (poolReady && !guardPaused && !burnBusy ? '' : ' disabled') + '>' + (!poolReady ? ('✅ ' + T("合约待部署 · 部署后开启入队")) : (guardPaused ? ('🛡️ ' + T("当前处于自动熔断休眠期 · 暂不收单（0 扣费）")) : ('🚀 ' + T("一键本地授权并自动入队")))) + '</button>' +
-          '<details class="pwb-geek"><summary>🛡️ ' + T("高级选项：独立断网签名页 / 手动粘贴授权码 / 查看合约（普通用户不用点）") + '</summary>' +
+          ticketStatusHtml +
+          '<div class="pwb-ta-hd"><span>' + T("粘贴不含私钥的授权码入队") + '</span><button type="button" class="pwb-paste-btn" id="pwb-paste-ticket">📋 ' + T("一键粘贴授权码") + '</button></div>' +
+          '<textarea id="pwb-ticket-inp" class="pwb-ta" rows="3" spellcheck="false" placeholder="' + T("在此粘贴独立断网签名页复制出来的授权码（不含任何私钥；误贴私钥将被浏览器本地立即拦截）") + '">' + A.esc(savedTa) + '</textarea>' +
+          '<button type="button" class="pwb-cta' + ((poolReady && !guardPaused) ? '' : ' wait') + '" id="pwb-submit-ticket"' + (poolReady && !guardPaused && !burnBusy ? '' : ' disabled') + '>' + (!poolReady ? ('✅ ' + T("合约待部署 · 部署后开启入队")) : (guardPaused ? ('🛡️ ' + T("当前处于自动熔断休眠期 · 暂不收单（0 扣费）")) : ('✅ ' + T("核验授权码并加入 11:59 车队")))) + '</button>' +
+          '<details class="pwb-geek"><summary>🛠️ ' + T("电脑端下载单文件离线版 / 复制一键参数码 / 查看合约（可选）") + '</summary>' +
             '<div class="pwb-acts">' +
-              '<a class="pw-node-btn" id="pwb-open-signer" href="' + A.esc(buildSignerHref()) + '" target="_blank" rel="noopener">🔐 ' + T("打开独立断网签名页（参数已自动填好）") + '</a>' +
               '<button type="button" class="pw-node-btn ghost" id="pwb-copy-params">📋 ' + T("复制一键参数码（离线文件专用）") + '</button>' +
               '<a class="pw-node-btn ghost" id="pwb-dl-signer" href="/burn7702-signer.html" download="ailgns-7702-offline-signer.html">💾 ' + T("电脑端下载单文件离线版 (.html)") + '</a>' +
             '</div>' +
-            '<div class="pwb-ta-hd"><span>' + T("手动粘贴授权码入队（不含私钥）") + '</span><button type="button" class="pwb-paste-btn" id="pwb-paste-ticket">📋 ' + T("一键粘贴授权码") + '</button></div>' +
-            '<textarea id="pwb-ticket-inp" class="pwb-ta" rows="3" spellcheck="false" placeholder="' + T("在此粘贴独立签名页复制出来的授权码（不含任何私钥；误贴私钥会被自动拦截）") + '">' + A.esc(savedTa) + '</textarea>' +
-            '<button type="button" class="pwb-cta sec' + ((poolReady && !guardPaused) ? '' : ' wait') + '" id="pwb-submit-ticket"' + (poolReady && !guardPaused && !burnBusy ? '' : ' disabled') + '>' + (!poolReady ? ('✅ ' + T("合约待部署 · 部署后开启入队")) : (guardPaused ? ('🛡️ ' + T("当前处于自动熔断休眠期 · 暂不收单（0 扣费）")) : ('✅ ' + T("核验手动授权码并加入 11:59 车队")))) + '</button>' +
             '<div class="pwb-meta-bar">' +
               (poolReady
                 ? ('<span>Pool: <a class="mono" href="#/scan/address/' + A.esc(bp.poolAddr) + '">' + A.short(bp.poolAddr) + '</a> · Delegate: <a class="mono" href="#/scan/address/' + A.esc(bp.delegateAddr) + '">' + A.short(bp.delegateAddr) + '</a></span>')
@@ -1438,7 +1439,7 @@
           '<li><b>' + T("真实成功率、失败率与费率透明（绝不承诺包中）：") + '</b>' + T("近 5 日链上实测显示，散户单号直冲成功率仅 2.3%（昨日 0.0%）、失败率 97.7%，且单次失败常白烧 140–200 DAI。加入 30–55 户 V2 超低气耗 7702 拼车团后，出价领先对手时首块预期成功率约 80%–95%，成功按实耗 Gas 加收 10% 平台服务费（严格不超签名封顶，单户实耗约 13.0 万 gas）；若对手出价压过我方封顶（失败率约 5%–20%，极端内卷期更高）触发满额早退，合约将在开闸后以 12 gwei 无许可确定性结算按全队人数均摊极低早退 Gas（50 户每人约 2.85 DAI、10 户约 14 DAI，合约单户硬顶 25,000 gas × 发车气价，0% 服务费），未执行尾单与预检跳过单严格 0 扣费，余款 100% 保留可提。") + '</li>' +
           '<li><b>' + T("V2 超低气耗 200 DAI 封顶 + 低利润双重自动停枪保护：") + '</b>' + T("单钱包押金与单票封顶均严格控制在 200 DAI 以内，凭借 V2 三阶段超低气耗架构，10% 费率下合约最高可稳压约 128 万 gwei（主网 50 户满车 125 万 gwei 实测仅扣 187.97 DAI）；一旦对手中标气价超出本池封顶极限，或链上实时测算单号净省（对比 DAI 通道）跌破 50 DAI（40–60 DAI 红线），网站入队与新加坡发车引擎将同步自动休眠停枪（0 扣费），绝不盲目硬卷帮矿工打工。") + '</li>' +
           '<li><b>' + T("签完授权后至确认 7702 解绑归零前切勿动该钱包或转走 500 LGNS：") + '</b>' + T("期间若发其他交易导致 Nonce 变动，发车引擎会在 T-30s 自动跳过（0 扣费），或在解绑前令预签解绑 Nonce 失效；请务必等发车结算并确认解绑归零后（通常 11:59:10 前，极端拥堵不超过 11:59+122 秒）再操作钱包。若通过预检后临阵转走 500 LGNS 或撤质押导致链上违约，合约将拦截并仅实扣该户产生的极低废气报销中继（0% 服务费），防止恶意刷干中继钱包。") + '</li>' +
-          '<li><b>' + T("零私钥上传红线与安全提示：") + '</b>' + T("本站服务器永不接触、永不保存任何私钥。第二步「一键本地授权」完全在您设备浏览器内存瞬时签出 3 条不含私钥的公开授权（仅限白名单烧 500 LGNS + 自动解绑 + 封顶），签完立即覆写销毁私钥并自动提交入队；若您习惯物理断网操作，也可展开下方高级选项使用独立断网签名页（/burn7702-signer，CSP 禁网、支持开飞行模式）。请务必在干净无木马的常用设备上操作。") + '</li>' +
+          '<li><b>' + T("全站永不索要私钥红线与新手慎用提醒：") + '</b>' + T("本站主网页与服务器永不索要私钥、绝不放置私钥输入框。仅支持在独立开源断网签名页（/burn7702-signer，内置 CSP connect-src 'none' 物理禁网，电脑端也可下载单文件离线保存）开启飞行模式/断网后本地生成不含私钥的授权码并粘贴入队；不熟悉离线签名流程或对资产安全有顾虑的新手，切勿勉强参与，直接改走 00:00 / 12:00 DAI 抢算力通道（纯钱包弹窗、0 私钥、Gas 仅约 1.38 DAI）即可。") + '</li>' +
           '<li><b>' + T("EIP-7702 委托持续性与链上复查责任：") + '</b>' + T("EIP-7702 委托在链上具有持续性。本白名单合约仅含 prepApprove500 / burn500Fast 两个销毁专用函数（且仅限不可升级 V2 主池调用）、零存储、限定 15 秒窗口且无任何转币能力，发车引擎目标在确认终态后约 2–5 秒自动广播您的 nonce+1 解绑签名；但受链上拥堵或 Nonce 异常影响不能做绝对瞬时保证，请发车后务必点击上方「一键核验 EOA 纯净度」确认 eth_getCode == 0x。") + '</li>' +
           '<li><b>' + T("75 秒发车锁窗与提现保障：") + '</b>' + T("每日 11:57:30 截单锁队列；合约仅在官方 Clock 判定的 11:58:15–11:59:30 共 75 秒暂停提现以防发车竞态（发车后若尚未完成 12 gwei 无许可确定性结算，锁窗最长延至 11:59+120 秒，结算完成即刻解锁、超 120 秒无条件自动零扣费解锁），其余时间任何管理员均无法冻结、延期或转移您的 DAI 押金，并支持 withdrawTo 提取至任意指定安全地址。") + '</li>' +
         '</ol>' +
@@ -1528,7 +1529,7 @@
       return K().send(poolAddr, SEL.poolDeposit + u(amtWei), function (m) { burnSay(m, ""); }, T("存入 DAI 押金至拼车池"));
     }).then(function (h) {
       burnBusy = false;
-      burnSay("🎉 " + T("DAI 押金已安全存入拼车池！请直接下滑到第二步，粘贴私钥点「一键本地授权并自动入队」即可！"), "ok", h || "");
+      burnSay("🎉 " + T("DAI 押金已安全存入拼车池！请继续第二步打开独立断网签名页，开飞行模式生成不含私钥的授权码后粘贴入队。"), "ok", h || "");
       fetchBurnUser();
       fetchBurnPool();
     }).catch(function (e) {
@@ -1555,86 +1556,6 @@
       burnBusy = false;
       burnSay(K().niceError(e), "bad");
       paintBurnPane();
-    });
-  }
-
-  function doLocalSignAndSubmit() {
-    if (burnBusy || !burnPool || !burnPool.poolReady) return;
-    var pkEl = document.getElementById("pwb-pk-inp");
-    var rawPk = pkEl ? String(pkEl.value || "") : "";
-    // 第一时间立即清空 DOM 输入框，绝不在页面残留私钥
-    if (pkEl) pkEl.value = "";
-    if (!rawPk.trim()) {
-      burnSay(T("请先在上方输入框粘贴本钱包 64 位私钥，再点击一键本地授权入队"), "bad");
-      return;
-    }
-    var signer = window.AIL_BURN7702_LOCAL;
-    if (!signer || typeof signer.signTicketLocal !== "function") {
-      burnSay(T("本地签名模块正在加载，请刷新页面后重试"), "bad");
-      return;
-    }
-    var sched = burnPool && burnPool.schedule;
-    if (!sched || !sched.targetDay || !sched.targetDeadline) {
-      burnSay(T("正在同步今日排期参数，请 1 秒后再试"), "bad");
-      fetchBurnPool();
-      return;
-    }
-    var derivedUser = "";
-    try {
-      derivedUser = signer.deriveAddr(rawPk);
-      if (account && derivedUser !== String(account).toLowerCase()) {
-        rawPk = "";
-        burnSay("❌ " + T("私钥贴错钱包了！您贴的私钥属于 ") + A.short(derivedUser) + T("，但页面连的是 ") + A.short(account) + T("，请核对钱包后再贴"), "bad");
-        return;
-      }
-    } catch (e) {
-      rawPk = "";
-      burnSay("❌ " + String((e && e.message) || e), "bad");
-      return;
-    }
-    var p = curBurnPreset();
-    var feeBps = sched.feeBps !== undefined ? Number(sched.feeBps) : 1000;
-    burnBusy = true;
-    burnSay("🔐 " + T("正在读取钱包最新序号并在本机生成不含私钥的授权，私钥绝不上传…"), "");
-    A.rpcMany([["eth_getTransactionCount", [derivedUser, "latest"]]]).then(function (rs) {
-      if (!rs || typeof rs[0] !== "string" || !/^0x[0-9a-fA-F]+$/.test(rs[0])) {
-        throw new Error(T("读取钱包链上序号失败，请检查网络后重试"));
-      }
-      var liveNonce = Number(bi(rs[0]));
-      var ticket;
-      try {
-        ticket = signer.signTicketLocal(rawPk, {
-          targetDay: sched.targetDay,
-          deadline: sched.targetDeadline,
-          nonce: liveNonce,
-          maxGweiWan: p.gweiWan,
-          maxCostDai: p.costDai,
-          maxFeeBps: feeBps,
-          expectedAddr: account || derivedUser
-        });
-      } finally {
-        rawPk = "";
-      }
-      burnSay("✅ " + T("本机授权已生成并已彻底销毁私钥！正在提交不含私钥的授权码加入 11:59 车队…"), "");
-      return fetch("/api/burn-pool", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "submit", ticket: ticket })
-      }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); });
-    }).then(function (res) {
-      rawPk = "";
-      burnBusy = false;
-      if (!res.ok || !res.j || !res.j.ok) {
-        burnSay("❌ " + ((res.j && res.j.error) || T("入队校验失败")), "bad");
-        return;
-      }
-      burnSay("🎉 " + T("本地授权并入队成功！私钥已在本机彻底销毁，您已加入第") + " " + res.j.targetDay + " " + T("日 11:59 车队（当前共") + " " + res.j.queueCount + " " + T("户，满 5 户自动发车）。切记 11:59:10 发车解绑前请勿用该钱包发其他交易！"), "ok");
-      fetchBurnPool();
-      if (account) fetchBurnUser();
-    }).catch(function (e) {
-      rawPk = "";
-      burnBusy = false;
-      burnSay("❌ " + String((e && e.message) || e), "bad");
     });
   }
 
@@ -1829,7 +1750,6 @@
       if (e.target.closest("#pwb-pre-lgns")) { doPreApproveLgns(); return; }
       if (e.target.closest("#pwb-dep-btn")) { doPoolDeposit(); return; }
       if (e.target.closest("#pwb-wd-btn")) { doPoolWithdraw(); return; }
-      if (e.target.closest("#pwb-local-sign-btn")) { doLocalSignAndSubmit(); return; }
       if (e.target.closest("#pwb-submit-ticket")) { doSubmitTicket(); return; }
       if (e.target.closest("#pwb-cancel-q")) { doCancelTicket(); return; }
       if (e.target.closest("#pwb-open-signer")) {
