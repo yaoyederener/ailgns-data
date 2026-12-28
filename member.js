@@ -1,4 +1,4 @@
-// 会员：按地址开通（不连钱包、不签名），填会员地址下单，用任何钱包转专属金额，付 Anubis LGNS（按市价 50% 计）/ Anubis AiLGNS / Polygon LGNS / Polygon DAI 开通。初级 VIP 20 美元永久；高级 VIP（尊享级）1000 美元终生，多出导出数据和结构图优先刷新
+// 会员：按地址开通（不连钱包、不签名），填会员地址下单，用任何钱包转专属金额，付 Anubis 链的 LGNS（按市价 50% 计）/ DAI / AiLGNS 开通（2026-12-28 起不收 Polygon 链）。初级 VIP 20 美元永久；高级 VIP（尊享级）1000 美元终生，多出导出数据和结构图优先刷新
 (function () {
   "use strict";
 
@@ -9,8 +9,6 @@
   var PRO_USD = 1000; // 高级 VIP（尊享级）：1000 美元等值，终生；初级补 980 升级
   var TIERS = { basic: { name: "初级 VIP", short: "初级" }, pro: { name: "高级 VIP · 尊享级", short: "高级" } };
   var START_BLOCK = 17790000; // Anubis：会员功能上线前的转账不算
-  var POLY_START = 96420000; // Polygon：多付款方式上线前的转账不算
-  var POLY_LOOKBACK = 14 * 43200; // Polygon 按地址找付款时最多往回查 14 天（约 2 秒一个块）
   var EXPLORER_API = "https://browser.anubispace.org/api";
   var EXPLORER = "#/scan";
   var KEY = "ailgns-member-v1";
@@ -43,13 +41,16 @@
     }
   };
 
-  // 四种付款方式：都按美元等值、实时价格折算
+  // 付款方式：都按美元等值、实时价格折算。站长 2026-12-28 定：只收 Anubis 链的 LGNS、DAI、AiLGNS，Polygon 链的两种不收了
+  // off = 不让人选、不收新订单。那两行不能删：以前用它们付过的会员还要认，付款记录还要显示
+  // scan = 没下单、直接转到收款地址的也算会员付款。DAI 绝不能开：手续费、域名钱每天有上万笔 DAI 转进同一个地址，开了会把别的付款当成会员费；DAI 只认订单的专属金额
   // Anubis 链的 LGNS 卖出要扣 50% 手续费，所以按市价的 50% 计价（同样 20 美元要付两倍数量）
   var METHODS = [
-    { id: "lgns", symbol: "LGNS", chain: "anubis", token: "0x4D1D808a081FdAc440703b3765FC61f8028C06B8", dec: 9, digits: 0, tol: 0.97, haircut: 0.5, price: function (b) { return pairPrice("0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0", 9, b).then(function (p) { return p * 0.5; }); } },
-    { id: "ailgns", symbol: "AiLGNS", chain: "anubis", token: "0x256EdB652db43E721EC6A12B6b51b6967D3bb8cB", dec: 18, digits: 4, tol: 0.97, price: function (b) { return pairPrice("0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0", 18, b); } },
-    { id: "lgns_poly", symbol: "LGNS", chain: "polygon", token: "0xeB51D9A39AD5EEF215dC0Bf39a8821ff804A0F01", dec: 9, digits: 0, tol: 0.97, price: function () { return polyLgnsPrice(); } },
-    { id: "dai", symbol: "DAI", chain: "polygon", token: "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063", dec: 18, digits: 2, tol: 0.999, price: function () { return Promise.resolve(1); } }
+    { id: "lgns", symbol: "LGNS", chain: "anubis", scan: 1, token: "0x4D1D808a081FdAc440703b3765FC61f8028C06B8", dec: 9, digits: 0, tol: 0.97, haircut: 0.5, price: function (b) { return pairPrice("0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0", 9, b).then(function (p) { return p * 0.5; }); } },
+    { id: "dai_anubis", symbol: "DAI", chain: "anubis", token: "0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14", dec: 18, digits: 2, tol: 0.999, price: function () { return Promise.resolve(1); } },
+    { id: "ailgns", symbol: "AiLGNS", chain: "anubis", scan: 1, token: "0x256EdB652db43E721EC6A12B6b51b6967D3bb8cB", dec: 18, digits: 4, tol: 0.97, price: function (b) { return pairPrice("0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0", 18, b); } },
+    { id: "lgns_poly", off: 1, symbol: "LGNS", chain: "polygon", token: "0xeB51D9A39AD5EEF215dC0Bf39a8821ff804A0F01", dec: 9, digits: 0, tol: 0.97, price: function () { return polyLgnsPrice(); } },
+    { id: "dai", off: 1, symbol: "DAI", chain: "polygon", token: "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063", dec: 18, digits: 2, tol: 0.999, price: function () { return Promise.resolve(1); } }
   ];
   // Polygon 上 LGNS 的价格：QuickSwap LGNS/DAI 池（token0 = DAI，token1 = LGNS）
   function polyLgnsPrice() {
@@ -57,6 +58,7 @@
       return (Number(A.word(h, 0)) / 1e18) / (Number(A.word(h, 1)) / 1e9);
     });
   }
+  var PAYS = METHODS.filter(function (m) { return !m.off; }); // 现在能选的
   function method(id) { return METHODS.filter(function (m) { return m.id === id; })[0] || METHODS[0]; }
 
   // ---------- 读链 ----------
@@ -93,13 +95,15 @@
     return { payments: payments, usd: usd, tier: tierOf(usd) };
   }
 
-  // 按地址找以前的付款：Anubis 用浏览器接口，Polygon 用节点分段查日志
-  function findAnubis(addr, m) {
+  // 按地址找以前直接转的付款（用区块浏览器接口）。2026-12-28 起不再读 Polygon：那 14 天的窗口里一笔都没有，却要客户的手机发一百多个请求，断一个就整次报「付款记录暂时查不到」
+  // lite：只问区块浏览器，连不上就算了（已经够初级的人用；备用办法要让手机发两千多个请求，不值得）
+  function findAnubis(addr, m, lite) {
     var url = EXPLORER_API + "?module=account&action=tokentx&address=" + addr + "&contractaddress=" + m.token + "&startblock=" + START_BLOCK + "&page=1&offset=200&sort=asc";
     return A.getJSON(url).then(function (r) {
       if (!r || !Array.isArray(r.result)) throw new Error("浏览器接口没返回数据");
       return r.result.filter(function (t) { return t.from.toLowerCase() === addr && t.to.toLowerCase() === RECEIVER; }).map(function (t) { return [Number(t.value) / Math.pow(10, m.dec), Number(t.blockNumber), t.hash]; });
-    }).catch(function () { // 区块浏览器接口连不上时，直接用节点查转账日志
+    }).catch(function (e) { // 区块浏览器接口连不上时，直接用节点查转账日志
+      if (lite) throw e;
       return rpcOn("anubis", "eth_blockNumber", []).then(function (h) {
         var latest = parseInt(h, 16), ranges = [];
         for (var b = START_BLOCK; b <= latest; b += 5000) ranges.push([b, Math.min(latest, b + 4999)]);
@@ -114,19 +118,6 @@
     }).then(function (ps) {
       if (ps.some(function (p) { return !p; })) throw new Error("付款当时的价格读不到"); // 读失败不能当成没付款
       return ps;
-    });
-  }
-  function findPolygon(addr, m) {
-    return rpcOn("polygon", "eth_blockNumber", []).then(function (h) {
-      var latest = parseInt(h, 16), from = Math.max(POLY_START, latest - POLY_LOOKBACK), ranges = [];
-      for (var b = latest; b >= from; b -= 10000) ranges.push([Math.max(from, b - 9999), b]);
-      return A.pool(ranges, 4, function (r) {
-        return rpcOn("polygon", "eth_getLogs", [{ address: m.token, fromBlock: "0x" + r[0].toString(16), toBlock: "0x" + r[1].toString(16), topics: [TRANSFER, "0x" + A.pad(addr), "0x" + A.pad(RECEIVER)] }]);
-      });
-    }).then(function (chunks) {
-      if (chunks.some(function (c) { return !c; })) throw new Error("Polygon 节点查询失败");
-      var logs = [].concat.apply([], chunks);
-      return Promise.all(logs.map(function (l) { return value(m, Number(BigInt(l.data)) / 1e18, parseInt(l.blockNumber, 16), l.transactionHash); }));
     });
   }
   // 找到这个地址的全部付款并算出等级；一笔都没有返回 null
@@ -155,12 +146,12 @@
       (allVol > vol + 0.01 ? '<br><span class="muted">另有 ' + A.fmt(allVol - vol, 2) + " DAI 的小额成交（单笔不足 50 DAI）不计入</span>" : "") +
       '<br><span class="muted">只算单笔/整单满 50 DAI 的成交，常规买卖、一键扫单及官方做市机器人成交均合并计入</span></div></div>';
   }
-  var VIP_MIN_FILL_SHOW = 50;
+  var VIP_MIN_FILL_SHOW = 49.9; // 满 50 的规则，留 0.1 给抹掉的零头（和服务器一致）
   A.volBox = volBox;
   // 这个地址自己转给收款地址的全部付款（没下单直接转的，算付款地址自己的）
-  function ownPayments(addr) {
-    // 任何一条链查失败都报错，免得把已开通的会员当成没开通
-    var tries = METHODS.map(function (m) { return (m.chain === "anubis" ? findAnubis(addr, m) : findPolygon(addr, m)).catch(function () { throw new Error("付款记录暂时查不到（网络不稳），请稍后再点一次「查询」"); }); });
+  function ownPayments(addr, lite) {
+    // 查失败就报错，免得把已开通的会员当成没开通
+    var tries = METHODS.filter(function (m) { return m.scan; }).map(function (m) { return findAnubis(addr, m, lite).catch(function () { var e = new Error("付款记录暂时查不到（网络不稳），请稍后再点一次「查询」"); e.unread = 1; throw e; }); });
     return Promise.all(tries).then(function (r) { return [].concat.apply([], r); });
   }
   function memberApi(addr, txs) {
@@ -169,32 +160,40 @@
       return r.json();
     });
   }
-  // 两个地址的记录合在一起算时：有一个已经是高级就直接用，不等另一个（另一个查链失败或很慢，不该把高级会员拖成没开通）；都不是高级就照旧等两个都查完，有失败就报错
-  function proFirst(ps) {
+  // 两个地址的记录合在一起算时：有一个已经是高级就直接用，不等另一个（另一个查链失败或很慢，不该把高级会员拖成没开通）
+  // 有一个是初级：另一个最多再等 6 秒，查不到也先按初级用，标上 part（没查全）。两个都没查出会员、又有查失败的，才报错。full 见 lookup
+  var WAIT = 6000;
+  function proFirst(ps, full) {
     return new Promise(function (ok, no) {
       var left = ps.length, out = ps.map(function () { return null; }), bad = null;
+      function end() {
+        var hit = out.filter(function (t) { return t && t.tier; })[0];
+        if (bad && (full || !hit)) return no(bad);
+        if (bad || left) hit.part = 1;
+        ok(out.slice());
+      }
       ps.forEach(function (p, i) {
-        p.then(function (t) { out[i] = t; if (t && t.tier === "pro") ok(out.slice()); }, function (e) { bad = bad || e; }).then(function () {
-          if (--left === 0) { if (bad) no(bad); else ok(out); }
-        });
+        p.then(function (t) { out[i] = t; if (t && t.tier === "pro") ok(out.slice()); else if (t && t.tier && !full) setTimeout(end, WAIT); }, function (e) { bad = bad || e; }).then(function () { if (--left === 0) end(); });
       });
     });
   }
   // 查一个地址是不是会员：按订单认到它名下的付款 + 它自己直接转的付款 + 以前小号代开给它的付款 + 站长手动开通 + 在 OTC 成交过（送初级）；一笔都没有返回 null
-  function lookup(addr, asInherit) {
+  // full：付高级的钱之前用，付款记录必须查全，查不全就报错（免得以前付过的人重复付）
+  function lookup(addr, asInherit, full) {
     addr = addr.toLowerCase();
-    var trade = null;
+    var trade = null, part = 0;
     return memberApi(addr).then(function (srv) {
       // 会员已转赠给别人：原地址不再是会员（页面提示转给了谁）
       if (!asInherit && srv.transferredTo) { var e = new Error("TRANSFERRED"); e.to = srv.transferredTo; throw e; }
       // 别人把会员转赠给了这个地址：原地址的全部记录（付款、赠送、OTC 成交）加上这个地址自己的记录一起算，转来的记录标明来源
       // 自己的记录也要算：不然随便一个非会员地址签个名"转赠"过来，就能把这个地址自己的会员顶掉
       if (!asInherit && srv.inheritFrom) {
-        return proFirst([lookup(srv.inheritFrom, true), lookup(addr, true)]).then(function (r) {
-          var t = r[0], mine = r[1];
+        return proFirst([lookup(srv.inheritFrom, true, full), lookup(addr, true, full)], full).then(function (r) {
+          var t = r[0], mine = r[1], part = (t && t.part) || (mine && mine.part);
           if (!t) { if (mine) mine.inheritFrom = srv.inheritFrom; return { done: mine }; } // 原地址没记录也标上：收过转赠的地址不能再转出
           t.payments.forEach(function (p) { p.inheritFrom = srv.inheritFrom; });
           if (mine) t = tally(t.payments.concat(mine.payments));
+          if (part) t.part = 1;
           t.inheritFrom = srv.inheritFrom;
           return { done: t }; // 已经算完：下面那步直接返回（不包一层的话，下面会把结果当成付款列表去拼，报 r[0].concat 错）
         });
@@ -203,13 +202,18 @@
       // 工单 #1640（2026-12-25）：服务器上已有的记录（OTC 成交、下单时锁定了美元价值的付款、站长手动开通）已经够高级，就不再去两条链上翻付款记录。
       // 高级是最高等级，多查到付款也不会变；以前客户的网络连不上 Polygon 节点，整次查询就报「付款记录暂时查不到」，够格的高级会员一直显示成没开通
       var man = MANUAL[addr], locked = (srv.payments || []).filter(function (p) { return p.usd; });
-      var sure = tally([man && { tx: man.tx || "manual", usd: man.usd }, trade && { tx: "otc", usd: (trade.vol || 0) >= OTC_PRO_VOL ? PRO_USD : FEE_USD }].concat(locked)).tier === "pro";
-      var own = sure || srv.giftedTo ? Promise.resolve([]) : ownPayments(addr); // 以前给别人代开过的小号：它的付款算大号的
-      var gift = !sure && srv.giftPayer ? ownPayments(srv.giftPayer) : Promise.resolve([]);
+      var has = tally([man && { tx: man.tx || "manual", usd: man.usd }, trade && { tx: "otc", usd: (trade.vol || 0) >= OTC_PRO_VOL ? PRO_USD : FEE_USD }].concat(locked)).tier, sure = has === "pro";
+      // 站长 2026-12-28：单笔成交满 50 DAI 就是初级会员，很多人够了却不是。成交记录就在我们服务器上，以前还非要等客户的手机把链上的付款记录都读完，读不到就整次报「付款记录暂时查不到」。
+      // 现在服务器上的记录已经够初级的：付款记录最多等 6 秒，读不到就先按初级开通，标上 part（付款只会让等级更高；网站后台会再查，查到高级自动升）
+      function opt(p, spare) {
+        if (!has || sure || full) return p;
+        return Promise.race([p, new Promise(function (ok, late) { setTimeout(late, WAIT); })]).catch(function () { part = 1; return spare; });
+      }
+      function asIs(p) { return { method: p.method, chain: p.chain, tx: p.tx, block: p.block, paid: p.paid, usd: p.usd }; }
+      var own = sure || srv.giftedTo ? Promise.resolve([]) : opt(ownPayments(addr, has && !full), []); // 以前给别人代开过的小号：它的付款算大号的
+      var gift = !sure && srv.giftPayer ? opt(ownPayments(srv.giftPayer, has && !full), []) : Promise.resolve([]);
       // 按订单付的款：下单时已锁定美元价值（usd）就直接用，不再按现价重算；以前的老订单没有锁定，照旧按价格算
-      var orders = Promise.all((sure ? locked : srv.payments || []).map(function (p) {
-        return p.usd ? Promise.resolve({ method: p.method, chain: p.chain, tx: p.tx, block: p.block, paid: p.paid, usd: p.usd }) : value(method(p.method), p.paid, p.block, p.tx);
-      }));
+      var orders = opt(Promise.all((sure ? locked : srv.payments || []).map(function (p) { return p.usd ? asIs(p) : value(method(p.method), p.paid, p.block, p.tx); })), locked.map(asIs));
       return Promise.all([own, gift, orders]);
     }).then(function (r) {
       if (r && !Array.isArray(r)) return r.done;
@@ -226,6 +230,7 @@
             note: "OTC 成交赠送" + (big ? "高级" : "初级") + " VIP（累计成交 " + A.fmt(vol, 2) + " DAI" + (big ? "" : "，满 " + A.fmt(OTC_PRO_VOL) + " DAI 送高级") + "）" });
         }
         var t = tally(list);
+        if (part) t.part = 1;
         return t.payments.length ? t : null;
       });
     });
@@ -267,7 +272,7 @@
   function roster() { var l = rosterRaw(), m = member(); if (m && !l.some(function (x) { return x.addr === m.addr; })) l.unshift(m); return l; }
   function logout() { try { localStorage.removeItem(KEY); } catch (e) { /* 忽略 */ } }
   function activate(addr, t) {
-    saveMember({ addr: addr.toLowerCase(), tier: t.tier, usd: t.usd, payments: t.payments, at: Date.now(), inheritFrom: t.inheritFrom || undefined }); // inheritFrom：会员是别人转来的（卡上不再给「转赠」按钮）
+    saveMember({ addr: addr.toLowerCase(), tier: t.tier, usd: t.usd, payments: t.payments, at: Date.now(), inheritFrom: t.inheritFrom || undefined, part: t.part || undefined }); // inheritFrom：会员是别人转来的（卡上不再给「转赠」按钮）；part：付款记录还没查全（见 lookup）
     warmTree(addr);
   }
   // 还没到账的订单记在本浏览器，关掉页面回来接着等
@@ -449,7 +454,8 @@
     }).then(function () {
       return rpcOn(m.chain, "eth_call", [{ to: m.token, data: "0x70a08231" + A.pad(from) }, "latest"]);
     }).then(function (bal) {
-      if (BigInt(bal) < units) throw new Error(chain.name + " 链上的这个钱包里只有 " + A.fmt(Number(BigInt(bal)) / Math.pow(10, m.dec), m.digits + 4) + " " + m.symbol + "，需要 " + o.amount);
+      var gas = m.symbol === chain.gas ? 10n ** 16n : 0n; // 用 DAI 付：Gas 也从同一笔 DAI 里扣，要多留 0.01
+      if (BigInt(bal) < units + gas) throw new Error(chain.name + " 链上的这个钱包里只有 " + A.fmt(Number(BigInt(bal)) / Math.pow(10, m.dec), m.digits + 4) + " " + m.symbol + "，需要 " + o.amount + (gas ? "，另留 0.01 付 Gas" : ""));
       status("请在钱包里确认转账 " + o.amount + " " + m.symbol + "（Gas 用 " + chain.gas + "）…");
       var data = "0xa9059cbb" + A.pad(RECEIVER) + units.toString(16).padStart(64, "0");
       return AIL.wallets.ask(eth, { method: "eth_sendTransaction", params: [{ from: from, to: m.token, data: data }] });
@@ -526,12 +532,12 @@
     var upgrade = !!m, plan = upgrade ? "pro" : "basic", po = pendingOrder();
     app.innerHTML = head + (upgrade ? memberCard(m) : "") + '<div class="loading">正在读取实时价格…</div>';
     if (upgrade) fillVol(m.addr);
-    Promise.all(METHODS.map(function (x) { return x.price().catch(function () { return null; }); })).then(function (prices) {
+    Promise.all(PAYS.map(function (x) { return x.price().catch(function () { return null; }); })).then(function (prices) {
       if (!A.isCurrent(id)) return;
       function usdNow() { return upgrade ? PRO_USD - FEE_USD : plan === "pro" ? PRO_USD : FEE_USD; }
       function want() { return upgrade || plan === "pro" ? "pro" : "basic"; }
-      var pick = METHODS.filter(function (x, i) { return prices[i]; })[0] || METHODS[0];
-      function needOf(x) { var i = METHODS.indexOf(x); return prices[i] ? need(x, prices[i], usdNow()) : null; }
+      var pick = PAYS.filter(function (x, i) { return prices[i]; })[0] || PAYS[0];
+      function needOf(x) { var i = PAYS.indexOf(x); return prices[i] ? need(x, prices[i], usdNow()) : null; }
 
       var who = upgrade ? "" : '<section class="card"><div class="card-head"><h2>第 1 步：输入要开通会员的地址</h2></div>' +
         '<p class="addr-help">会员开在这个地址上，团队、业绩、结构图都查这个地址。</p>' +
@@ -550,11 +556,11 @@
 
       app.innerHTML = head + (upgrade ? memberCard(m) : "") + who + plans +
         '<section class="card"><div class="card-head"><h2>选择付款方式</h2><span class="muted" id="pay-usd"></span></div><div class="paylist">' +
-        METHODS.map(function (x, i) {
+        PAYS.map(function (x, i) {
           var c = CHAINS[x.chain];
           return '<button class="payopt' + (x === pick ? " on" : "") + '" data-m="' + x.id + '"' + (prices[i] ? "" : " disabled") + '>' +
             '<span class="payopt-tok">' + x.symbol + '</span><span class="payopt-chain">' + c.name + ' 链</span>' +
-            '<b class="num" data-amt="' + x.id + '">—</b><small>' + (x.id === "dai" ? "稳定币，1 DAI = 1 美元" : x.haircut ? "按市价 " + x.haircut * 100 + "% 计：" + A.fmt(prices[i], 5) + " DAI（卖出扣 " + (100 - x.haircut * 100) + "%）" : "单价 " + A.fmt(prices[i], x.digits ? 2 : 5) + " DAI") + "</small></button>";
+            '<b class="num" data-amt="' + x.id + '">—</b><small>' + (x.symbol === "DAI" ? "稳定币，1 DAI = 1 美元" : x.haircut ? "按市价 " + x.haircut * 100 + "% 计：" + A.fmt(prices[i], 5) + " DAI（卖出扣 " + (100 - x.haircut * 100) + "%）" : "单价 " + A.fmt(prices[i], x.digits ? 2 : 5) + " DAI") + "</small></button>";
         }).join("") + "</div></section>" +
         '<section class="card" id="pay-card"><div class="card-head"><h2>' + (upgrade ? "付款升级" : "付款开通") + "</h2>" + (upgrade ? "" : '<a href="#/tree">先看看效果 →</a>') + "</div>" +
         '<div id="order-box"><button class="paybtn" id="go"></button>' +
@@ -575,7 +581,7 @@
         return n ? "付款 " + A.fmt(n, pick.digits) + " " + pick.symbol + "（" + CHAINS[pick.chain].name + "），" + (upgrade ? "升级高级 VIP" : "开通" + TIERS[want()].short + " VIP") : "这种币的价格暂时读不到";
       }
       function describe() {
-        METHODS.forEach(function (x) { var n = needOf(x), el = app.querySelector('[data-amt="' + x.id + '"]'); if (el) el.textContent = n ? A.fmt(n, x.digits) : "—"; });
+        PAYS.forEach(function (x) { var n = needOf(x), el = app.querySelector('[data-amt="' + x.id + '"]'); if (el) el.textContent = n ? A.fmt(n, x.digits) : "—"; });
         var pu = document.getElementById("pay-usd"); if (!pu) return; // 已经离开会员页（价格刷新晚到）：不再更新，避免报错
         pu.textContent = "已按实时价格折算成 " + usdNow() + " 美元";
         app.querySelectorAll(".paybtn").forEach(function (b) { if (b.id === "go" || b.id === "q-pay") b.textContent = payLabel(); });
@@ -619,7 +625,8 @@
         if (!a) { qOut.innerHTML = '<p class="note down">地址格式不对</p>'; return; }
         q.disabled = true;
         A.track("q_member");
-        qOut.innerHTML = '<p class="note">正在查这个地址的会员记录…（要查两条链，几秒钟）</p>';
+        function showVol() { memberApi(a).then(function (srv) { var v = document.getElementById("q-vol"); if (v) v.innerHTML = volBox(srv); }).catch(function () {}); }
+        qOut.innerHTML = '<p class="note">正在查这个地址的会员记录…（几秒钟）</p>';
         lookup(a).then(function (t) {
           q.disabled = false;
           if (!document.body.contains(qOut)) return; // 工单 #70：结果回来前客户已切到别的页，容器没了，直接忽略（原来会报 q-pay 为 null）
@@ -627,13 +634,14 @@
           checked = a;
           qOut.innerHTML = '<div class="q-pay"><p>这个地址<b>还不是会员</b>，可以直接付款开通：</p><button class="paybtn" id="q-pay"></button>' +
             '<p class="muted">想换等级或换币种，在下面选好再点付款。</p></div><div id="q-vol"></div>';
-          memberApi(a).then(function (srv) { var v = document.getElementById("q-vol"); if (v) v.innerHTML = volBox(srv); }).catch(function () {});
+          showVol();
           describe();
           var qp = document.getElementById("q-pay"); if (qp) qp.onclick = function () { start(this); };
         }, function (e) {
           q.disabled = false;
           if (e && e.message === "TRANSFERRED") { qOut.innerHTML = '<p class="note down">这个地址的会员已转赠给 ' + A.esc(e.to) + '，请用新地址查询。</p>'; return; }
-          qOut.innerHTML = '<p class="note down">' + A.esc(walletError(e)) + "</p>";
+          qOut.innerHTML = '<p class="note down">' + A.esc(walletError(e)) + '</p><div id="q-vol"></div>';
+          showVol(); // 付款记录读不到时，至少让客户看到自己的成交够不够
         });
       };
 
@@ -643,6 +651,7 @@
         var x = method(o.method), c = CHAINS[x.chain], box = document.getElementById("order-box"), hasWallet = A.wallets.list().length > 0;
         var hm = A.timeBJ(o.expires) + "（北京时间）"; // 客户主要在国内，时间一律按北京时间显示
         var manual = '<div class="ob-line"><span class="muted">在</span><b>' + c.name + ' 链</b><span class="muted">转</span><b>' + x.symbol + '</b><span class="muted">（合约 ' + A.short(x.token) + "）</span></div>" +
+          (x.symbol === c.gas ? '<div class="muted" style="margin-top:10px">钱包里自带的 DAI 只能付 Gas，转不出去。请先在钱包里用这个合约地址添加代币 DAI，再从它转：</div><div class="copy"><span class="mono">' + x.token + '</span><button class="ghost" id="ob-ct">复制</button></div>' : "") +
           '<div class="ob-amt"><b class="num">' + o.amount + "</b><span>" + x.symbol + '</span><button class="ghost" id="ob-ca">复制金额</button></div>' +
           '<div class="ob-warn">金额必须<b>一模一样</b>，最后几位小数是这笔订单的识别码，多一位少一位都认不到；不要从交易所直接提币（会扣手续费）</div>' +
           '<div class="muted" style="margin-top:10px">收款地址</div><div class="copy"><span class="mono">' + RECEIVER + '</span><button class="ghost" id="ob-cr">复制</button></div>';
@@ -655,6 +664,7 @@
           '<button class="ghost" id="ob-new" style="margin-top:12px;padding:8px 14px">换等级 / 换币种，重新下单</button></div>';
         document.getElementById("ob-ca").onclick = function () { copyText(o.amount, this); };
         document.getElementById("ob-cr").onclick = function () { copyText(RECEIVER, this); };
+        var ct = document.getElementById("ob-ct"); if (ct) ct.onclick = function () { copyText(x.token, this); };
         document.getElementById("ob-new").onclick = function () { saveOrder(null); stop(); renderMember(id); };
         var pb = document.getElementById("ob-pay"), ob = document.getElementById("ob-open");
         if (ob) ob.onclick = function () { A.wallets.openIn(); };
@@ -703,8 +713,9 @@
           return;
         }
         btn.disabled = true;
-        say(upgrade || checked === a ? "正在生成订单…" : "正在核对这个地址有没有开通过…");
-        (upgrade || checked === a ? Promise.resolve(null) : lookup(a)).then(function (t) {
+        var ask = upgrade ? m.part : checked !== a; // 初级会员的付款记录上次没查全：补差价之前先查全
+        say(ask ? "正在核对这个地址有没有开通过…" : "正在生成订单…");
+        (ask ? lookup(a, false, w === "pro") : Promise.resolve(null)).then(function (t) {
           if (t && t.tier && (t.tier === "pro" || w === "basic")) { finish(a, t, w); throw null; }
           if (t && t.tier) { activate(a, t); upgrade = true; m = member(); describe(); } // 已是初级：接着补差价
           var n = needOf(pick);
@@ -720,7 +731,7 @@
           showOrder(o, true);
         }).catch(function (e) {
           if (e === null) return; // 已经开通，直接跳转
-          say(e && e.message === "TRANSFERRED" ? "这个地址的会员已经转赠给 " + (e.to || "别的地址") + "，这个地址不能再开通会员；请换一个地址" : walletError(e), true); btn.disabled = false;
+          say(e && e.message === "TRANSFERRED" ? "这个地址的会员已经转赠给 " + (e.to || "别的地址") + "，这个地址不能再开通会员；请换一个地址" : e && e.unread ? "以前的付款记录没查全（网络不稳），怕你重复付款，先没有下单。请换个网络再点一次。" : walletError(e), true); btn.disabled = false;
         });
       }
       go.onclick = function () { start(go); };
@@ -2364,7 +2375,7 @@
     lookup(a).then(function (t) {
       if (no !== lookNo) return; // 等的时候客户自己又点了别的账户：以客户点的为准
       looking = "";
-      if (t && t.tier) return useMember({ addr: a, tier: t.tier, usd: t.usd, payments: t.payments, at: Date.now(), inheritFrom: t.inheritFrom || undefined });
+      if (t && t.tier) return useMember({ addr: a, tier: t.tier, usd: t.usd, payments: t.payments, at: Date.now(), inheritFrom: t.inheritFrom || undefined, part: t.part || undefined });
       notMem[a] = 1; paintRow();
     }, function (e) { if (no !== lookNo) return; looking = ""; if (e && e.message === "TRANSFERRED") notMem[a] = 1; paintRow(); });
   }
@@ -2429,7 +2440,8 @@
     try { if (!now && Date.now() - Number(sessionStorage.getItem("ailgns-recheck") || 0) < 600000) return; sessionStorage.setItem("ailgns-recheck", String(Date.now())); } catch (e) { /* 忽略 */ }
     lookup(m.addr).then(function (t) {
       var now = member();
-      if (!t || t.tier !== "pro" || !now || now.addr !== m.addr || now.tier === "pro") return;
+      if (!t || !now || now.addr !== m.addr || now.tier === "pro") return;
+      if (t.tier !== "pro") { if (now.part && !t.part) { delete now.part; saveMember(now); } return; } // 这回查全了，还是初级
       activate(m.addr, t);
       subnav();
       window.dispatchEvent(new HashChangeEvent("hashchange")); // 重新渲染当前页面

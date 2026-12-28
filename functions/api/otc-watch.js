@@ -63,7 +63,7 @@ const BACKFILL_STEPS = 6; // 每次最多补查几段（每段 5000 个块），
 // 在 OTC 成交过的地址（挂单被吃的挂单人 + 吃单人）记下来，并累计成交额（DAI）：
 // otct:<地址> 记所有成交；送会员只看 otcq:<地址>：单笔成交满 50 DAI 才算（防小额刷单刷会员），满一笔送初级 VIP，累计满 1 万 DAI 送高级 VIP
 // 三个市场的成交额合并累计（DAI 两条链都是 18 位）
-const VIP_MIN_FILL = 50;
+const VIP_MIN_FILL = 49.9; // 规则是满 50 DAI；客户填 50，抹掉零头后常常成交 49.97～49.9999（2026-12-28 查过 7 天有 4 位因此没算上会员），留 0.1 的余地。下面 VIP_MIN_WEI、member.js 的 NEAR 要一致
 const OLD_VIP_CUTOFF = { anubis: 17967579, polygon: 96531101 }; // 和 functions/api/member.js 的 OTC_VIP_CUTOFF 一样
 async function markTraders(m, kv, logs, cache, live = false) {
   const deltas = {}; // 这批新成交给排行榜加的量
@@ -327,7 +327,7 @@ const GLGNS_MM = "0x7f2bcee23a684600da73b668cfaa7c0efe01a25b", GLGNS_MM_DEPLOY =
 const GLGNS_MM_TRADE = "0x4e8d2aa8b8af68eeba4424d2fd548da4c532fc401041dcf176921313ebf54db6";
 const MM_SKIP = new Set([SWEEP_ROUTER, NAME_SWEEP_ROUTER, MATCHER, SPLIT_Q, GLGNS_MM]);
 const MM_ADDR_RE = /^0x[0-9a-f]{40}$/;
-const VIP_MIN_WEI = 50n * 10n ** 18n; // 精确 BigInt 50 DAI 门槛（消除逐批舍入边界偏移）
+const VIP_MIN_WEI = 499n * 10n ** 17n; // 精确 BigInt 门槛 49.9 DAI = VIP_MIN_FILL（消除逐批舍入边界偏移）
 const MM_MIN_DAI_WEI = 10n ** 17n; // GlgnsInstantMM 单笔最低 0.1 DAI（防极小额粉尘刷写 KV）
 const MM_CONFIRMS = 6; // 6 个区块确认深度（防链顶短重组或滞后节点漏记）
 const MM_SQ_MAX_ORDS = 40, MM_SQ_MAX_LOGS = 400, MM_GM_MAX_TRADES = 60, MM_GM_MAX_LOGS = 60;
