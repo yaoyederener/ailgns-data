@@ -52,9 +52,9 @@
   // 历史数据走本站的 /api/flows（Cloudflare 边缘缓存），国内不用直连 GitHub；失败时再直连
   var FLOWS_URL = "/api/flows";
   var FLOWS_FALLBACK = "https://raw.githubusercontent.com/yaoyederener/monita/main/data/ailgns_flows.json";
-  var HK_RPC = "https://ailgnsotc.cc/rpc"; // 香港中转节点（站长 2026-11-10）：大陆客户从 ailgnsotc.cc 打开时优先走它，别的网址当最后兜底
-  var NODE_RPC = "https://rpc.ailgns.dev"; // 本站自己的节点（2026-11-21）：排在最后当备用，前面的都读不到才用它
-  var RPCS = location.hostname === "ailgnsotc.cc" ? [HK_RPC, "https://rpc.anubispace.org", "https://rpc2.anubispace.org", "https://rpc3.anubispace.org", NODE_RPC] : ["https://rpc.anubispace.org", "https://rpc2.anubispace.org", "https://rpc3.anubispace.org", HK_RPC, NODE_RPC];
+  var NODE_RPC = "https://rpc.ailgns.dev"; // 本站自建节点：严格排在最后仅作备用兜底（站长 2026-12-21 铁律）
+  // 默认优先使用 Anubis 官方高速节点（rpc / rpc4 / rpc2 / rpc3），移除已停用的旧香港反代，本站自建节点严格排最后仅作备用兜底
+  var RPCS = ["https://rpc.anubispace.org", "https://rpc4.anubispace.org", "https://rpc2.anubispace.org", "https://rpc3.anubispace.org", NODE_RPC];
   var EXPLORER = "#/scan"; // 全站只用本站账本，不跳官方浏览器（站长 2026-11-05 定）
   var C = {
     PAIR: "0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0", // token0 = AILGNS, token1 = DAI
@@ -718,40 +718,77 @@
     document.addEventListener("pointerover", hint, { passive: true, capture: true });
     document.addEventListener("touchstart", hint, { passive: true, capture: true });
   })();
-  function loadBundle(k) {
-    if (bundles[k]) return bundles[k];
-    var url = window.AIL_BUNDLES && window.AIL_BUNDLES[k];
+  var cssLoaded = {};
+  function loadOneCss(url) {
     if (!url) return Promise.resolve();
-    // 加载失败就换个地址（加 &r=时间戳）再试一次：2026-11-10 事故——生产回退期间某个包的地址在 CDN 被缓存成了一份 HTML，
-    // 浏览器拒绝执行，整页「没加载出来」；换地址等于绕开那份坏缓存
-    // 站长 2026-11-09（手机截图「页面没加载出来」）：弱网下一次失败就放弃太脆，改成最多重试 3 次（0.6s / 1.5s / 3s），第二次起换地址绕开坏缓存
-    var GAPS = [600, 1500, 3000];
-    var ver = (url.split("v=")[1] || "").split("&")[0];
-    function tryLoad(u, n) {
-      return new Promise(function (res, rej) {
-        var s = document.createElement("script"); s.src = u; s.setAttribute("data-lazy", "1");
-        // 2026-11-12（错误日志：一台 iPad 上 names.js 一小时报 33 次 SyntaxError: Unexpected EOF）：下载到一半的残缺包被手机存下来了，
-        // 语法错的脚本 onload 照样触发，以前当成加载成功，那台手机就一直坏到下次发版。现在包的末尾有记号（tools/build.py），
-        // 没看到记号 = 包不完整：删掉手机里存的那份，换地址重下；重试完还不行就照旧放行，不比以前差
-        s.onload = function () {
-          /* 2026-11-13：不光看有没有记号，还要看版本号对不对——发版瞬间可能拿到旧内容配新版本号 */
-          if (window.AIL_LOADED && window.AIL_LOADED[k] === ver) return res();
-          s.remove();
-          // 已经换地址重下过、拿到的仍是别的版本：服务器换新版了。客户正在点这一页 → 整页换新；后台预取 → 先记下
-          if (n >= 1 && ver && window.AIL_LOADED && window.AIL_LOADED[k] && window.AIL_LOADED[k] !== ver) { skewed[k] = 1; if (navWant[k] && skewReload()) return; }
-          try { if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (c) { caches.open(c).then(function (x) { x.delete(url); }); }); }).catch(function () {}); } catch (e) {}
-          if (n >= GAPS.length) return res();
-          setTimeout(function () { tryLoad(url + (url.indexOf("?") > -1 ? "&" : "?") + "r=" + Date.now(), n + 1).then(res, rej); }, GAPS[n]);
+    if (cssLoaded[url]) return cssLoaded[url];
+    var GAPS = [500, 1500];
+    function tryCss(u, n) {
+      return new Promise(function (res) {
+        var lk = document.createElement("link");
+        lk.rel = "stylesheet";
+        lk.href = u;
+        lk.setAttribute("data-lazy-css", "1");
+        lk.onload = function () { res(); };
+        lk.onerror = function () {
+          lk.remove();
+          if (n >= GAPS.length) { delete cssLoaded[url]; return res(); }
+          setTimeout(function () {
+            tryCss(url + (url.indexOf("?") > -1 ? "&" : "?") + "r=" + Date.now(), n + 1).then(res);
+          }, GAPS[n]);
         };
-        s.onerror = function () {
-          s.remove();
-          if (n >= GAPS.length) return rej(new Error("bundle " + k));
-          setTimeout(function () { tryLoad(url + (url.indexOf("?") > -1 ? "&" : "?") + "r=" + Date.now(), n + 1).then(res, rej); }, GAPS[n]);
-        };
-        document.head.appendChild(s);
+        // 插入到 night.css 之前，确保懒加载页面样式始终在全局基础样式之后、夜间模式样式之前（零 FOUC 且夜间模式覆盖不失效）
+        var nightLink = document.querySelector('link[rel="stylesheet"][href*="night.css"]');
+        if (nightLink && nightLink.parentNode) nightLink.parentNode.insertBefore(lk, nightLink);
+        else document.head.appendChild(lk);
       });
     }
-    return (bundles[k] = tryLoad(url, 0).catch(function (e) { delete bundles[k]; throw e; }));
+    return (cssLoaded[url] = tryCss(url, 0));
+  }
+  function loadCss(k) {
+    var entry = window.AIL_CSS && window.AIL_CSS[k];
+    if (!entry) return Promise.resolve();
+    if (Array.isArray(entry)) return Promise.all(entry.map(loadOneCss));
+    return loadOneCss(entry);
+  }
+  function loadBundle(k) {
+    var url = window.AIL_BUNDLES && window.AIL_BUNDLES[k];
+    if (!url) return loadCss(k);
+    // JS 加载与 CSS 加载独立缓存：CSS 弱网失败删掉 cssLoaded[url] 后，下次进入同一路由仍会自动重试加载 CSS，不会被已完成的 JS Promise 永远跳过
+    var jsP = bundles[k];
+    if (!jsP) {
+      // 加载失败就换个地址（加 &r=时间戳）再试一次：2026-11-10 事故——生产回退期间某个包的地址在 CDN 被缓存成了一份 HTML，
+      // 浏览器拒绝执行，整页「没加载出来」；换地址等于绕开那份坏缓存
+      // 站长 2026-11-09（手机截图「页面没加载出来」）：弱网下一次失败就放弃太脆，改成最多重试 3 次（0.6s / 1.5s / 3s），第二次起换地址绕开坏缓存
+      var GAPS = [600, 1500, 3000];
+      var ver = (url.split("v=")[1] || "").split("&")[0];
+      function tryLoad(u, n) {
+        return new Promise(function (res, rej) {
+          var s = document.createElement("script"); s.src = u; s.setAttribute("data-lazy", "1");
+          // 2026-11-12（错误日志：一台 iPad 上 names.js 一小时报 33 次 SyntaxError: Unexpected EOF）：下载到一半的残缺包被手机存下来了，
+          // 语法错的脚本 onload 照样触发，以前当成加载成功，那台手机就一直坏到下次发版。现在包的末尾有记号（tools/build.py），
+          // 没看到记号 = 包不完整：删掉手机里存的那份，换地址重下；重试完还不行就照旧放行，不比以前差
+          s.onload = function () {
+            /* 2026-11-13：不光看有没有记号，还要看版本号对不对——发版瞬间可能拿到旧内容配新版本号 */
+            if (window.AIL_LOADED && window.AIL_LOADED[k] === ver) return res();
+            s.remove();
+            // 已经换地址重下过、拿到的仍是别的版本：服务器换新版了。客户正在点这一页 → 整页换新；后台预取 → 先记下
+            if (n >= 1 && ver && window.AIL_LOADED && window.AIL_LOADED[k] && window.AIL_LOADED[k] !== ver) { skewed[k] = 1; if (navWant[k] && skewReload()) return; }
+            try { if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (c) { caches.open(c).then(function (x) { x.delete(url); }); }); }).catch(function () {}); } catch (e) {}
+            if (n >= GAPS.length) return rej(new Error("bundle " + k + " version mismatch"));
+            setTimeout(function () { tryLoad(url + (url.indexOf("?") > -1 ? "&" : "?") + "r=" + Date.now(), n + 1).then(res, rej); }, GAPS[n]);
+          };
+          s.onerror = function () {
+            s.remove();
+            if (n >= GAPS.length) return rej(new Error("bundle " + k));
+            setTimeout(function () { tryLoad(url + (url.indexOf("?") > -1 ? "&" : "?") + "r=" + Date.now(), n + 1).then(res, rej); }, GAPS[n]);
+          };
+          document.head.appendChild(s);
+        });
+      }
+      jsP = bundles[k] = tryLoad(url, 0).then(function () {}, function (e) { delete bundles[k]; throw e; });
+    }
+    return Promise.all([jsP, loadCss(k)]).then(function () {});
   }
   // 🚀 net.js 先给缓存、真数据晚到（ail:fresh）或全失败（ail:neterr）时：刚打开 3 秒内、还没滚动、没在输入 → 悄悄重画一次（每次切页最多一次）
   var routeAt = 0, redrew = false;

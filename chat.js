@@ -385,6 +385,9 @@
     else if (root && hasAsked()) poll();
   });
   function build() {
+    var oldStub = document.getElementById("cb");
+    if (oldStub && oldStub.getAttribute("data-stub") === "1") oldStub.remove();
+    else if (oldStub) return;
     root = el('<div class="cb" id="cb">' +
       '<button class="cb-fab" aria-label="在线客服"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"/><circle cx="9" cy="9.6" r="1.2" fill="#7027d9"/><circle cx="12" cy="9.6" r="1.2" fill="#7027d9"/><circle cx="15" cy="9.6" r="1.2" fill="#7027d9"/></svg><span>客服</span></button>' +
       '<button class="cb-hide" type="button" aria-label="收起客服按钮">×</button><button class="cb-tab" type="button" aria-label="展开客服按钮"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"/><circle cx="9" cy="9.6" r="1.2" fill="#7027d9"/><circle cx="12" cy="9.6" r="1.2" fill="#7027d9"/><circle cx="15" cy="9.6" r="1.2" fill="#7027d9"/></svg><span>客服</span></button>' +
@@ -416,6 +419,13 @@
       try { if (localStorage.getItem(MINI)) root.classList.add("mini"); } catch (e) { /* 无痕模式 */ }
     } catch (e) { /* 收不起来不影响客服本身 */ }
     if (window.AIL) window.AIL.chatOpen = function (q) { toggle(true); if (q && input) { input.value = q; input.focus(); } };
+    // 若用户点击首屏轻量占位按钮或调用 A.chatOpen 触发按需加载，挂好后立刻展开面板
+    if (window._AIL_CHAT_OPEN && window._AIL_CHAT_OPEN.open) {
+      var reqQ = window._AIL_CHAT_OPEN.q || "";
+      window._AIL_CHAT_OPEN = null;
+      toggle(true);
+      if (reqQ && input) { input.value = reqQ; input.focus(); }
+    }
     // 从 App 壳页带问题过来：?chat=问题 → 打开窗口直接问
     try { var cq = new URLSearchParams(location.search).get("chat"); if (cq) { setTimeout(function () { toggle(true); ask(cq); }, 600); } } catch (e) {} // 别的页面一键呼出客服（预言家弹幕旁的「在线客服」）
     root.querySelector(".cb-x").onclick = function () { toggle(false); };

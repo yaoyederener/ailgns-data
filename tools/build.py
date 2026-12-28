@@ -27,8 +27,9 @@ os.chdir(ROOT)
 
 # 分组：顺序 = 原 index 里的加载顺序（必须保持；A.start() 在 otc.js 末尾，menu.js 在它后面）
 GROUPS = {
-    "core":     ["night.js", "net.js", "lang.js", "brand.js", "app.js", "addrguard.js", "livek.js", "wallets.js", "treemap.js", "member.js", "chat.js",
+    "core":     ["night.js", "net.js", "lang.js", "brand.js", "app.js", "addrguard.js", "livek.js", "wallets.js", "treemap.js", "member.js", "chat-stub.js",
                  "scan.js", "rank.js", "inbox.js", "otc.js", "menu.js", "apple-motion.js"],
+    "chat":     ["chat.js"],
     "nft":      ["nft.js"],
     "names":    ["names.js", "names-batch.js", "names-transfer.js", "genesis.js"],
     "kchart":   ["kchart.js"],
@@ -508,8 +509,145 @@ def upload_check():
         sys.exit("❌ 文件上传自检不通过（防安卓钱包点不动红线）：\n  " + "\n  ".join(bad))
     print("upload ok: 全站 %d 处文件上传均通过安卓钱包直触规范检查" % total)
 
-def verify_outputs(boot_url, core_url, css_url, manifest, langs, nv):
-    """✅ 产物一致性自检（2026-12-02）：落盘后再读回硬盘核对 index.html / boot.js / core.js 及所有懒加载包的版本章、AIL_CORE、AIL_LOADED。"""
+# 🎨 2026-12-28 首屏 CSS 瘦身拆包：将经跨文件核验为单懒包独占的业务样式前缀自动拆出至 dist/css-<bundle>.css，
+# 与对应 dist/<bundle>.js 在 app.js loadBundle(k) 中并行加载（插入 night.css 之前，零 FOUC 且不破坏夜间模式覆盖顺序）。
+CSS_SPLIT_RULES = {
+    "lpmatch":  ("lm-",),
+    "names":    ("names-", "nmt-", "gs-", "gcn-", "gc-", "nmb-", "nmx-"),
+    "cnh":      ("cnh-", "rcpt-"),
+    "admin":    ("tea-", "stl-", "ptn-", "rsq-", "gp-", "ops-", "arb-", "adm-", "od-", "med-", "ntf-"),
+    "promo":    ("adp-", "vdm-", "vdc-"),
+    "zodiac":   ("zd-", "pat-"),
+    "ddz":      ("ddz-",),
+    "games":    ("fm-", "fmw-", "fmx-", "fmz-"),
+    "viptools": ("ca-", "calc-", "ave-", "fx-", "fxt-", "ainw-", "cht-", "cvr-"),
+    "revoke":   ("rv-",),
+    "feedback": ("fb-",),
+    "oracle":   ("orv-", "orh-"),
+    "helix":    ("pw-", "pwb-", "tbn-"),
+    "topics":   ("tm-",),
+    "checkin":  ("chk-",),
+    "perp":     ("pp-",),
+    "mj":       ("mj-",),
+    "gd":       ("gdn-",),
+    "trade":    ("tr2-", "ice-"),
+    "aiswap":   ("as-", "lch-"),
+    "bridge":   ("gbx-",),
+}
+# 跨模块共用或与全局客服/上传相关的类强制留在首屏基础 dist/style.css 中，严禁拆走
+CSS_KEEP_BASE = (
+    "cnh-dot", "tea-otc", "tea-card", "tea-cta", "tea-grid", "ptn-login",
+    "adp-fi-ov", "adp-up-nf", "adp-nf-cp", "ddz-table", "ca-subnav-open",
+    "fb-pill", "chk-row",
+)
+# 共享同前缀 CSS 的补充依赖（如 gd.js 复用 mj- 牌桌样式）
+CSS_EXTRA_DEPS = {
+    "gd": ("mj",),
+}
+_CSS_STEM_OWNER = {st: grp for grp, sts in CSS_SPLIT_RULES.items() for st in sts}
+_CSS_CB_RE = re.compile(r"(#cb|\.cb|\.cb-fab|\.cb-hide|\.cb-tab)(?![\w-])")
+_CSS_CLS_RE = re.compile(r"\.([a-z][a-z0-9_-]*)")
+
+def _parse_css_blocks(src):
+    blocks, i, n = [], 0, len(src)
+    while i < n:
+        while i < n and (src[i].isspace() or src[i:i+2] == "/*"):
+            if src[i:i+2] == "/*":
+                end = src.find("*/", i + 2)
+                i = n if end < 0 else end + 2
+            else:
+                i += 1
+        if i >= n:
+            break
+        start, depth, quote = i, 0, None
+        while i < n:
+            ch = src[i]
+            if quote:
+                if ch == "\\":
+                    i += 2; continue
+                if ch == quote:
+                    quote = None
+            elif src[i:i+2] == "/*":
+                end = src.find("*/", i + 2)
+                i = n if end < 0 else end + 2
+                continue
+            elif ch in ('"', "'"):
+                quote = ch
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    i += 1
+                    break
+            elif ch == ";" and depth == 0:
+                i += 1
+                break
+            i += 1
+        blocks.append(src[start:i])
+    return blocks
+
+def _css_rule_owner(blk):
+    """判定单条普通 CSS 规则是否 100% 归属某个懒包；任一子选择器含全局/保留/客服类或归属多包时返回 None（留在基础 style.css）。"""
+    if blk.startswith("@") or "{" not in blk:
+        return None
+    sel = blk.split("{", 1)[0]
+    if _CSS_CB_RE.search(sel) or ":root" in sel:
+        return None
+    parts = [p.strip() for p in sel.split(",") if p.strip()]
+    if not parts:
+        return None
+    owners = set()
+    for p in parts:
+        clss = _CSS_CLS_RE.findall(p)
+        for c in clss:
+            for kb in CSS_KEEP_BASE:
+                if c == kb or c.startswith(kb + "-"):
+                    return None
+        found = set()
+        for c in clss:
+            dash = c.find("-")
+            if dash > 0:
+                st = c[:dash + 1]
+                if st in _CSS_STEM_OWNER:
+                    found.add(_CSS_STEM_OWNER[st])
+        if len(found) != 1:
+            return None
+        owners.add(next(iter(found)))
+    return next(iter(owners)) if len(owners) == 1 else None
+
+def split_css(raw_css):
+    """按独占前缀将 style.css 拆为基础首屏 CSS + 各懒包按需 CSS（支持 @media/@supports 内按条分拆，严格保留全部规则顺序与兜底）。"""
+    base_blocks = []
+    lazy_blocks = {g: [] for g in CSS_SPLIT_RULES}
+    for blk in _parse_css_blocks(raw_css):
+        if re.match(r"^@(?:media|supports)\b", blk):
+            brace = blk.find("{")
+            if brace > 0 and blk.endswith("}"):
+                head = blk[:brace].strip()
+                inner = _parse_css_blocks(blk[brace + 1:-1])
+                b_in = []
+                g_in = {}
+                for ib in inner:
+                    o = _css_rule_owner(ib)
+                    if o:
+                        g_in.setdefault(o, []).append(ib)
+                    else:
+                        b_in.append(ib)
+                if b_in:
+                    base_blocks.append(head + "{" + "\n".join(b_in) + "}")
+                for o, obs in g_in.items():
+                    lazy_blocks[o].append(head + "{" + "\n".join(obs) + "}")
+                continue
+        o = _css_rule_owner(blk)
+        if o:
+            lazy_blocks[o].append(blk)
+        else:
+            base_blocks.append(blk)
+    return "\n".join(base_blocks), {g: "\n".join(bs) for g, bs in lazy_blocks.items() if bs}
+
+def verify_outputs(boot_url, core_url, css_url, manifest, css_manifest, langs, nv):
+    """✅ 产物一致性自检（2026-12-02）：落盘后再读回硬盘核对 index.html / boot.js / core.js 及所有懒加载包/样式的版本章、AIL_CORE、AIL_LOADED。"""
     errs = []
     idx = read("index.html")
     for want in (boot_url, core_url, css_url):
@@ -532,6 +670,13 @@ def verify_outputs(boot_url, core_url, css_url, manifest, langs, nv):
     ]
     for k, u in manifest.items():
         checks.append((u.split("?")[0], u.split("v=")[1], k))
+    seen_css = set()
+    for _, cu in css_manifest.items():
+        urls = cu if isinstance(cu, list) else [cu]
+        for u in urls:
+            if u not in seen_css:
+                seen_css.add(u)
+                checks.append((u.split("?")[0], u.split("v=")[1], None))
     for lg, u in langs.items():
         checks.append((u.split("?")[0], u.split("v=")[1], None))
     for path, ver, bundle_key in checks:
@@ -732,15 +877,38 @@ def main():
     # AIL_CORE 写在最前面：页面一开始画（route）就要拿它和 boot.js 里的 AIL_BOOT_CORE 比，看清单和主体是不是同一版（app.js bootSkew）
     out["dist/core.js"] = 'window.AIL_CORE="%s";\n' % cv + core + '\n/*v:%s*/' % cv
     core_url = "dist/core.js?v=" + cv
-    # 清单单独放 boot.js（见文件开头第 4 条）。版本号把 core 的哈希也算进去：core 或清单哪个变了，这一版的版本号都变
-    boot = "window.AIL_NIGHT=" + json.dumps("dist/night.css?v=" + nv) + ";\nwindow.AIL_LANGS=" + json.dumps(langs, separators=(",", ":")) + ";\nwindow.AIL_BUNDLES=" + json.dumps(manifest, separators=(",", ":")) + ";\n"
-    bv = hv(boot + cv)
-    out["dist/boot.js"] = boot + 'window.AIL_BOOT_CORE="%s";\nwindow.AIL_BUILD="%s";\n/*v:%s*/' % (cv, bv, bv)
-    boot_url = "dist/boot.js?v=" + bv
-    css = mincss(read("style.css"))
+    # 🎨 样式按独占前缀自动拆包：首屏 dist/style.css 仅留全局与首页核心，其余业务样式随懒包并行加载
+    base_css_raw, lazy_css_raw = split_css(read("style.css"))
+    css_urls = {}
+    for g, c_raw in sorted(lazy_css_raw.items()):
+        c_min = mincss(c_raw)
+        cv_css = hv(c_min)
+        cname = "dist/css-%s.css" % g
+        out[cname] = c_min + "\n/*v:%s*/" % cv_css
+        css_urls[g] = cname + "?v=" + cv_css
+    css_manifest = {}
+    for g in sorted(set(list(css_urls.keys()) + list(CSS_EXTRA_DEPS.keys()))):
+        seq = [css_urls[d] for d in CSS_EXTRA_DEPS.get(g, ()) if d in css_urls]
+        if g in css_urls:
+            seq.append(css_urls[g])
+        if len(seq) == 1:
+            css_manifest[g] = seq[0]
+        elif len(seq) > 1:
+            css_manifest[g] = seq
+    css = mincss(base_css_raw)
     sv = hv(css)
     out["dist/style.css"] = css + "\n/*v:%s*/" % sv
     css_url = "dist/style.css?v=" + sv
+    # 清单单独放 boot.js（见文件开头第 4 条）。版本号把 core 的哈希也算进去：core 或清单哪个变了，这一版的版本号都变
+    boot = (
+        "window.AIL_NIGHT=" + json.dumps("dist/night.css?v=" + nv) + ";\n"
+        "window.AIL_LANGS=" + json.dumps(langs, separators=(",", ":")) + ";\n"
+        "window.AIL_BUNDLES=" + json.dumps(manifest, separators=(",", ":")) + ";\n"
+        "window.AIL_CSS=" + json.dumps(css_manifest, separators=(",", ":")) + ";\n"
+    )
+    bv = hv(boot + cv)
+    out["dist/boot.js"] = boot + 'window.AIL_BOOT_CORE="%s";\nwindow.AIL_BUILD="%s";\n/*v:%s*/' % (cv, bv, bv)
+    boot_url = "dist/boot.js?v=" + bv
 
     # 清掉旧生成物，写新的
     if os.path.isdir("dist"):
@@ -764,7 +932,7 @@ def main():
     html = re.sub(r'href="style\.css[^"]*"', 'href="%s"' % css_url, html)
     html = html.replace("<!doctype html>", "<!doctype html>\n<!-- 由 tools/build.py 从 index.src.html 生成，别直接改这个文件 -->", 1)
     write("index.html", html)
-    verify_outputs(boot_url, core_url, css_url, manifest, langs, nv)
+    verify_outputs(boot_url, core_url, css_url, manifest, css_manifest, langs, nv)
     from build_guides import build as build_guides
     build_guides()
 
