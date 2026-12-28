@@ -11078,7 +11078,18 @@ html.night body .modal-box .pp-inp-w input:focus { background: transparent; bord
 .pwb-hero h2 { margin: 0; font-size: 19px; line-height: 1.25; color: #241942; }
 .pwb-npill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, .82); border: 1px solid rgba(105, 56, 211, .16); font-size: 12px; font-weight: 700; color: #5b4a86; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
 .pwb-npill.ok { background: rgba(236, 253, 245, .86); border-color: rgba(16, 185, 129, .26); color: #047857; }
-.pwb-cd { margin-top: 14px; padding: 16px 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .92); text-align: center; }
+.pwb-cost-hi { margin-top: 12px; padding: 12px 13px; border-radius: 16px; background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 52%, #f5f3ff 100%); border: 1.5px solid #6ee7b7; box-shadow: 0 4px 14px rgba(16, 185, 129, .10); display: grid; gap: 10px; }
+.pwb-cost-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pwb-cost-top b { font-size: 13.5px; font-weight: 800; color: #065f46; line-height: 1.35; }
+.pwb-cost-tag { padding: 3px 9px; border-radius: 999px; background: #059669; color: #fff; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
+.pwb-cost-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pwb-cost-it { padding: 10px 11px; border-radius: 12px; background: rgba(255, 255, 255, .92); border: 1px solid rgba(16, 185, 129, .22); display: flex; flex-direction: column; gap: 3px; }
+.pwb-cost-it.main { border-color: rgba(105, 56, 211, .22); }
+.pwb-cost-k { font-size: 11.5px; font-weight: 700; color: #475569; }
+.pwb-cost-it strong { font-size: 17px; font-weight: 900; line-height: 1.2; color: #047857; font-variant-numeric: tabular-nums lining-nums; }
+.pwb-cost-it.main strong { color: #5b21b6; }
+.pwb-cost-it small { font-size: 11.5px; line-height: 1.45; color: #4b5563; }
+.pwb-cd { margin-top: 12px; padding: 16px 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .92); text-align: center; }
 .pwb-clab { font-size: 13px; font-weight: 700; color: #544583; }
 .pwb-clock { margin-top: 6px; font-size: 48px; font-weight: 900; line-height: 1.08; letter-spacing: 1px; color: #2a1463; font-variant-numeric: tabular-nums lining-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
 .pwb-clock.hot { color: #c2410c; }
@@ -11256,6 +11267,14 @@ html.night .pw-tab { color: #c7bce8; }
 html.night .pwb-hero { background: linear-gradient(145deg, #271e42 0%, #2f233c 60%, #211c36 100%); border-color: #4d3e70; }
 html.night .pwb-hero h2, html.night .pwb-shd b, html.night .pwb-chd b, html.night .pwb-mrow b, html.night .pwb-bal-pill b, html.night .pwb-qi b, html.night .pwb-kpi b { color: #f6f2ff; }
 html.night .pwb-cd, html.night .pwb-kpi { background: rgba(25, 20, 42, .85); }
+html.night .pwb-cost-hi { background: linear-gradient(135deg, rgba(6, 95, 70, .34) 0%, rgba(16, 185, 129, .16) 52%, rgba(76, 29, 149, .30) 100%); border-color: rgba(52, 211, 153, .48); }
+html.night .pwb-cost-top b { color: #6ee7b7; }
+html.night .pwb-cost-it { background: rgba(22, 18, 38, .88); border-color: rgba(52, 211, 153, .30); }
+html.night .pwb-cost-it.main { border-color: rgba(167, 139, 250, .34); }
+html.night .pwb-cost-k { color: #cbd5e1; }
+html.night .pwb-cost-it strong { color: #34d399; }
+html.night .pwb-cost-it.main strong { color: #c4b5fd; }
+html.night .pwb-cost-it small { color: #bfb4df; }
 html.night .pwb-clock { color: #f3e8ff; }
 html.night .pwb-cbox, html.night .pwb-step, html.night .pwb-preset, html.night .pwb-run, html.night .pwb-ta, html.night .pwb-bal-pill, html.night .pwb-meta-bar, html.night .pwb-cap-bar, html.night .pwb-aform, html.night .pwb-aaddr, html.night .pwb-aday { background: #251e39; border-color: #483d62; color: #e9e2ff; }
 html.night .pwb-cap-bar.full { background: rgba(120, 53, 15, .32); border-color: #f59e0b; }
@@ -11288,6 +11307,7 @@ html.night .pwb-tbl td { border-color: #3d3358; }
   .pw-tab b { font-size: 14px; }
   .pw-tab small { font-size: 12px; }
   .pwb-htop-r { width: 100%; justify-content: space-between; }
+  .pwb-cost-grid { grid-template-columns: 1fr; }
   .pwb-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pwb-hero-btn { max-width: none; min-height: 50px; }
   .pwb-cmp { grid-template-columns: 1fr; }

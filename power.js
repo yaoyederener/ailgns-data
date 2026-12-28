@@ -1147,7 +1147,7 @@
       if (guardCanLaunch) {
         var np = Number(pg.estNetProfitDai || 0);
         radarTone = np >= warnProfitLim ? "good" : "mid";
-        radarLead = (radarTone === "good" ? ("🟢 " + T("方案 A 可抢窗口 · 预估净省约 ")) : ("🟡 " + T("利润贴近红线 · 仅省约 "))) + np.toFixed(0) + " DAI";
+        radarLead = (radarTone === "good" ? ("🟢 " + T("可抢窗口已开 · 预估净省约 ")) : ("🟡 " + T("利润贴近红线 · 仅省约 "))) + np.toFixed(0) + " DAI";
         radarDesc = T("预计出价 ") + fmtGweiWan(pg.plannedBidGwei) + " · 500 LGNS " + T("约") + " " + lgns500Usd.toFixed(0) + " DAI + " + T("Gas/费约") + " " + Number(pg.estGasFeeDai || 0).toFixed(0) + " DAI（" + T("对比 DAI 通道") + " " + daiBenchUsd.toFixed(0) + " DAI，" + T("低于") + " " + minProfitLim + " DAI " + T("自动停枪") + "）";
       } else if (pg.reason === "gas_over_cap") {
         radarTone = "bad";
@@ -1180,7 +1180,7 @@
     var heroHintText = !poolReady
       ? T("合约正完成 L2 终审签章 · 当前可先查资格、查行情与下载核验开源签名器")
       : (guardPaused
-        ? T("当前处于方案 A 自动熔断休眠期（0 扣费停枪），已有押金随时可全额秒提，对手降温且利润 ≥ 50 DAI 时自动开闸")
+        ? T("当前处于自动熔断休眠期（0 扣费停枪），已有押金随时可全额秒提，对手降温且利润 ≥ 50 DAI 时自动开闸")
         : (!account ? T("先连钱包核验老质押 ≥ 2 万与 7 天周期资格，零私钥上传") : T("钱包已连接 · 单钱包最高 200 DAI 封顶，非锁窗随时可存入与全额秒提")));
 
     // 4 项资格实测卡片
@@ -1243,7 +1243,7 @@
 
     var capBarHtml = '<div class="pwb-cap-bar' + (atCap ? " full" : "") + '">' +
       '<div class="pwb-cap-top">' +
-        '<b>🛡️ ' + T("方案 A · 单钱包最高封顶：") + maxDepDai + ' DAI</b>' +
+        '<b>🛡️ ' + T("单钱包硬封顶：") + maxDepDai + ' DAI</b>' +
         '<span>' + (account ? (T("还可存入 ") + '<b>' + f(remDepWei, 2) + ' DAI</b>') : (T("最高出价约 ") + fmtGweiWan(maxCapGwei) + ' · ' + T("利润低于 ") + minProfitLim + ' DAI ' + T("自动停枪"))) + '</span>' +
       '</div>' +
       '<div class="pwb-cap-prog"><i style="width:' + capPct.toFixed(1) + '%"></i></div>' +
@@ -1295,10 +1295,33 @@
         '<div class="pwb-htop">' +
           '<div class="pw-hleft">' +
             '<span class="pwb-hico" aria-hidden="true">🔥</span>' +
-            '<div><h2>' + T("11:59 LGNS 销毁捡漏拼车（方案 A）") + '</h2><p class="pw-hsub">' + T("单号硬封顶 200 DAI · 利润跌破 50 DAI 自动停枪 · 零私钥上传 · 成功加收 10% 服务费") + '</p></div>' +
+            '<div><h2>' + T("11:59 LGNS 销毁拼车 · 失败均摊成本极低") + '</h2><p class="pw-hsub">' + T("满额失败 50 户人均仅约 2.85 DAI（0% 服务费）· 未排上/停枪 0 扣费 · 200 DAI 硬封顶 · 零私钥") + '</p></div>' +
           '</div>' +
           '<div class="pwb-htop-r">' +
             '<span class="' + nodePillCls + '" id="pwb-node-ms">' + nodePillTxt + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="pwb-cost-hi">' +
+          '<div class="pwb-cost-top">' +
+            '<b>💚 ' + T("成本写死在链上合约 · 失败均摊，成本极小") + '</b>' +
+            '<span class="pwb-cost-tag">' + T("比单冲失败省 98%+") + '</span>' +
+          '</div>' +
+          '<div class="pwb-cost-grid">' +
+            '<div class="pwb-cost-it good">' +
+              '<span class="pwb-cost-k">' + T("满额失败 · 全队均摊") + '</span>' +
+              '<strong>≈ 2.85 DAI</strong>' +
+              '<small>' + T("50 户人均（10 户约 14 DAI · 0% 服务费），单冲失败常白烧 140–200 DAI") + '</small>' +
+            '</div>' +
+            '<div class="pwb-cost-it good">' +
+              '<span class="pwb-cost-k">' + T("停枪 / 跳过 / 尾单") + '</span>' +
+              '<strong>' + T("严格 0 扣费") + '</strong>' +
+              '<small>' + T("对手超封顶或净省跌破 50 DAI 自动停枪，一分不扣、押金随时秒提") + '</small>' +
+            '</div>' +
+            '<div class="pwb-cost-it main">' +
+              '<span class="pwb-cost-k">' + T("仅真抢中才收费") + '</span>' +
+              '<strong>' + T("实耗 + 10% 费") + '</strong>' +
+              '<small>' + T("严格不超 200 DAI 封顶（125 万 gwei 实测约 188 DAI），余款原地保留") + '</small>' +
+            '</div>' +
           '</div>' +
         '</div>' +
         '<div class="pwb-cd">' +
@@ -1353,7 +1376,7 @@
       // ③ 极度清晰的「第一步、第二步、第三步」操作流
       '<section class="u2d-card pw-card pwb-steps" id="pwb-steps-sec">' +
         (!poolReady ? '<div class="pwb-prelaunch"><b>⏳ ' + T("拼车池合约正完成 L2 最终安全签章与主网部署") + '</b><p>' + T("合约已通过 Anubis 主网 eth_simulateV1 120 万 gwei 全量攻防验证；部署上线后本页将立即开放押金存入与 11:59 自动发车，目前可先用上方看板查行情、查资格、下载核验开源离线签名器。") + '</p></div>' : '') +
-        (poolReady && guardPaused ? '<div class="pwb-guard-box"><b>' + A.esc(radarLead) + '</b><p>' + A.esc(radarDesc) + '</p><p class="muted">' + T("本池采用方案 A 严格风控：仅在真能抢中且单号净省 ≥ ") + minProfitLim + T(" DAI 时才自动开闸收单发车；休眠期间不浪费一分 Gas，已有池内押金随时可一键全额提现。") + '</p></div>' : '') +
+        (poolReady && guardPaused ? '<div class="pwb-guard-box"><b>' + A.esc(radarLead) + '</b><p>' + A.esc(radarDesc) + '</p><p class="muted">' + T("本池采用严格利润风控：仅在真能抢中且单号净省 ≥ ") + minProfitLim + T(" DAI 时才自动开闸收单发车；休眠期间不浪费一分 Gas，已有池内押金随时可一键全额提现。") + '</p></div>' : '') +
 
         '<div class="pwb-step">' +
           '<div class="pwb-shd"><span class="pwb-snum">' + T("第一步") + '</span><b>' + T("充入可随时秒提的 DAI Gas 押金，并选定个人封顶红线") + '</b></div>' +
