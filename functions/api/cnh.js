@@ -20,6 +20,7 @@
 import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { pushInbox } from "../../lib/inbox.js";
+import { readOnlyCockpitKeyOk } from "../../lib/cockpit-auth.js";
 import { alertOwner } from "../../lib/alert.js";
 import { getRefundBlockInfo } from "../../lib/flagged.js";
 import { recoverAddress } from "../../lib/evmsig.js";
@@ -2029,7 +2030,7 @@ export async function onRequestGet({ request, env }) {
   if (!hostAllowed && (url.searchParams.has("a") || url.searchParams.has("order") || url.searchParams.has("orders"))) {
     return J({ ok: false, error: "禁止通过预览或非官方域名查询个人出金或域名绑定信息" }, 403);
   }
-  if (wantAdmin && !(await keyOk(env, hdrKey))) return J({ ok: false, error: "管理口令不对（仅限 x-key 请求头）" }, 403);
+  if (wantAdmin && !(await keyOk(env, hdrKey)) && !(await readOnlyCockpitKeyOk(request, env))) return J({ ok: false, error: "管理口令不对（仅限 x-key 请求头）" }, 403);
   if (wantBot && !(await botKeyOk(env, hdrKey))) return J({ ok: false, error: "机器人密钥不对（仅限 x-key 请求头）" }, 403);
 
   const [effCfg, prices] = await Promise.all([loadEffectiveCfg(kv, db, false), getAnubisPrices(kv)]);
@@ -2421,9 +2422,14 @@ export async function onRequestGet({ request, env }) {
     const fallbackDoneFee = round2(doneReal.reduce((s, x) => s + calcOrderPlatformFee(x).feeUsd, 0));
     const useD1 = !!(d1Summary && d1Summary.ok && d1Summary.complete);
     const doneCnt = useD1 ? d1Summary.doneAll : doneReal.length;
+    const CNH_TERMINAL_OR_UNPAID = new Set(["pending_usdt", "done", "canceled", "cancelled", "expired", "refunded", "rejected"]);
+    const activeObligations = realOrders.filter((x) => x && !CNH_TERMINAL_OR_UNPAID.has(String(x.status || "")));
+    const activeObligationIds = activeObligations.map((x) => String(x.id || "").trim()).filter(Boolean).sort();
     const stats = {
       total: Math.max(realOrders.length, doneCnt),
       pending: realOrders.filter((x) => x.status === "pending_usdt" || x.status === "paid_usdt" || x.status === "usdt_received" || x.status === "baxs_processing").length,
+      activeObligationIds,
+      activeObligationTruncated: activeObligations.length >= 120,
       done: doneCnt,
       archived: archivedOrders.length,
       doneUsdt: useD1 ? d1Summary.doneVolUsdAll : fallbackDoneUsdt,

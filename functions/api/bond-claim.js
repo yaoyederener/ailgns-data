@@ -3,6 +3,7 @@
 import * as secp from "../../lib/vendor/secp256k1.js";
 import { keccak256, recoverAddress } from "../../lib/evmsig.js";
 import { RPCS } from "../../lib/teamlib.js";
+import { readOnlyCockpitKeyOk } from "../../lib/cockpit-auth.js";
 const CHAIN_ID = 6714n;
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
 const DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
@@ -349,9 +350,10 @@ async function daemonAuthOk(req, env, action, rawText) {
   return !!(signer && signer.toLowerCase() === cfg.relayerAddr.toLowerCase());
 }
 
-function panelKeyOk(req, env) {
+async function panelKeyOk(req, env) {
   const fbWant = env && env.FEEDBACK_KEY ? String(env.FEEDBACK_KEY) : "";
-  return !!(fbWant && safeEq(req.headers.get("x-key") || "", fbWant));
+  if (fbWant && safeEq(req.headers.get("x-key") || "", fbWant)) return true;
+  return readOnlyCockpitKeyOk(req, env);
 }
 
 function getDB(env) { return (env && (env.CNH_DB || env.DB)) || null; }
@@ -605,7 +607,7 @@ function inDispatchLockWindow(tsSec) {
 export async function onRequestGet({ request, env }) {
   try {
     const db = getDB(env);
-    if (db) await ensureSchema(db);
+    // 严格只读契约：GET 查询路径不执行 DDL（CREATE TABLE 仅在 POST 写路径运行），避免高频巡检触发写操作
     const url = new URL(request.url);
     const addrQ = String(url.searchParams.get("a") || "").toLowerCase();
     const adminMode = String(url.searchParams.get("admin") || "").toLowerCase();
@@ -626,7 +628,7 @@ export async function onRequestGet({ request, env }) {
     const fixedActive = fixedAll.filter(isActiveTicket);
     const bondActive = bondAll.filter(isActiveTicket);
     if (adminMode === "panel") {
-      if (!panelKeyOk(request, env)) return jres({ ok: false, error: "后台口令无效" }, 401);
+      if (!(await panelKeyOk(request, env))) return jres({ ok: false, error: "后台口令无效" }, 401);
       let poolInfo = null;
       if (cfg.poolReady && isAddr(cfg.poolAddr)) {
         try {

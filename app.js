@@ -868,6 +868,65 @@
     document.body.classList.toggle("revoke-page", tab === "revoke" || tab === "butter"); // 多链授权检测移动端避让安全区作用域
     if (tab !== "calc") document.body.classList.remove("ca-subnav-open");
     ["guide", "oq"].forEach(function (gid) { var el = document.getElementById(gid); if (el && app.contains(el)) app.parentNode.insertBefore(el, app); }); // OTC 页把引导卡/查订单搬进了页内，换页前先放回原位
+    // 🧭 站长作战台子后台顶部回跳浮条（解决同页 hash 路由不触发 visibilitychange 的盲区）
+    try {
+      var ckBar = document.getElementById("ck-ret-bar");
+      var rawCk = sessionStorage.getItem("ck_active_step");
+      var ckObj = rawCk ? JSON.parse(rawCk) : null;
+      if (ckObj && ckObj.stepId && tab !== "admin") {
+        if (!ckBar) {
+          ckBar = document.createElement("div");
+          ckBar.id = "ck-ret-bar";
+          ckBar.className = "ck-ret-bar";
+          app.parentNode.insertBefore(ckBar, app);
+        }
+        ckBar.hidden = false;
+        ckBar.innerHTML = "";
+        var infoSp = document.createElement("span");
+        infoSp.className = "ck-ret-txt";
+        infoSp.textContent = "🧭 " + (ckObj.slot > 0 ? ("第 " + ckObj.slot + " 步：") : "P0 止血：") + String(ckObj.title || "");
+        var actWrap = document.createElement("span");
+        actWrap.className = "ck-ret-acts";
+        var vBtn = document.createElement("button");
+        vBtn.type = "button";
+        vBtn.className = "ck-ret-go";
+        vBtn.textContent = "✓ 核验并返回";
+        vBtn.onclick = function () {
+          vBtn.disabled = true;
+          vBtn.textContent = "核验中…";
+          fetch("/api/cockpit", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ action: "verify_step", stepId: ckObj.stepId })
+          }).then(function (r) { return r.json(); }).then(function (res) {
+            if (res && res.stepStatus === "done") {
+              try { sessionStorage.removeItem("ck_active_step"); } catch (e) {}
+            } else {
+              try { sessionStorage.setItem("ck_last_verify", JSON.stringify(res || {})); } catch (e) {}
+            }
+            location.hash = "#/admin";
+          }, function () {
+            location.hash = "#/admin";
+          });
+        };
+        var xBtn = document.createElement("button");
+        xBtn.type = "button";
+        xBtn.className = "ck-ret-x";
+        xBtn.textContent = "×";
+        xBtn.setAttribute("aria-label", "关闭返回条");
+        xBtn.onclick = function () {
+          try { sessionStorage.removeItem("ck_active_step"); } catch (e) {}
+          ckBar.hidden = true;
+        };
+        actWrap.appendChild(vBtn);
+        actWrap.appendChild(xBtn);
+        ckBar.appendChild(infoSp);
+        ckBar.appendChild(actWrap);
+      } else if (ckBar) {
+        ckBar.hidden = true;
+      }
+    } catch (e) {}
     guide(tab, parts);
     orderBar(tab);
     repayBar(tab);

@@ -8,6 +8,7 @@
 import * as secp from "../../lib/vendor/secp256k1.js";
 import { keccak256, recoverAddress } from "../../lib/evmsig.js";
 import { RPCS } from "../../lib/teamlib.js";
+import { readOnlyCockpitKeyOk } from "../../lib/cockpit-auth.js";
 
 const CHAIN_ID = 6714n;
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
@@ -757,11 +758,12 @@ function keyOk(req, env) {
 }
 
 // 站长只读后台面板鉴权（仅用于 GET ?admin=panel 脱敏视图，严禁放行任何写操作或原始签名票据）
-function panelKeyOk(req, env) {
+async function panelKeyOk(req, env) {
   if (keyOk(req, env)) return true;
   const fbWant = env && env.FEEDBACK_KEY ? String(env.FEEDBACK_KEY) : "";
   const got = req.headers.get("x-key") || "";
-  return !!(fbWant && safeEq(got, fbWant));
+  if (fbWant && safeEq(got, fbWant)) return true;
+  return readOnlyCockpitKeyOk(req, env);
 }
 
 function getKV(env) {
@@ -1100,7 +1102,7 @@ export async function onRequestGet({ request, env }) {
 
     // 站长后台只读总控面板（严守零原始签名：全部票据经 publicTicketView 脱敏，并实时读链上池内余额/收益/守恒/热中继承载力）
     if (adminMode === "panel") {
-      if (!panelKeyOk(request, env)) return jres({ ok: false, error: "后台口令无效，请重新验证" }, 401);
+      if (!(await panelKeyOk(request, env))) return jres({ ok: false, error: "后台口令无效，请重新验证" }, 401);
       const cfgP = await getConfig(env);
       let schedP = null;
       let marketP = null;
@@ -2295,7 +2297,7 @@ export async function onRequestPost({ request, env }) {
       return jres({ ok: true, queued: true, idempotent: true, targetDay: sched.targetDay, queueCount: qCount, ticket: publicTicketView(preCheck.existing) });
     }
 
-    // 链上实时核验：老质押 ≥ 2万、余额 ≥ 500 LGNS、本周期未烧、池内押金 >= maxTotalCostWei、EOA Nonce 与委托状态匹配、且 usedIntentNonce 与 dayStatus 均为未使用
+    // 链上实时核验：老质押 ≥ 2万、余额 ≥ 500 LGNS、本周期未烧、池内押金 >= maxTotalCostWei、EOA Nonce 与委托状态匹配、usedIntentNonce 与 dayStatus 均为未使用，并同步读取热中继地址核算硬承载上限
     const pUser = padAddr(user);
     const onchain = await rpcBatch([
       ["eth_call", [{ to: GATE, data: SEL.stakeOf + pUser }, "latest"]],
@@ -2306,6 +2308,7 @@ export async function onRequestPost({ request, env }) {
       ["eth_getCode", [user, "latest"]],
       ["eth_call", [{ to: cfg.poolAddr, data: SEL.usedIntentNonce + pUser + padU256(vInt.iNonce) }, "latest"]],
       ["eth_call", [{ to: cfg.poolAddr, data: SEL.dayStatus + padU256(sched.targetDay) + pUser }, "latest"]],
+      ["eth_call", [{ to: cfg.poolAddr, data: SEL.relayer }, "latest"]],
     ]);
     const stakeLgns = biStrict(onchain[0], "stakeOf");
     const lgnsBal = biStrict(onchain[1], "lgnsBal");
@@ -2315,6 +2318,19 @@ export async function onRequestPost({ request, env }) {
     const codeHex = String(onchain[5] || "").toLowerCase();
     const nonceUsedOnchain = biStrict(onchain[6], "usedIntentNonce") !== 0n;
     const dayStatusOnchain = biStrict(onchain[7], "dayStatus");
+    const relayerAddrRaw = String(onchain[8] || "").toLowerCase();
+    const relayerAddr = /^0x[0-9a-f]{64}$/.test(relayerAddrRaw) ? ("0x" + relayerAddrRaw.slice(-40)) : "";
+    if (!isAddr(relayerAddr) || relayerAddr === ZERO_ADDR) {
+      return jres({ ok: false, error: "链上热中继地址读取异常，为防超额承诺已暂停新增入队" }, 503);
+    }
+    let relayerDaiWei = 0n;
+    try {
+      const rb = await rpcBatch([["eth_getBalance", [relayerAddr, "latest"]]]);
+      relayerDaiWei = biStrict(rb[0], "relayerBal");
+    } catch (e) {
+      return jres({ ok: false, error: "链上热中继余额校验失败，为防超额承诺已暂停新增入队，请稍后重试" }, 503);
+    }
+    const maxSeatCap = Math.min(MAX_BATCH_SIZE, calcRelayerCapacity(relayerDaiWei, 1280000).maxUsers);
     const minStake = BigInt(sched.minimumStakeLgns);
 
     if (nonceUsedOnchain) {
@@ -2372,8 +2388,10 @@ export async function onRequestPost({ request, env }) {
 
     const existing = await listDayTickets(env, sched.targetDay);
     const activeOthers = existing.filter((t) => (t.state === "queued" || t.state === "claimed") && t.user !== user);
-    if (activeOthers.length >= MAX_BATCH_SIZE) {
-      return jres({ ok: false, error: "本场 55 户车队已满员，请明日再来或等后续扩容" }, 409);
+    // 热中继实时容量硬上限（仅新占席位与撤单重入受限；已占位原位换票不新增名额占用）
+    const isInPlaceReplace = !!(latestPrev && latestPrev.state === "queued");
+    if (!isInPlaceReplace && activeOthers.length >= maxSeatCap) {
+      return jres({ ok: false, error: maxSeatCap < MAX_BATCH_SIZE ? ("本场热中继当前可承载名额（" + String(maxSeatCap) + " 户）已满，请等站长补足中继余量或明日再来") : "本场 55 户车队已满员，请明日再来或等后续扩容" }, 409);
     }
 
     // 仅持久化经过严格规范化后的干净结构（全 uint256 均为十进制字符串 · V2 票据版本 v=2）
@@ -2398,7 +2416,7 @@ export async function onRequestPost({ request, env }) {
       const recJson = JSON.stringify(record);
       let wrote = false;
 
-      // 单条 SQL 原子校验认领锁（NOT EXISTS burn_pool_claims）+ 55 户有效席位上限，彻底消除写后排名回滚竞态与末席超员误确认！
+      // 单条 SQL 原子校验认领锁（NOT EXISTS burn_pool_claims）+ 热中继硬上限 maxSeatCap，彻底消除并发超卖与补款后复红！
       if (!latestPrev) {
         const ins = await db.prepare(
           "INSERT OR IGNORE INTO burn_pool_tickets(day, user_addr, state, queued_at, data_json, updated_at) " +
@@ -2407,7 +2425,7 @@ export async function onRequestPost({ request, env }) {
           "AND (SELECT COUNT(*) FROM burn_pool_tickets WHERE day = ? AND state IN ('queued', 'claimed')) < ?"
         ).bind(
           sched.targetDay, user, record.state, record.queuedAt, recJson, writeTs,
-          sched.targetDay, sched.targetDay, MAX_BATCH_SIZE
+          sched.targetDay, sched.targetDay, maxSeatCap
         ).run();
         wrote = !!(ins && ins.meta && Number(ins.meta.changes || 0) === 1);
       } else if (latestPrev.state === "queued") {
@@ -2422,7 +2440,7 @@ export async function onRequestPost({ request, env }) {
         ).run();
         wrote = !!(upd && upd.meta && Number(upd.meta.changes || 0) === 1);
       } else {
-        // 撤单后重新入队：原子校验无认领锁 + 其余有效席位 < 55 + 版本未变
+        // 撤单后重新入队：原子校验无认领锁 + 其余有效席位 < maxSeatCap + 版本未变
         const updRejoin = await db.prepare(
           "UPDATE burn_pool_tickets SET state = ?, queued_at = ?, data_json = ?, updated_at = ? " +
           "WHERE day = ? AND user_addr = ? AND state = ? AND updated_at = ? " +
@@ -2431,7 +2449,7 @@ export async function onRequestPost({ request, env }) {
         ).bind(
           record.state, record.queuedAt, recJson, writeTs,
           sched.targetDay, user, String(latestPrev.state || ""), latestRow.updatedAt,
-          sched.targetDay, sched.targetDay, user, MAX_BATCH_SIZE
+          sched.targetDay, sched.targetDay, user, maxSeatCap
         ).run();
         wrote = !!(updRejoin && updRejoin.meta && Number(updRejoin.meta.changes || 0) === 1);
       }
@@ -2460,8 +2478,8 @@ export async function onRequestPost({ request, env }) {
         const cntRow = await db.prepare(
           "SELECT COUNT(*) AS cnt FROM burn_pool_tickets WHERE day = ? AND state IN ('queued', 'claimed')"
         ).bind(sched.targetDay).first();
-        if (Number((cntRow && cntRow.cnt) || 0) >= MAX_BATCH_SIZE) {
-          return jres({ ok: false, error: "本场 55 户车队刚刚满员，请明日再来或等后续扩容" }, 409);
+        if (Number((cntRow && cntRow.cnt) || 0) >= maxSeatCap) {
+          return jres({ ok: false, error: maxSeatCap < MAX_BATCH_SIZE ? ("本场热中继当前可承载名额（" + String(maxSeatCap) + " 户）刚刚满员，请等补足中继余量或明日再来") : "本场 55 户车队刚刚满员，请明日再来或等后续扩容" }, 409);
         }
         return jres({ ok: false, error: "队列状态刚刚变更，请刷新后重试" }, 409);
       }

@@ -21,6 +21,7 @@
     "/snd/*",
     "/tools/*",
     "/vendor/*",
+    "/workers/*",
     "/.well-known/llms.txt",
     "/llms.txt",
     "/llms-zh.txt",

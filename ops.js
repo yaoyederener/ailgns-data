@@ -344,188 +344,479 @@
     return n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: d == null ? 2 : d });
   }
 
-  A.pages.admin = function (rid) {
-    var k = key();
-    if (!k) return login(rid);
-    try { localStorage.setItem("fbKey", k); localStorage.setItem("ptnKey", k); } catch (e) {}
+  function fmtAgeSec(sec) {
+    if (sec == null || sec < 0) return "未上报";
+    if (sec < 60) return sec + " 秒前";
+    if (sec < 3600) return Math.floor(sec / 60) + " 分钟前";
+    return Math.floor(sec / 3600) + " 小时前";
+  }
 
-    var renderHub = function () {
-      var sectionsHtml = HUB_SECTIONS.map(function (sec) {
+  function fmtDeadline(ts) {
+    if (!ts || ts <= 0) return "无硬截止";
+    var diff = ts - Date.now();
+    if (diff <= 0) return "已到期";
+    var min = Math.floor(diff / 60000);
+    if (min < 60) return "剩 " + min + " 分钟";
+    var hr = Math.floor(min / 60);
+    if (hr < 48) return "剩 " + hr + " 小时";
+    return "剩 " + Math.ceil(hr / 24) + " 天";
+  }
+
+  function parseJsonSafe(s, fb) {
+    try { return typeof s === "string" ? JSON.parse(s) : (s || fb); } catch (e) { return fb; }
+  }
+
+  A.pages.admin = function (rid) {
+    var curTab = "today";
+    try {
+      var mTab = /[?&]tab=(today|products|system)/.exec(location.hash || "");
+      if (mTab) curTab = mTab[1];
+    } catch (e) {}
+
+    var hubSectionsHtml = function () {
+      return HUB_SECTIONS.map(function (sec) {
         return '<div class="adm-sec">' +
           '<div class="adm-sec-hd"><h3>' + esc(sec.title) + '</h3><span class="muted">' + esc(sec.sub) + "</span></div>" +
           '<div class="adm-grid c' + sec.cols + '">' +
             sec.items.map(function (it) {
               var ext = it.ext ? ' target="_blank" rel="noopener"' : "";
-              return '<a href="' + esc(it.href) + '" class="adm-card' + (it.live ? " has-live" : "") + '" data-hub="' + esc(it.id) + '"' + ext + ">" +
+              return '<a href="' + esc(it.href) + '" class="adm-card" data-hub="' + esc(it.id) + '"' + ext + ">" +
                 '<div class="adm-c-top">' +
                   '<span class="adm-c-ic">' + it.icon + "</span>" +
                   '<div class="adm-c-ti"><b>' + esc(it.name) + (it.ext ? ' <small class="adm-ext">↗</small>' : "") + '</b><code class="adm-route">' + esc(it.route) + "</code></div>" +
-                  '<span class="adm-badge" id="hub-bd-' + esc(it.id) + '" hidden></span>' +
                 "</div>" +
                 '<p class="adm-c-desc">' + esc(it.desc) + "</p>" +
-                (it.live ? '<div class="adm-c-live" id="hub-lv-' + esc(it.id) + '">⏳ 正在同步实时状态…</div>' : "") +
                 '<span class="adm-c-go">进入管理 →</span>' +
               "</a>";
             }).join("") +
           "</div>" +
         "</div>";
       }).join("");
-
-      A.app.innerHTML =
-        '<section class="card ops adm-hub" data-nolang="1">' +
-          '<div class="adm-hd">' +
-            '<div><h2>🧭 站长后台总控台 <small class="adm-pill">全站 23 个后台合一</small></h2>' +
-            '<p class="muted adm-sub">收藏这一个入口（<code>https://ailgns.dev/#/admin</code>）即可一键进入 LP 拼车、CNY 出金、空投/派对奖池及全部后台，免重复输口令。</p></div>' +
-            '<div class="adm-hd-acts">' +
-              '<button type="button" class="lab-btn pri" id="hub-ref">🔄 刷新实时状态</button>' +
-              '<button type="button" class="lab-btn" id="hub-cp">📋 复制总控台网址</button>' +
-              '<button type="button" class="lab-btn" id="hub-out">🔒 退出</button>' +
-            "</div>" +
-          "</div>" +
-          nav("admin") +
-          sectionsHtml +
-        "</section>";
-
-      var setLive = function (id, html, tone, badgeText, badgeTone) {
-        var el = document.getElementById("hub-lv-" + id);
-        if (el) {
-          el.className = "adm-c-live" + (tone ? " " + tone : "");
-          el.innerHTML = html;
-        }
-        var bd = document.getElementById("hub-bd-" + id);
-        if (bd) {
-          if (badgeText) {
-            bd.textContent = badgeText;
-            bd.className = "adm-badge" + (badgeTone ? " " + badgeTone : "");
-            bd.hidden = false;
-          } else {
-            bd.hidden = true;
-          }
-        }
-      };
-
-      var loadLive = function () {
-        // 0) OTC 盘口与总盘快速状态（直接读缓存友好的 AiLGNS 盘口 + 最近成交）
-        fetch("/api/fills?m=ailgns&_t=" + Date.now(), { cache: "no-store" })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (!A.isCurrent(rid)) return;
-            var list = (d && d.list) || [];
-            var dayStart = Date.now() - 86400e3;
-            var d24 = list.filter(function (x) { return Number(x.t || 0) * 1000 >= dayStart; });
-            var vol = d24.reduce(function (s, x) { return s + Number(x.dai || 0); }, 0);
-            var lastPx = list.length ? Number(list[0].px || 0) : 0;
-            setLive("partner", "🟢 AiLGNS 最新成交 <b>$" + fmtMoney(lastPx, 2) + "</b> · 近 24h 样本 <b>" + d24.length + " 笔</b>（$" + fmtMoney(vol, 0) + "）· 点进看全站总营收", "ok", "核心现金牛", "ok");
-          }).catch(function () { if (A.isCurrent(rid)) setLive("partner", "点击进入查看 OTC 7 市场手续费与全站总营收", "ok", "核心现金牛", "ok"); });
-
-        // 1) LP 拼车实时状态
-        fetch("/api/lpmatch?_t=" + Date.now(), { cache: "no-store", headers: { "x-key": k } })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (!A.isCurrent(rid)) return;
-            var st = (d && d.stats) || {}, v = (d && d.chain && d.chain.vault) || {};
-            var ob = Number(st.openBatches || 0), ab = Number(st.activeBatches || 0);
-            var pendRf = Array.isArray(d && d.refunds) ? d.refunds.filter(function (x) { return x && (x.status === "pending" || x.status === "requested"); }).length : 0;
-            var txt = "拼车 <b>" + ob + "</b> 期 · 生息 <b>" + ab + "</b> 期 · 专户 <b>" + fmtMoney(v.ailBal, 3) + " AiLGNS</b> / <b>" + fmtMoney(v.daiBal, 1) + " DAI</b>";
-            if (pendRf > 0) setLive("lpmatch", "⚠️ 待处理退款 <b>" + pendRf + "</b> 笔 · " + txt, "warn", "待退款 " + pendRf, "warn");
-            else setLive("lpmatch", "🟢 " + txt, "ok", (ob + ab) > 0 ? "运行中" : "", "ok");
-          }).catch(function () { if (A.isCurrent(rid)) setLive("lpmatch", "点击直接进入 LP 拼车专户后台查看", ""); });
-
-        // 2) CNY 合规出金实时状态
-        fetch("/api/cnh?admin=1&_t=" + Date.now(), { cache: "no-store", headers: { "x-key": k } })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (!A.isCurrent(rid)) return;
-            if (!d || !d.ok) { setLive("cnh", "点击进入查看 CNY 出金订单", ""); return; }
-            var st = d.stats || {}, bot = d.botState || {};
-            var pend = Number(st.pending || 0);
-            var age = bot.updatedAt ? Math.max(0, Math.round((Number(d.now || Date.now()) - Number(bot.updatedAt)) / 1000)) : -1;
-            var botSt = bot.circuitOpen ? "🛑 已熔断" : bot.pausedByAdmin ? "⏸ 已暂停" : (age >= 0 && age <= 300 ? "🟢 自动引擎在线" : "⚪ 引擎离线");
-            var tone = bot.circuitOpen ? "bad" : (pend > 0 ? "warn" : "ok");
-            var bTxt = bot.circuitOpen ? "已熔断" : (pend > 0 ? "待处理 " + pend : (age >= 0 && age <= 300 ? "在线" : ""));
-            var bTone = bot.circuitOpen ? "bad" : (pend > 0 ? "warn" : "ok");
-            setLive("cnh", botSt + " · 待核验/在途 <b>" + pend + "</b> 笔 · 今日净费 <b>+$" + fmtMoney(st.todayFeeUsd, 2) + "</b>", tone, bTxt, bTone);
-          }).catch(function () { if (A.isCurrent(rid)) setLive("cnh", "点击直接进入 CNY 合规出金后台查看", ""); });
-
-        // 3) 幸运随机空投统一奖池实时状态
-        fetch("/api/lucky", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "admin_list", key: k }) })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (!A.isCurrent(rid)) return;
-            if (!d || !d.ok) { setLive("lucky", "点击进入查看统一奖池与复核列表", ""); return; }
-            var p = d.pool || {}, list = d.list || [];
-            var rv = list.filter(function (x) { return x && x.st === "rv"; }).length;
-            var av = Number(p.avail || 0), bal = Number(p.bal || 0);
-            var txt = "第 <b>" + Number(d.round || 1) + "</b> 期 · 奖池 <b>" + fmtMoney(bal, 2) + " DAI</b>（可开奖 <b>" + fmtMoney(av, 2) + " DAI</b>）· 已登记 <b>" + Number(d.registered || 0) + "</b> 人";
-            if (rv > 0) setLive("lucky", "⚠️ 待复核大额领奖 <b>" + rv + "</b> 笔 · " + txt, "warn", "待复核 " + rv, "warn");
-            else setLive("lucky", (av >= 100 ? "🎉 " : "🟢 ") + txt, av >= 100 ? "warn" : "ok", av >= 100 ? "可开奖" : "第 " + Number(d.round || 1) + " 期", av >= 100 ? "warn" : "ok");
-          }).catch(function () { if (A.isCurrent(rid)) setLive("lucky", "点击直接进入幸运随机空投奖池后台", ""); });
-
-        // 4) 随机派对双托管奖池实时状态
-        fetch("/api/teahouse?_t=" + Date.now(), { cache: "no-store" })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (!A.isCurrent(rid)) return;
-            var r = (d && d.round) || {}, p = r.pool || {}, bot = (d && d.bot) || {};
-            var tot = Number(p.totalDai || 0);
-            setLive("party", (bot.healthy ? "🟢 守护在线" : "🟡 待同步") + " · 期号 <b>" + esc(r.id || "—") + "</b> · 当期奖池 <b>" + fmtMoney(tot, 2) + " DAI</b>", bot.healthy ? "ok" : "", bot.healthy ? "在线" : "", "ok");
-          }).catch(function () { if (A.isCurrent(rid)) setLive("party", "点击直接进入随机派对奖池后台", ""); });
-
-        // 5) 客服工单待处理数
-        fetch("/api/feedback?pending=1&_t=" + Date.now(), { cache: "no-store", headers: { "x-key": k } })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (!A.isCurrent(rid)) return;
-            var n = Number((d && d.n) || 0), doing = Number((d && d.doing) || 0), urg = Number((d && d.urg) || 0);
-            if (n > 0) setLive("feedback", (urg > 0 ? "🚨 加急 <b>" + urg + "</b> 张 · " : "🔔 ") + "新工单 <b>" + n + "</b> 张 · 处理中 <b>" + doing + "</b> 张", urg > 0 ? "bad" : "warn", "待处理 " + n, urg > 0 ? "bad" : "warn");
-            else setLive("feedback", "✅ 当前无积压新工单 · 处理中 <b>" + doing + "</b> 张", "ok", "已清空", "ok");
-          }).catch(function () { if (A.isCurrent(rid)) setLive("feedback", "点击直接进入客服工单后台", ""); });
-
-        // 6) 创世十二生肖 NFT 空投隐藏预览实时进展
-        fetch("/api/zodiac?_t=" + Date.now(), { cache: "no-store", headers: { "x-key": k } })
-          .then(function (r) { return r.json(); })
-          .then(function (d) {
-            if (!A.isCurrent(rid)) return;
-            if (!d || !d.ok) { setLive("zodiac", "🟢 14 支 10s 星穹琉璃有声视频已就绪 · 点击进入隐藏预览验收", "ok", "隐藏预览", "warn"); return; }
-            var st = (d.state && d.state.stats) || {}, ls = (d.state && d.state.listings) || [];
-            setLive(
-              "zodiac",
-              "🟢 <b>14 支 10s 有声视频就绪</b> · 沙盒已领 <b>" + fmtMoney(st.totalClaimed, 0) + "</b> 张 · 在售 <b>" + ls.length + "</b> 枚（地板 <b>$" + fmtMoney(st.floorDai, 0) + "</b>）· 待拍板上链合约",
-              "ok",
-              "隐藏验收中",
-              "warn"
-            );
-          }).catch(function () { if (A.isCurrent(rid)) setLive("zodiac", "🟢 14 支 10s 星穹琉璃有声视频已就绪 · 点击进入隐藏预览验收", "ok", "隐藏验收中", "warn"); });
-      };
-
-      var bRef = document.getElementById("hub-ref");
-      if (bRef) bRef.onclick = function () { loadLive(); };
-      var bCp = document.getElementById("hub-cp");
-      if (bCp) bCp.onclick = function () {
-        var u = "https://ailgns.dev/#/admin";
-        if (A.copyText) A.copyText(u, bCp, "✅ 已复制总控台网址");
-        else { try { navigator.clipboard.writeText(u); bCp.textContent = "✅ 已复制"; setTimeout(function () { bCp.textContent = "📋 复制总控台网址"; }, 1800); } catch (e) {} }
-      };
-      var bOut = document.getElementById("hub-out");
-      if (bOut) bOut.onclick = function () {
-        clearBadKey();
-        try { sessionStorage.clear(); } catch (e) {}
-        login(rid, "已退出当前设备后台登录");
-      };
-
-      loadLive();
     };
 
-    // 先做一次轻量口令校验（复用 /api/labs 权限校验，零额外接口）
-    A.app.innerHTML = '<section class="card ops" data-nolang="1"><div class="card-head"><h2>🧭 站长后台总控台</h2><span class="muted">验证口令中…</span></div><p class="muted">⏳ 正在加载全站后台总览…</p></section>';
-    fetch("/api/labs", { headers: { "x-key": k } })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (!A.isCurrent(rid)) return;
-        if (j && j.error && /口令/.test(j.error)) { clearBadKey(); return login(rid, j.error); }
-        renderHub();
-      }, function () {
-        if (A.isCurrent(rid)) renderHub();
+    var postCockpit = function (payload) {
+      return fetch("/api/cockpit", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload || {})
+      }).then(function (r) {
+        if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403) {
+          return { ok: false, authRequired: true, error: "登录会话已过期，请重新安全登录" };
+        }
+        return r.json().catch(function () { return { ok: false, error: "响应解析失败" }; });
       });
+    };
+
+    var renderNeedLogin = function (msg) {
+      A.app.innerHTML =
+        '<section class="card ops ck-shell" data-nolang="1">' +
+          '<div class="ck-login-box">' +
+            '<div class="ck-login-ic">🧭</div>' +
+            '<h2>AiLGNS 站长每日一步步作战台</h2>' +
+            '<p class="muted">' + esc(msg || "采用 Cloudflare 零信任认证（30 天免重复登录），只读监控全站资金与每日 5 步待办。") + '</p>' +
+            '<a href="/cockpit/enter" class="ck-btn pri ck-login-go">🔐 Cloudflare 安全登录（FaceID / 邮箱验证码）</a>' +
+            '<details class="ck-legacy-fold"><summary>📂 直接查看 23 个子后台快捷入口</summary><div class="ck-legacy-hub">' + hubSectionsHtml() + '</div></details>' +
+          '</div>' +
+        '</section>';
+    };
+
+    var state = { snap: null, notice: "" };
+    try {
+      var lvRaw = sessionStorage.getItem("ck_last_verify");
+      if (lvRaw) {
+        sessionStorage.removeItem("ck_last_verify");
+        var lv = parseJsonSafe(lvRaw, null);
+        if (lv && lv.stepStatus === "done") state.notice = "✅ 上一步已核验完成，已自动推进到下一步！";
+        else if (lv && lv.needsShadowConfirm) state.notice = "🟢 实时核验已达标（影子观察期）：请点击「与实际一致 ✓」关闭此步。";
+        else if (lv && lv.checkReason) state.notice = "⏳ 核验返回：" + String(lv.checkReason);
+      }
+    } catch (e) {}
+
+    var renderApp = function () {
+      if (!A.isCurrent(rid)) return;
+      var s = state.snap;
+      if (!s) return;
+      var sigMap = {};
+      (s.signals || []).forEach(function (sg) { sigMap[sg.id] = sg; });
+      var prodMap = {};
+      (s.products || []).forEach(function (p) { prodMap[p.id] = p; });
+
+      var tickOk = s.tickAgeSec >= 0 && s.tickAgeSec <= 180;
+      var sgOk = s.sgAgeSec >= 0 && s.sgAgeSec <= 300;
+      var headBar =
+        '<div class="ck-top">' +
+          '<div class="ck-top-l">' +
+            '<span class="ck-date">📅 ' + esc(s.planDate || "") + '</span>' +
+            '<span class="ck-prog">已完成 <b>' + Number(s.doneCount || 0) + "/" + Number(s.totalFrozen || 0) + '</b></span>' +
+          '</div>' +
+          '<div class="ck-top-r">' +
+            '<span class="ck-dot ' + (tickOk ? "ok" : "warn") + '">云端 ' + esc(fmtAgeSec(s.tickAgeSec)) + '</span>' +
+            '<span class="ck-dot ' + (sgOk ? "ok" : "warn") + '">新加坡 ' + esc(fmtAgeSec(s.sgAgeSec)) + '</span>' +
+            '<button type="button" class="ck-mini-btn" id="ck-ref-now">🔄 刷新</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ck-tabs" role="tablist">' +
+          '<button type="button" class="ck-tab' + (curTab === "today" ? " on" : "") + '" data-ck-tab="today">🎯 今日</button>' +
+          '<button type="button" class="ck-tab' + (curTab === "products" ? " on" : "") + '" data-ck-tab="products">📌 产品·待办</button>' +
+          '<button type="button" class="ck-tab' + (curTab === "system" ? " on" : "") + '" data-ck-tab="system">📂 系统·后台</button>' +
+        '</div>' +
+        (state.notice ? '<div class="ck-toast" id="ck-toast">' + esc(state.notice) + '</div>' : "");
+
+      var bodyHtml = "";
+      if (curTab === "today") {
+        // 1) P0 红条置顶（不占 5 步名额）
+        var p0Html = (s.p0Steps || []).map(function (p0) {
+          var sg = sigMap[p0.signal_id] || {};
+          var acked = Number(sg.acked_episode || 0) >= Number(p0.episode || 0) && Number(sg.acked_at || 0) > 0;
+          return '<div class="ck-p0">' +
+            '<div class="ck-p0-hd"><span class="ck-tag bad">🚨 P0 止血</span>' + (acked ? '<span class="ck-tag muted">已静音15分</span>' : "") + '</div>' +
+            '<div class="ck-p0-ti">' + esc(p0.title) + '</div>' +
+            '<div class="ck-p0-acts">' +
+              '<button type="button" class="ck-btn bad" data-ck-go="' + esc(p0.id) + '">立即处理 →</button>' +
+              '<button type="button" class="ck-btn" data-ck-verify="' + esc(p0.id) + '">🔍 核验</button>' +
+              (!acked ? '<button type="button" class="ck-btn ghost" data-ck-ack="' + esc(p0.id) + '">我知道了</button>' : "") +
+            '</div>' +
+          '</div>';
+        }).join("");
+
+        // 2) 今日 5 步主卡（仅展开当前第 1 个未完成步骤，其余各缩 1 行）
+        var frozen = s.frozenSteps || [];
+        var activeStep = null;
+        for (var i = 0; i < frozen.length; i++) {
+          if (frozen[i].status !== "done" && frozen[i].status !== "expired" && frozen[i].status !== "superseded") {
+            activeStep = frozen[i];
+            break;
+          }
+        }
+
+        var activeHtml = "";
+        if (s.canFinishToday) {
+          activeHtml =
+            '<div class="ck-done-card">' +
+              '<div class="ck-done-ic">🎉</div>' +
+              '<h3>今天收工！</h3>' +
+              '<p class="muted">今日锁定步骤已全部闭环，所有核心资金信号绿灯在线、无未结 P0 止血项。</p>' +
+              '<button type="button" class="ck-btn" id="ck-freeze-btn">🔄 复查是否有新候选</button>' +
+            '</div>';
+        } else if (activeStep) {
+          var scObj = parseJsonSafe(activeStep.score_json, {});
+          var prod = prodMap[activeStep.product_id] || {};
+          var sig = activeStep.signal_id ? sigMap[activeStep.signal_id] : null;
+          var isShadow = activeStep.verify_mode === "shadow";
+          var isManual = activeStep.verify_mode === "manual";
+          var shadowReady = isShadow && sig && sig.effective_status === "OK";
+          activeHtml =
+            '<div class="ck-cur-card">' +
+              '<div class="ck-cur-meta">' +
+                '<span class="ck-step-no">第 ' + Number(activeStep.slot || 1) + ' 步</span>' +
+                (activeStep.lane === "strategic" ? '<span class="ck-tag strat">🚀 固定战略位</span>' : "") +
+                (Number(activeStep.owes_user || 0) === 1 ? '<span class="ck-tag warn">欠用户 · 不可延后</span>' : "") +
+                (isShadow ? '<span class="ck-tag shadow">影子观察中</span>' : "") +
+                '<span class="ck-dl">⏱ ' + esc(fmtDeadline(activeStep.deadline_at)) + '</span>' +
+              '</div>' +
+              '<h3 class="ck-cur-ti">' + esc((prod.icon ? prod.icon + " " : "") + activeStep.title) + '</h3>' +
+              (scObj.summary ? '<div class="ck-score-line">' + esc(scObj.summary) + '</div>' : "") +
+              (activeStep.action_hint ? '<p class="ck-cur-hint">' + esc(activeStep.action_hint) + '</p>' : "") +
+              (isManual && activeStep.lane === "strategic"
+                ? '<input type="text" class="ck-next-in" id="ck-next-act" placeholder="完成后顺手填一句：该项目的下一步动作（选填，防停滞）" maxlength="100">'
+                : "") +
+              '<div class="ck-cur-acts">' +
+                '<button type="button" class="ck-btn pri" data-ck-go="' + esc(activeStep.id) + '">🚀 去处理</button>' +
+                (isManual
+                  ? '<button type="button" class="ck-btn ok" data-ck-manual="' + esc(activeStep.id) + '">✓ 确认已完成</button>'
+                  : '<button type="button" class="ck-btn" data-ck-verify="' + esc(activeStep.id) + '">🔍 实时核验</button>') +
+                (shadowReady
+                  ? '<button type="button" class="ck-btn ok" data-ck-shadow-ok="' + esc(activeStep.id) + '">✓ 与实际一致（关闭）</button>' +
+                    '<button type="button" class="ck-btn ghost" data-ck-shadow-bad="' + esc(activeStep.id) + '">⚠️ 有误判</button>'
+                  : "") +
+                (Number(activeStep.owes_user || 0) === 0
+                  ? '<button type="button" class="ck-btn ghost" data-ck-snooze="' + esc(activeStep.id) + '">今天不做</button>'
+                  : "") +
+              '</div>' +
+            '</div>';
+        } else {
+          activeHtml =
+            '<div class="ck-empty-card">' +
+              '<h3>📋 今日清单暂未生成或暂无待办</h3>' +
+              '<p class="muted">' + (s.finishReason && s.finishReason !== "all_clear" ? ("当前尚不可标收工（" + esc(s.finishReason) + "）") : "每天北京时间 08:30 自动锁定今日 5 步，也可现在手动生成。") + '</p>' +
+              '<button type="button" class="ck-btn pri" id="ck-freeze-btn">✨ 立即生成今日 5 步</button>' +
+            '</div>';
+        }
+
+        // 3) 其余步骤各占一行
+        var listHtml = frozen.length
+          ? '<div class="ck-queue">' + frozen.map(function (st) {
+              var isDone = st.status === "done";
+              var isCur = activeStep && activeStep.id === st.id;
+              var mark = isDone ? "✓" : isCur ? "▶" : (st.lane === "strategic" ? "☆" : "○");
+              return '<div class="ck-q-row' + (isDone ? " done" : isCur ? " cur" : "") + '">' +
+                '<span class="ck-q-mk">' + mark + '</span>' +
+                '<span class="ck-q-no">' + Number(st.slot || 0) + '</span>' +
+                '<span class="ck-q-ti">' + esc(st.title) + '</span>' +
+                '<span class="ck-q-st">' + esc(isDone ? "已完成" : (st.status === "snoozed" ? "已延后" : fmtDeadline(st.deadline_at))) + '</span>' +
+              '</div>';
+            }).join("") + '</div>'
+          : "";
+
+        var debtFoot = Number(s.owesOpenCount || 0) > 0
+          ? '<div class="ck-debt-bar">⚠️ 当前欠用户未结义务 <b>' + Number(s.owesOpenCount) + '</b> 项（跨日不清零，直到真实结清）</div>'
+          : "";
+
+        bodyHtml = p0Html + activeHtml + listHtml + debtFoot;
+      } else if (curTab === "products") {
+        // 产品潜力排档 + 新增候补 + 旧待办冷库
+        var prodRows = (s.products || []).map(function (p) {
+          var opts = ["S+", "S", "A", "B"].map(function (t) {
+            return '<option value="' + t + '"' + (p.tier === t ? " selected" : "") + '>' + t + '</option>';
+          }).join("");
+          return '<div class="ck-prod-row">' +
+            '<div class="ck-prod-l"><span class="ck-prod-ic">' + esc(p.icon || "📦") + '</span><div><b>' + esc(p.name) + '</b><div class="muted ck-sm">' + (p.revenue_key ? ("收入口径：" + esc(p.revenue_key)) : "收入未接入（按潜力排序）") + ' · ' + esc(p.stage === "prelaunch" ? "冷启动/待上线" : "运行中") + '</div></div></div>' +
+            '<div class="ck-prod-r">' +
+              '<select class="ck-tier-sel" data-ck-tier="' + esc(p.id) + '" aria-label="潜力档位">' + opts + '</select>' +
+              '<a href="' + esc(p.admin_route || "#/admin") + '" class="ck-mini-link">后台 →</a>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+
+        var prodOpts = (s.products || []).map(function (p) {
+          return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>';
+        }).join("");
+
+        var addBlHtml =
+          '<div class="ck-box">' +
+            '<h3 class="ck-box-h">➕ 记一条明日候选事项（自动参与次日 08:30 排序）</h3>' +
+            '<div class="ck-add-row">' +
+              '<select id="ck-bl-prod" class="ck-in">' + prodOpts + '</select>' +
+              '<select id="ck-bl-lane" class="ck-in"><option value="strategic">🚀 战略大项目</option><option value="ops">🛠 日常运营</option></select>' +
+              '<input type="text" id="ck-bl-title" class="ck-in ck-in-wide" placeholder="用动词写清一步动作（45分钟内可做完）" maxlength="100">' +
+              '<button type="button" class="ck-btn pri" id="ck-bl-add">加入候选</button>' +
+            '</div>' +
+          '</div>';
+
+        var blListHtml = (s.backlog || []).length
+          ? '<div class="ck-box"><h3 class="ck-box-h">📋 当前候选池（' + s.backlog.length + ' 项）</h3>' +
+              s.backlog.map(function (b) {
+                var pr = prodMap[b.product_id] || {};
+                return '<div class="ck-q-row"><span class="ck-q-mk">' + (b.lane === "strategic" ? "🚀" : "○") + '</span><span class="ck-q-ti"><b>' + esc(pr.name || b.product_id) + '</b> · ' + esc(b.title) + '</span><span class="ck-q-st">' + esc(fmtDeadline(b.deadline_at)) + '</span></div>';
+              }).join("") +
+            '</div>'
+          : "";
+
+        var coldItems = (s.legacyTodo || []).map(function (it) {
+          return '<div class="ck-cold-row">' +
+            '<div class="ck-cold-l"><b>' + esc(it.title) + '</b><div class="muted ck-sm">' + esc(it.note) + '</div></div>' +
+            (it.reclaimed
+              ? '<span class="ck-tag ok">已捞回</span>'
+              : '<button type="button" class="ck-mini-btn" data-ck-reclaim="' + esc(it.id) + '">捞回候选</button>') +
+          '</div>';
+        }).join("");
+
+        bodyHtml =
+          '<div class="ck-box"><h3 class="ck-box-h">🏆 产品未来潜力排档（硬限 S+ ≤ 2 个、S ≤ 3 个，30 天必复评）</h3>' + prodRows + '</div>' +
+          addBlHtml +
+          blListHtml +
+          '<details class="ck-box ck-cold-box"><summary class="ck-box-h">🧊 旧待办冷库（原 #/todo 只读保留，共 ' + (s.legacyTodo || []).length + ' 条，按需逐条捞回）</summary>' + coldItems + '</details>';
+      } else {
+        // 系统体检 + 资产发现 + 原 23 后台全量入口
+        var sigRows = (s.signals || []).map(function (sg) {
+          var st = sg.effective_status || sg.status || "UNKNOWN";
+          var cls = st === "OK" ? "ok" : (st === "BREACH" ? "bad" : "unk");
+          var icon = st === "OK" ? "🟢" : (st === "BREACH" ? "🔴" : "⚪");
+          var age = sg.evaluated_at ? Math.max(0, Math.round((s.serverNowMs - Number(sg.evaluated_at)) / 1000)) : -1;
+          return '<div class="ck-sig-row">' +
+            '<div class="ck-sig-l"><span class="ck-sig-badge ' + cls + '">' + icon + " " + esc(st) + '</span><div><b>' + esc(sg.title) + '</b><div class="muted ck-sm">' + esc(sg.id) + ' · 模式：' + (sg.mode === "auto" ? "自动核销" : "影子观察") + ' · 原因：' + esc(sg.effective_reason || sg.reason_code || "ok") + '</div></div></div>' +
+            '<span class="ck-q-st">' + esc(fmtAgeSec(age)) + '</span>' +
+          '</div>';
+        }).join("");
+
+        var assetRows = (s.assets || []).length
+          ? (s.assets || []).map(function (as) {
+              var stCls = as.state === "unclaimed" ? "warn" : (as.state === "suspected_offline" ? "bad" : "ok");
+              var stTxt = as.state === "unclaimed" ? "待认领" : (as.state === "suspected_offline" ? "疑似下线" : (as.state === "ignored" ? "已忽略" : "已认领"));
+              return '<div class="ck-sig-row">' +
+                '<div class="ck-sig-l"><span class="ck-tag ' + stCls + '">' + stTxt + '</span><div><b>' + esc(as.native_id) + '</b><div class="muted ck-sm">来源：' + esc(as.source) + (as.product_id ? (" · 归属：" + esc(as.product_id)) : "") + '</div></div></div>' +
+                (as.state === "unclaimed"
+                  ? '<span class="ck-ret-acts"><button type="button" class="ck-mini-btn" data-ck-claim="' + esc(as.id) + '">认领</button><button type="button" class="ck-mini-btn" data-ck-ignore="' + esc(as.id) + '">忽略</button></span>'
+                  : "") +
+              '</div>';
+            }).join("")
+          : '<p class="muted ck-sm">新加坡看门狗上报后，全量守护服务与未来新站点将自动出现在此处供一键认领。</p>';
+
+        bodyHtml =
+          '<div class="ck-box"><h3 class="ck-box-h">🚦 核心三值信号体检（OK / BREACH / UNKNOWN · 零假绿灯）</h3>' + (sigRows || '<p class="muted ck-sm">等待首次定时评估…</p>') + '</div>' +
+          '<div class="ck-box"><h3 class="ck-box-h">🛰️ 自动发现资产清单（' + (s.assets || []).length + ' 项）</h3>' + assetRows + '</div>' +
+          '<div class="ck-box"><h3 class="ck-box-h">📂 全站 23 个子后台快捷入口</h3>' + hubSectionsHtml() + '</div>';
+      }
+
+      A.app.innerHTML = '<section class="card ops ck-shell" data-nolang="1">' + headBar + bodyHtml + '</section>';
+
+      // 绑定所有事件（严格无内联事件，100% CSP 合规）
+      A.app.querySelectorAll("[data-ck-tab]").forEach(function (b) {
+        b.onclick = function () { curTab = b.getAttribute("data-ck-tab"); state.notice = ""; renderApp(); };
+      });
+      var refBtn = document.getElementById("ck-ref-now");
+      if (refBtn) refBtn.onclick = function () {
+        refBtn.disabled = true; refBtn.textContent = "刷新中…";
+        postCockpit({ action: "refresh_now" }).then(function (r) {
+          state.notice = r && r.ok ? "✅ 已完成最新实时巡检" : ("⚠️ " + (r && r.error ? r.error : "刷新失败"));
+          loadSnapshot();
+        });
+      };
+      var frzBtn = document.getElementById("ck-freeze-btn");
+      if (frzBtn) frzBtn.onclick = function () {
+        frzBtn.disabled = true;
+        postCockpit({ action: "freeze_today" }).then(function (r) {
+          state.notice = r && r.ok ? "✅ 今日 5 步清单已更新" : ("⚠️ " + (r && r.error ? r.error : "生成失败"));
+          loadSnapshot();
+        });
+      };
+      A.app.querySelectorAll("[data-ck-go]").forEach(function (b) {
+        b.onclick = function () {
+          var sid = b.getAttribute("data-ck-go");
+          var target = (s.allActiveSteps || []).find(function (x) { return x.id === sid; });
+          if (!target) return;
+          try { sessionStorage.setItem("ck_active_step", JSON.stringify({ stepId: target.id, slot: target.slot, title: target.title })); } catch (e) {}
+          postCockpit({ action: "start_step", stepId: sid }).catch(function () {});
+          var rt = target.admin_route || "#/admin";
+          if (rt.indexOf("#/") === 0) location.hash = rt;
+          else window.open(rt, "_blank", "noopener");
+        };
+      });
+      A.app.querySelectorAll("[data-ck-verify]").forEach(function (b) {
+        b.onclick = function () {
+          var sid = b.getAttribute("data-ck-verify");
+          b.disabled = true; b.textContent = "核验中…";
+          postCockpit({ action: "verify_step", stepId: sid }).then(function (r) {
+            if (r && r.stepStatus === "done") state.notice = "✅ 实时核验通过，本步已完成！";
+            else if (r && r.needsShadowConfirm) state.notice = "🟢 影子核验已达标：请点「与实际一致（关闭）」完成核对。";
+            else state.notice = "⏳ 尚未满足闭环条件：" + String((r && (r.checkReason || r.error || r.signalReason)) || "请继续处理");
+            loadSnapshot();
+          });
+        };
+      });
+      A.app.querySelectorAll("[data-ck-manual]").forEach(function (b) {
+        b.onclick = function () {
+          var sid = b.getAttribute("data-ck-manual");
+          var nxtEl = document.getElementById("ck-next-act");
+          b.disabled = true;
+          postCockpit({ action: "manual_done", stepId: sid, nextAction: nxtEl ? nxtEl.value : "" }).then(function (r) {
+            state.notice = r && r.ok ? "✅ 已记录完成，自动推进到下一步！" : ("⚠️ " + (r && r.error ? r.error : "操作失败"));
+            loadSnapshot();
+          });
+        };
+      });
+      A.app.querySelectorAll("[data-ck-shadow-ok]").forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          postCockpit({ action: "confirm_shadow", stepId: b.getAttribute("data-ck-shadow-ok"), agree: true }).then(function (r) {
+            state.notice = r && r.ok ? "✅ 已确认影子结果与实际一致，步骤关闭！" : ("⚠️ " + (r && r.error ? r.error : "关闭失败"));
+            loadSnapshot();
+          });
+        };
+      });
+      A.app.querySelectorAll("[data-ck-shadow-bad]").forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          postCockpit({ action: "confirm_shadow", stepId: b.getAttribute("data-ck-shadow-bad"), agree: false }).then(function (r) {
+            state.notice = r && r.message ? ("⚠️ " + r.message) : "⚠️ 已上报偏差";
+            loadSnapshot();
+          });
+        };
+      });
+      A.app.querySelectorAll("[data-ck-ack]").forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          postCockpit({ action: "ack_p0", stepId: b.getAttribute("data-ck-ack") }).then(function () {
+            state.notice = "🔕 已静音该 P0 催办 15 分钟（问题未解除前红条保留）";
+            loadSnapshot();
+          });
+        };
+      });
+      A.app.querySelectorAll("[data-ck-snooze]").forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          postCockpit({ action: "snooze_step", stepId: b.getAttribute("data-ck-snooze"), hours: 6 }).then(function (r) {
+            state.notice = r && r.ok ? "⏸ 已延后 6 小时" : ("⚠️ " + (r && r.error ? r.error : "不可延后"));
+            loadSnapshot();
+          });
+        };
+      });
+      A.app.querySelectorAll("[data-ck-tier]").forEach(function (sel) {
+        sel.onchange = function () {
+          postCockpit({ action: "update_tier", productId: sel.getAttribute("data-ck-tier"), tier: sel.value }).then(function (r) {
+            state.notice = r && r.ok ? "✅ 已更新未来潜力档位并重置 30 天复评日" : ("⚠️ " + (r && r.error ? r.error : "保存失败"));
+            loadSnapshot();
+          });
+        };
+      });
+      var addBlBtn = document.getElementById("ck-bl-add");
+      if (addBlBtn) addBlBtn.onclick = function () {
+        var ti = document.getElementById("ck-bl-title");
+        var pr = document.getElementById("ck-bl-prod");
+        var ln = document.getElementById("ck-bl-lane");
+        if (!ti || !ti.value.trim()) { state.notice = "⚠️ 请先填写具体动词标题"; renderApp(); return; }
+        addBlBtn.disabled = true;
+        postCockpit({ action: "add_backlog", productId: pr.value, lane: ln.value, title: ti.value.trim() }).then(function (r) {
+          state.notice = r && r.ok ? "✅ 已加入候选池（下次冻结自动排序）" : ("⚠️ " + (r && r.error ? r.error : "添加失败"));
+          loadSnapshot();
+        });
+      };
+      A.app.querySelectorAll("[data-ck-reclaim]").forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          postCockpit({ action: "reclaim_todo", legacyId: b.getAttribute("data-ck-reclaim"), productId: "otc", days: 7 }).then(function (r) {
+            state.notice = r && r.ok ? "✅ 已捞回至明日候选池（不影响今日 5 步）" : ("⚠️ " + (r && r.error ? r.error : "捞回失败"));
+            loadSnapshot();
+          });
+        };
+      });
+      A.app.querySelectorAll("[data-ck-claim]").forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          postCockpit({ action: "claim_asset", assetId: b.getAttribute("data-ck-claim"), productId: "cnh" }).then(function () {
+            state.notice = "✅ 已认领资产";
+            loadSnapshot();
+          });
+        };
+      });
+      A.app.querySelectorAll("[data-ck-ignore]").forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          postCockpit({ action: "ignore_asset", assetId: b.getAttribute("data-ck-ignore") }).then(function () {
+            state.notice = "已标记忽略该资产";
+            loadSnapshot();
+          });
+        };
+      });
+    };
+
+    var loadSnapshot = function () {
+      fetch("/api/cockpit?_t=" + Date.now(), { credentials: "same-origin", cache: "no-store", redirect: "manual" })
+        .then(function (r) {
+          if (!A.isCurrent(rid)) return null;
+          if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403) {
+            renderNeedLogin("请先通过 Cloudflare 零信任安全登录，再查看今日 5 步作战台。");
+            return null;
+          }
+          return r.json();
+        })
+        .then(function (j) {
+          if (!j || !A.isCurrent(rid)) return;
+          if (!j.ok) {
+            if (j.authRequired) return renderNeedLogin(j.error);
+            renderNeedLogin(j.error || "作战台快照读取异常");
+            return;
+          }
+          state.snap = j;
+          renderApp();
+        }, function () {
+          if (A.isCurrent(rid)) renderNeedLogin("当前环境尚未登录 Cloudflare Access，请点击下方按钮安全进入。");
+        });
+    };
+
+    A.app.innerHTML = '<section class="card ops ck-shell" data-nolang="1"><p class="muted">⏳ 正在加载站长每日作战台…</p></section>';
+    loadSnapshot();
   };
 })();

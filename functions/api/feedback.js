@@ -17,6 +17,7 @@
 // KV：tk:seq 编号；tk:list [id…]；tk:<id> 工单；tk:img:<id>:<n> 截图
 import { sendDebox } from "../../lib/debox.js";
 import { pushInbox, inboxText, AUTH_TTL, OWNER_ALSO } from "../../lib/inbox.js";
+import { readOnlyCockpitKeyOk } from "../../lib/cockpit-auth.js";
 import { recoverAddress } from "../../lib/evmsig.js";
 import { triage, LV_NAME, hasObviousSecret, isSurvivalCriticalText } from "../../lib/triage.js";
 import { SUPPORT_USER } from "../../lib/support.js";
@@ -242,16 +243,19 @@ export async function onRequestGet(ctx) {
     if (!owned.length) return json({ list: [], lock: 1, del: 0 });
     return json({ list: owned.map(pub), del: 0, partial: rawTs.length > owned.length ? 1 : 0 });
   }
-  // 后台铃铛与总控台待处理计数：严格要求后台口令或站长钱包签名，且保持纯只读（严禁 GET 触发付费 AI 分诊）
+  // 后台铃铛与总控台待处理计数：严格要求后台口令、作战台只读密钥或站长钱包签名，且保持纯只读（严禁 GET 触发付费 AI 分诊）
   if (u.searchParams.get("pending")) {
-    const seeAll = BOSS.includes(signerOf(u.searchParams)) || (await keyOk(ctx.env, reqKey));
+    const seeAll = BOSS.includes(signerOf(u.searchParams)) || (await keyOk(ctx.env, reqKey)) || (await readOnlyCockpitKeyOk(ctx.request, ctx.env));
     if (!seeAll) return json({ error: "口令不对" }, 403);
     const ids = ((await kv.get("tk:list", "json")) || []).slice(-100);
     const ts = (await Promise.all(ids.map((id) => kv.get("tk:" + id, "json")))).filter(Boolean);
     const open = ts.filter((t) => t.st === "new" || t.st === "doing"), lv = [0, 0, 0, 0];
     open.forEach((t) => { lv[clampLv(t.tri ? t.tri.lv : 2)]++; });
     const top = open.slice().sort(cmpTicket)[0];
-    return json({ n: open.filter((t) => t.st === "new").length, doing: open.filter((t) => t.st === "doing").length, lv, urg: open.filter((t) => t.urg).length, top: top ? { id: top.id, st: top.st, lv: clampLv(top.tri ? top.tri.lv : 2), topic: top.tri ? top.tri.topic : "", dup: top.tri ? top.tri.dup : 0, urg: top.urg ? 1 : 0 } : null, latest: open.length ? Math.max(...open.map((t) => t.t || 0)) : 0, scope: ids.length }, 200);
+    const openIds = open.filter((t) => t.st === "new" || t.urg).map((t) => Number(t.id)).filter((x) => Number.isSafeInteger(x) && x > 0).sort((a, b) => a - b);
+    const allOpenIds = open.map((t) => Number(t.id)).filter((x) => Number.isSafeInteger(x) && x > 0).sort((a, b) => a - b);
+    const openTruncated = ids.length >= 100 && allOpenIds.length >= 100;
+    return json({ n: open.filter((t) => t.st === "new").length, doing: open.filter((t) => t.st === "doing").length, lv, urg: open.filter((t) => t.urg).length, openIds, allOpenIds, openTruncated, top: top ? { id: top.id, st: top.st, lv: clampLv(top.tri ? top.tri.lv : 2), topic: top.tri ? top.tri.topic : "", dup: top.tri ? top.tri.dup : 0, urg: top.urg ? 1 : 0 } : null, latest: open.length ? Math.max(...open.map((t) => t.t || 0)) : 0, scope: ids.length }, 200);
   }
   // 🚨 提交页问「能不能加急」：can = 签名者具加急权；sign/priv = 填的是站长或体验官地址但尚未签名（前端提示签名以标记本人）
   if (u.searchParams.get("urgok")) {
