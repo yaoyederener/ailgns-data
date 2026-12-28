@@ -20,7 +20,7 @@
   var PROBE_RES = "0x61696c676e732d70726976";
   var walRpcState = "init", walGuideOpen = false, walGuideTab = "", walHookedEth = null;
   var BURN_PUBLIC = true, burnPreview = false;
-  var activeTab = "dai"; // "dai" | "burn"
+  var activeTab = "dai"; // "dai" | "burn" | "bond"
   var burnPool = null, burnUser = null, burnBusy = false, burnPresetId = "p128", burnDepStr = "200", burnSayMsg = "", burnSayKind = "", burnSayTx = "", privPingMs = null;
   var BURN_MAX_DEP_DAI = 200, BURN_MIN_DEP_DAI = 50;
   var BURN_PRESETS = [
@@ -262,6 +262,7 @@
       paintUserAndForm();
       if (account) { fetchUser(); if (burnPreview) fetchBurnUser(); }
       if (burnPreview) paintBurnPane();
+      if (A.bondClaimUI) A.bondClaimUI.setAccount(account);
     }
   }
 
@@ -677,6 +678,7 @@
     var ms = nowSync(), w = winOf(ms), open = isWindowOpen();
     paintClockDom(ms, w, open);
     if (burnPreview) paintBurnClock();
+    if (A.bondClaimUI) A.bondClaimUI.tick();
     // 刚跨过 00:00:00 / 12:00:00（+500ms 确保最新区块时间戳已过整点，不会提前 1 块回滚）
     if (ms - w.startMs >= 500 && ms - w.startMs <= 3500 && firedSlot !== w.slot) {
       firedSlot = w.slot;
@@ -1751,20 +1753,22 @@
   }
 
   function switchPwTab(tab) {
-    activeTab = (burnPreview && tab === "burn") ? "burn" : "dai";
+    activeTab = (tab === "bond") ? "bond" : ((burnPreview && tab === "burn") ? "burn" : "dai");
     try {
       var prevQ = /[?&]burn_preview=1(?:&|$)/i.test(location.hash) ? "burn_preview=1" : "";
       var wantHash = activeTab === "burn"
         ? ("#/power?" + (prevQ ? prevQ + "&" : "") + "tab=burn")
-        : (prevQ ? ("#/power?" + prevQ) : "#/power");
+        : (activeTab === "bond" ? "#/power?tab=bond" : (prevQ ? ("#/power?" + prevQ) : "#/power"));
       if (location.hash !== wantHash && window.history && history.replaceState) {
         history.replaceState(null, "", wantHash);
       }
     } catch (e) {}
     var dPane = document.getElementById("pw-pane-dai");
     var bPane = document.getElementById("pw-pane-burn");
+    var bcPane = document.getElementById("pw-pane-bond");
     if (dPane) dPane.hidden = activeTab !== "dai";
     if (bPane) bPane.hidden = activeTab !== "burn";
+    if (bcPane) bcPane.hidden = activeTab !== "bond";
     var root = document.getElementById("pw-root");
     if (root) {
       Array.prototype.forEach.call(root.querySelectorAll("[data-pwtab]"), function (b) {
@@ -1777,6 +1781,8 @@
       paintBurnPane();
       fetchBurnPool();
       if (account) fetchBurnUser();
+    } else if (activeTab === "bond" && A.bondClaimUI) {
+      A.bondClaimUI.onActivate();
     }
   }
 
@@ -1964,6 +1970,7 @@
           '<div class="pw-say" id="pwb-adm-msg" hidden></div>' +
         '</section>' +
         '<div id="pwb-adm-body"></div>' +
+        '<div id="pwb-adm-bond-host"></div>' +
       '</div>';
 
     var sayA = function (t, kind, tx) {
@@ -2054,6 +2061,8 @@
           admData = res.j;
           admData._loadedAt = Date.now();
           paintAdmin(res.j);
+          var bcHost = document.getElementById("pwb-adm-bond-host");
+          if (bcHost && A.bondClaimUI && A.bondClaimUI.renderAdminCard) A.bondClaimUI.renderAdminCard(bcHost, savedKey);
         })
         .catch(function (e) {
           if (!A.isCurrent(rid) || mySeq !== admSeq) return;
@@ -2397,19 +2406,24 @@
     }).join("");
 
     burnPreview = BURN_PUBLIC || /[?&]burn_preview=1(?:&|$)/i.test(location.hash);
-    activeTab = (burnPreview && location.hash.indexOf("burn") !== -1) ? "burn" : "dai";
+    activeTab = (/[?&]tab=bond(?:&|$)/i.test(location.hash) || location.hash.indexOf("bond") !== -1)
+      ? "bond"
+      : ((burnPreview && location.hash.indexOf("burn") !== -1) ? "burn" : "dai");
     burnBusy = false; burnSayMsg = ""; burnSayKind = ""; burnSayTx = "";
 
-    var tabsHtml = burnPreview
-      ? ('<div class="pw-tabs" role="tablist" aria-label="' + T("抢算力通道切换") + '">' +
-          '<button type="button" role="tab" class="pw-tab' + (activeTab === "dai" ? " on" : "") + '" data-pwtab="dai" aria-selected="' + (activeTab === "dai" ? "true" : "false") + '">' +
-            '<b>⚡ ' + T("DAI 抢算力") + '</b><small>00:00 / 12:00</small>' +
-          '</button>' +
-          '<button type="button" role="tab" class="pw-tab' + (activeTab === "burn" ? " on" : "") + '" data-pwtab="burn" aria-selected="' + (activeTab === "burn" ? "true" : "false") + '">' +
+    var tabsHtml = '<div class="pw-tabs' + (burnPreview ? " cols3" : "") + '" role="tablist" aria-label="' + T("抢算力通道切换") + '">' +
+      '<button type="button" role="tab" class="pw-tab' + (activeTab === "dai" ? " on" : "") + '" data-pwtab="dai" aria-selected="' + (activeTab === "dai" ? "true" : "false") + '">' +
+        '<b>⚡ ' + T("DAI 抢算力") + '</b><small>00:00 / 12:00</small>' +
+      '</button>' +
+      (burnPreview
+        ? ('<button type="button" role="tab" class="pw-tab' + (activeTab === "burn" ? " on" : "") + '" data-pwtab="burn" aria-selected="' + (activeTab === "burn" ? "true" : "false") + '">' +
             '<b>🔥 ' + T("LGNS 销毁拼车") + '</b><small id="pw-tab-burn-sub">11:59 · ' + T("400 名额") + '</small>' +
-          '</button>' +
-        '</div>')
-      : "";
+          '</button>')
+        : '') +
+      '<button type="button" role="tab" class="pw-tab' + (activeTab === "bond" ? " on" : "") + '" data-pwtab="bond" aria-selected="' + (activeTab === "bond" ? "true" : "false") + '">' +
+        '<b>🎫 ' + T("抢销毁债券") + '</b><small id="pw-tab-bond-sub">24h · ' + T("整点抢领") + '</small>' +
+      '</button>' +
+    '</div>';
 
     A.app.innerHTML = '<div class="u2d pw" id="pw-root">' +
       tabsHtml +
@@ -2526,6 +2540,7 @@
       '</section>' +
       '</div>' +
       (burnPreview ? '<div id="pw-pane-burn"' + (activeTab !== "burn" ? ' hidden' : '') + '></div>' : '') +
+      '<div id="pw-pane-bond"' + (activeTab !== "bond" ? ' hidden' : '') + '></div>' +
     '</div>';
 
     bindEvents();
@@ -2533,13 +2548,17 @@
     paintLive();
     paintUserAndForm();
     fetchCap(true);
+    if (A.bondClaimUI) A.bondClaimUI.init(pageId, account);
     if (burnPreview) {
       paintBurnPane();
       fetchBurnPool();
       fetchLgnsPrice();
       burnPollT = setInterval(function () {
         if (!A.isCurrent(pageId)) { clearInterval(burnPollT); return; }
-        if (!document.hidden) fetchBurnPool(true);
+        if (!document.hidden) {
+          fetchBurnPool(true);
+          if (A.bondClaimUI) A.bondClaimUI.refreshSilent();
+        }
       }, 15000);
     }
     pingPrivateRpc();
