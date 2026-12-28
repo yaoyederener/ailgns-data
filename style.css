@@ -5515,8 +5515,6 @@ html.lang-en .sw-side button { white-space: normal; line-height: 1.25; }
 button.u2d-tok { margin: 0; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; width: auto; min-height: 0; }
 button.u2d-tok:disabled { opacity: .6; }
 .u2d-car { flex: none; width: 7px; height: 7px; margin: -4px 3px 0 1px; border-right: 2px solid #9a91c2; border-bottom: 2px solid #9a91c2; transform: rotate(45deg); border-radius: 1px; }
-.u2d-pk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #ddd5f3; }
-.u2d-pk p { flex: 0 0 100%; margin: 0; font-size: 12.5px; color: #7a7396; }
 .u2d-dt { margin-top: 12px; border: 1px solid #ece6fb; border-radius: 18px; background: #fff; overflow: hidden; }
 .u2d-way { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 16px; list-style: none; background: #faf8ff; }
 .u2d-way li { display: flex; align-items: center; gap: 8px; flex: none; }
@@ -9403,13 +9401,11 @@ button.u2d-tok[aria-expanded="true"] { border-color: rgba(112, 39, 217, .40); ba
 .u2d-tok small { font-size: 11px; font-weight: 500; color: #7a729e; margin-top: 1px; }
 .u2d-car { width: 7px; height: 7px; margin: -3px 2px 0 3px; border-right: 2px solid #867ab2; border-bottom: 2px solid #867ab2; transform: rotate(45deg); transition: transform .2s cubic-bezier(.23, 1, .32, 1), margin-top .2s ease, border-color .18s ease; }
 button.u2d-tok[aria-expanded="true"] .u2d-car { transform: rotate(-135deg); margin-top: 2px; border-color: #6d28d9; }
-.u2d-pk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 11px; border-top: 1px dashed rgba(112, 39, 217, .18); animation: u2d-pk-in .18s cubic-bezier(.23, 1, .32, 1); }
-.u2d-pk p { font-size: 12px; font-weight: 600; color: #746c96; }
-.u2d-pk.gbx-pkdst { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-.u2d-pk.gbx-pkdst p { grid-column: 1 / -1; margin: 0 0 2px; }
-.u2d-pk.gbx-pkdst .u2d-tok { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 10px 6px 6px; gap: 7px; }
-.u2d-pk.gbx-pkdst .u2d-tok > span:last-child { min-width: 0; overflow: hidden; }
-.u2d-pk.gbx-pkdst .u2d-tok b, .u2d-pk.gbx-pkdst .u2d-tok small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 选币的小单子：贴着币种按钮正下方弹出（站长 2026-12-28「就在那个下面」；以前排在整个框的最底下、靠左）。左右各多出 6px = 内边距 5 + 边线 1，里面的图标和按钮上的对齐 */
+.u2d-pw { position: relative; flex: none; display: flex; }
+.u2d-pk { position: absolute; top: calc(100% + 5px); right: -6px; z-index: 30; display: grid; gap: 2px; min-width: calc(100% + 12px); max-height: 62vh; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 5px; border-radius: 19px; background: #ffffff; border: 1px solid rgba(112, 39, 217, .22); box-shadow: 0 16px 36px rgba(46, 38, 84, .22), 0 2px 8px rgba(46, 38, 84, .10); animation: u2d-pk-in .16s cubic-bezier(.23, 1, .32, 1); }
+.u2d-pk button.u2d-tok, .u2d-pk button.u2d-tok:hover { width: 100%; border-color: transparent; border-radius: 14px; background: transparent; box-shadow: none; white-space: nowrap; }
+.u2d-pk button.u2d-tok:active { background: #f3eeff; }
 /* 秒到跨链 · 波场（TRC20）收款地址输入与校验反馈 */
 .gbx-recv { margin-top: 10px; padding: 12px 14px; border-radius: 17px; background: linear-gradient(180deg, #fff8f8 0%, #fff4f6 100%); border: 1px solid rgba(239, 0, 39, .18); display: grid; gap: 7px; }
 .gbx-rh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -9712,6 +9708,7 @@ button.u2d-tok:hover { box-shadow: 0 3px 10px rgba(46, 38, 84, .08), 0 1px 2px r
   .u2d-qbar button:hover:not(.on):not(:disabled) { border-color: rgba(112, 39, 217, .30); background: #ffffff; color: #4c1d95; }
   .u2d-max:hover { border-color: rgba(112, 39, 217, .34); background: linear-gradient(180deg, #efe6ff 0%, #e0d1ff 100%); }
   button.u2d-tok:hover:not(:disabled) { border-color: rgba(112, 39, 217, .34); box-shadow: 0 5px 16px rgba(89, 32, 173, .15), 0 0 0 1px rgba(112, 39, 217, .10); }
+  .u2d-pk button.u2d-tok:hover:not(:disabled) { border-color: transparent; background: #f6f2ff; box-shadow: none; }
   .u2d-flip:hover:not(:disabled) { background: linear-gradient(180deg, #f6f0ff 0%, #ebe1ff 100%); box-shadow: 0 0 0 1.5px rgba(112, 39, 217, .36), 0 8px 18px rgba(89, 32, 173, .22); transform: rotate(180deg); }
   .u2d-go:hover:not(.dim):not(.off):not(:disabled) { filter: brightness(1.06); box-shadow: 0 14px 30px -6px rgba(75, 56, 255, .52), 0 3px 10px rgba(112, 39, 217, .26), inset 0 1px 0 rgba(255, 255, 255, .38); }
   .sweep .sw-go:hover:not(:disabled), #otc-form #otc-create:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 14px 30px -6px rgba(75, 56, 255, .52), 0 3px 10px rgba(112, 39, 217, .26), inset 0 1px 0 rgba(255, 255, 255, .38); }

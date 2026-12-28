@@ -1,0 +1,5 @@
+{
+  "⚡ 想直接收 USDT？走秒到通道（约 {0} 秒，收费）→": "⚡ Want USDT directly? Use the instant channel (~{0}s, fee applies) →",
+  "⚠️ 先别急着跨：这个钱包在 Polygon 上只有 {0} 个 POL。DAI 到了以后，在 Polygon 上转账、换币都要用 POL 付 Gas。请先从交易所提一点 POL（{1} 个就够）到这个钱包（选 Polygon 网络）。": "⚠️ Before you bridge: this wallet has only {0} POL on Polygon. Once your DAI arrives, any transfer or swap on Polygon needs POL for gas. Withdraw a little POL from an exchange to this wallet first ({1} is enough, choose the Polygon network).",
+  "⚠️ 先别急着跨：这个钱包在 Ethereum 上只有 {0} 个 ETH。DAI 到了以后，在 Ethereum 上转账、换币都要用 ETH 付 Gas。请先从交易所提一点 ETH（{1} 个就够）到这个钱包（选 Ethereum 网络）。": "⚠️ Before you bridge: this wallet has only {0} ETH on Ethereum. Once your DAI arrives, any transfer or swap on Ethereum needs ETH for gas. Withdraw a little ETH from an exchange to this wallet first ({1} is enough, choose the Ethereum network)."
+}

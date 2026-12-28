@@ -42,7 +42,7 @@
     "728126428": { key: "tron", nonEvm: true }
   };
   var GAS_KEEP = 50000000000000000n; // 付出 DAI 时在 Anubis 上留 0.05 DAI 当 Gas
-  var src = "DAI", dst = "PU", amtStr = "", tronRecv = "", account = null, bal = {}, info = null, infoAt = 0, live = {}, busy = false, pick = null, host = null, rid = 0, hooked = false, pend = null, timer = null, qOpen = false, paidMem = "";
+  var src = "DAI", dst = "PU", amtStr = "", tronRecv = "", account = null, bal = {}, info = null, infoAt = 0, live = {}, busy = false, host = null, rid = 0, hooked = false, pend = null, timer = null, qOpen = false, paidMem = "";
 
   // ---------- 纯 JS 同步 FIPS 180-4 SHA-256 + TRON Base58Check 校验（离线/全钱包 WebView 零依赖即时防输错） ----------
   var SHA_K = [
@@ -291,10 +291,10 @@
     var sub = anubis ? "Anubis 链" : (o.sub ? o.chain + " · " + o.sub : o.chain + " 链");
     return '<span class="u2d-cw"><i class="u2d-coin ' + (o.sym === "USDT" ? "usdt" : "dai") + '"><img src="/icons/tokens/' + (o.sym === "USDT" ? "usdt" : "dai") + '.png?v=1" alt="" width="34" height="34">' + (o.sym === "USDT" ? "₮" : "◈") + "</i>" + ch + "</span><span><b>" + o.sym + "</b><small>" + sub + "</small></span>";
   }
-  function tokBtn(side) { var o = side === "src" ? SRC[src] : DST[dst]; return '<button type="button" class="u2d-tok u2d-tb" data-side="' + side + '" aria-expanded="' + (pick === side ? "true" : "false") + '" aria-label="换一个币">' + tokIn(o, side === "src") + '<i class="u2d-car"></i></button>'; }
+  function tokBtn(side) { var o = side === "src" ? SRC[src] : DST[dst]; return '<div class="u2d-pw"><button type="button" class="u2d-tok u2d-tb" data-side="' + side + '" aria-expanded="false" aria-label="换一个币">' + tokIn(o, side === "src") + '<i class="u2d-car"></i></button></div>'; }
   function pickList(side) {
     var all = side === "src" ? SRC : DST, cur = side === "src" ? src : dst;
-    return '<div class="u2d-pk' + (side === "dst" ? " gbx-pkdst" : "") + '"><p>' + (side === "src" ? "你要付出哪个币" : "你要到账哪个链 / 币") + "</p>" + Object.keys(all).filter(function (k) { return k !== cur; }).map(function (k) { return '<button type="button" class="u2d-tok" data-side="' + side + '" data-k="' + k + '">' + tokIn(all[k], side === "src") + "</button>"; }).join("") + "</div>";
+    return '<div class="u2d-pk" role="group" aria-label="' + (side === "src" ? "你要付出哪个币" : "你要到账哪个链 / 币") + '">' + Object.keys(all).filter(function (k) { return k !== cur; }).map(function (k) { return '<button type="button" class="u2d-tok" data-k="' + k + '">' + tokIn(all[k], side === "src") + "</button>"; }).join("") + "</div>";
   }
   function paintQbar() {
     var el = g("gbx-qbar"); if (!el) return;
@@ -326,10 +326,10 @@
       : "";
     host.innerHTML = '<div class="gbx"><section class="u2d-card u2d-main">' +
       '<div class="u2d-box"><div class="u2d-bh"><span class="u2d-tag from"><i></i>你付出</span><span class="u2d-balr">余额 <b id="gbx-b1">—</b><button type="button" class="u2d-max" id="gbx-max">全部</button></span></div>' +
-      '<div class="u2d-bm"><input id="gbx-a" class="u2d-num" inputmode="decimal" autocomplete="off" placeholder="0">' + tokBtn("src") + '</div><div class="u2d-qbar" id="gbx-qbar"></div>' + (pick === "src" ? pickList("src") : "") + "</div>" +
+      '<div class="u2d-bm"><input id="gbx-a" class="u2d-num" inputmode="decimal" autocomplete="off" placeholder="0">' + tokBtn("src") + '</div><div class="u2d-qbar" id="gbx-qbar"></div></div>' +
       '<div class="u2d-mid"><i><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12m0 0-4.5-4.5M10 16l4.5-4.5"/></svg></i></div>' +
       '<div class="u2d-box end"><div class="u2d-bh"><span class="u2d-tag to"><i></i>预计到手</span><span>约 20 秒到</span></div>' +
-      '<div class="u2d-bm"><output id="gbx-out" class="u2d-num zero">0</output>' + tokBtn("dst") + "</div>" + (pick === "dst" ? pickList("dst") : "") + "</div>" +
+      '<div class="u2d-bm"><output id="gbx-out" class="u2d-num zero">0</output>' + tokBtn("dst") + "</div></div>" +
       recvHtml +
       '<button type="button" class="u2d-go" id="gbx-go"></button><p class="u2d-say" id="gbx-say"></p>' +
       '<div class="u2d-dt" id="gbx-q" hidden></div><div id="gbx-prog"></div>' +
@@ -363,8 +363,7 @@
       amtStr = show(v, s.d, s.d === 6 ? 2 : 4); a.value = amtStr; paint();
     };
     g("gbx-go").onclick = onGo;
-    [].forEach.call(host.querySelectorAll(".u2d-tb"), function (b) { b.onclick = function () { if (busy) return; var sd = b.getAttribute("data-side"); pick = pick === sd ? null : sd; draw(); }; });
-    [].forEach.call(host.querySelectorAll(".u2d-pk button"), function (b) { b.onclick = function () { if (busy) return; var k = b.getAttribute("data-k"); if (b.getAttribute("data-side") === "src") src = k; else dst = k; pick = null; draw(); }; });
+    [].forEach.call(host.querySelectorAll(".u2d-tb"), function (b) { b.onclick = function () { if (busy) return; var sd = b.getAttribute("data-side"); A.tokDrop(b, pickList(sd), function (k) { if (busy) return; if (sd === "src") src = k; else dst = k; draw(); }); }; });
     paint(); paintProg();
     loadLive(DST[dst].c).then(paint);
   }
@@ -612,7 +611,7 @@
   function preset(o) {
     if (busy || !o) return;
     var k = Object.keys(DST).filter(function (x) { return DST[x].key === o.net && DST[x].sym === o.sym; })[0]; if (!k) return;
-    src = "DAI"; dst = k; pick = null; amtStr = String(o.amt || "");
+    src = "DAI"; dst = k; amtStr = String(o.amt || "");
   }
   function unmount() { clearTimeout(timer); timer = null; host = null; }
   function mountIn(el, id) {

@@ -346,7 +346,7 @@ def gen_code_facts():
         "head": "【源码实时核对 · 跨链桥、六链聚合闪兑、美股与永续合约（最高权威，直接读自 usdt.js / gale.js / stocks.js / perp.js）】",
         "text": (
             "【源码实时核对 · 跨链桥、聚合闪兑、美股与永续合约（最高权威，冲突时以此为准）】\n"
-            "- 🌉 USDT 跨链桥（顶部「跨链桥」）：① 本站官方桥通道 0 平台手续费，支持 Polygon / Ethereum ⇄ Anubis 与 BSC → Anubis 的 USDT/DAI；② ⚡ 秒到通道（GaleBridge）约 20 秒直出，统一本站服务费 0.3%，支持 Polygon / BSC / Ethereum 及波场 TRON（TRC20-USDT，注意波场固定能量费 5 USDT，小额优先 Polygon/BSC）。\n"
+            "- 🌉 USDT 跨链桥（顶部「跨链桥」）：① 本站官方桥通道 0 平台手续费：往 Anubis 里充可以付 Polygon / BSC / Ethereum 的 USDT 或 DAI，往外跨只到 Polygon / Ethereum 的 DAI（没有直接到 USDT，要 USDT 走 ②）；② ⚡ 秒到通道（GaleBridge）约 20 秒直出，统一本站服务费 0.3%，支持 Polygon / BSC / Ethereum 及波场 TRON（TRC20-USDT，注意波场固定能量费 5 USDT，小额优先 Polygon/BSC）。\n"
             "- 🚀 聚合闪兑 & 美股（☰ 更多 → 交易 → 聚合闪兑）：覆盖 Anubis / Base / BSC / Ethereum / Arbitrum / Polygon 六链 5 路比价，含 15 只 Ondo 美股与主流/生态币，统一路由费 0.3%；AiLGNS 与 LGNS 请走本站 OTC 享 0 卖税。\n"
             "- ⚡ 永续合约（☰ 更多 → 交易 → 永续合约）：非托管 0 KYC 直连 Hyperliquid，支持 230+ 币种最高 40x；Anubis DAI/AiLGNS/LGNS 或多链直充与免 Gas 提现统一含本站 0.3% 服务费（Arb 官方桥充原生 USDC 0 费最低 5 USDC），0 Gas 免密交易单边 0.1% Builder 费。"
         )
