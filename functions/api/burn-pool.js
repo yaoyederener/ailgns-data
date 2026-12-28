@@ -627,6 +627,7 @@ function wordToAddr(hex, allowZero) {
 function publicRunView(r) {
   if (!r || typeof r !== "object") return null;
   const n0 = (v) => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? x : 0; };
+  const tsRaw = (r.ts !== undefined && r.ts !== null && Number(r.ts) > 0) ? r.ts : r.reportedAt;
   return {
     day: Math.floor(n0(r.day)),
     submitted: Math.floor(n0(r.submitted)),
@@ -635,7 +636,7 @@ function publicRunView(r) {
     totalChargedDai: Number(n0(r.totalChargedDai).toFixed(4)),
     execTx: (typeof r.execTx === "string" && isHex32(r.execTx)) ? r.execTx.toLowerCase() : "",
     note: String(r.note || "").slice(0, 180),
-    ts: Math.floor(n0(r.ts)),
+    ts: Math.floor(n0(tsRaw)),
   };
 }
 
@@ -767,6 +768,185 @@ function getKV(env) {
   return (env && (env.KV || env.TEAM_KV)) || null;
 }
 
+function getDB(env) {
+  return (env && (env.CNH_DB || env.DB)) || null;
+}
+
+const bpSchemaReady = new WeakSet();
+const bpMigratedDaysByDb = new WeakMap();
+async function ensureBurnPoolSchema(db) {
+  if (!db) return false;
+  if (bpSchemaReady.has(db)) return true;
+  await db.batch([
+    db.prepare(
+      "CREATE TABLE IF NOT EXISTS burn_pool_tickets (" +
+      "day INTEGER NOT NULL, " +
+      "user_addr TEXT NOT NULL, " +
+      "state TEXT NOT NULL, " +
+      "queued_at INTEGER NOT NULL DEFAULT 0, " +
+      "data_json TEXT NOT NULL, " +
+      "updated_at INTEGER NOT NULL, " +
+      "PRIMARY KEY (day, user_addr))"
+    ),
+    db.prepare("CREATE INDEX IF NOT EXISTS idx_bp_tickets_day_order ON burn_pool_tickets(day, queued_at ASC, user_addr ASC)"),
+    db.prepare(
+      "CREATE TABLE IF NOT EXISTS burn_pool_claims (" +
+      "day INTEGER PRIMARY KEY, " +
+      "status TEXT NOT NULL, " +
+      "claim_id TEXT NOT NULL, " +
+      "data_json TEXT NOT NULL, " +
+      "updated_at INTEGER NOT NULL)"
+    ),
+    db.prepare(
+      "CREATE TABLE IF NOT EXISTS burn_pool_kv_migrated (" +
+      "day INTEGER PRIMARY KEY, " +
+      "migrated_at INTEGER NOT NULL)"
+    ),
+  ]);
+  bpSchemaReady.add(db);
+  return true;
+}
+
+function getMigratedSet(db) {
+  let s = bpMigratedDaysByDb.get(db);
+  if (!s) {
+    s = new Set();
+    bpMigratedDaysByDb.set(db, s);
+  }
+  return s;
+}
+
+// KV -> D1 单日幂等一次性迁移：确保启用 D1 切换窗口内，当日在途 KV 票据、旧 KV 认领快照与历史票据 100% 同源迁入 D1，彻底消除队列/认领分裂
+async function ensureDayMigratedFromKV(env, day) {
+  const db = getDB(env);
+  const kv = getKV(env);
+  const d = Number(day || 0);
+  if (!db || !kv || !Number.isSafeInteger(d) || d <= 0) return;
+  await ensureBurnPoolSchema(db);
+  const memSet = getMigratedSet(db);
+  if (memSet.has(d)) return;
+
+  const doneRow = await db.prepare("SELECT day FROM burn_pool_kv_migrated WHERE day = ?").bind(d).first();
+  if (doneRow && Number(doneRow.day) === d) {
+    memSet.add(d);
+    return;
+  }
+
+  const nowMs = Date.now();
+  const legacyClaim = await kv.get(CLAIM_PREFIX + String(d), "json");
+  const prefix = TPREFIX + String(d) + ":";
+  let cursor = undefined;
+  const keys = [];
+  let listComplete = false;
+  for (let page = 0; page < 50; page++) {
+    const res = await kv.list({ prefix, limit: 1000, cursor });
+    if (res && Array.isArray(res.keys)) {
+      for (let i = 0; i < res.keys.length; i++) keys.push(res.keys[i].name);
+    }
+    if (!res || res.list_complete || !res.cursor) {
+      listComplete = !!(res ? (res.list_complete !== false) : true);
+      break;
+    }
+    cursor = res.cursor;
+  }
+  if (!listComplete) {
+    throw new Error("KV 历史票据迁移分页截断，请重试");
+  }
+
+  const kvTickets = keys.length ? (await Promise.all(keys.map((k) => kv.get(k, "json")))).filter(Boolean) : [];
+  const stmts = [];
+  for (let i = 0; i < kvTickets.length; i++) {
+    const t = kvTickets[i];
+    if (!t || typeof t !== "object" || !isAddr(t.user)) continue;
+    const u = String(t.user).toLowerCase();
+    const st = String(t.state || "queued");
+    const qAt = Number.isFinite(Number(t.queuedAt)) ? Math.floor(Number(t.queuedAt)) : 0;
+    stmts.push(
+      db.prepare(
+        "INSERT OR IGNORE INTO burn_pool_tickets(day, user_addr, state, queued_at, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)"
+      ).bind(d, u, st, qAt, JSON.stringify(t), nowMs)
+    );
+  }
+  if (legacyClaim && typeof legacyClaim === "object") {
+    const cStatus = String(legacyClaim.status || "complete");
+    const cId = String(legacyClaim.claimId || ("c-" + String(d)));
+    stmts.push(
+      db.prepare(
+        "INSERT OR IGNORE INTO burn_pool_claims(day, status, claim_id, data_json, updated_at) VALUES (?, ?, ?, ?, ?)"
+      ).bind(d, cStatus, cId, JSON.stringify(legacyClaim), nowMs)
+    );
+  }
+  stmts.push(
+    db.prepare("INSERT OR IGNORE INTO burn_pool_kv_migrated(day, migrated_at) VALUES (?, ?)").bind(d, nowMs)
+  );
+  // 分批提交防超单次 batch 语句数上限，最后落标已迁移
+  const CHUNK = 40;
+  for (let i = 0; i < stmts.length; i += CHUNK) {
+    await db.batch(stmts.slice(i, i + CHUNK));
+  }
+  memSet.add(d);
+}
+
+async function getTicketRow(env, day, user) {
+  const db = getDB(env);
+  const kv = getKV(env);
+  const u = String(user || "").toLowerCase();
+  const d = Number(day || 0);
+  if (db) {
+    await ensureDayMigratedFromKV(env, d);
+    await ensureBurnPoolSchema(db);
+    let row = await db.prepare(
+      "SELECT data_json, updated_at FROM burn_pool_tickets WHERE day = ? AND user_addr = ?"
+    ).bind(d, u).first();
+    if (!row && kv && isAddr(u)) {
+      // 兜底处理切换瞬间 KV list 延迟漏扫的单键历史票据：INSERT OR IGNORE 回填后再直读 D1（绝不返回 updatedAt=0）
+      const legacyRec = await kv.get(TPREFIX + String(d) + ":" + u, "json");
+      if (legacyRec && typeof legacyRec === "object" && isAddr(legacyRec.user)) {
+        const nowMs = Date.now();
+        const qAt = Number.isFinite(Number(legacyRec.queuedAt)) ? Math.floor(Number(legacyRec.queuedAt)) : 0;
+        await db.prepare(
+          "INSERT OR IGNORE INTO burn_pool_tickets(day, user_addr, state, queued_at, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?)"
+        ).bind(d, u, String(legacyRec.state || "queued"), qAt, JSON.stringify(legacyRec), nowMs).run();
+        row = await db.prepare(
+          "SELECT data_json, updated_at FROM burn_pool_tickets WHERE day = ? AND user_addr = ?"
+        ).bind(d, u).first();
+      }
+    }
+    if (!row || typeof row.data_json !== "string") return { record: null, updatedAt: 0 };
+    return { record: JSON.parse(row.data_json), updatedAt: Number(row.updated_at || 0) };
+  }
+  if (!kv) return { record: null, updatedAt: 0 };
+  const rec = await kv.get(TPREFIX + String(d) + ":" + u, "json");
+  return { record: rec || null, updatedAt: 0 };
+}
+
+async function getClaimRow(env, day) {
+  const db = getDB(env);
+  const kv = getKV(env);
+  const d = Number(day || 0);
+  if (db) {
+    await ensureDayMigratedFromKV(env, d);
+    await ensureBurnPoolSchema(db);
+    const row = await db.prepare("SELECT status, claim_id, data_json, updated_at FROM burn_pool_claims WHERE day = ?").bind(d).first();
+    if (!row || typeof row.data_json !== "string") return null;
+    return {
+      status: String(row.status || ""),
+      claimId: String(row.claim_id || ""),
+      snap: JSON.parse(row.data_json),
+      updatedAt: Number(row.updated_at || 0),
+    };
+  }
+  if (!kv) return null;
+  const legacy = await kv.get(CLAIM_PREFIX + String(d), "json");
+  if (!legacy) return null;
+  return { status: String(legacy.status || "complete"), claimId: String(legacy.claimId || ""), snap: legacy, updatedAt: 0 };
+}
+
+async function getClaimSnap(env, day) {
+  const row = await getClaimRow(env, day);
+  return row ? row.snap : null;
+}
+
 async function getConfig(env) {
   const kv = getKV(env);
   const envPool = isAddr(env && env.BURN7702_POOL_ADDR) ? env.BURN7702_POOL_ADDR.toLowerCase() : "";
@@ -791,19 +971,47 @@ async function getConfig(env) {
   };
 }
 
-// 完整分页拉取单日票据（不设 200 键截断、不吞 KV 读错，防假空队列误标 done）
-async function listDayTickets(kv, day) {
+// 强一致拉取单日票据（生产优先 D1 burn_pool_tickets 零延迟强一致；首次访问自动将当日历史 KV 票据同源迁入 D1；仅无 D1 时回退 KV 分页）
+async function listDayTickets(env, day) {
+  const db = getDB(env);
+  const d = Number(day || 0);
+  if (db) {
+    await ensureDayMigratedFromKV(env, d);
+    await ensureBurnPoolSchema(db);
+    const res = await db.prepare(
+      "SELECT data_json FROM burn_pool_tickets WHERE day = ? ORDER BY queued_at ASC, user_addr ASC"
+    ).bind(d).all();
+    if (!res || !Array.isArray(res.results)) {
+      throw new Error("D1 票据查询返回结构异常");
+    }
+    const out = [];
+    const rows = res.results;
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i] && typeof rows[i].data_json === "string") {
+        out.push(JSON.parse(rows[i].data_json));
+      }
+    }
+    return out;
+  }
+  const kv = getKV(env);
   if (!kv) return [];
-  const prefix = TPREFIX + String(day) + ":";
+  const prefix = TPREFIX + String(d) + ":";
   let cursor = undefined;
   const keys = [];
+  let listComplete = false;
   for (let page = 0; page < 50; page++) {
     const res = await kv.list({ prefix, limit: 1000, cursor });
     if (res && Array.isArray(res.keys)) {
       for (let i = 0; i < res.keys.length; i++) keys.push(res.keys[i].name);
     }
-    if (!res || res.list_complete || !res.cursor) break;
+    if (!res || res.list_complete || !res.cursor) {
+      listComplete = !!(res ? (res.list_complete !== false) : true);
+      break;
+    }
     cursor = res.cursor;
+  }
+  if (!listComplete) {
+    throw new Error("KV 票据列表分页截断，已中止读取");
   }
   if (!keys.length) return [];
   const rows = await Promise.all(keys.map((k) => kv.get(k, "json")));
@@ -913,8 +1121,8 @@ export async function onRequestGet({ request, env }) {
       const reqDay = (Number.isSafeInteger(rawDayQ) && rawDayQ >= Math.max(1, defDay - 14) && rawDayQ <= defDay + 1) ? rawDayQ : defDay;
       let rawTicketsP = [];
       let ticketsReadError = false;
-      if (kv && reqDay > 0) {
-        try { rawTicketsP = await listDayTickets(kv, reqDay); } catch (e) { ticketsReadError = true; }
+      if ((getDB(env) || kv) && reqDay > 0) {
+        try { rawTicketsP = await listDayTickets(env, reqDay); } catch (e) { ticketsReadError = true; }
       }
       const sortStable = (a, b) => (Number(a.queuedAt || 0) - Number(b.queuedAt || 0)) || String(a.user).localeCompare(String(b.user));
       const sortedRawP = rawTicketsP.slice().sort(sortStable);
@@ -971,14 +1179,18 @@ export async function onRequestGet({ request, env }) {
             const uniqUsers = [];
             const seenU = new Set();
             const orderedForBal = pubTickets.filter((t) => t.state === "queued" || t.state === "claimed").concat(pubTickets.filter((t) => t.state !== "queued" && t.state !== "claimed"));
-            for (let i = 0; i < orderedForBal.length && uniqUsers.length < 40; i++) {
+            for (let i = 0; i < orderedForBal.length && uniqUsers.length < MAX_BATCH_SIZE; i++) {
               const u = orderedForBal[i].user;
               if (isAddr(u) && !seenU.has(u)) { seenU.add(u); uniqUsers.push(u); }
             }
-            for (let i = 0; i < uniqUsers.length; i++) {
-              b2Calls.push(["eth_call", [{ to: cfgP.poolAddr, data: SEL.poolBalances + padAddr(uniqUsers[i]) }, tag]]);
+            const r2Head = await rpcBatch(b2Calls);
+            const r2Users = [];
+            for (let off = 0; off < uniqUsers.length; off += 30) {
+              const chunk = uniqUsers.slice(off, off + 30);
+              const rs = await rpcBatch(chunk.map((u) => ["eth_call", [{ to: cfgP.poolAddr, data: SEL.poolBalances + padAddr(u) }, tag]]));
+              for (let k = 0; k < rs.length; k++) r2Users.push(rs[k]);
             }
-            const r2 = await rpcBatch(b2Calls);
+            const r2 = r2Head.concat(r2Users);
             return { ownerAddr, pendingOwnerAddr, relayerAddr, feeBpsVal, totalUserBal, relCredit, protoCredit, lockWin, lastExecDay, poolDaiBal, uniqUsers, r2 };
           };
 
@@ -1106,7 +1318,7 @@ export async function onRequestGet({ request, env }) {
         if (!Number.isSafeInteger(dp) || dp <= 0) return jres({ ok: false, error: "day 参数非法" }, 400);
         reqDay = dp;
       }
-      const tickets = await listDayTickets(kv, reqDay);
+      const tickets = await listDayTickets(env, reqDay);
       const active = tickets.filter((t) => t.state === "queued" || t.state === "claimed");
       return jres({
         ok: true,
@@ -1125,9 +1337,9 @@ export async function onRequestGet({ request, env }) {
     let queueUnavailable = false;
     let medianCapGwei = 0;
     let myTicket = null;
-    if (kv && sched) {
+    if ((getDB(env) || kv) && sched) {
       try {
-        const tickets = await listDayTickets(kv, sched.targetDay);
+        const tickets = await listDayTickets(env, sched.targetDay);
         const queued = tickets.filter((t) => t.state === "queued" || t.state === "claimed");
         queueCount = queued.length;
         if (queued.length) {
@@ -1146,10 +1358,10 @@ export async function onRequestGet({ request, env }) {
         if (isAddr(addrQ)) {
           let mine = tickets.find((t) => t.user === addrQ) || null;
           if (!mine && sched.currentDay !== sched.targetDay) {
-            mine = await kv.get(TPREFIX + String(sched.currentDay) + ":" + addrQ, "json");
+            mine = (await getTicketRow(env, sched.currentDay, addrQ)).record;
           }
           if (!mine && sched.targetDay > 1) {
-            mine = await kv.get(TPREFIX + String(sched.targetDay - 1) + ":" + addrQ, "json");
+            mine = (await getTicketRow(env, sched.targetDay - 1, addrQ)).record;
           }
           myTicket = publicTicketView(mine);
         }
@@ -1180,7 +1392,7 @@ export async function onRequestGet({ request, env }) {
         cutoffBeforeOpenSec: CUTOFF_BEFORE_OPEN_SEC,
       },
       myTicket,
-      recentRuns: runs,
+      recentRuns: runs.map(publicRunView).filter(Boolean),
     });
   } catch (e) {
     return jres({ ok: false, error: "服务读取异常，请稍后重试" }, 500);
@@ -1190,7 +1402,8 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   try {
     const kv = getKV(env);
-    if (!kv) return jres({ ok: false, error: "KV 未配置" }, 500);
+    const db = getDB(env);
+    if (!kv && !db) return jres({ ok: false, error: "存储未配置" }, 500);
 
     const rawText = await request.text();
     if (!rawText || rawText.length > 32768) return jres({ ok: false, error: "请求体过大或为空" }, 413);
@@ -1215,6 +1428,7 @@ export async function onRequestPost({ request, env }) {
     // 1) 管理配置（仅允许专属 BURN7702_KEY，且 env 固化的任一合约地址不可被覆盖）
     if (action === "admin_config") {
       if (!keyOk(request, env)) return jres({ ok: false, error: "无权操作" }, 401);
+      if (!kv) return jres({ ok: false, error: "KV 未配置" }, 500);
       const curCfg = await getConfig(env);
       if (curCfg.envPoolPinned && isAddr(body.poolAddr) && body.poolAddr.toLowerCase() !== curCfg.poolAddr) {
         return jres({ ok: false, error: "Pool 地址已由环境变量锁定，禁止通过 KV 覆盖" }, 403);
@@ -1225,9 +1439,7 @@ export async function onRequestPost({ request, env }) {
       const next = {
         poolAddr: curCfg.envPoolPinned ? curCfg.poolAddr : (isAddr(body.poolAddr) ? body.poolAddr.toLowerCase() : curCfg.poolAddr),
         delegateAddr: curCfg.envDelPinned ? curCfg.delegateAddr : (isAddr(body.delegateAddr) ? body.delegateAddr.toLowerCase() : curCfg.delegateAddr),
-        signerSha256: typeof body.signerSha256 === "string" && /^[0-9a-f]{64}$/i.test(body.signerSha256)
-          ? body.signerSha256.toLowerCase()
-          : curCfg.signerSha256,
+        signerSha256: curCfg.signerSha256,
         updatedAt: Date.now(),
       };
       await kv.put(CFG_KEY, JSON.stringify(next));
@@ -1237,6 +1449,7 @@ export async function onRequestPost({ request, env }) {
     // 2) 守护进程每日自动回传链上战报（写路径读失败严格 503 中止，绝不用默认历史覆盖覆盖已有记录）
     if (action === "report_stats") {
       if (!keyOk(request, env)) return jres({ ok: false, error: "无权操作" }, 401);
+      if (!kv) return jres({ ok: false, error: "KV 未配置" }, 500);
       if (!body.dayStat || typeof body.dayStat !== "object" || !Number.isSafeInteger(Number(body.dayStat.day))) {
         return jres({ ok: false, error: "缺少合法 dayStat" }, 400);
       }
@@ -1267,6 +1480,7 @@ export async function onRequestPost({ request, env }) {
     // 2.5) 新加坡发车守护进程健康心跳（仅允许专属 BURN7702_KEY，严格校验核心字段并脱敏持久化至 bp:hb）
     if (action === "heartbeat") {
       if (!keyOk(request, env)) return jres({ ok: false, error: "无权操作" }, 401);
+      if (!kv) return jres({ ok: false, error: "KV 未配置" }, 500);
       if (typeof body.dryRun !== "boolean") return jres({ ok: false, error: "dryRun 字段缺失或非布尔值" }, 400);
       const relStr = body.relayer ? String(body.relayer).toLowerCase() : "";
       if (!body.dryRun && !isAddr(relStr)) return jres({ ok: false, error: "实盘心跳必须提供合法 relayer 地址" }, 400);
@@ -1322,7 +1536,7 @@ export async function onRequestPost({ request, env }) {
       return jres({ ok: true, ts: hbRec.ts });
     }
 
-    // 3) 守护进程发车认领（持久化不可变有序认领快照 bp:claim:<day>：重试/排期切换后仍按原顺序与原 claimId 幂等返回，彻底避免早退 HASH_MISMATCH）
+    // 3) 守护进程发车认领（生产优先 D1 先锁后读强一致两阶段认领：locking -> pending -> db.batch 逐户校验提交 -> complete，彻底消除撤单/换票竞态与重试 RPC 依赖）
     if (action === "claim_day") {
       if (!keyOk(request, env)) return jres({ ok: false, error: "无权操作" }, 401);
       const reqDay = Number(body.day || 0);
@@ -1331,20 +1545,129 @@ export async function onRequestPost({ request, env }) {
       }
       const cfg = await getConfig(env);
       const claimKey = CLAIM_PREFIX + String(reqDay);
-      let existingClaim;
+      let existingRow;
       try {
-        existingClaim = await kv.get(claimKey, "json");
+        existingRow = await getClaimRow(env, reqDay);
       } catch (e) {
-        return jres({ ok: false, error: "KV 读取认领快照失败，请重试" }, 503);
+        return jres({ ok: false, error: "读取认领快照失败，请重试" }, 503);
       }
-      const sched = await readChainSchedule(cfg.poolAddr);
 
-      // 幂等断点续写辅助：按已落盘快照并发分批推进全部入选/超额票据状态，全部成功后才将快照标为 complete（彻底解决中途失败状态分裂）
+      const fpOf = (t) => (t && t.fingerprint) || (t && t.authBind && t.authRevoke && t.intent ? ticketFingerprint(t.authBind, t.authRevoke, t.intent) : "");
+
+      // 幂等断点续写：D1 下一次拉全表 + 严格校验每张入选/超额票据版本与 fingerprint + db.batch 校验每条 meta.changes===1，全部核验成功后才标 complete
       const commitClaimTransitions = async (snap) => {
-        const cId = snap.claimId;
+        const cId = String(snap.claimId || "");
         const cAt = Number(snap.claimedAt || Date.now());
         const selUsers = Array.isArray(snap.tickets) ? snap.tickets : [];
         const ovUsers = Array.isArray(snap.overflowUsers) ? snap.overflowUsers : [];
+
+        if (db) {
+          await ensureBurnPoolSchema(db);
+          const allRes = await db.prepare(
+            "SELECT user_addr, state, data_json, updated_at FROM burn_pool_tickets WHERE day = ?"
+          ).bind(reqDay).all();
+          if (!allRes || !Array.isArray(allRes.results)) {
+            throw new Error("D1 认领核对查询返回异常");
+          }
+          const byUser = new Map();
+          for (let i = 0; i < allRes.results.length; i++) {
+            const r = allRes.results[i];
+            if (r && typeof r.user_addr === "string" && typeof r.data_json === "string") {
+              byUser.set(r.user_addr.toLowerCase(), {
+                record: JSON.parse(r.data_json),
+                updatedAt: Number(r.updated_at || 0),
+              });
+            }
+          }
+
+          const batchStmts = [];
+          for (let i = 0; i < selUsers.length; i++) {
+            const t = selUsers[i];
+            const u = t && t.user ? String(t.user).toLowerCase() : "";
+            if (!u) throw new Error("认领快照含空地址项");
+            const curRow = byUser.get(u);
+            if (!curRow || !curRow.record) throw new Error("认领校验失败：票据缺失 " + u);
+            const cur = curRow.record;
+            const wantFp = fpOf(t);
+            const curFp = fpOf(cur);
+            if (wantFp && curFp && wantFp !== curFp) {
+              throw new Error("认领校验失败：票据指纹不一致 " + u);
+            }
+            if (cur.state === "claimed") {
+              if (cur.claimId && String(cur.claimId) !== cId) {
+                throw new Error("认领校验失败：票据已归属其他认领批次 " + u);
+              }
+              continue;
+            }
+            if (cur.state !== "queued") {
+              throw new Error("认领校验失败：票据状态异常(" + String(cur.state) + ") " + u);
+            }
+            const nextRec = { ...cur, state: "claimed", claimId: cId, claimedAt: cAt };
+            const nextTs = Math.max(Date.now(), curRow.updatedAt + 1);
+            batchStmts.push(
+              db.prepare(
+                "UPDATE burn_pool_tickets SET state = 'claimed', data_json = ?, updated_at = ? " +
+                "WHERE day = ? AND user_addr = ? AND state = 'queued' AND updated_at = ?"
+              ).bind(JSON.stringify(nextRec), nextTs, reqDay, u, curRow.updatedAt)
+            );
+          }
+
+          for (let i = 0; i < ovUsers.length; i++) {
+            const u = String(ovUsers[i] || "").toLowerCase();
+            if (!u) continue;
+            const curRow = byUser.get(u);
+            if (!curRow || !curRow.record) throw new Error("认领超额校验失败：票据缺失 " + u);
+            const cur = curRow.record;
+            if (cur.state === "skipped") continue;
+            if (cur.state !== "queued") {
+              throw new Error("认领超额校验失败：票据状态异常(" + String(cur.state) + ") " + u);
+            }
+            const nextRec = {
+              ...cur,
+              state: "skipped",
+              result: { won: false, chargedWei: "0", chargedDai: 0, reasonCode: 99, execTx: "", settleTx: "", note: "超过单批 55 户上限，0 扣费自动跳过", revokedClean: false },
+            };
+            const nextTs = Math.max(Date.now(), curRow.updatedAt + 1);
+            batchStmts.push(
+              db.prepare(
+                "UPDATE burn_pool_tickets SET state = 'skipped', data_json = ?, updated_at = ? " +
+                "WHERE day = ? AND user_addr = ? AND state = 'queued' AND updated_at = ?"
+              ).bind(JSON.stringify(nextRec), nextTs, reqDay, u, curRow.updatedAt)
+            );
+          }
+
+          const CHUNK = 40;
+          for (let i = 0; i < batchStmts.length; i += CHUNK) {
+            const resArr = await db.batch(batchStmts.slice(i, i + CHUNK));
+            for (let k = 0; k < resArr.length; k++) {
+              if (!resArr[k] || !resArr[k].meta || Number(resArr[k].meta.changes || 0) !== 1) {
+                throw new Error("认领票据 CAS 更新未命中，拒绝标为 complete");
+              }
+            }
+          }
+
+          const doneSnap = { ...snap, status: "complete" };
+          const fin = await db.prepare(
+            "UPDATE burn_pool_claims SET status = 'complete', data_json = ?, updated_at = ? " +
+            "WHERE day = ? AND claim_id = ? AND status IN ('pending', 'complete')"
+          ).bind(JSON.stringify(doneSnap), Date.now(), reqDay, cId).run();
+          if (!fin || !fin.meta || Number(fin.meta.changes || 0) !== 1) {
+            throw new Error("认领快照推进 complete 失败");
+          }
+          // 尽力清理 21 天前历史签名数据（保留 14 天后台回看 + 7 天冗余，失败绝不影响发车）
+          if (reqDay > 21) {
+            try {
+              await db.batch([
+                db.prepare("DELETE FROM burn_pool_tickets WHERE day < ?").bind(reqDay - 21),
+                db.prepare("DELETE FROM burn_pool_claims WHERE day < ?").bind(reqDay - 21),
+                db.prepare("DELETE FROM burn_pool_kv_migrated WHERE day < ?").bind(reqDay - 21),
+              ]);
+            } catch (pruneErr) {}
+          }
+          return doneSnap;
+        }
+
+        // 无 D1 时的 KV 兼容兜底分支
         const runBatched = async (items, fn) => {
           for (let i = 0; i < items.length; i += 10) {
             await Promise.all(items.slice(i, i + 10).map(fn));
@@ -1353,24 +1676,24 @@ export async function onRequestPost({ request, env }) {
         await runBatched(selUsers, async (t) => {
           const u = t && t.user ? String(t.user).toLowerCase() : "";
           if (!u) return;
-          const tkKey = TPREFIX + String(reqDay) + ":" + u;
-          const cur = await kv.get(tkKey, "json");
+          const curRow = await getTicketRow(env, reqDay, u);
+          const cur = curRow.record;
           if (cur && cur.state === "queued") {
             cur.state = "claimed";
             cur.claimId = cId;
             cur.claimedAt = cAt;
-            await kv.put(tkKey, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+            await kv.put(TPREFIX + String(reqDay) + ":" + u, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
           }
         });
         await runBatched(ovUsers, async (uRaw) => {
           const u = String(uRaw || "").toLowerCase();
           if (!u) return;
-          const tkKey = TPREFIX + String(reqDay) + ":" + u;
-          const cur = await kv.get(tkKey, "json");
+          const curRow = await getTicketRow(env, reqDay, u);
+          const cur = curRow.record;
           if (cur && cur.state === "queued") {
             cur.state = "skipped";
             cur.result = { won: false, chargedWei: "0", chargedDai: 0, reasonCode: 99, execTx: "", settleTx: "", note: "超过单批 55 户上限，0 扣费自动跳过", revokedClean: false };
-            await kv.put(tkKey, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+            await kv.put(TPREFIX + String(reqDay) + ":" + u, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
           }
         });
         const doneSnap = { ...snap, status: "complete" };
@@ -1378,9 +1701,19 @@ export async function onRequestPost({ request, env }) {
         return doneSnap;
       };
 
-      // 若该交易日已有持久化认领快照：若上次落库中途中断（status === "pending"），先按原不可变快照幂等补写全部票据再标 complete
-      if (existingClaim && Array.isArray(existingClaim.tickets)) {
-        const finalSnap = existingClaim.status === "pending" ? await commitClaimTransitions(existingClaim) : existingClaim;
+      const replyExistingSnap = async (snap, fallbackSched) => {
+        let finalSnap = snap;
+        if (snap.status === "pending") {
+          try {
+            finalSnap = await commitClaimTransitions(snap);
+          } catch (e) {
+            return jres({ ok: false, error: "认领断点续写冲突：" + String((e && e.message) || e).slice(0, 120) }, 409);
+          }
+        }
+        let useSched = finalSnap.schedule || fallbackSched || null;
+        if (!useSched) {
+          try { useSched = await readChainSchedule(cfg.poolAddr); } catch (e) {}
+        }
         return jres({
           ok: true,
           idempotent: true,
@@ -1389,34 +1722,133 @@ export async function onRequestPost({ request, env }) {
           poolAddr: finalSnap.poolAddr || cfg.poolAddr,
           delegateAddr: finalSnap.delegateAddr || cfg.delegateAddr,
           poolReady: cfg.poolReady,
-          schedule: finalSnap.schedule || sched,
+          schedule: useSched,
           tickets: finalSnap.tickets,
           overflowSkipped: Number(finalSnap.overflowSkipped || 0),
         });
+      };
+
+      // 优先处理已有持久化认领快照（pending/complete）：直接用持久化 schedule 幂等恢复或返回，严禁在重试路径强依赖实时链上 RPC！
+      if (existingRow && existingRow.snap && Array.isArray(existingRow.snap.tickets) && (existingRow.status === "complete" || existingRow.status === "pending")) {
+        return await replyExistingSnap(existingRow.snap, null);
       }
 
+      if (!cfg.poolReady) {
+        return jres({ ok: false, error: "拼车池合约尚未配置就绪，禁止认领发车" }, 503);
+      }
+      const sched = await readChainSchedule(cfg.poolAddr);
       if (reqDay !== sched.targetDay) {
         return jres({ ok: false, error: "排期已切换，请按最新 targetDay 重新拉取", targetDay: sched.targetDay, schedule: sched }, 409);
       }
       const claimEarliestTs = sched.targetOpenTs - CLAIM_EARLIEST_BEFORE_OPEN_SEC;
       if (sched.blockTs < claimEarliestTs) {
-        return jres({ ok: false, error: "尚未到 T-35s 认领窗口（T-90s 至 T-35s 为 KV 传播安全缓冲期）", claimEarliestTs, blockTs: sched.blockTs }, 409);
+        return jres({ ok: false, error: "尚未到 T-35s 认领窗口（T-90s 至 T-35s 为队列锁定缓冲期）", claimEarliestTs, blockTs: sched.blockTs }, 409);
       }
+
       const claimId = String(body.claimId || ("c-" + String(reqDay)));
-      const all = await listDayTickets(kv, reqDay);
+      const nowMs = Date.now();
       const sortStable = (a, b) => (Number(a.queuedAt || 0) - Number(b.queuedAt || 0)) || String(a.user).localeCompare(String(b.user));
+
+      if (db) {
+        await ensureBurnPoolSchema(db);
+        // 第一步（先锁后读）：立刻写入 'locking' 占位锁，从 SQL 层瞬间阻断全部 submit/cancel 对当日 burn_pool_tickets 的并发修改！
+        const lockJson = JSON.stringify({ status: "locking", day: reqDay, claimId, lockedAt: nowMs });
+        const insLock = await db.prepare(
+          "INSERT OR IGNORE INTO burn_pool_claims(day, status, claim_id, data_json, updated_at) VALUES (?, 'locking', ?, ?, ?)"
+        ).bind(reqDay, claimId, lockJson, nowMs).run();
+
+        let activeClaimId = claimId;
+        if (!insLock || !insLock.meta || Number(insLock.meta.changes || 0) !== 1) {
+          const winnerRow = await getClaimRow(env, reqDay);
+          if (winnerRow && winnerRow.snap && Array.isArray(winnerRow.snap.tickets) && (winnerRow.status === "complete" || winnerRow.status === "pending")) {
+            return await replyExistingSnap(winnerRow.snap, sched);
+          }
+          if (winnerRow && winnerRow.status === "locking") {
+            const ageMs = Date.now() - Number(winnerRow.updatedAt || 0);
+            if (ageMs < 4000 && winnerRow.claimId !== claimId) {
+              return jres({ ok: false, error: "认领锁正在建立中，请 1 秒后重试" }, 409);
+            }
+            // 超时孤儿锁或同 claimId 断点接管（CAS 保护）
+            activeClaimId = winnerRow.claimId || claimId;
+            const takeTs = Math.max(Date.now(), Number(winnerRow.updatedAt || 0) + 1);
+            const takeRes = await db.prepare(
+              "UPDATE burn_pool_claims SET claim_id = ?, data_json = ?, updated_at = ? " +
+              "WHERE day = ? AND status = 'locking' AND updated_at = ?"
+            ).bind(
+              activeClaimId,
+              JSON.stringify({ status: "locking", day: reqDay, claimId: activeClaimId, lockedAt: takeTs }),
+              takeTs,
+              reqDay,
+              winnerRow.updatedAt
+            ).run();
+            if (!takeRes || !takeRes.meta || Number(takeRes.meta.changes || 0) !== 1) {
+              return jres({ ok: false, error: "认领锁竞争冲突，请重试" }, 409);
+            }
+          } else {
+            return jres({ ok: false, error: "认领快照竞争冲突，请重试" }, 409);
+          }
+        }
+
+        // 第二步：队列已由 burn_pool_claims 原子冻结，读取确定性当日全部票据构建不可变 pending 快照
+        const all = await listDayTickets(env, reqDay);
+        const alreadyClaimed = all.filter((t) => t.state === "claimed").sort(sortStable);
+        const queued = all.filter((t) => t.state === "queued").sort(sortStable);
+        const slotsLeft = Math.max(0, MAX_BATCH_SIZE - alreadyClaimed.length);
+        const toClaim = queued.slice(0, slotsLeft);
+        const overflow = queued.slice(slotsLeft);
+        const claimedBatch = alreadyClaimed.concat(
+          toClaim.map((rec) => ({ ...rec, state: "claimed", claimId: activeClaimId, claimedAt: nowMs }))
+        ).sort(sortStable).slice(0, MAX_BATCH_SIZE);
+
+        const pendingSnapshot = {
+          status: "pending",
+          day: reqDay,
+          claimId: activeClaimId,
+          claimedAt: nowMs,
+          poolAddr: cfg.poolAddr,
+          delegateAddr: cfg.delegateAddr,
+          schedule: sched,
+          tickets: claimedBatch,
+          overflowUsers: overflow.map((rec) => rec.user),
+          overflowSkipped: overflow.length,
+        };
+        const prom = await db.prepare(
+          "UPDATE burn_pool_claims SET status = 'pending', data_json = ?, updated_at = ? " +
+          "WHERE day = ? AND status = 'locking' AND claim_id = ?"
+        ).bind(JSON.stringify(pendingSnapshot), Date.now(), reqDay, activeClaimId).run();
+        if (!prom || !prom.meta || Number(prom.meta.changes || 0) !== 1) {
+          return jres({ ok: false, error: "认领快照写入竞争冲突，请重试" }, 409);
+        }
+
+        try {
+          await commitClaimTransitions(pendingSnapshot);
+        } catch (e) {
+          return jres({ ok: false, error: "认领票据状态提交冲突：" + String((e && e.message) || e).slice(0, 120) }, 409);
+        }
+
+        return jres({
+          ok: true,
+          day: reqDay,
+          claimId: activeClaimId,
+          poolAddr: cfg.poolAddr,
+          delegateAddr: cfg.delegateAddr,
+          poolReady: cfg.poolReady,
+          schedule: sched,
+          tickets: claimedBatch,
+          overflowSkipped: overflow.length,
+        });
+      }
+
+      // 无 D1 时的 KV 兼容兜底分支
+      const all = await listDayTickets(env, reqDay);
       const alreadyClaimed = all.filter((t) => t.state === "claimed").sort(sortStable);
       const queued = all.filter((t) => t.state === "queued").sort(sortStable);
       const slotsLeft = Math.max(0, MAX_BATCH_SIZE - alreadyClaimed.length);
       const toClaim = queued.slice(0, slotsLeft);
       const overflow = queued.slice(slotsLeft);
-      const nowMs = Date.now();
-
       const claimedBatch = alreadyClaimed.concat(
         toClaim.map((rec) => ({ ...rec, state: "claimed", claimId, claimedAt: nowMs }))
       ).sort(sortStable).slice(0, MAX_BATCH_SIZE);
-
-      // 两阶段幂等落盘：先持久化 pending 不可变快照（含入选与超额名单），全量分批更新逐户票据成功后再标 complete
       const pendingSnapshot = {
         status: "pending",
         day: reqDay,
@@ -1445,16 +1877,21 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
-    // 4) 守护进程分批幂等回传发车结果：严格布尔/金额校验 + 冻结终态非破坏合并 + 支持早退 settleTx 二阶段补齐 + 先落逐户再更新 RUNS_KEY（读失败 503 绝不空覆盖）
+    // 4) 守护进程分批幂等回传发车结果：严格布尔/金额/封顶校验 + 批内重键预检 + 冻结终态非破坏合并 + 支持早退 settleTx 二阶段补齐 + 先落逐户再更新 RUNS_KEY（读失败 503 绝不空覆盖）
     if (action === "report_run") {
       if (!keyOk(request, env)) return jres({ ok: false, error: "无权操作" }, 401);
-      const items = Array.isArray(body.results) ? body.results : [];
+      if (body.results !== undefined && !Array.isArray(body.results)) {
+        return jres({ ok: false, error: "results 必须为数组" }, 400);
+      }
+      const rawItems = Array.isArray(body.results) ? body.results : [];
+      const items = [];
+      const seenBatchKey = new Map();
       const updated = [];
       const missing = [];
 
-      // 先校验全部项类型与结构，防止局部写入脏数据
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i];
+      // 先校验全部项类型、结构与批内重复键冲突，防止局部写入脏数据
+      for (let i = 0; i < rawItems.length; i++) {
+        const item = rawItems[i];
         if (!item || typeof item !== "object" || !isAddr(item.user) || !Number.isSafeInteger(Number(item.day)) || Number(item.day) <= 0) {
           return jres({ ok: false, error: "results[" + String(i) + "] 缺少合法 user 或 day" }, 400);
         }
@@ -1477,20 +1914,59 @@ export async function onRequestPost({ request, env }) {
           try { parseUint256(item.chargedWei, "chargedWei"); } catch (e) {
             return jres({ ok: false, error: "results[" + String(i) + "]." + e.message }, 400);
           }
+          if (item.skipped === true && String(item.chargedWei) !== "0") {
+            return jres({ ok: false, error: "results[" + String(i) + "] skipped 终态的 chargedWei 必须为 \"0\"" }, 400);
+          }
         }
+        const bkKey = String(Number(item.day)) + ":" + item.user.toLowerCase();
+        const sigStr = JSON.stringify([
+          item.won, item.aborted, item.skipped, item.revokedClean,
+          item.chargedWei !== undefined ? String(item.chargedWei) : null,
+          item.execTx ? String(item.execTx).toLowerCase() : "",
+          item.settleTx ? String(item.settleTx).toLowerCase() : "",
+          item.reasonCode !== undefined ? Number(item.reasonCode) : null,
+        ]);
+        if (seenBatchKey.has(bkKey)) {
+          if (seenBatchKey.get(bkKey) !== sigStr) {
+            return jres({ ok: false, error: "批内重复项冲突：" + bkKey }, 409);
+          }
+          continue;
+        }
+        seenBatchKey.set(bkKey, sigStr);
+        items.push(item);
       }
 
-      // 第一步：严格校验状态迁移并落库逐户票据（任何冲突返回 409，KV 读取异常返回 503）
+      const checkChargedWithinCap = (cur, chargedWeiStr) => {
+        if (!cur || !cur.intent || typeof cur.intent.maxTotalCostWei !== "string" || !/^[0-9]{1,78}$/.test(cur.intent.maxTotalCostWei)) {
+          return true;
+        }
+        return BigInt(chargedWeiStr) <= BigInt(cur.intent.maxTotalCostWei);
+      };
+
+      // 第一步：严格校验状态迁移并落库逐户票据（任何冲突返回 409，读库异常返回 503）
+      const saveReportTicket = async (dayNum, addrStr, nextObj, prevUpdAt) => {
+        if (db) {
+          const nextTs = Math.max(Date.now(), prevUpdAt + 1);
+          const r = await db.prepare(
+            "UPDATE burn_pool_tickets SET state = ?, data_json = ?, updated_at = ? " +
+            "WHERE day = ? AND user_addr = ? AND updated_at = ?"
+          ).bind(String(nextObj.state || ""), JSON.stringify(nextObj), nextTs, Number(dayNum), addrStr, prevUpdAt).run();
+          return !!(r && r.meta && Number(r.meta.changes || 0) === 1);
+        }
+        await kv.put(TPREFIX + String(dayNum) + ":" + addrStr, JSON.stringify(nextObj), { expirationTtl: TICKET_TTL });
+        return true;
+      };
       for (let i = 0; i < items.length; i++) {
         const item = items[i];
         const uAddr = item.user.toLowerCase();
-        const k = TPREFIX + String(item.day) + ":" + uAddr;
-        let cur;
+        const itemDay = Number(item.day);
+        let curRow;
         try {
-          cur = await kv.get(k, "json");
+          curRow = await getTicketRow(env, itemDay, uAddr);
         } catch (e) {
-          return jres({ ok: false, error: "KV 读取票据失败，已中止上报请重试" }, 503);
+          return jres({ ok: false, error: "读取票据失败，已中止上报请重试" }, 503);
         }
+        const cur = curRow.record;
         if (!cur) { missing.push(uAddr); continue; }
 
         const curState = String(cur.state || "");
@@ -1519,7 +1995,18 @@ export async function onRequestPost({ request, env }) {
           const prevExec = String(prevRes.execTx || "").toLowerCase();
           const prevSettle = String(prevRes.settleTx || "").toLowerCase();
 
-          // 不同 execTx 冲突一律返回 409，绝不静默伪造成功
+          // 显式传入的冲突状态标志一律返回 409（省略状态布尔值的增量更新如单传 revokedClean:true 继续放行）
+          if (item.won === true && curState !== "won") {
+            return jres({ ok: false, error: "不可变状态冲突：用户 " + uAddr + " 已冻结为 " + curState + "，拒绝改为 won" }, 409);
+          }
+          if (item.aborted === true && curState !== "aborted") {
+            return jres({ ok: false, error: "不可变状态冲突：用户 " + uAddr + " 已冻结为 " + curState + "，拒绝改为 aborted" }, 409);
+          }
+          if (item.skipped === true && curState !== "skipped") {
+            return jres({ ok: false, error: "不可变状态冲突：用户 " + uAddr + " 已冻结为 " + curState + "，拒绝改为 skipped" }, 409);
+          }
+
+          // 不同 execTx / settleTx 冲突一律返回 409，绝不静默伪造成功
           if (prevExec && inExec && prevExec !== inExec) {
             return jres({ ok: false, error: "回执冲突：用户 " + uAddr + " 已确认 execTx=" + prevExec + "，拒绝覆盖为 " + inExec }, 409);
           }
@@ -1527,10 +2014,16 @@ export async function onRequestPost({ request, env }) {
             return jres({ ok: false, error: "回执冲突：用户 " + uAddr + " 已确认 settleTx=" + prevSettle + "，拒绝覆盖为 " + inSettle }, 409);
           }
 
-          // 二阶段满额早退实扣补报：aborted 状态首次补齐 settleTx + chargedWei
+          // 二阶段满额早退实扣补报：aborted 状态首次补齐 settleTx + chargedWei（仅当原 chargedWei 为空/"0" 或与本次一致，且不超过用户签名封顶）
           if (curState === "aborted" && inSettle && !prevSettle) {
             if (typeof item.chargedWei !== "string") {
               return jres({ ok: false, error: "早退结算补报必须显式提供规范十进制 chargedWei" }, 400);
+            }
+            if (prevRes.chargedWei !== undefined && String(prevRes.chargedWei) !== "" && String(prevRes.chargedWei) !== "0" && String(prevRes.chargedWei) !== String(item.chargedWei)) {
+              return jres({ ok: false, error: "不可变字段冲突：用户 " + uAddr + " 已冻结非零 chargedWei=" + String(prevRes.chargedWei) }, 409);
+            }
+            if (!checkChargedWithinCap(cur, item.chargedWei)) {
+              return jres({ ok: false, error: "对账冲突：用户 " + uAddr + " 上报实扣超出签名封顶 maxTotalCostWei" }, 409);
             }
             const derivedDai = weiToDaiNumber(item.chargedWei);
             cur.result = {
@@ -1538,16 +2031,19 @@ export async function onRequestPost({ request, env }) {
               won: false,
               chargedWei: item.chargedWei,
               chargedDai: derivedDai,
+              execTx: prevExec || inExec,
               settleTx: inSettle,
               revokedClean: prevRes.revokedClean === true || item.revokedClean === true,
               note: item.note ? String(item.note).slice(0, 140) : String(prevRes.note || ""),
             };
-            await kv.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+            if (!(await saveReportTicket(itemDay, uAddr, cur, curRow.updatedAt))) {
+              return jres({ ok: false, error: "票据并发更新冲突，请重试" }, 409);
+            }
             updated.push(uAddr);
             continue;
           }
 
-          // 同交易幂等/补报 revokedClean：严禁破坏已冻结的 state / won / chargedWei / chargedDai！
+          // 同交易幂等/补报 revokedClean 或空缺 execTx：严禁破坏已冻结的 state / won / chargedWei / chargedDai！
           if (item.won !== undefined && item.won !== (prevRes.won === true)) {
             return jres({ ok: false, error: "不可变字段冲突：用户 " + uAddr + " 已冻结 won=" + String(prevRes.won === true) }, 409);
           }
@@ -1555,23 +2051,33 @@ export async function onRequestPost({ request, env }) {
             return jres({ ok: false, error: "不可变字段冲突：用户 " + uAddr + " 已冻结 chargedWei=" + String(prevRes.chargedWei) }, 409);
           }
           const nextRevokedClean = prevRes.revokedClean === true || item.revokedClean === true;
+          const nextExec = prevExec || inExec;
           const nextNote = (!prevRes.note && item.note) ? String(item.note).slice(0, 140) : String(prevRes.note || "");
-          if (nextRevokedClean !== (prevRes.revokedClean === true) || nextNote !== String(prevRes.note || "")) {
+          if (nextRevokedClean !== (prevRes.revokedClean === true) || nextNote !== String(prevRes.note || "") || nextExec !== prevExec) {
             cur.result = {
               ...prevRes,
               chargedDai: typeof prevRes.chargedWei === "string" ? weiToDaiNumber(prevRes.chargedWei) : prevRes.chargedDai,
+              execTx: nextExec,
               revokedClean: nextRevokedClean,
               note: nextNote,
             };
-            await kv.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+            if (!(await saveReportTicket(itemDay, uAddr, cur, curRow.updatedAt))) {
+              return jres({ ok: false, error: "票据并发更新冲突，请重试" }, 409);
+            }
           }
           updated.push(uAddr);
           continue;
         }
 
-        // 首次从 claimed (或 pre-claim skip) 进入终态：要求显式规范 chargedWei 并由此精确换算 chargedDai
+        // 首次从 claimed (或 pre-claim skip) 进入终态：要求显式规范 chargedWei、不超过用户签名封顶并精确换算 chargedDai
         if (typeof item.chargedWei !== "string") {
           return jres({ ok: false, error: "首次写入终态必须显式提供规范十进制字符串 chargedWei（零扣费须传 \"0\"）" }, 400);
+        }
+        if (item.skipped === true && item.chargedWei !== "0") {
+          return jres({ ok: false, error: "skipped 终态的 chargedWei 必须为 \"0\"" }, 400);
+        }
+        if (!checkChargedWithinCap(cur, item.chargedWei)) {
+          return jres({ ok: false, error: "对账冲突：用户 " + uAddr + " 上报实扣超出签名封顶 maxTotalCostWei" }, 409);
         }
         const nextState = item.won === true ? "won" : (item.aborted === true ? "aborted" : (item.skipped === true ? "skipped" : "failed"));
         const derivedDai = weiToDaiNumber(item.chargedWei);
@@ -1586,13 +2092,15 @@ export async function onRequestPost({ request, env }) {
           revokedClean: item.revokedClean === true,
           note: String(item.note || "").slice(0, 140),
         };
-        await kv.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+        if (!(await saveReportTicket(itemDay, uAddr, cur, curRow.updatedAt))) {
+          return jres({ ok: false, error: "票据并发更新冲突，请重试" }, 409);
+        }
         updated.push(uAddr);
       }
 
       // 第二步：逐户结果全部成功落库后，再更新 RUNS_KEY（读取异常直接 503 中止，绝不空覆盖历史！）
       const run = body.run;
-      if (run && typeof run === "object" && Number.isSafeInteger(Number(run.day))) {
+      if (kv && run && typeof run === "object" && Number.isSafeInteger(Number(run.day))) {
         let exRuns;
         try {
           exRuns = await kv.get(RUNS_KEY, "json");
@@ -1624,11 +2132,15 @@ export async function onRequestPost({ request, env }) {
       if (targetDay !== sched.targetDay) {
         return jres({ ok: false, error: "该交易日已过撤单期或非当前排期" }, 409);
       }
-      if (sched.blockTs >= sched.cutoffTs) {
+      if (Math.max(sched.blockTs, Math.floor(Date.now() / 1000)) >= sched.cutoffTs) {
         return jres({ ok: false, error: "已进入开闸前 90 秒封窗，队列已锁定无法线上撤单；您仍可在 11:58:15 锁窗前于第一步提走 DAI 押金，合约会自动 0 扣费跳过本轮。" }, 409);
       }
-      const k = TPREFIX + String(targetDay) + ":" + user;
-      const cur = await kv.get(k, "json");
+      const claimedSnapCancel = await getClaimSnap(env, targetDay);
+      if (claimedSnapCancel) {
+        return jres({ ok: false, error: "本场车队已认领锁定发车，无法线上撤单" }, 409);
+      }
+      const curRow = await getTicketRow(env, targetDay, user);
+      const cur = curRow.record;
       if (!cur) return jres({ ok: false, error: "未找到该日的入队记录" }, 404);
       if (cur.state !== "queued") {
         return jres({ ok: false, error: "当前票据状态为 " + cur.state + "，不可撤单" }, 409);
@@ -1638,12 +2150,32 @@ export async function onRequestPost({ request, env }) {
       let rec = null;
       try { rec = recoverAddress(msg, sig); } catch (e) {}
       if (!rec || rec.toLowerCase() !== user) return jres({ ok: false, error: "退出签名校验失败" }, 401);
+      // 写前再次墙钟复核截单封窗，防慢请求跨越 T-90s
+      if (Math.max(sched.blockTs, Math.floor(Date.now() / 1000)) >= sched.cutoffTs) {
+        return jres({ ok: false, error: "已进入开闸前 90 秒封窗，队列已锁定无法线上撤单；您仍可在 11:58:15 锁窗前于第一步提走 DAI 押金，合约会自动 0 扣费跳过本轮。" }, 409);
+      }
       cur.state = "canceled";
       cur.canceledAt = Date.now();
       const prevCanceled = Array.isArray(cur.canceledNonces) ? cur.canceledNonces.slice(-20) : [];
       if (!prevCanceled.includes(nonceTag)) prevCanceled.push(nonceTag);
       cur.canceledNonces = prevCanceled;
-      await kv.put(k, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+      if (db) {
+        const nextTs = Math.max(Date.now(), curRow.updatedAt + 1);
+        const updCancel = await db.prepare(
+          "UPDATE burn_pool_tickets SET state = 'canceled', data_json = ?, updated_at = ? " +
+          "WHERE day = ? AND user_addr = ? AND state = 'queued' AND updated_at = ? " +
+          "AND NOT EXISTS (SELECT 1 FROM burn_pool_claims WHERE day = ?)"
+        ).bind(JSON.stringify(cur), nextTs, targetDay, user, curRow.updatedAt, targetDay).run();
+        if (!updCancel || !updCancel.meta || Number(updCancel.meta.changes || 0) !== 1) {
+          const lockedNow = await getClaimSnap(env, targetDay);
+          return jres({
+            ok: false,
+            error: lockedNow ? "本场车队已认领锁定发车，无法线上撤单" : "票据状态刚刚变更，请刷新页面核对",
+          }, 409);
+        }
+      } else {
+        await kv.put(TPREFIX + String(targetDay) + ":" + user, JSON.stringify(cur), { expirationTtl: TICKET_TTL });
+      }
       return jres({ ok: true, canceled: true });
     }
 
@@ -1689,10 +2221,12 @@ export async function onRequestPost({ request, env }) {
 
     // 方案 A 双重自动熔断校验：同一区块快照原子读取深池双储备、算力倍率与合约费率，对手超 200 DAI 封顶极限或预估净省跌破红线时拒绝受理无效单日票据
     let statsForFloor = DEFAULT_BATTLE_STATS;
-    try {
-      const s2 = await kv.get(STATS_KEY, "json");
-      if (s2 && Array.isArray(s2.days) && s2.days.length) statsForFloor = s2;
-    } catch (e) {}
+    if (kv) {
+      try {
+        const s2 = await kv.get(STATS_KEY, "json");
+        if (s2 && Array.isArray(s2.days) && s2.days.length) statsForFloor = s2;
+      } catch (e) {}
+    }
     const battleNow = summarizeBattle(statsForFloor);
     const marketNow = await readMarketEconomics(sched.blockNum, cfg.poolAddr, false);
     const minProfitSubmitCents = getMinProfitCents(env);
@@ -1723,7 +2257,12 @@ export async function onRequestPost({ request, env }) {
     const myKey = TPREFIX + String(sched.targetDay) + ":" + user;
     const inNonceStr = String(vInt.iNonce);
     const inFp = ticketFingerprint(vBind.clean, vRev.clean, vInt.clean);
-    const prevTicket = await kv.get(myKey, "json");
+    const claimedSnapPre = await getClaimSnap(env, sched.targetDay);
+    if (claimedSnapPre) {
+      return jres({ ok: false, error: "本场车队已认领锁定发车，请改报下一场次" }, 409);
+    }
+    const prevRow = await getTicketRow(env, sched.targetDay, user);
+    const prevTicket = prevRow.record;
     const checkPrevConflict = (pt) => {
       if (!pt) return { ok: true, idempotent: false, canceledNonces: [] };
       const cList = Array.isArray(pt.canceledNonces) ? pt.canceledNonces.slice(-20) : [];
@@ -1751,7 +2290,7 @@ export async function onRequestPost({ request, env }) {
     const preCheck = checkPrevConflict(prevTicket);
     if (!preCheck.ok) return jres({ ok: false, error: preCheck.error }, preCheck.status);
     if (preCheck.idempotent) {
-      const exList = await listDayTickets(kv, sched.targetDay);
+      const exList = await listDayTickets(env, sched.targetDay);
       const qCount = exList.filter((t) => t.state === "queued" || t.state === "claimed").length;
       return jres({ ok: true, queued: true, idempotent: true, targetDay: sched.targetDay, queueCount: qCount, ticket: publicTicketView(preCheck.existing) });
     }
@@ -1817,16 +2356,21 @@ export async function onRequestPost({ request, env }) {
     if (estNowTs >= sched.cutoffTs) {
       return jres({ ok: false, error: "链上校验期间已进入开闸前 90 秒封窗，请改报下一场次" }, 409);
     }
-    const latestPrev = await kv.get(myKey, "json");
+    const claimedSnapPost = await getClaimSnap(env, sched.targetDay);
+    if (claimedSnapPost) {
+      return jres({ ok: false, error: "本场车队已认领锁定发车，请改报下一场次" }, 409);
+    }
+    const latestRow = await getTicketRow(env, sched.targetDay, user);
+    const latestPrev = latestRow.record;
     const postCheck = checkPrevConflict(latestPrev);
     if (!postCheck.ok) return jres({ ok: false, error: postCheck.error }, postCheck.status);
     if (postCheck.idempotent) {
-      const exList = await listDayTickets(kv, sched.targetDay);
+      const exList = await listDayTickets(env, sched.targetDay);
       const qCount = exList.filter((t) => t.state === "queued" || t.state === "claimed").length;
       return jres({ ok: true, queued: true, idempotent: true, targetDay: sched.targetDay, queueCount: qCount, ticket: publicTicketView(postCheck.existing) });
     }
 
-    const existing = await listDayTickets(kv, sched.targetDay);
+    const existing = await listDayTickets(env, sched.targetDay);
     const activeOthers = existing.filter((t) => (t.state === "queued" || t.state === "claimed") && t.user !== user);
     if (activeOthers.length >= MAX_BATCH_SIZE) {
       return jres({ ok: false, error: "本场 55 户车队已满员，请明日再来或等后续扩容" }, 409);
@@ -1846,11 +2390,107 @@ export async function onRequestPost({ request, env }) {
       intent: vInt.clean,
       result: null,
     };
-    await kv.put(myKey, JSON.stringify(record), { expirationTtl: TICKET_TTL });
 
-    // 写后按确定性顺位复查：若并发竞态导致超 55 席或自身记录读回缺失，立即安全回滚并返回 409/503
-    const afterList = await listDayTickets(kv, sched.targetDay);
-    const afterActive = afterList
+    if (db) {
+      await ensureDayMigratedFromKV(env, sched.targetDay);
+      await ensureBurnPoolSchema(db);
+      const writeTs = Math.max(Date.now(), (latestRow.updatedAt || 0) + 1);
+      const recJson = JSON.stringify(record);
+      let wrote = false;
+
+      // 单条 SQL 原子校验认领锁（NOT EXISTS burn_pool_claims）+ 55 户有效席位上限，彻底消除写后排名回滚竞态与末席超员误确认！
+      if (!latestPrev) {
+        const ins = await db.prepare(
+          "INSERT OR IGNORE INTO burn_pool_tickets(day, user_addr, state, queued_at, data_json, updated_at) " +
+          "SELECT ?, ?, ?, ?, ?, ? " +
+          "WHERE NOT EXISTS (SELECT 1 FROM burn_pool_claims WHERE day = ?) " +
+          "AND (SELECT COUNT(*) FROM burn_pool_tickets WHERE day = ? AND state IN ('queued', 'claimed')) < ?"
+        ).bind(
+          sched.targetDay, user, record.state, record.queuedAt, recJson, writeTs,
+          sched.targetDay, sched.targetDay, MAX_BATCH_SIZE
+        ).run();
+        wrote = !!(ins && ins.meta && Number(ins.meta.changes || 0) === 1);
+      } else if (latestPrev.state === "queued") {
+        // 已占席位原位换票：保留原席位与 queuedAt，仅需原子校验尚未被认领锁定且版本未变
+        const upd = await db.prepare(
+          "UPDATE burn_pool_tickets SET state = ?, queued_at = ?, data_json = ?, updated_at = ? " +
+          "WHERE day = ? AND user_addr = ? AND state = 'queued' AND updated_at = ? " +
+          "AND NOT EXISTS (SELECT 1 FROM burn_pool_claims WHERE day = ?)"
+        ).bind(
+          record.state, record.queuedAt, recJson, writeTs,
+          sched.targetDay, user, latestRow.updatedAt, sched.targetDay
+        ).run();
+        wrote = !!(upd && upd.meta && Number(upd.meta.changes || 0) === 1);
+      } else {
+        // 撤单后重新入队：原子校验无认领锁 + 其余有效席位 < 55 + 版本未变
+        const updRejoin = await db.prepare(
+          "UPDATE burn_pool_tickets SET state = ?, queued_at = ?, data_json = ?, updated_at = ? " +
+          "WHERE day = ? AND user_addr = ? AND state = ? AND updated_at = ? " +
+          "AND NOT EXISTS (SELECT 1 FROM burn_pool_claims WHERE day = ?) " +
+          "AND (SELECT COUNT(*) FROM burn_pool_tickets WHERE day = ? AND state IN ('queued', 'claimed') AND user_addr != ?) < ?"
+        ).bind(
+          record.state, record.queuedAt, recJson, writeTs,
+          sched.targetDay, user, String(latestPrev.state || ""), latestRow.updatedAt,
+          sched.targetDay, sched.targetDay, user, MAX_BATCH_SIZE
+        ).run();
+        wrote = !!(updRejoin && updRejoin.meta && Number(updRejoin.meta.changes || 0) === 1);
+      }
+
+      if (!wrote) {
+        const claimedAfter = await getClaimSnap(env, sched.targetDay);
+        if (claimedAfter) {
+          return jres({ ok: false, error: "本场车队已认领锁定发车，请改报下一场次" }, 409);
+        }
+        const raceRow = await getTicketRow(env, sched.targetDay, user);
+        const raceCheck = checkPrevConflict(raceRow.record);
+        if (!raceCheck.ok) return jres({ ok: false, error: raceCheck.error }, raceCheck.status);
+        if (raceCheck.idempotent) {
+          const cntRow = await db.prepare(
+            "SELECT COUNT(*) AS cnt FROM burn_pool_tickets WHERE day = ? AND state IN ('queued', 'claimed')"
+          ).bind(sched.targetDay).first();
+          return jres({
+            ok: true,
+            queued: true,
+            idempotent: true,
+            targetDay: sched.targetDay,
+            queueCount: Number((cntRow && cntRow.cnt) || 0),
+            ticket: publicTicketView(raceCheck.existing),
+          });
+        }
+        const cntRow = await db.prepare(
+          "SELECT COUNT(*) AS cnt FROM burn_pool_tickets WHERE day = ? AND state IN ('queued', 'claimed')"
+        ).bind(sched.targetDay).first();
+        if (Number((cntRow && cntRow.cnt) || 0) >= MAX_BATCH_SIZE) {
+          return jres({ ok: false, error: "本场 55 户车队刚刚满员，请明日再来或等后续扩容" }, 409);
+        }
+        return jres({ ok: false, error: "队列状态刚刚变更，请刷新后重试" }, 409);
+      }
+
+      const cntRow = await db.prepare(
+        "SELECT COUNT(*) AS cnt FROM burn_pool_tickets WHERE day = ? AND state IN ('queued', 'claimed')"
+      ).bind(sched.targetDay).first();
+      return jres({
+        ok: true,
+        queued: true,
+        targetDay: sched.targetDay,
+        queueCount: Number((cntRow && cntRow.cnt) || 1),
+        ticket: publicTicketView(record),
+      });
+    }
+
+    // 无 D1 时的 KV 兼容兜底：直读自身键核验写回（绕开 kv.list 60s 最终一致缓存）
+    await kv.put(myKey, JSON.stringify(record), { expirationTtl: TICKET_TTL });
+    const selfBack = await kv.get(myKey, "json");
+    if (!selfBack || selfBack.fingerprint !== inFp) {
+      return jres({ ok: false, error: "队列写入同步延迟，请稍后重试" }, 503);
+    }
+    const rawAfter = await listDayTickets(env, sched.targetDay);
+    const mergedMap = new Map();
+    for (let i = 0; i < rawAfter.length; i++) {
+      if (rawAfter[i] && rawAfter[i].user) mergedMap.set(rawAfter[i].user, rawAfter[i]);
+    }
+    mergedMap.set(user, record);
+    const afterActive = Array.from(mergedMap.values())
       .filter((t) => t.state === "queued" || t.state === "claimed")
       .sort((a, b) => (Number(a.queuedAt || 0) - Number(b.queuedAt || 0)) || String(a.user).localeCompare(String(b.user)));
     const myRank = afterActive.findIndex((t) => t.user === user);
@@ -1862,10 +2502,7 @@ export async function onRequestPost({ request, env }) {
           await kv.delete(myKey);
         }
       } catch (rbErr) {}
-      return jres(
-        { ok: false, error: myRank < 0 ? "队列写入同步延迟，请稍后重试" : "本场 55 户车队刚刚满员，请明日再来或等后续扩容" },
-        myRank < 0 ? 503 : 409
-      );
+      return jres({ ok: false, error: "本场 55 户车队刚刚满员，请明日再来或等后续扩容" }, 409);
     }
 
     return jres({
