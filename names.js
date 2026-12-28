@@ -285,6 +285,15 @@
   // 连钱包 → 切到 Anubis → 发交易 → 等确认
   var eth, account;
   try { A.wallets.onAccounts(function (a) { var x = a && a[0] ? String(a[0]).toLowerCase() : null; if (x === (account || null)) return; account = x; eth = null; }); } catch (e) { /* 老版本钱包模块没有这个入口 */ } // 钱包里换了账户：这里跟着换，下次发交易重新连；页面由 wallets.js 重画
+  // 现在停在哪一栏、最近一次画这页时的网址：同一个网址原地重画（换了账户、刚打开时新数据晚到、批量注册完）要留在客户那一栏，以前一重画就被踢回「注册」
+  var tabNow = { tab: "reg", view: "list" }, lastHash = "";
+  var autoAsked = false, onGot = null; // 这次打开网页有没有主动请过钱包连接；客户同意时页面可能已经重画过，交给最新的那一页去接
+  // 现在连着的地址以 wallets.js 记的为准：☰ 菜单里连上的、在钱包里换了账户的都认。换了钱包（电脑上多个插件）连接也跟着换，下次发交易重新连
+  function nowAcct() {
+    var wa = A.wallets && A.wallets.account && A.wallets.account();
+    if (wa && String(wa).toLowerCase() !== account) { account = String(wa).toLowerCase(); if (eth && A.wallets.current && A.wallets.current() !== eth) eth = null; }
+    return account;
+  }
   function connect() {
     return A.wallets.choose().then(function (p) { eth = p; return A.wallets.ask(eth, { method: "eth_requestAccounts" }); })
       .then(function (a) { account = String(a[0]).toLowerCase(); return W.switchTo(eth, "anubis"); }).then(function () { return account; });
@@ -469,6 +478,7 @@
 
   var activeRid = 0;
   function page(rid, arg) {
+    var back = rid === activeRid + 1 && location.hash === lastHash ? tabNow : null; tabNow = { tab: "reg", view: "list" }; // 中间没去过别的页、网址也没变 = 原地重画
     activeRid = rid;
     function alive() { return rid === activeRid && (!A.isCurrent || A.isCurrent(rid)); }
     // 路由只保留 0x 地址参数，名字自己从网址里取
@@ -574,7 +584,7 @@
     var curTab = "reg", burnMounted = false, mineView = "list", transferMounted = false;
     function switchMineView(view) {
       if (view !== "transfer") view = "list";
-      mineView = view;
+      mineView = tabNow.view = view;
       var sb = document.getElementById("nmt-subbar");
       if (sb) sb.querySelectorAll("button[data-mview]").forEach(function (b) {
         var on = b.getAttribute("data-mview") === view;
@@ -596,7 +606,7 @@
     };
     function switchTab(tab, noScroll) {
       if (["reg", "market", "rank", "mine", "burn"].indexOf(tab) < 0) tab = "reg";
-      curTab = tab;
+      curTab = tabNow.tab = tab;
       var nav = document.getElementById("nmx-tabs");
       if (nav) nav.querySelectorAll("button[data-tab]").forEach(function (b) {
         var on = b.getAttribute("data-tab") === tab;
@@ -608,6 +618,7 @@
         if (p) p.hidden = k !== tab;
       });
       if (tab === "mine") {
+        autoMine();
         if (account) {
           var oi = document.getElementById("nm-oa"), ol = document.getElementById("nm-ol");
           if (oi && !oi.value) oi.value = account;
@@ -676,7 +687,7 @@
       var t2 = s2 === "1" ? inp : s2 === "2" ? q2("#nm-pri") || q2("#nm-fix") || q2("#nm-next .nm-guide") || q2("#nm-r .nm-mv") : q2("#nm-go4") || q2("#nm-sell");
       if (t2) { t2.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       var hn = document.getElementById("nm-hint"); // 还没有可去的地方：在步骤条下面那行小字里说一声（不用红色的「没成功」）
-      if (hn) { hn.textContent = s2 === "2" ? "👇 先搜出你的名字（或点「👛 查我的钱包」再点进你的名字），下面就会出现「设为我的主名字」按钮" : "👇 先搜出你的名字并点进去，下面就有「挂到市场卖」"; hn.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      if (hn) { hn.textContent = s2 === "2" ? "👇 先搜出你的名字（或点上面「我的域名」，再点进你的名字），下面就会出现「设为我的主名字」按钮" : "👇 先搜出你的名字并点进去，下面就有「挂到市场卖」"; hn.scrollIntoView({ behavior: "smooth", block: "center" }); }
     };
     f.onsubmit = function (e) {
       e.preventDefault();
@@ -702,13 +713,17 @@
     inp.addEventListener("compositionend", function () { qComp = false; triggerSearch(); });
     inp.oninput = function (e) { if (qComp || (e && e.isComposing)) { clearTimeout(typing); return; } triggerSearch(); };
     // 我的域名：填地址（或用当前钱包）→ 列出这个地址名下所有 .ailgns / .lgns 名字，创世域名大大地显示创世徽章
+    var mySeq = 0; // 只认最后一次查询：自动查的还没回来、客户又查了别的，晚到的旧结果不能盖掉新的
+    function walBtn(show) { var w = document.getElementById("nm-myw"); if (w) w.hidden = !show; } // 正看着自己的名单：「查我的钱包」收起来；看别人的、没查到：露出来，一点就回到自己的
     function myNames(a) {
       var o = document.getElementById("nm-myr");
       if (!/^0x[0-9a-f]{40}$/.test(a)) { A.errTip("地址格式不对：0x 开头，一共 42 位", document.getElementById("nm-myf")); return; }
-      var self = a === account;
+      var self = a === account, my = ++mySeq;
+      walBtn(!self);
       if ((A.hidden || {})[a] && !self) { o.innerHTML = '<p class="muted">🔒 这个地址的持有人选择匿名</p>'; return; }
       o.innerHTML = '<p class="muted">查询中…</p>';
       ownedList(a).then(function (all) {
+        if (my !== mySeq) return;
         var HN = A.hiddenNames || {}, list = all.filter(function (x) { return x && x.label && !(A.nameBanned && A.nameBanned(x.label)) && (self || !HN[x.label + "." + x.t]); }); // 涉政名字连自己的列表都不显示
         list.sort(function (x, y) { return (x.no || 1e9) - (y.no || 1e9); });
         if (!list.length) {
@@ -754,8 +769,33 @@
           });
         });
         paidRec(a, o, self); myOpen(a, document.getElementById("nm-myo")).then(function (k) { var sm = document.getElementById("nm-mysum"); if (sm && k) sm.innerHTML = "共 <b>" + (n0 + k) + "</b> 个域名：钱包里 <b>" + n0 + "</b> 个" + (g ? "（🌟创世 " + g + " 个）" : "") + " + <b>挂单中 " + k + "</b> 个（在最下面，卖出后就不算了）"; }); // 挂在市场里的名字在托管合约名下，钱包里查不到：单独列在下面
-      }, function () { o.innerHTML = '<p class="muted">查询失败，请稍后再试</p>'; });
+      }, function () { if (my !== mySeq) return; o.innerHTML = '<p class="muted">查询失败，请稍后再试</p>'; walBtn(true); });
     }
+    // 👛 一进「我的域名」就查连着的钱包，不用再点「查我的钱包」（站长 2026-12-28）。框里已经填了东西、下面已经有结果的不动它。
+    // 还没连过的：手机钱包里（只有一个钱包）主动请它连一次，点了取消就不再弹，按钮还在；没有钱包、装了好几个钱包的不弹。
+    // 只问地址，不切网络：看名单用不着，真要发交易时 connect() 会切
+    function autoMine() {
+      var i = document.getElementById("nm-mya"), o = document.getElementById("nm-myr");
+      if (curTab !== "mine" || !i || !o || i.value.trim() || o.innerHTML) return;
+      if (nowAcct()) { i.value = account; myNames(account); return; }
+      if (autoAsked || !A.wallets || !A.wallets.silent) return;
+      autoAsked = true;
+      A.wallets.silent().then(function (a) {
+        if (a) return [a];
+        if (A.wallets.list().length !== 1) { autoAsked = false; return null; } // 没弹过，等有了钱包再说
+        return A.wallets.choose().then(function (p) { return A.wallets.ask(p, { method: "eth_requestAccounts" }); });
+      }).then(function (a) { if (a && onGot) onGot(a[0]); }, function () { /* 客户没同意：按钮还在，想看时自己点 */ });
+    }
+    // 认出钱包地址以后：注册那栏的结果、订单查询、我的域名都跟上
+    function gotAcct(a) {
+      a = String(a).toLowerCase();
+      if (a !== account) { account = a; show(q); ordInit(); }
+      autoMine();
+      if (mineView === "transfer" && A.namesTransfer && A.namesTransfer.refresh) A.namesTransfer.refresh();
+    }
+    onGot = function (a) { if (alive()) gotAcct(a); };
+    // 框里是自己的地址时，点进去就全选：直接打字就能查别人的，不用先一个个删
+    document.getElementById("nm-mya").onfocus = function () { var t = this; if (account && t.value === account) setTimeout(function () { try { t.setSelectionRange(0, t.value.length); } catch (e) { /* 选不中就自己删 */ } }, 0); };
     // 「我要卖」：连钱包 → 列出我名下的域名 → 每个旁边「挂单出售」→ 打开这个名字的页面并直接弹出挂单设置
     document.getElementById("nm-side").onclick = function (e) {
       var b = e.target.closest("button[data-side]"); if (!b) return;
@@ -847,15 +887,18 @@
       var m = a.match(/^(.+?)(?:\.(ailgns|lgns))?$/), label = m && m[1], t = (m && m[2]) || TLD;
       if (!label || /\s|\./.test(label)) { A.errTip("请输入 0x 钱包地址，或者域名（比如 发财.ailgns）", btn); return; }
       var full = label + "." + t, s = "0000000000000000000000000000000000000000000000000000000000000020" + str(label);
+      var my = ++mySeq; walBtn(true);
       o.innerHTML = '<p class="muted">查询中…</p>';
       Promise.all([on(CONTRACTS[t], SEL.resolve + s), on(CONTRACTS[t], SEL.idOf + s)]).then(function (r) {
         var ad = addrOf(r[0]), id = r[1].slice(2);
         return on(CONTRACTS[t], SEL.ownerOf + id).then(function (ow) { return addrOf(ow); }, function () { return ""; }).then(function (owner) {
+          if (my !== mySeq) return;
           if (!owner || /^0x0{40}$/.test(owner)) { o.innerHTML = '<p class="nm-ok">🎉 <b>' + esc(full) + '</b> 还没被注册，<a href="#/names/' + encodeURIComponent(full) + '">现在去注册 →</a></p>'; return; }
           var anon = PROT[ad] || PROT[owner] || HN[full], sale = owner === OTC[t];
           // 页面打开后才注册的名字不在旧的创世编号表里：查不到就重新读一次链（刚注册的也能马上显示创世编号）
           var gP = genesis(t).then(function (g) { if (g[id]) return g; delete genCache[t]; genApi = null; return genesis(t); }).catch(function () { return {}; });
           return gP.then(function (g) {
+            if (my !== mySeq) return;
             var no = anon ? 0 : g[id], href = "#/names/" + encodeURIComponent(full);
             var pl = !no && !anon && t === "ailgns" && Object.keys(g).length > 0; // 普通域名：创世表读到了、这个名字不在里面（匿名的不标）
             o.innerHTML = '<div class="nm-my' + (no ? " gen" : "") + '"><a class="nm-my-a" href="' + href + '">' + (no ? genEmblem(68) : pl ? plainEmblem(60) : '<span class="nm-my-dot">🌐</span>') +
@@ -865,7 +908,7 @@
               (anon || sale ? "" : '<p class="muted" style="word-break:break-all">指向地址：<span class="mono">' + ad + "</span></p>");
           });
         });
-      }).catch(function () { o.innerHTML = '<p class="muted">查询失败，请稍后再试</p>'; });
+      }).catch(function () { if (my === mySeq) o.innerHTML = '<p class="muted">查询失败，请稍后再试</p>'; });
     }
 
     // 续费框：选年数（最长「永久」= 合约允许的最多年数：到期时间最多到现在 + 101 年）
@@ -901,7 +944,7 @@
         // .lgns 暂停新注册（站长决定先只开放 .ailgns）；已注册的老名字照常显示、续费、转赠、改指向
         if (r.free && TLD === "lgns") { out.innerHTML = '<p class="muted">.lgns 暂不开放注册，<a href="#/names/' + encodeURIComponent(v) + '.ailgns">看看 ' + esc(v) + '.ailgns →</a></p>'; return; }
         if (r.free) { stepTo(1); out.innerHTML = '<p class="nm-ok">🎉 <b>' + esc(v) + "." + TLD + "</b> 可以注册！</p>" + rarTag(v) + buy; bindBuy(v); return; }
-        var wa = A.wallets && A.wallets.account && A.wallets.account(); if (wa && String(wa).toLowerCase() !== account) { account = String(wa).toLowerCase(); if (eth && A.wallets.current && A.wallets.current() !== eth) eth = null; } // 换了钱包（电脑上多个插件）：连接也跟着换，下次发交易重新连 // 以 wallets.js 记的为准：☰ 菜单里连上的、在钱包里换了账户的都认（以前要重新进页面才认得出，主人自己看到的是「已经被别人注册了」，工单 #545）
+        nowAcct(); // 以前要重新进页面才认得出，主人自己看到的是「已经被别人注册了」（工单 #545）
         var mine = account && r.owner === account, now = Date.now() / 1000;
         var anon = !mine && (PROTECT[r.owner] || PROTECT[r.addr] || (A.hiddenNames || {})[v + "." + TLD]); // 匿名持有人：不显示地址、编号
         var onSale = r.owner && r.owner === OTC[TLD];
@@ -1171,7 +1214,7 @@
     }
     stepTo(1);
     // 已经连过钱包的，静默认出地址，打开自己的名字就直接显示第 2 / 3 步
-    if (!account && A.wallets && A.wallets.silent) A.wallets.silent().then(function (a) { if (a && !account && alive()) { account = String(a).toLowerCase(); show(q); ordInit(); } }, function () {});
+    if (!account && A.wallets && A.wallets.silent) A.wallets.silent().then(function (a) { if (a && !account && alive()) gotAcct(a); }, function () {});
     show(q);
     market();
     ranks();
@@ -1184,6 +1227,11 @@
       switchTab("market", true);
       var wantBtn = document.querySelector('#nm-side button[data-side="want"]');
       if (wantBtn) wantBtn.click();
+    }
+    lastHash = location.hash;
+    if (back && !q) { // 原地重画：回到客户刚才那一栏（数据是现在这个账户的）
+      if (curTab !== back.tab) switchTab(back.tab, true);
+      if (back.tab === "mine" && mineView !== back.view) switchMineView(back.view);
     }
   }
 
