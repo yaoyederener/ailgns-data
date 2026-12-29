@@ -17,6 +17,7 @@ import {
 } from "../../lib/cockpit-auth.js";
 import { loadCockpitSnapshot, updateProductTierChecked, ensureDailyPlanFrozen, setMeta, getMetaMap, claimAssetAtomic } from "../../lib/cockpit-db.js";
 import { applyReadFreshness, isStepTargetSatisfied, isTerminalStepStatus, planDateBj, DEFAULT_REVENUE_K_USD } from "../../lib/cockpit-core.js";
+import { readRescueGasWallets } from "../../lib/rescue-wallets.js";
 import { TODO } from "../../lib/todo.js";
 
 const MAX_POST_BYTES = 65536;
@@ -92,10 +93,13 @@ async function requireCockpitAuth(request, env, needOrigin = false) {
 export async function onRequestGet({ request, env }) {
   const check = await requireCockpitAuth(request, env, false);
   if (!check.ok) return check.resp;
-  const snap = await loadCockpitSnapshot(env.COCKPIT_DB, Date.now());
+  const [snap, rescueWallets] = await Promise.all([
+    loadCockpitSnapshot(env.COCKPIT_DB, Date.now()),
+    readRescueGasWallets(2400).catch(() => null),
+  ]);
   const reclaimedSet = new Set((snap.backlog || []).map((b) => b.legacy_id).filter(Boolean));
   const legacyItems = (TODO.items || []).map((x) => ({ id: String(x.id || ""), title: String(x.t || ""), st: String(x.st || ""), note: String(x.d || "").slice(0, 140), reclaimed: reclaimedSet.has(String(x.id || "")) }));
-  return jsonNoStore(Object.assign({}, snap, { ownerEmail: check.auth.email, legacyUpdated: String(TODO.updated || ""), legacyTodo: legacyItems }), 200);
+  return jsonNoStore(Object.assign({}, snap, { ownerEmail: check.auth.email, legacyUpdated: String(TODO.updated || ""), legacyTodo: legacyItems, rescueWallets }), 200);
 }
 
 export async function onRequestPost({ request, env }) {

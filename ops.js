@@ -780,6 +780,63 @@
         '</div>' +
         (state.notice ? '<div class="ck-toast" id="ck-toast">' + esc(state.notice) + '</div>' : "");
 
+      var renderRescueGasBox = function (onlyAlert) {
+        var rw = s.rescueWallets;
+        var list = rw && Array.isArray(rw.wallets) ? rw.wallets : [];
+        if (!list.length) return "";
+        var totalN = list.length;
+        var critN = list.filter(function (w) { return w && w.level === "critical"; }).length;
+        var warnN = list.filter(function (w) { return w && w.level === "warn"; }).length;
+        var okN = list.filter(function (w) { return w && w.level === "ok"; }).length;
+        var unkN = totalN - critN - warnN - okN;
+        var need = list.filter(function (w) { return w && (w.level === "critical" || w.level === "warn"); });
+        var fetchedAt = Number((rw && rw.fetchedAt) || 0);
+        var ageSec = fetchedAt > 0 ? Math.max(0, Math.floor((Date.now() - fetchedAt) / 1000)) : -1;
+        var isStale = ageSec > 300;
+        if (onlyAlert && !need.length && unkN < totalN) return "";
+        var sevOrd = { critical: 0, warn: 1, unknown: 2, ok: 3 };
+        var rowsToShow = list.slice().sort(function (a, b) {
+          return (sevOrd[a.level] !== undefined ? sevOrd[a.level] : 9) - (sevOrd[b.level] !== undefined ? sevOrd[b.level] : 9);
+        });
+        var ageTxt = ageSec >= 0 ? (" · " + fmtAgeSec(ageSec)) : "";
+        var statusTxt = need.length
+          ? (need.length + " 个需补气" + (unkN ? (" · " + unkN + " 个待刷新") : ""))
+          : (unkN > 0
+            ? (unkN + "/" + totalN + " 待刷新")
+            : (isStale ? ("快照偏旧，请刷新") : (okN + "/" + totalN + " 充足 ✓")));
+        var hdTitle = onlyAlert
+          ? (need.length
+            ? ((critN ? "🚨 防抢小号余额告急 · 请立即充值" : "⚠️ 防抢小号水位偏低 · 建议尽快补气") + "（" + need.length + " 个" + ageTxt + "）")
+            : ("⚪ 防抢小号余额读取超时 · 请点刷新复核（" + unkN + "/" + totalN + "）"))
+          : ("⛽ 防抢 " + totalN + " 小号实时弹药与充值地址（" + statusTxt + ageTxt + "）");
+        var boxCls = onlyAlert ? (critN ? " is-crit" : (warnN ? " is-warn" : "")) : (critN ? " is-crit" : (warnN ? " is-warn" : ""));
+        var rowsHtml = rowsToShow.map(function (w) {
+          var cls = w.level === "critical" ? "bad" : (w.level === "warn" ? "warn" : (w.level === "ok" ? "ok" : "unk"));
+          var stTxt = w.level === "critical" ? "🔴 请立即充值" : (w.level === "warn" ? "🟡 建议补气" : (w.level === "ok" ? "🟢 充足" : "⚪ 待刷新"));
+          var balTxt = (w.dai !== null && w.dai !== undefined && isFinite(Number(w.dai))) ? (Number(w.dai).toFixed(2) + " DAI") : "—";
+          return '<div class="ck-gas-row is-' + cls + '">' +
+            '<div class="ck-gas-main">' +
+              '<div class="ck-gas-hd">' +
+                '<span class="ck-tag ' + (cls === "unk" ? "muted" : cls) + '">' + stTxt + '</span>' +
+                '<b>' + esc(w.label) + '</b>' +
+                '<span class="muted ck-sm">(' + esc(w.role) + ')</span>' +
+                '<b class="ck-gas-bal">' + esc(balTxt) + '</b>' +
+                '<span class="muted ck-sm">红线 &lt;' + Number(w.critDai || 0) + ' · 建议 ' + esc(w.targetText || "") + '</span>' +
+              '</div>' +
+              '<div class="ck-gas-addr-line">' +
+                '<a class="ck-gas-addr" href="#/scan/address/' + esc(w.address) + '">' + esc(w.address) + '</a>' +
+                '<button type="button" class="ck-mini-btn ck-copy-btn" data-ck-copy="' + esc(w.address) + '">复制地址</button>' +
+              '</div>' +
+              (w.level !== "ok" ? '<div class="ck-gas-act">👉 ' + esc(w.actionText || "") + '</div>' : '<div class="muted ck-sm">' + esc(w.roleNote || "") + '</div>') +
+            '</div>' +
+          '</div>';
+        }).join("");
+        return '<div class="ck-box ck-gas-box' + boxCls + '">' +
+          '<div class="ck-gas-top"><h3 class="ck-box-h">' + esc(hdTitle) + '</h3><a href="#/rescue/admin" class="ck-mini-link">去抢回后台 →</a></div>' +
+          '<div class="ck-gas-grid">' + rowsHtml + '</div>' +
+        '</div>';
+      };
+
       var bodyHtml = "";
       if (curTab === "today") {
         // 1) P0 红条置顶（不占 5 步名额）
@@ -880,7 +937,9 @@
           ? '<div class="ck-debt-bar">⚠️ 当前欠用户未结义务 <b>' + Number(s.owesOpenCount) + '</b> 项（跨日不清零，直到真实结清）</div>'
           : "";
 
-        bodyHtml = p0Html + activeHtml + listHtml + debtFoot;
+        var gasAlertTop = renderRescueGasBox(true);
+        var gasAllBottom = gasAlertTop ? "" : renderRescueGasBox(false);
+        bodyHtml = p0Html + gasAlertTop + activeHtml + listHtml + debtFoot + gasAllBottom;
       } else if (curTab === "products") {
         // 产品潜力排档 + 新增候补 + 旧待办冷库
         var prodRows = (s.products || []).map(function (p) {
@@ -961,6 +1020,7 @@
           : '<p class="muted ck-sm">新加坡看门狗上报后，全量守护服务与未来新站点将自动出现在此处供一键认领。</p>';
 
         bodyHtml =
+          renderRescueGasBox(false) +
           '<div class="ck-box"><h3 class="ck-box-h">🚦 核心三值信号体检（OK / BREACH / UNKNOWN · 零假绿灯）</h3>' + (sigRows || '<p class="muted ck-sm">等待首次定时评估…</p>') + '</div>' +
           '<div class="ck-box"><h3 class="ck-box-h">🛰️ 自动发现资产清单（' + (s.assets || []).length + ' 项）</h3>' + assetRows + '</div>' +
           '<div class="ck-box"><h3 class="ck-box-h">📂 全站 23 个子后台快捷入口</h3>' + hubSectionsHtml() + '</div>';
@@ -969,6 +1029,15 @@
       A.app.innerHTML = '<section class="card ops ck-shell" data-nolang="1">' + headBar + bodyHtml + '</section>';
 
       // 绑定所有事件（严格无内联事件，100% CSP 合规）
+      A.app.querySelectorAll("[data-ck-copy]").forEach(function (b) {
+        b.onclick = function (ev) {
+          if (ev) ev.stopPropagation();
+          var txt = b.getAttribute("data-ck-copy") || "";
+          if (!txt) return;
+          if (A.copyText) A.copyText(txt, b);
+          else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { b.textContent = "已复制"; setTimeout(function () { b.textContent = "复制地址"; }, 1200); });
+        };
+      });
       A.app.querySelectorAll("[data-ck-tab]").forEach(function (b) {
         b.onclick = function () { curTab = b.getAttribute("data-ck-tab"); state.notice = ""; renderApp(); };
       });
