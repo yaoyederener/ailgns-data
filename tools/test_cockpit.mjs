@@ -23,7 +23,21 @@ import {
   randomNonceHex,
   isAllowedCockpitHost,
   isAllowedCockpitOrigin,
+  sha256Hex,
+  verifyCockpitAdminKey,
+  issueCockpitSessionCookie,
+  clearCockpitSessionCookie,
+  verifyCockpitSessionCookie,
+  verifyCockpitHumanAuth,
+  normalizeClientIpBucket,
+  reserveLoginAttempt,
+  clearLoginFailures,
+  LOGIN_RL_MAX_PER_IP,
+  LOGIN_RL_MAX_GLOBAL,
+  LOGIN_RL_WINDOW_SEC,
 } from "../lib/cockpit-auth.js";
+import { onRequestGet as cockpitGet, onRequestPost as cockpitPost } from "../functions/api/cockpit.js";
+import { onRequestGet as enterGet } from "../functions/cockpit/enter.js";
 
 const NOW = Date.UTC(2026, 11, 28, 3, 50, 0); // 2026-12-28 11:50:00 北京时间
 
@@ -1465,4 +1479,172 @@ test("回放 16：真实 ops.js 前端持久化生命周期（损坏存储阻断
     assert.ok(Math.abs(sentCal[1].opCreatedAtMs - realServerNow) < 5000);
     assert.equal(ssCal.getItem(SLOT_KEY), null);
   }
+});
+
+test("回放 17：作战台专属 Key 鉴权、__Host-ck_sess 会话 Cookie、轮换即刻失效、原子防爆破与 /cockpit/enter 跳转", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const rawDb = new DatabaseSync(":memory:");
+  rawDb.exec(`
+    CREATE TABLE ck_nonce (scope TEXT NOT NULL, nonce TEXT NOT NULL, expires_at INTEGER NOT NULL, PRIMARY KEY (scope, nonce));
+    CREATE TABLE ck_event (seq INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT NOT NULL, type TEXT NOT NULL, ref_id TEXT NOT NULL DEFAULT '', from_state TEXT NOT NULL DEFAULT '', to_state TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', data_json TEXT NOT NULL DEFAULT '{}');
+    CREATE TABLE ck_meta (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE TABLE ck_product (id TEXT PRIMARY KEY, name TEXT NOT NULL, icon TEXT NOT NULL DEFAULT '📦', tier TEXT NOT NULL, impact INTEGER NOT NULL DEFAULT 60, revenue_key TEXT NOT NULL DEFAULT '', stage TEXT NOT NULL DEFAULT 'live', launch_at INTEGER NOT NULL DEFAULT 0, review_by INTEGER NOT NULL DEFAULT 0, admin_route TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, updated_at INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE ck_signal (id TEXT PRIMARY KEY, product_id TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, reason_code TEXT NOT NULL DEFAULT '', count_val INTEGER NOT NULL DEFAULT 0, amount_str TEXT NOT NULL DEFAULT '0', need_str TEXT NOT NULL DEFAULT '0', observed_at INTEGER NOT NULL DEFAULT 0, ttl_sec INTEGER NOT NULL DEFAULT 180, heartbeat_at INTEGER NOT NULL DEFAULT 0, episode INTEGER NOT NULL DEFAULT 0, breach_streak INTEGER NOT NULL DEFAULT 0, ok_streak INTEGER NOT NULL DEFAULT 0, acked_episode INTEGER NOT NULL DEFAULT 0, acked_at INTEGER NOT NULL DEFAULT 0, mode TEXT NOT NULL DEFAULT 'shadow', shadow_ok_days INTEGER NOT NULL DEFAULT 0, shadow_batches INTEGER NOT NULL DEFAULT 0, detail_json TEXT NOT NULL DEFAULT '{}', evaluated_at INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE ck_step (id TEXT PRIMARY KEY, plan_date TEXT NOT NULL DEFAULT '', slot INTEGER NOT NULL DEFAULT 0, lane TEXT NOT NULL, product_id TEXT NOT NULL, signal_id TEXT, episode INTEGER NOT NULL DEFAULT 0, title TEXT NOT NULL, action_hint TEXT NOT NULL DEFAULT '', admin_route TEXT NOT NULL DEFAULT '', verify_mode TEXT NOT NULL DEFAULT 'shadow', owes_user INTEGER NOT NULL DEFAULT 0, deadline_at INTEGER NOT NULL DEFAULT 0, target_json TEXT NOT NULL DEFAULT '{}', score REAL NOT NULL DEFAULT 0, score_json TEXT NOT NULL DEFAULT '{}', evidence_json TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'open', snooze_until INTEGER NOT NULL DEFAULT 0, snooze_count INTEGER NOT NULL DEFAULT 0, ver INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, done_at INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE ck_backlog (id TEXT PRIMARY KEY, legacy_id TEXT UNIQUE, product_id TEXT NOT NULL, title TEXT NOT NULL, action_hint TEXT NOT NULL DEFAULT '', deadline_at INTEGER NOT NULL DEFAULT 0, lane TEXT NOT NULL DEFAULT 'strategic', status TEXT NOT NULL DEFAULT 'queued', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE TABLE ck_asset (id TEXT PRIMARY KEY, source TEXT NOT NULL, native_id TEXT NOT NULL, kind INTEGER NOT NULL, product_id TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'unclaimed', miss_count INTEGER NOT NULL DEFAULT 0, last_seen_at INTEGER NOT NULL DEFAULT 0, meta_json TEXT NOT NULL DEFAULT '{}', last_eval_at INTEGER NOT NULL DEFAULT 0, UNIQUE(source, native_id));
+  `);
+  const wrapStmt = (sql, params = []) => ({
+    bind(...args) { return wrapStmt(sql, args); },
+    async run() {
+      const r = rawDb.prepare(sql).run(...params);
+      return { success: true, meta: { changes: Number(r.changes || 0) } };
+    },
+    async first() { return rawDb.prepare(sql).get(...params) || null; },
+    async all() { return { results: rawDb.prepare(sql).all(...params) }; },
+  });
+  let txChain = Promise.resolve();
+  const db = {
+    prepare(sql) { return wrapStmt(sql); },
+    batch(stmts) {
+      const runTx = async () => {
+        rawDb.exec("BEGIN IMMEDIATE");
+        try {
+          const out = [];
+          for (const s of stmts) out.push(await s.run());
+          rawDb.exec("COMMIT");
+          return out;
+        } catch (e) { rawDb.exec("ROLLBACK"); throw e; }
+      };
+      const p = txChain.then(runTx, runTx);
+      txChain = p.catch(() => {});
+      return p;
+    },
+  };
+
+  const goodKey = "ck_test_high_entropy_key_0123456789abcdef";
+  const goodHash = await sha256Hex(goodKey);
+  const sessSecret = "s".repeat(48);
+  const env = {
+    COCKPIT_DB: db,
+    COCKPIT_ADMIN_KEY_SHA256: goodHash,
+    COCKPIT_SESSION_SECRET: sessSecret,
+    COCKPIT_OWNER_EMAIL: "boss@ailgns.dev",
+    FEEDBACK_KEY: "legacy_feedback_key_must_never_work_123456",
+  };
+
+  // 1) 专属 Key 校验：正确 Key 通过；错误 Key、空/短 Key、FEEDBACK_KEY 一律拒绝
+  assert.equal((await verifyCockpitAdminKey(goodKey, env)).ok, true);
+  assert.equal((await verifyCockpitAdminKey("wrong_key_0123456789abcdef", env)).ok, false);
+  assert.equal((await verifyCockpitAdminKey(env.FEEDBACK_KEY, env)).ok, false);
+  assert.equal((await verifyCockpitAdminKey("short", env)).ok, false);
+  assert.equal((await verifyCockpitAdminKey(goodKey, {})).ok, false);
+
+  // 2) __Host-ck_sess Cookie 签发、验签、篡改拦截、过期拦截、轮换即刻失效
+  const nowSec = Math.floor(Date.now() / 1000);
+  const issued = await issueCockpitSessionCookie(env, nowSec);
+  assert.match(issued.cookie, /^__Host-ck_sess=[^;]+; Path=\/; HttpOnly; Secure; SameSite=Strict; Max-Age=2592000$/);
+  const cookiePair = issued.cookie.split(";")[0];
+  const reqWithCookie = new Request("https://ailgns.dev/api/cockpit", { headers: { cookie: cookiePair } });
+  const vOk = await verifyCockpitSessionCookie(reqWithCookie, env, nowSec + 10);
+  assert.equal(vOk.ok, true);
+  assert.equal(vOk.email, "boss@ailgns.dev");
+
+  // 篡改签名或载荷一律失败
+  const tamperedCookie = cookiePair.slice(0, -1) + (cookiePair.endsWith("a") ? "b" : "a");
+  assert.equal((await verifyCockpitSessionCookie(new Request("https://ailgns.dev/api/cockpit", { headers: { cookie: tamperedCookie } }), env, nowSec + 10)).ok, false);
+  // 过期失败
+  assert.equal((await verifyCockpitSessionCookie(reqWithCookie, env, nowSec + 30 * 86400 + 1)).ok, false);
+  // 轮换 COCKPIT_ADMIN_KEY_SHA256 或 COCKPIT_SESSION_SECRET 立即失效全部旧会话
+  const envRotKey = Object.assign({}, env, { COCKPIT_ADMIN_KEY_SHA256: await sha256Hex("ck_rotated_brand_new_key_0123456789abcdef") });
+  assert.equal((await verifyCockpitSessionCookie(reqWithCookie, envRotKey, nowSec + 10)).ok, false);
+  const envRotSess = Object.assign({}, env, { COCKPIT_SESSION_SECRET: "x".repeat(48) });
+  assert.equal((await verifyCockpitSessionCookie(reqWithCookie, envRotSess, nowSec + 10)).ok, false);
+  // 拒绝旧 Cloudflare Access Cookie 绕过
+  assert.equal((await verifyCockpitHumanAuth(new Request("https://ailgns.dev/api/cockpit", { headers: { cookie: "CF_Authorization=a.b.c" } }), env, nowSec)).ok, false);
+
+  // 3) POST /api/cockpit login & logout 端到端 + 域名/Origin/Content-Type/UTF-8 64KiB/action 类型强锁
+  const postLogin = (bodyObj, headers = {}) => cockpitPost({
+    request: new Request("https://ailgns.dev/api/cockpit", {
+      method: "POST",
+      headers: Object.assign({ origin: "https://ailgns.dev", "content-type": "application/json", "cf-connecting-ip": "1.2.3.4" }, headers),
+      body: typeof bodyObj === "string" ? bodyObj : JSON.stringify(bodyObj),
+    }),
+    env,
+  });
+  // 非法 Origin / 非 JSON / 非字符串 action / 数组 action / 含中文超 64KiB UTF-8 请求体一律严格拦截
+  assert.equal((await postLogin({ action: "login", key: goodKey }, { origin: "https://evil.com" })).status, 403);
+  assert.equal((await postLogin({ action: "login", key: goodKey }, { "content-type": "text/plain" })).status, 415);
+  assert.equal((await postLogin({ action: ["login"], key: goodKey })).status, 400);
+  assert.equal((await postLogin({ action: { toString: null }, key: goodKey })).status, 400);
+  assert.equal((await postLogin({ action: "login", key: "short" })).status, 400); // 非法短 Key 直接 400，不写 D1
+  const bigUtf8Json = JSON.stringify({ action: "login", key: goodKey, pad: "中".repeat(25000) }); // ~75KB UTF-8 (<64K UTF-16 chars!)
+  assert.ok(bigUtf8Json.length < 65536 && Buffer.byteLength(bigUtf8Json, "utf8") > 65536);
+  assert.equal((await postLogin(bigUtf8Json)).status, 413);
+
+  // IPv6 /64 归一化：同一 /64 不同主机位归入同一桶，防轮换绕过
+  assert.equal(normalizeClientIpBucket("2001:db8:0:1::1"), normalizeClientIpBucket("2001:0db8:0000:0001:abcd::9999"));
+  assert.equal(normalizeClientIpBucket("::ffff:1.2.3.4"), "1.2.3.4");
+
+  // 单 IP 连续 8 次错 Key 均 401，第 9 次（及同一 IPv6 /64 换后缀）触发 429！
+  for (let i = 0; i < LOGIN_RL_MAX_PER_IP; i++) {
+    const r = await postLogin({ action: "login", key: "wrong_attempt_key_1234567890_" + i }, { "cf-connecting-ip": "2001:db8:0:1::" + (i + 1).toString(16) });
+    assert.equal(r.status, 401);
+  }
+  const r429 = await postLogin({ action: "login", key: goodKey }, { "cf-connecting-ip": "2001:db8:0:1::ffff" });
+  assert.equal(r429.status, 429);
+  assert.equal(r429.headers.get("retry-after"), String(LOGIN_RL_WINDOW_SEC));
+
+  // R2-1 核心回归：额外 5 个 IP 各刷满 8 次错 Key 占满全站 40 次计数后，新 IP 站长提交正确 Key 必须仍返回 200！且全局 login_failed 审计不超过 40 条！
+  for (let ipIdx = 1; ipIdx <= 5; ipIdx++) {
+    for (let j = 0; j < LOGIN_RL_MAX_PER_IP; j++) {
+      const r = await postLogin({ action: "login", key: "wrong_distributed_key_0123456_" + ipIdx + "_" + j }, { "cf-connecting-ip": `10.0.${ipIdx}.1` });
+      assert.equal(r.status, 401);
+    }
+  }
+  const failEvents = rawDb.prepare("SELECT COUNT(*) AS c FROM ck_event WHERE type = 'login_failed'").get();
+  assert.ok(Number(failEvents.c) <= LOGIN_RL_MAX_GLOBAL, `login_failed audit capped at ${LOGIN_RL_MAX_GLOBAL}, got ${failEvents.c}`);
+
+  // 站长从干净 IP 登录必须成功拿 200 + Set-Cookie，且拿 Cookie 调 GET /api/cockpit 返回 200
+  const rOk = await postLogin({ action: "login", key: goodKey }, { "cf-connecting-ip": "9.8.7.6" });
+  assert.equal(rOk.status, 200);
+  const sc = rOk.headers.get("set-cookie") || "";
+  assert.match(sc, /^__Host-ck_sess=/);
+  const cookieHeader = sc.split(";")[0];
+  const gOk = await cockpitGet({
+    request: new Request("https://ailgns.dev/api/cockpit", { headers: { cookie: cookieHeader } }),
+    env,
+  });
+  assert.equal(gOk.status, 200);
+  const gJson = await gOk.json();
+  assert.equal(gJson.ok, true);
+  assert.equal(gJson.ownerEmail, "boss@ailgns.dev");
+
+  // 服务端 logout 必须吊销 jti：退出后再重放原 Cookie 必须返回 401（session_revoked）！
+  const rOut = await postLogin({ action: "logout" }, { "cf-connecting-ip": "9.8.7.6", cookie: cookieHeader });
+  assert.equal(rOut.status, 200);
+  assert.equal(rOut.headers.get("set-cookie"), clearCockpitSessionCookie());
+  const gRevoked = await cockpitGet({
+    request: new Request("https://ailgns.dev/api/cockpit", { headers: { cookie: cookieHeader } }),
+    env,
+  });
+  assert.equal(gRevoked.status, 401);
+
+  // 4) 同一 scope 并发突发（12 并发）+ 同 scope 窗口过期后恢复验证
+  const burstScope = "login_fail:burst_same_scope";
+  const burstRes = await Promise.all(Array.from({ length: 12 }, () => reserveLoginAttempt(db, burstScope, nowSec)));
+  assert.equal(burstRes.filter((x) => x.ok).length, LOGIN_RL_MAX_PER_IP);
+  assert.equal(burstRes.filter((x) => !x.ok).length, 4);
+  const stillBlocked = await reserveLoginAttempt(db, burstScope, nowSec + LOGIN_RL_WINDOW_SEC - 1);
+  assert.equal(stillBlocked.ok, false);
+  const recovered = await reserveLoginAttempt(db, burstScope, nowSec + LOGIN_RL_WINDOW_SEC + 1);
+  assert.equal(recovered.ok, true);
+  await clearLoginFailures(db, burstScope, recovered.attemptNonce, "boss@ailgns.dev", "ip:test", nowSec + LOGIN_RL_WINDOW_SEC + 1);
+
+  // 5) /cockpit/enter 仅放行主域并 302 跳转至 /#/admin
+  const eOk = await enterGet({ request: new Request("https://ailgns.dev/cockpit/enter") });
+  assert.equal(eOk.status, 302);
+  assert.equal(eOk.headers.get("location"), "https://ailgns.dev/#/admin");
+  const eBad = await enterGet({ request: new Request("https://ailgns-data.pages.dev/cockpit/enter") });
+  assert.equal(eBad.status, 403);
 });

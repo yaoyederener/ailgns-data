@@ -402,8 +402,8 @@
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload || {})
       }).then(function (r) {
-        if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403) {
-          return { ok: false, authRequired: true, _httpStatus: r.status || 401, _jsonValid: false, error: "登录会话已过期，请重新安全登录" };
+        if (r.type === "opaqueredirect" || r.status === 401) {
+          return { ok: false, authRequired: true, _httpStatus: r.status || 401, _jsonValid: false, error: "登录会话已过期，请重新输入作战台专属 Key" };
         }
         return r.json().then(function (j) {
           if (j && typeof j === "object" && !Array.isArray(j)) {
@@ -416,17 +416,107 @@
       });
     };
 
+    var isAllowedPrimaryHost = function () {
+      try {
+        var h = String((location && location.hostname) || "").toLowerCase();
+        // 单元测试沙箱无 hostname 时放行，真实浏览器严格锁定主域名，绝不在镜像域/pages.dev 渲染主 Key 输入框
+        if (!h) return true;
+        return h === "ailgns.dev" || h === "www.ailgns.dev";
+      } catch (e) {
+        return false;
+      }
+    };
+
+    var renderWrongHost = function (msg) {
+      if (!A.isCurrent(rid)) return;
+      A.app.innerHTML =
+        '<section class="card ops ck-shell" data-nolang="1">' +
+          '<div class="ck-login-box">' +
+            '<div class="ck-login-ic">🛡️</div>' +
+            '<h2>请通过官方主域名访问作战台</h2>' +
+            '<p class="muted">' + esc(msg || "为保护专属 Key 安全，作战台仅允许在官方主域名 https://ailgns.dev 登录，禁止在镜像域或预览域输入口令。") + '</p>' +
+            '<a href="https://ailgns.dev/#/admin" class="ck-btn pri ck-login-go">🔗 前往 https://ailgns.dev/#/admin</a>' +
+          '</div>' +
+        '</section>';
+    };
+
+    var renderLoadError = function (msg) {
+      if (!A.isCurrent(rid)) return;
+      A.app.innerHTML =
+        '<section class="card ops ck-shell" data-nolang="1">' +
+          '<div class="ck-login-box">' +
+            '<div class="ck-login-ic">⚠️</div>' +
+            '<h2>作战台数据读取失败</h2>' +
+            '<p class="muted">' + esc(msg || "网络波动，未能读取最新快照（无需重新登录）。") + '</p>' +
+            '<button type="button" class="ck-btn pri ck-login-go" id="ck-retry-load">🔄 重新加载</button>' +
+          '</div>' +
+        '</section>';
+      var retryBtn = document.getElementById("ck-retry-load");
+      if (retryBtn) retryBtn.onclick = function () { retryBtn.disabled = true; loadSnapshot(); };
+    };
+
     var renderNeedLogin = function (msg) {
+      if (!A.isCurrent(rid)) return;
+      if (!isAllowedPrimaryHost()) { renderWrongHost(""); return; }
       A.app.innerHTML =
         '<section class="card ops ck-shell" data-nolang="1">' +
           '<div class="ck-login-box">' +
             '<div class="ck-login-ic">🧭</div>' +
             '<h2>AiLGNS 站长每日一步步作战台</h2>' +
-            '<p class="muted">' + esc(msg || "采用 Cloudflare 零信任认证（30 天免重复登录），只读监控全站资金与每日 5 步待办。") + '</p>' +
-            '<a href="/cockpit/enter" class="ck-btn pri ck-login-go">🔐 Cloudflare 安全登录（FaceID / 邮箱验证码）</a>' +
+            '<p class="muted">输入作战台专属 Key（已保存至 1Password），一次登录 30 天免输，无需邮箱验证码。</p>' +
+            (msg ? '<p class="ck-login-err" id="ck-login-err">' + esc(msg) + '</p>' : '<p class="ck-login-err" id="ck-login-err" hidden></p>') +
+            '<form id="ck-login-form" class="ck-login-form" method="post" autocomplete="on">' +
+              '<input type="text" name="username" value="ailgns-cockpit" autocomplete="username" tabindex="-1" aria-hidden="true" hidden>' +
+              '<input id="ck-key-in" class="ck-login-in" type="password" name="password" placeholder="粘贴或自动填充作战台专属 Key" autocomplete="current-password" required>' +
+              '<button type="submit" class="ck-btn pri ck-login-go" id="ck-key-go">🔐 验证专属 Key 进入作战台</button>' +
+            '</form>' +
             '<details class="ck-legacy-fold"><summary>📂 直接查看 23 个子后台快捷入口</summary><div class="ck-legacy-hub">' + hubSectionsHtml() + '</div></details>' +
           '</div>' +
         '</section>';
+      var form = document.getElementById("ck-login-form");
+      var inp = document.getElementById("ck-key-in");
+      var btn = document.getElementById("ck-key-go");
+      var errEl = document.getElementById("ck-login-err");
+      if (form && inp && btn) {
+        form.onsubmit = function (ev) {
+          ev.preventDefault();
+          var v = String(inp.value || "").trim();
+          if (!v) return;
+          btn.disabled = true;
+          btn.textContent = "验证中…";
+          if (errEl) { errEl.textContent = ""; errEl.hidden = true; }
+          fetch("/api/cockpit", {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ action: "login", key: v })
+          }).then(function (r) {
+            return r.json().then(function (j) { return { status: r.status, j: j }; }, function () { return { status: r.status, j: null }; });
+          }).then(function (res) {
+            if (!A.isCurrent(rid)) return;
+            if (res && res.status === 200 && res.j && res.j.ok) {
+              inp.value = "";
+              snapReqSeq++;
+              loadSnapshot();
+              return;
+            }
+            if (res && res.status === 403) {
+              renderWrongHost(res.j && res.j.error ? String(res.j.error) : "");
+              return;
+            }
+            btn.disabled = false;
+            btn.textContent = "🔐 验证专属 Key 进入作战台";
+            var em = (res && res.j && res.j.error) ? String(res.j.error) : "验证失败，请核对专属 Key 后重试";
+            if (errEl) { errEl.textContent = em; errEl.hidden = false; }
+          }, function () {
+            if (!A.isCurrent(rid)) return;
+            btn.disabled = false;
+            btn.textContent = "🔐 验证专属 Key 进入作战台";
+            if (errEl) { errEl.textContent = "网络波动，请稍后重试"; errEl.hidden = false; }
+          });
+        };
+      }
     };
 
     var state = { snap: null, notice: "", pendingAssetOps: {}, inflightAssetOps: {}, inflightByAsset: {}, clockAnchorServerMs: null, clockAnchorMonoMs: null };
@@ -680,6 +770,7 @@
             '<span class="ck-dot ' + (tickOk ? "ok" : "warn") + '">云端 ' + esc(fmtAgeSec(s.tickAgeSec)) + '</span>' +
             '<span class="ck-dot ' + (sgOk ? "ok" : "warn") + '">新加坡 ' + esc(fmtAgeSec(s.sgAgeSec)) + '</span>' +
             '<button type="button" class="ck-mini-btn" id="ck-ref-now">🔄 刷新</button>' +
+            '<button type="button" class="ck-mini-btn" id="ck-logout-btn">🚪 退出</button>' +
           '</div>' +
         '</div>' +
         '<div class="ck-tabs" role="tablist">' +
@@ -885,8 +976,33 @@
       if (refBtn) refBtn.onclick = function () {
         refBtn.disabled = true; refBtn.textContent = "刷新中…";
         postCockpit({ action: "refresh_now" }).then(function (r) {
+          if (!A.isCurrent(rid)) return;
+          if (r && r.authRequired) { renderNeedLogin(r.error); return; }
           state.notice = r && r.ok ? "✅ 已完成最新实时巡检" : ("⚠️ " + (r && r.error ? r.error : "刷新失败"));
           loadSnapshot();
+        });
+      };
+      var outBtn = document.getElementById("ck-logout-btn");
+      if (outBtn) outBtn.onclick = function () {
+        outBtn.disabled = true;
+        snapReqSeq++;
+        postCockpit({ action: "logout" }).then(function (r) {
+          if (!A.isCurrent(rid)) return;
+          if (r && (r.ok || r.authRequired)) {
+            snapReqSeq++;
+            state.snap = null;
+            state.notice = "";
+            renderNeedLogin("已安全退出当前设备登录（服务端令牌已吊销）。");
+          } else {
+            outBtn.disabled = false;
+            state.notice = "⚠️ 退出请求未确认，请重试以确保清除会话";
+            renderApp();
+          }
+        }, function () {
+          if (!A.isCurrent(rid)) return;
+          outBtn.disabled = false;
+          state.notice = "⚠️ 网络波动，退出未确认，请重试";
+          renderApp();
         });
       };
       var frzBtn = document.getElementById("ck-freeze-btn");
@@ -1041,6 +1157,9 @@
             state.notice = "⚠️ " + (r.error || failLabel) + (clrErr.ok ? "" : ("（" + clrErr.error + "）"));
             if ((r._httpStatus === 409 || r.expired || r.versionConflict) && !r.versionCorrupt && !r.versionExhausted) loadSnapshot();
             else renderApp();
+          } else if (r && r.authRequired) {
+            if (!A.isCurrent(rid)) return;
+            renderNeedLogin(r.error || "登录会话已过期，请重新输入作战台专属 Key");
           } else {
             if (!A.isCurrent(rid)) return;
             state.notice = "⚠️ " + ((r && r.error) || failLabel) + "（已保留幂等凭证，点击可安全重试）";
@@ -1070,31 +1189,44 @@
 
     var snapReqSeq = 0;
     var loadSnapshot = function () {
+      if (!isAllowedPrimaryHost()) { renderWrongHost(""); return; }
       var mySeq = ++snapReqSeq;
       fetch("/api/cockpit?_t=" + Date.now(), { credentials: "same-origin", cache: "no-store", redirect: "manual" })
         .then(function (r) {
           if (!A.isCurrent(rid) || mySeq !== snapReqSeq) return null;
-          if (r.type === "opaqueredirect" || r.status === 401 || r.status === 403) {
-            renderNeedLogin("请先通过 Cloudflare 零信任安全登录，再查看今日 5 步作战台。");
+          if (r.type === "opaqueredirect" || r.status === 401) {
+            renderNeedLogin("");
             return null;
           }
-          return r.json();
+          if (r.status === 403) {
+            return r.json().then(function (j) {
+              if (!A.isCurrent(rid) || mySeq !== snapReqSeq) return null;
+              renderWrongHost((j && j.error) ? String(j.error) : "");
+              return null;
+            }, function () {
+              if (A.isCurrent(rid) && mySeq === snapReqSeq) renderWrongHost("");
+              return null;
+            });
+          }
+          return r.json().then(function (j) { return { status: r.status, j: j }; }, function () { return { status: r.status, j: null }; });
         })
-        .then(function (j) {
-          if (!j || !A.isCurrent(rid) || mySeq !== snapReqSeq) return;
-          if (!j.ok) {
-            if (j.authRequired) return renderNeedLogin(j.error);
-            renderNeedLogin(j.error || "作战台快照读取异常");
+        .then(function (res) {
+          if (!res || !A.isCurrent(rid) || mySeq !== snapReqSeq) return;
+          var j = res.j;
+          if (!j || !j.ok) {
+            if (j && j.authRequired) return renderNeedLogin("");
+            renderLoadError((j && j.error) ? String(j.error) : ("作战台快照读取异常（HTTP " + String(res.status || 0) + "）"));
             return;
           }
           state.snap = j;
           syncServerClock(j.serverNowMs);
           renderApp();
         }, function () {
-          if (A.isCurrent(rid) && mySeq === snapReqSeq) renderNeedLogin("当前环境尚未登录 Cloudflare Access，请点击下方按钮安全进入。");
+          if (A.isCurrent(rid) && mySeq === snapReqSeq) renderLoadError("网络波动，未能读取作战台快照，请点击重试。");
         });
     };
 
+    if (!isAllowedPrimaryHost()) { renderWrongHost(""); return; }
     A.app.innerHTML = '<section class="card ops ck-shell" data-nolang="1"><p class="muted">⏳ 正在加载站长每日作战台…</p></section>';
     loadSnapshot();
   };

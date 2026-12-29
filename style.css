@@ -28083,7 +28083,11 @@ html.night .zd-login { background: #201D30; color: #F6F4FF; border-color: #38344
 .ck-debt-bar { padding: 10px 14px; border-radius: 12px; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; font-size: 13px; font-weight: 600; }
 .ck-done-card, .ck-empty-card, .ck-login-box { text-align: center; padding: 28px 18px; border-radius: 18px; background: linear-gradient(180deg, #ffffff, #f8f7ff); border: 1px solid rgba(99,102,241,.16); margin-bottom: 14px; }
 .ck-done-ic, .ck-login-ic { font-size: 40px; margin-bottom: 8px; }
-.ck-login-go { margin: 14px 0 18px; }
+.ck-login-form { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 380px; margin: 14px auto 16px; }
+.ck-login-in { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(99,102,241,.28); background: #fff; font-size: 16px; color: #0f172a; box-sizing: border-box; }
+.ck-login-in:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.16); }
+.ck-login-err { color: #b91c1c; background: #fee2e2; border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; max-width: 380px; margin: 10px auto 0; }
+.ck-login-go { width: 100%; min-height: 44px; margin: 0; }
 .ck-legacy-fold { margin-top: 14px; text-align: left; }
 .ck-legacy-fold summary { cursor: pointer; font-weight: 700; color: #4338ca; padding: 8px 0; }
 .ck-box { padding: 14px; border-radius: 16px; background: #fff; border: 1px solid rgba(15,23,42,.08); margin-bottom: 14px; }

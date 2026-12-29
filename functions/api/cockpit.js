@@ -1,15 +1,91 @@
 // 🧭 AiLGNS 站长每日一步步作战台主 API（/api/cockpit）
-import { isAllowedCockpitHost, isAllowedCockpitOrigin, verifyAccessJwt, jsonNoStore } from "../../lib/cockpit-auth.js";
+import {
+  isAllowedCockpitHost,
+  isAllowedCockpitOrigin,
+  isCockpitKeyAuthConfigured,
+  verifyCockpitAdminKey,
+  issueCockpitSessionCookie,
+  clearCockpitSessionCookie,
+  hasCockpitSessionCookie,
+  revokeCockpitSession,
+  verifyCockpitHumanAuth,
+  loginIpScope,
+  reserveLoginAttempt,
+  recordLoginFailureAudit,
+  clearLoginFailures,
+  jsonNoStore,
+} from "../../lib/cockpit-auth.js";
 import { loadCockpitSnapshot, updateProductTierChecked, ensureDailyPlanFrozen, setMeta, getMetaMap, claimAssetAtomic } from "../../lib/cockpit-db.js";
 import { applyReadFreshness, isStepTargetSatisfied, isTerminalStepStatus, planDateBj, DEFAULT_REVENUE_K_USD } from "../../lib/cockpit-core.js";
 import { TODO } from "../../lib/todo.js";
 
+const MAX_POST_BYTES = 65536;
+
+function isJsonContentType(request) {
+  const ct = String(request.headers.get("content-type") || "").toLowerCase();
+  return ct === "application/json" || ct.startsWith("application/json;");
+}
+
+// 严格按 UTF-8 真实字节流式上限读取请求体：先预检 Content-Length，再边读边累计 Uint8Array.byteLength，超 64 KiB 立即中断并返回 413
+async function readBoundedUtf8Body(request, maxBytes = MAX_POST_BYTES) {
+  const clRaw = String(request.headers.get("content-length") || "").trim();
+  if (clRaw) {
+    if (!/^\d+$/.test(clRaw)) return { ok: false, status: 400, error: "Content-Length 非法" };
+    if (Number(clRaw) > maxBytes) return { ok: false, status: 413, error: "请求体过大" };
+  }
+  if (request.body && typeof request.body.getReader === "function") {
+    const reader = request.body.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        const val = part.value instanceof Uint8Array ? part.value : new Uint8Array(part.value);
+        total += val.byteLength;
+        if (total > maxBytes) {
+          try { await reader.cancel(); } catch (e) {}
+          return { ok: false, status: 413, error: "请求体过大" };
+        }
+        chunks.push(val);
+      }
+    } catch (e) {
+      return { ok: false, status: 400, error: "请求体读取失败" };
+    }
+    const merged = new Uint8Array(total);
+    let off = 0;
+    for (const c of chunks) { merged.set(c, off); off += c.byteLength; }
+    try {
+      return { ok: true, text: new TextDecoder("utf-8", { fatal: true }).decode(merged) };
+    } catch (e) {
+      return { ok: false, status: 400, error: "请求体非合法 UTF-8 编码" };
+    }
+  }
+  try {
+    const ab = await request.arrayBuffer();
+    if (ab.byteLength > maxBytes) return { ok: false, status: 413, error: "请求体过大" };
+    return { ok: true, text: new TextDecoder("utf-8", { fatal: true }).decode(new Uint8Array(ab)) };
+  } catch (e) {
+    return { ok: false, status: 400, error: "请求体读取失败" };
+  }
+}
+
 async function requireCockpitAuth(request, env, needOrigin = false) {
   if (!isAllowedCockpitHost(request)) return { ok: false, resp: jsonNoStore({ ok: false, error: "请通过官方主域名 https://ailgns.dev 访问作战台" }, 403) };
   if (needOrigin && !isAllowedCockpitOrigin(request)) return { ok: false, resp: jsonNoStore({ ok: false, error: "非法请求来源（Origin 校验失败）" }, 403) };
-  const auth = await verifyAccessJwt(request, env);
-  if (!auth.ok) return { ok: false, resp: jsonNoStore({ ok: false, authRequired: true, loginUrl: "/cockpit/enter", error: "请先完成 Cloudflare Access 站长身份验证", reason: auth.reason }, 401) };
   if (!env || !env.COCKPIT_DB) return { ok: false, resp: jsonNoStore({ ok: false, error: "COCKPIT_DB 未绑定" }, 503) };
+  const auth = await verifyCockpitHumanAuth(request, env);
+  if (!auth.ok) {
+    const extra = hasCockpitSessionCookie(request) ? { "set-cookie": clearCockpitSessionCookie() } : {};
+    return {
+      ok: false,
+      resp: jsonNoStore(
+        { ok: false, authRequired: true, error: "请输入作战台专属 Key 登录", reason: auth.reason },
+        401,
+        extra
+      ),
+    };
+  }
   return { ok: true, auth };
 }
 
@@ -23,13 +99,69 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  if (!isAllowedCockpitHost(request)) return jsonNoStore({ ok: false, error: "请通过官方主域名 https://ailgns.dev 访问作战台" }, 403);
+  if (!isAllowedCockpitOrigin(request)) return jsonNoStore({ ok: false, error: "非法请求来源（Origin 校验失败）" }, 403);
+  if (!isJsonContentType(request)) return jsonNoStore({ ok: false, error: "仅接受 application/json 请求" }, 415);
+  if (!env || !env.COCKPIT_DB) return jsonNoStore({ ok: false, error: "COCKPIT_DB 未绑定" }, 503);
+
+  const readRes = await readBoundedUtf8Body(request, MAX_POST_BYTES);
+  if (!readRes.ok) return jsonNoStore({ ok: false, error: readRes.error }, readRes.status);
+  let body;
+  try { body = JSON.parse(readRes.text); } catch (e) { return jsonNoStore({ ok: false, error: "请求体非合法 JSON" }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return jsonNoStore({ ok: false, error: "请求参数为空" }, 400);
+  if (typeof body.action !== "string" || !body.action.trim()) return jsonNoStore({ ok: false, error: "请求动作参数无效" }, 400);
+
+  const action = body.action.trim();
+  const db = env.COCKPIT_DB;
+
+  if (action === "logout") {
+    const curAuth = await verifyCockpitHumanAuth(request, env);
+    if (curAuth.ok && curAuth.jti) {
+      try { await revokeCockpitSession(db, curAuth.jti, curAuth.exp); } catch (e) {}
+    }
+    return jsonNoStore({ ok: true, loggedOut: true }, 200, { "set-cookie": clearCockpitSessionCookie() });
+  }
+
+  if (action === "login") {
+    if (!isCockpitKeyAuthConfigured(env)) {
+      return jsonNoStore({ ok: false, error: "作战台专属 Key 尚未在服务端配置完成，请稍后重试" }, 503);
+    }
+    const keyTrimmed = typeof body.key === "string" ? body.key.trim() : "";
+    if (keyTrimmed.length < 16 || keyTrimmed.length > 256) {
+      return jsonNoStore({ ok: false, authRequired: true, error: "专属 Key 格式不正确，请完整复制 1Password 中的作战台专属口令" }, 400);
+    }
+    const nowSec = Math.floor(Date.now() / 1000);
+    const { scope: ipScope, tag: ipTag } = await loginIpScope(request);
+    const rl = await reserveLoginAttempt(db, ipScope, nowSec);
+    if (!rl.ok) {
+      return jsonNoStore(
+        { ok: false, authRequired: true, error: "当前网络错误尝试次数过多，请 10 分钟后再试", retryAfterSec: rl.retryAfterSec },
+        429,
+        { "retry-after": String(rl.retryAfterSec) }
+      );
+    }
+    const vKey = await verifyCockpitAdminKey(keyTrimmed, env);
+    if (!vKey.ok) {
+      if (!rl.globalSaturated) {
+        try { await recordLoginFailureAudit(db, ipTag, nowSec); } catch (e) {}
+      }
+      return jsonNoStore(
+        { ok: false, authRequired: true, error: "专属 Key 不正确，请核对 1Password 中的作战台专属口令后重试" },
+        401
+      );
+    }
+    const issued = await issueCockpitSessionCookie(env, nowSec);
+    try { await clearLoginFailures(db, ipScope, rl.attemptNonce, issued.email, ipTag, nowSec); } catch (e) {}
+    return jsonNoStore(
+      { ok: true, loggedIn: true, ownerEmail: issued.email, exp: issued.exp },
+      200,
+      { "set-cookie": issued.cookie }
+    );
+  }
+
   const check = await requireCockpitAuth(request, env, true);
   if (!check.ok) return check.resp;
-  let body;
-  try { body = await request.json(); } catch (e) { return jsonNoStore({ ok: false, error: "请求体非合法 JSON" }, 400); }
-  if (!body || typeof body !== "object") return jsonNoStore({ ok: false, error: "请求参数为空" }, 400);
-
-  const action = String(body.action || "").trim(), db = env.COCKPIT_DB, actor = check.auth.email, nowMs = Date.now();
+  const actor = check.auth.email, nowMs = Date.now();
 
   if (action === "refresh_now") {
     const meta = await getMetaMap(db);
