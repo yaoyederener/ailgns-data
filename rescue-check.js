@@ -5,6 +5,8 @@
   var A = window.AIL;
   var ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
   var ZERO_ADDR = "0x0000000000000000000000000000000000000000";
+  var GROUP_LINK = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp";
+  var GROUP_QR_SRC = "icons/otc-group2-qr.png?v=2";
   var RAW_HEX64_RE = /(?:^|[^0-9a-fA-F])(?:0x)?[0-9a-fA-F]{64}(?![0-9a-fA-F])/;
   var WIF_KEY_RE = /\b[5KL][1-9A-HJ-NP-Za-km-z]{50,51}\b/;
   var KEYSTORE_RE = /"crypto"|"ciphertext"|"cipherparams"|"kdfparams"/i;
@@ -266,10 +268,10 @@
       var rSt = String(S.receipt.status || "pending");
       var rHead = rSt === "converted" ? "该申请已转入正式抢回建档" : (rSt === "rejected" ? "该历史申请已归档" : "已成功提交批量抢回申请");
       var rDesc = rSt === "converted"
-        ? "您的申请已完成审核并正式进入抢回队列，如需跟进请通过工单联系对接管理员。"
+        ? "您的申请已完成审核并正式进入抢回队列，如需跟进请进官方群联系群管理（加拿大客服）或通过工单反馈。"
         : (rSt === "rejected"
           ? "该条历史申请记录已归档，如情况有变请刷新页面重新诊断提交。"
-          : "我们已按预计可追回估值把您的案件排入优先审核队列，工作人员核实原主身份后会按您留下的联系方式主动对接。");
+          : "我们已按预计可追回估值把您的案件排入优先审核队列。请复制上方专属申请单号，扫描下方官方群二维码入群，添加群管理（加拿大客服）人工一对一对接。");
       actionBlockHtml =
         '<section class="rck-card rck-receipt">' +
           '<div class="rck-receipt-ic">✓</div>' +
@@ -380,13 +382,41 @@
     '</section>' + actionBlockHtml;
   }
 
+  function renderGroupCardHtml(highlight) {
+    return '<section id="rck-group-section" class="rck-card rck-group-card' + (highlight ? " is-highlight" : "") + '">' +
+      '<div class="rck-grp-qr-wrap">' +
+        '<button type="button" class="rck-grp-qr-btn" data-group aria-label="放大 Ailgns OTC2群二维码">' +
+          '<img class="rck-grp-qr-img" src="' + GROUP_QR_SRC + '" alt="Ailgns OTC2群二维码" width="160" height="160" loading="lazy">' +
+        '</button>' +
+        '<span class="rck-grp-qr-cap">DeBox 扫码 · 点击放大</span>' +
+      '</div>' +
+      '<div class="rck-grp-body">' +
+        '<div class="rck-grp-tags">' +
+          '<span class="rck-badge is-gold">🇨🇦 加拿大客服人工对接</span>' +
+          '<span class="rck-badge is-ok">DeBox 官方 · Ailgns OTC2群</span>' +
+        '</div>' +
+        '<h2 class="rck-grp-h">扫码进官方群，添加群管理一对一人工对接</h2>' +
+        '<ol class="rck-grp-steps">' +
+          '<li><span>先改名再进群：在 DeBox 把个人昵称改为「志愿者+名字」（如：志愿者+小张）再申请，否则不会通过审核。</span></li>' +
+          '<li><span>添加群管理：进群后在群成员列表认准管理员标识，主动添加群管理（加拿大客服）为好友。</span></li>' +
+          '<li><span>发单号加速对接：把本页申请单号或被盗钱包地址发给加拿大客服，核实原主后安排人工一对一跟进。</span></li>' +
+        '</ol>' +
+        '<div class="rck-btn-row rck-grp-acts">' +
+          '<a class="rck-cta rck-cta-sm rck-grp-go" href="' + GROUP_LINK + '" target="_blank" rel="noopener noreferrer">💬 手机直接打开 DeBox 加群 →</a>' +
+          '<button type="button" class="rck-btn-sec" data-group>🔍 放大保存群二维码</button>' +
+        '</div>' +
+        '<p class="rck-grp-warn">⚠️ 请务必在官方群内认准群管理标识主动添加；任何主动私聊索要私钥、助记词或 Gas 押金的均为骗子。</p>' +
+      '</div>' +
+    '</section>';
+  }
+
   function renderFooterGuideHtml(hasRes) {
     return '<section class="rck-card rck-steps-card">' +
       (hasRes ? renderTrustBarHtml() : "") +
       '<h2 class="rck-sec-h">批量抢回怎么运作？三步看懂</h2>' +
       '<div class="rck-steps-strip">' +
         '<div class="rck-step"><span class="rck-step-n">01</span><b>免费链上诊断</b><p>输入被盗地址即可查清 7702 恶意委托与锁仓估值，免连钱包、免签名。</p></div>' +
-        '<div class="rck-step"><span class="rck-step-n">02</span><b>提交安全地址排期</b><p>净估值满 500 DAI 可填全新安全地址与联系方式入队，按估值优先审核。</p></div>' +
+        '<div class="rck-step"><span class="rck-step-n">02</span><b>提交安全地址 · 加群对接</b><p>净估值满 500 DAI 可填安全地址入队，并扫码进群添加群管理（加拿大客服）人工对接。</p></div>' +
         '<div class="rck-step"><span class="rck-step-n">03</span><b>审核后启动 7702 护盾</b><p>核验原主身份后部署极速抢回，未抢回不收费，成功先扣实耗 Gas 再 70/30 自动分账。</p></div>' +
       '</div>' +
       '<div class="rck-faq">' +
@@ -409,10 +439,12 @@
   function paint() {
     if (!A.app || !A.isCurrent(S.rid)) return;
     var hasRes = !!S.diag;
+    var hasReceipt = Boolean(S.diag && S.receipt && S.receipt.victim === S.diag.victim);
     A.app.innerHTML =
       '<main class="rck-shell' + (hasRes ? " has-result" : "") + '">' +
         renderHeroHtml(hasRes) +
         renderResultHtml() +
+        renderGroupCardHtml(hasReceipt) +
         renderFooterGuideHtml(hasRes) +
       '</main>';
     syncHeaderOffset();

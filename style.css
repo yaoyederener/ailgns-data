@@ -28463,6 +28463,45 @@ html.night .zd-login { background: #201D30; color: #F6F4FF; border-color: #38344
 .rck-faq-item[open] summary::after { content: "▴"; }
 .rck-faq-item p { margin: 0 0 14px; font-size: 14px; line-height: 1.65; color: var(--rck-muted); }
 
+/* 官方群二维码与加拿大客服人工对接卡片 */
+.rck-group-card {
+  display: grid; grid-template-columns: 184px minmax(0, 1fr); gap: 22px; align-items: center;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 241, 255, 0.94) 100%);
+  border: 1px solid rgba(112, 39, 217, 0.22);
+}
+.rck-group-card.is-highlight {
+  border-color: rgba(16, 185, 129, 0.55);
+  box-shadow: 0 12px 32px rgba(16, 185, 129, 0.14);
+}
+.rck-grp-qr-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.rck-grp-qr-btn {
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px; border-radius: 18px; border: 1.5px solid rgba(112, 39, 217, 0.18);
+  background: #ffffff; box-shadow: 0 8px 22px rgba(42, 23, 89, 0.08);
+  cursor: pointer; transition: transform .15s ease, box-shadow .15s ease;
+}
+.rck-grp-qr-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(112, 39, 217, 0.16); }
+.rck-grp-qr-btn:active { transform: scale(0.97); }
+.rck-grp-qr-img { display: block; width: 156px; height: 156px; border-radius: 10px; object-fit: contain; }
+.rck-grp-qr-cap { font-size: 12px; font-weight: 700; color: var(--rck-muted); text-align: center; }
+.rck-grp-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.rck-grp-tags { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rck-grp-h { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.3; color: var(--rck-ink); }
+.rck-grp-steps {
+  margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 6px;
+  font-size: 14px; line-height: 1.58; color: var(--rck-ink);
+}
+.rck-grp-steps li::marker { font-weight: 800; color: var(--rck-brand); }
+.rck-grp-acts { margin-top: 2px; }
+.rck-grp-go { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.rck-grp-warn {
+  margin: 2px 0 0; padding: 8px 12px; border-radius: 11px;
+  background: var(--rck-warn-bg); color: var(--rck-warn);
+  font-size: 12.5px; font-weight: 600; line-height: 1.5;
+}
+
 /* 暗夜模式 html.night 完整适配 */
 html.night .rck-shell {
   --rck-bg: rgba(37, 33, 57, 0.94);
@@ -28484,6 +28523,11 @@ html.night .rck-shell {
 html.night .rck-inp, html.night .rck-ta, html.night .rck-faq-item, html.night .rck-btn-sec, html.night .rck-val-split {
   background: rgba(24, 20, 42, 0.92); color: var(--rck-ink); border-color: var(--rck-bd);
 }
+html.night .rck-group-card {
+  background: linear-gradient(135deg, rgba(42, 36, 66, 0.96) 0%, rgba(30, 26, 49, 0.96) 100%);
+  border-color: rgba(181, 155, 255, 0.28);
+}
+html.night .rck-grp-qr-btn { background: #ffffff; border-color: rgba(181, 155, 255, 0.45); }
 
 /* 手机端 390px 原生手感、零遮挡与防底部 Help 浮窗重叠 */
 @media (max-width: 760px) {
@@ -28524,5 +28568,9 @@ html.night .rck-inp, html.night .rck-ta, html.night .rck-faq-item, html.night .r
   .rck-steps-strip { grid-template-columns: 1fr; }
   .rck-step { border-left: 0; border-top: 1px solid var(--rck-bd); padding: 14px; }
   .rck-step:first-child { border-top: 0; }
+  .rck-group-card { grid-template-columns: 1fr; gap: 14px; }
+  .rck-grp-qr-img { width: 164px; height: 164px; }
+  .rck-grp-h { font-size: 18px; }
+  .rck-grp-steps { font-size: 13.5px; }
   .rck-btn-row > a, .rck-btn-row > button { flex: 1 1 100%; }
 }
