@@ -941,11 +941,27 @@ async function itemName(m, tokenId) {
   } catch (e) { return m.sym + " #" + tokenId.slice(0, 8) + "…"; }
 }
 
+// 这一轮读到哪一条为止：满 maxFill 笔成交、或一共满 maxAll 条就停；不用切返回 -1
+export function cutAt(logs, fillTopic, maxFill, maxAll) {
+  for (let i = 0, n = 0; i < logs.length - 1; i++) { if (logs[i].topics[0] === fillTopic) n++; if (n >= maxFill || i + 1 >= maxAll) return i; }
+  return -1;
+}
+const toOrder = (m, o) => ({ maker: "0x" + o[0].slice(24), sell: BigInt("0x" + o[1]) === 1n, tokenId: m.nft ? BigInt("0x" + o[4]).toString() : null,
+  give: m.nft ? 0n : BigInt("0x" + o[4]), want: m.nft ? 0n : BigInt("0x" + o[5]) }); // 代币单：挂单总量、想换回的总量
 async function order(m, id) {
   const w = words(await rpc(m, "eth_call", [{ to: m.otc, data: GET_ORDERS + u256(id) + u256(1) }, "latest"]));
-  const o = w.slice(2, 9); // 代币 7 个字、卡牌 6 个字，前两个字（maker、sell）一样
-  return { maker: "0x" + o[0].slice(24), sell: BigInt("0x" + o[1]) === 1n, tokenId: m.nft ? BigInt("0x" + o[4]).toString() : null,
-    give: m.nft ? 0n : BigInt("0x" + o[4]), want: m.nft ? 0n : BigInt("0x" + o[5]) }; // 代币单：挂单总量、想换回的总量
+  return toOrder(m, w.slice(2, 9)); // 代币 7 个字、卡牌 6 个字，前两个字（maker、sell）一样
+}
+// 一批代币单一起读进 cache：编号挨着的合成一段（一段最多 400 张）；读不到的不放，用到的时候再一张张读
+export async function ordersInto(m, ids, cache) {
+  const runs = [];
+  for (const id of [...new Set(ids)].sort((a, b) => a - b)) { const r = runs[runs.length - 1]; if (r && id - r[0] < 400) r[1] = id; else runs.push([id, id]); }
+  for (let i = 0; i < runs.length; i += 6) await Promise.all(runs.slice(i, i + 6).map(async ([a, b]) => {
+    try {
+      const w = words(await rpc(m, "eth_call", [{ to: m.otc, data: GET_ORDERS + u256(a) + u256(b - a + 1) }, "latest"]));
+      for (const id of ids) if (id >= a && id <= b && w.length >= 2 + (id - a + 1) * 7) cache[id] = toOrder(m, w.slice(2 + (id - a) * 7, 9 + (id - a) * 7));
+    } catch (e) { /* 留给后面一张张读 */ }
+  }));
 }
 
 // ---------- 有利润的好单：实时推送到营销群 + 关注机器人的人 ----------
@@ -1181,12 +1197,15 @@ export async function onRequestGet(ctx) {
         const to = Math.min(upto, b + span - 1);
         logs.push(...(await rpc(m, "eth_getLogs", [{ address: m.otc, fromBlock: "0x" + b.toString(16), toBlock: "0x" + to.toString(16), topics: [[filledTopic(m), closedTopic(m)]] }])));
       }
-      /* 一轮一个市场最多处理 30 条：成交扎堆的时候，记账那一步 20 秒记不完。多出来的留给下一轮（按整块切，不会把同一个区块切两半） */
-      if (!dry && logs.length > 30) {
-        const cutB = parseInt(logs[29].blockNumber, 16), keep = logs.filter((l) => parseInt(l.blockNumber, 16) <= cutB);
-        logs.length = 0; logs.push(...keep); upto = cutB;
+      /* 一轮一个市场最多处理 30 笔成交：成交扎堆的时候，记账那一步 20 秒记不完。多出来的留给下一轮（按整块切，不会把同一个区块切两半）。
+         撤单不记账、只发通知，单独放宽到一轮 240 条（2026-12-29：做市机器人一小时撤单 500 多次，和成交合起来算 30 条，一小时只读得完 360 条，
+         LGNS 市场的成交记录、会员、通知因此晚了两个小时，还越落越多） */
+      if (!dry) {
+        const cut = cutAt(logs, filledTopic(m), 30, 240);
+        if (cut >= 0) { const cutB = parseInt(logs[cut].blockNumber, 16), keep = logs.filter((l) => parseInt(l.blockNumber, 16) <= cutB); logs.length = 0; logs.push(...keep); upto = cutB; }
       }
       const cache = {}, rcCache = {};
+      if (!m.nft && logs.length > 30) await ordersInto(m, logs.map((l) => parseInt(l.topics[1], 16)), cache); /* 撤单多的时候一批批读，不一张张问 */
       /* 🩹 工单 #404（2026-11-23）：卡牌 / 域名市场的合约在成交时会连着发两条记录——Filled 和 Closed(expired=false)。以前把后一条当成「撤单」，
          卖家卖出去以后又收到一条「已撤单，已退回到你的钱包」，以为东西没卖掉也没退回来。同一笔交易里这张单已经有成交记录的，Closed 不再发通知。 */
       const soldIn = new Set(logs.filter((l) => l.topics[0] === NFT_FILLED).map((l) => l.transactionHash + ":" + l.topics[1]));
