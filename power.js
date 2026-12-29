@@ -1533,7 +1533,7 @@
               (poolReady
                 ? ('<span>Pool: <a class="mono" href="#/scan/address/' + A.esc(bp.poolAddr) + '">' + A.short(bp.poolAddr) + '</a> · Delegate: <a class="mono" href="#/scan/address/' + A.esc(bp.delegateAddr) + '">' + A.short(bp.delegateAddr) + '</a></span>')
                 : ('<span>' + T("合约源码已开源：contracts/AilgnsBurn7702PoolV2.sol（零存储 · 不可升级 · 无转币函数）") + '</span>')) +
-              '<span class="mono">Signer SHA256: ' + A.esc((bp && bp.signerSha256 ? bp.signerSha256 : "1548a0c148f27d41").slice(0, 16)) + '…</span>' +
+              '<span class="mono">Signer SHA256: ' + A.esc((bp && bp.signerSha256 ? bp.signerSha256 : "ec5bb68c3a262cd4").slice(0, 16)) + '…</span>' +
             '</div>' +
           '</details>' +
         '</div>' +

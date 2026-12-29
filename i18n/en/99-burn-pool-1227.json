@@ -416,5 +416,6 @@
   "正在读取链上销毁冷却资格，请稍候重试": "Loading on-chain burn cooldown eligibility, please try again shortly",
   "正在同步当前场次冷却参数，请稍候重试": "Syncing current round cooldown parameters, please try again shortly",
   "链上销毁冷却周期参数读取异常，为防误入队已暂停提交，请稍后重试": "Failed to read on-chain burn cooldown parameters; submission paused to protect you, please retry shortly",
-  "冷却期未满（当前周期不可重复销毁）": "Cooldown not yet elapsed (cannot burn again in this cycle)"
+  "冷却期未满（当前周期不可重复销毁）": "Cooldown not yet elapsed (cannot burn again in this cycle)",
+  "🔐 修复「11:59 LGNS 销毁拼车」独立断网签名页（/burn7702-signer）手机粘贴私钥频繁报错「私钥格式不对」的问题：① 新增实时位数与格式提示、「📋 一键粘贴私钥」与「👁️ 显示/隐藏私钥」按钮；② 自动兼容过滤钱包导出常附带的零宽字符、全角字符、引号与「私钥：」前缀；③ 明确区分「未输入（空框）」「误贴助记词」「误贴钱包地址」与「长度不足」并给出直白指引，避免反复误以为断网异常。": "🔐 Fixed mobile private-key paste errors on the 11:59 LGNS Burn Pool standalone offline signer (/burn7702-signer): (1) added live character/format status hint, one-tap Paste, and Show/Hide toggle; (2) auto-strips zero-width characters, full-width digits/letters, quotes, and common label prefixes copied from wallet apps; (3) distinguishes empty input, mnemonic phrases, wallet addresses, and incomplete lengths with clear guidance."
 }
