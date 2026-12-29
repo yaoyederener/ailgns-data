@@ -255,6 +255,7 @@
       if (account) fetchUser();
       fetchRefund();
       if (A.bondClaimUI) A.bondClaimUI.setAccount(account);
+      if (A.burnHelperUI) A.burnHelperUI.setAccount(account);
     }
   }
 
@@ -977,29 +978,36 @@
   // ---------- 「LGNS 销毁拼车」已下线（站长 2026-12-29），这里只留取回押金 ----------
   // 押金在不能升级的合约里，只有本人能取。直接读合约、直接发交易，不经过后台接口，后台停了也能取。
   var RF_POOL = "0x3c199589131fc69c34bc0b753c5267103e068ad1";
-  var rfBal = null, rfErr = false, rfBusy = "", rfLink = false, rfSeq = 0, rfMsg = "", rfKind = "", rfTx = "", rfWho = "";
+  var rfBal = null, rfErr = false, rfBusy = "", rfSeq = 0, rfMsg = "", rfKind = "", rfTx = "", rfWho = "";
 
   function rfReset() { rfBal = null; rfErr = false; rfMsg = ""; rfKind = ""; rfTx = ""; }
   function rfSay(msg, kind, tx) { rfMsg = msg || ""; rfKind = kind || ""; rfTx = tx || ""; paintRefund(); }
 
+  // 5 个节点隔 1 秒问一个，谁先答出数就用谁的；全都没答出来才算没读到，15 秒后再问一遍
   function fetchRefund() {
-    var who = account, seq = ++rfSeq;
-    if (!who) { rfBal = null; rfErr = false; paintRefund(); return Promise.resolve(); }
-    return A.rpcMany([["eth_call", [{ to: RF_POOL, data: SEL.poolBal + who.slice(2).padStart(64, "0") }, "latest"]]]).then(function (rs) {
-      if (seq !== rfSeq) return;   // 中途换了钱包或又问了一次：这份旧的不要
-      var hex = rs && rs[0];
-      rfErr = !(typeof hex === "string" && /^0x[0-9a-fA-F]{64}$/.test(hex));
-      if (!rfErr) { rfBal = BigInt(hex); rfWho = who; }
-      paintRefund();
-    }, function () { if (seq === rfSeq) { rfErr = true; paintRefund(); } });
+    var who = account, seq = ++rfSeq, left = 5;
+    if (!who) { rfBal = null; rfErr = false; paintRefund(); return; }
+    var ask = [["eth_call", [{ to: RF_POOL, data: SEL.poolBal + who.slice(2).padStart(64, "0") }, "latest"]]];
+    var got = function (rs) {
+      if (seq !== rfSeq || !left) return;   // 中途换了钱包、又问了一次，或者已经有节点答出来了：这份不要
+      var ok = /^0x[0-9a-fA-F]{64}$/.test(String(rs && rs[0]));
+      if (ok) { left = 0; rfBal = BigInt(rs[0]); rfWho = who; } else if (--left) return;
+      rfErr = !ok; paintRefund();
+    };
+    [0, 1, 2, 3, 4].forEach(function (k) {
+      setTimeout(function () {
+        if (seq !== rfSeq || !left) return;
+        Promise.race([A.rpcMany(ask, k + 5), new Promise(function (r) { setTimeout(r, 8000); })]).then(got, got);
+      }, k * 1000);
+    });
   }
 
-  // 平时只有存着押金的钱包看得到这张卡；从旧链接（#/power?tab=burn）进来的，一定显示，告诉他怎么取
+  // 只有存着押金的钱包看得到这张卡（#/power?tab=burn 现在是「11:59 助手」，那边的说明里写了怎么找到它）
   function paintRefund() {
     var box = document.getElementById("pw-refund");
     if (!box) return;
     var has = rfBal !== null && rfBal > 0n;
-    if (!has && !rfLink && !rfMsg) { box.hidden = true; box._h = ""; box.innerHTML = ""; return; }
+    if (!has && !rfMsg) { box.hidden = true; box._h = ""; box.innerHTML = ""; return; }
     var body;
     if (!account) {
       body = '<p class="pwb-sd">' + T("存过押金的，连上当时那个钱包就能取回。") + '</p>' +
@@ -1048,17 +1056,18 @@
   }
 
   function switchPwTab(tab) {
-    activeTab = (tab === "bond") ? "bond" : "dai";
+    activeTab = tab === "bond" || tab === "burn" ? tab : "dai";
     try {
-      var wantHash = activeTab === "bond" ? "#/power?tab=bond" : "#/power";
+      var wantHash = activeTab === "dai" ? "#/power" : "#/power?tab=" + activeTab;
       if (location.hash !== wantHash && window.history && history.replaceState) {
         history.replaceState(null, "", wantHash);
       }
     } catch (e) {}
     var dPane = document.getElementById("pw-pane-dai");
-    var bcPane = document.getElementById("pw-pane-bond");
+    var bcPane = document.getElementById("pw-pane-bond"), brPane = document.getElementById("pw-pane-burn");
     if (dPane) dPane.hidden = activeTab !== "dai";
     if (bcPane) bcPane.hidden = activeTab !== "bond";
+    if (brPane) brPane.hidden = activeTab !== "burn";
     var root = document.getElementById("pw-root");
     if (root) {
       Array.prototype.forEach.call(root.querySelectorAll("[data-pwtab]"), function (b) {
@@ -1070,6 +1079,7 @@
     if (activeTab === "bond" && A.bondClaimUI) {
       A.bondClaimUI.onActivate();
     }
+    if (activeTab === "burn" && A.burnHelperUI) A.burnHelperUI.onActivate();
   }
 
   function bindEvents() {
@@ -1613,17 +1623,18 @@
         '</button>';
     }).join("");
 
-    activeTab = (/[?&]tab=bond(?:&|$)/i.test(location.hash) || location.hash.indexOf("bond") !== -1)
-      ? "bond"
-      : "dai";
-    rfReset(); rfBusy = ""; rfLink = location.hash.indexOf("burn") !== -1;
+    activeTab = ((/[?&]tab=(bond|burn)(?:&|$)/i.exec(location.hash) || [])[1] || (/bond/.test(location.hash) ? "bond" : "dai")).toLowerCase();
+    rfReset(); rfBusy = "";
 
-    var tabsHtml = '<div class="pw-tabs" role="tablist" aria-label="' + T("抢算力通道切换") + '">' +
+    var tabsHtml = '<div class="pw-tabs cols3" role="tablist" aria-label="' + T("抢算力通道切换") + '">' +
       '<button type="button" role="tab" class="pw-tab' + (activeTab === "dai" ? " on" : "") + '" data-pwtab="dai" aria-selected="' + (activeTab === "dai" ? "true" : "false") + '">' +
         '<b>⚡ ' + T("DAI 抢算力") + '</b><small>00:00 / 12:00</small>' +
       '</button>' +
+      '<button type="button" role="tab" class="pw-tab' + (activeTab === "burn" ? " on" : "") + '" data-pwtab="burn" aria-selected="' + (activeTab === "burn" ? "true" : "false") + '">' +
+        '<b>🔥 ' + T("LGNS 销毁") + '</b><small>' + T("每天 11:59") + '</small>' +
+      '</button>' +
       '<button type="button" role="tab" class="pw-tab' + (activeTab === "bond" ? " on" : "") + '" data-pwtab="bond" aria-selected="' + (activeTab === "bond" ? "true" : "false") + '">' +
-        '<b>🎫 ' + T("抢销毁债券") + '</b><small id="pw-tab-bond-sub">' + T("暂停收新单") + '</small>' +
+        '<b>🎫 ' + T("抢销毁债券") + '</b><small id="pw-tab-bond-sub">' + T("每小时整点") + '</small>' +
       '</button>' +
     '</div>';
 
@@ -1742,6 +1753,7 @@
         '</details>' +
       '</section>' +
       '</div>' +
+      '<div id="pw-pane-burn"' + (activeTab !== "burn" ? ' hidden' : '') + '></div>' +
       '<div id="pw-pane-bond"' + (activeTab !== "bond" ? ' hidden' : '') + '></div>' +
     '</div>';
 
@@ -1751,6 +1763,7 @@
     paintUserAndForm();
     fetchCap(true);
     if (A.bondClaimUI) A.bondClaimUI.init(pageId, account);
+    if (A.burnHelperUI) A.burnHelperUI.init(pageId, account);
     paintRefund();
     fetchRefund();
     bondPollT = setInterval(function () {

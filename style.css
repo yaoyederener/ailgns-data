@@ -28115,3 +28115,12 @@ html.night .zd-login { background: #201D30; color: #F6F4FF; border-color: #38344
   .ck-add-row { grid-template-columns: 1fr; }
   .ck-ret-bar { border-radius: 0; margin: 0 0 8px; padding: 8px 10px; }
 }
+/* 销毁债券 · 整点助手（bond-claim.js） */
+.bh { display: grid; gap: 12px; }
+.bh .pw-sec-h, .bh .pwb-sd, .bh .pwb-subnote { margin: 0; }
+.bh-tag { padding: 3px 9px; border-radius: 999px; background: #efe8ff; color: #5b2fb0; font-size: 12px; font-weight: 700; }
+.bh-clock { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #e9fbf2; border: 1px solid #8fe0ba; }
+.bh-clock span { font-size: 13.5px; color: #0b6b45; }
+.bh-clock b { flex: none; white-space: nowrap; font-size: 24px; line-height: 1.1; color: #0b6b45; font-variant-numeric: tabular-nums lining-nums; }
+.bh-why summary { min-height: 32px; font-size: 13px; color: #5b2fb0; cursor: pointer; }
+.bh-why p { margin: 6px 0 0; font-size: 13px; line-height: 1.65; color: #584a82; }
