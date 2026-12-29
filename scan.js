@@ -2205,7 +2205,7 @@
     // 站长 2026-11-17 深夜：说明里不要出现「抛售」两个字（哪怕是「不是抛售」），那个词本身会引起恐慌 → 改讲它做的正事：把买单价格拉高。它会把收来的币换回 DAI 这件事照实保留
     if (FAKE[a]) teamNote = '<section class="card sc-flag"><h2>🚫 风险提示：假 AILGNS</h2><p>' + (a === FAKE_TOKEN ? '这个币叫「AILGNS / 新 AILGNS」，但它<b>不是真的 AiLGNS</b>，全链只有几个地址持有。真的 AiLGNS 合约是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb。' : '这个地址和「假 AILGNS」有关：有人仿冒本站做了一个「AiLGNS OTC 担保交易」页面，卖的是假币，买家付的 DAI 直接进了对方钱包。技术人员已经在链上逐个核对过。') + '</p><p>它不是本站的合约或钱包。请不要向它付款、不要给它授权；本站只有 ailgns.dev 这一个正式网址。</p><p>仿冒网站的网址是 ailgns.fun，它不是本站。请不要打开它，不要在上面连接钱包、点授权。</p><p class="muted">官方不会主动私聊你，不会索要助记词、私钥。</p></section>';
     if (FLAG[a]) teamNote = '<section class="card sc-flag"><h2>⚠️ 风险提示：涉嫌盗号钱包</h2>' + (FLAG_WHY[a] || '<p>有客户报案：2026 年 11 月 22 日被冒充客服的骗子骗走助记词，钱包里的创世域名被转到了这个地址。技术人员已经逐笔核对过链上记录。</p><p>本站域名市场已不再展示这个地址的挂单。请不要和它交易。</p>') + '<p class="muted">官方不会主动私聊你，不会索要助记词、私钥。凡是私聊你的「客服」都是骗子。</p></section>';
-    if (STOLEN[a]) teamNote = '<section class="card sc-flag"><h2>🚨 安全提醒：已报失被盗钱包（严禁退款 / 转币）</h2><p>' + esc(STOLEN[a]) + '</p><p>请所有用户与工作人员切勿再向该地址转入任何代币、退款或 Gas 费，否则会立刻落入黑客手中。真实失主请通过「<a href="#/feedback">反馈工单</a>」联系官方人工核实处理。</p></section>';
+    if (STOLEN[a]) teamNote = '<section class="card sc-flag"><h2>🚨 安全提醒：已报失被盗钱包（严禁退款 / 转币）</h2><p>' + esc(STOLEN[a]) + '</p><p>请所有用户与工作人员切勿再向该地址转入任何代币、退款或 Gas 费，否则会立刻落入黑客手中。真实失主可点此进入「<a href="#/rescue-check/' + esc(a) + '">🛡️ 资产抢回（抢不到不收费）</a>」免费查可追回估值并排队抢回，或通过「<a href="#/feedback">反馈工单</a>」联系官方人工核实处理。</p></section>';
     if (TP[a]) teamNote = tpCard(a);
     if (A.BOT && a === A.BOT && !isMe(a)) teamNote = '<section class="card"><h2>🤖 官方做市机器人</h2><p>这是团队的<b>做市机器人</b>，全天在本站 OTC 挂买单。它做的事只有一件：<b>把买单的价格拉高</b>，一直挂在紧贴官方 DEX 实际到手价的位置，让想卖 AiLGNS 的朋友随时有人接、卖得上价。</p>' +
       '<p>有它在，盘口上的最高买价比以前高出一截，而且全天不断档。</p>' +

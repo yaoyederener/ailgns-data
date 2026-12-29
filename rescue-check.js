@@ -1,4 +1,4 @@
-// 🛡️ 被盗钱包免费链上诊断 · 批量资产抢回申请（#/rescue-check · 隐藏预览页，暂不放公开导航）
+// 🛡️ 资产抢回 · 7702 反黑客护盾（#/rescue-check · 抢不到不收费）
 // 严守零私钥铁律：免连钱包免签名、绝不索要私钥或助记词，所有输入先本地拦截疑似私钥/助记词
 (function () {
   "use strict";
@@ -114,7 +114,7 @@
       '<div class="rck-trust-item">' +
         '<span class="rck-trust-k">批量抢回门槛</span>' +
         '<span class="rck-trust-v">满 ' + fmtN(r.minDai, 0) + ' <small>DAI</small></span>' +
-        '<span class="rck-trust-s">未抢回不收费 · ' + esc(queueCountTxt) + '</span>' +
+        '<span class="rck-trust-s">抢不到不收费 · ' + esc(queueCountTxt) + '</span>' +
       '</div>' +
       '<div class="rck-trust-item">' +
         '<span class="rck-trust-k">成功后分账</span>' +
@@ -147,7 +147,7 @@
       '<div class="rck-hero-top">' +
         '<div class="rck-eyebrow">' +
           '<img class="rck-chain-ic" src="icons/tokens/chain-anubis.png" alt="Anubis">' +
-          '<span>Anubis 主网 · 免费防盗诊断</span>' +
+          '<span>资产抢回 · 7702 反黑客护盾</span>' +
         '</div>' +
         '<div class="rck-guard-strip" role="note">' +
           '<span class="rck-pill is-red">🚫 绝不索要私钥或助记词</span>' +
@@ -309,10 +309,10 @@
         '<section id="rck-apply-section" class="rck-card rck-apply-card">' +
           '<div class="rck-apply-hd">' +
             '<h2>申请加入批量抢回队列</h2>' +
-            '<span class="rck-badge is-gold">未抢回不收费</span>' +
+            '<span class="rck-badge is-gold">抢不到不收费</span>' +
           '</div>' +
           '<div class="rck-fee-box">' +
-            '<div class="rck-fee-rule">透明分账口径：<b>未抢回不收费</b>；抢回成功后，先从当笔资产扣除<b>实际消耗的链上 Gas 成本</b>，剩余净利润按链上合约自动分账：</div>' +
+            '<div class="rck-fee-rule">透明分账口径：<b>抢不到不收费</b>；抢回成功后，先从当笔资产扣除<b>实际消耗的链上 Gas 成本</b>，剩余净利润按链上合约自动分账：</div>' +
             '<div class="rck-split-bar">' +
               '<div class="rck-split-side is-client"><b>' + clientPct + '%</b><span>直达你的全新安全地址</span></div>' +
               '<div class="rck-split-side is-plat"><b>' + platPct + '%</b><span>归平台技术与护盾运营</span></div>' +
@@ -370,7 +370,7 @@
         '</div>' +
         '<div class="rck-val-big"><b>' + esc(valMain) + '</b><span>' + esc(valUnit) + '</span></div>' +
         '<div class="rck-val-split">' +
-          '<span class="rck-val-rule">你的分账比例 <b>' + clientPct + '%</b> · 平台 <b>' + platPct + '%</b>（未抢回不收费，先扣实耗 Gas）</span>' +
+          '<span class="rck-val-rule">你的分账比例 <b>' + clientPct + '%</b> · 平台 <b>' + platPct + '%</b>（抢不到不收费，先扣实耗 Gas）</span>' +
           (estClientCap !== null ? ('<div class="rck-val-take"><span>您的预计到手上限（扣 Gas 前）</span><b class="rck-nowrap">约 ' + fmtN(estClientCap, 2) + ' DAI</b></div>') : "") +
         '</div>' +
         '<div class="rck-val-sub">' +
@@ -417,7 +417,7 @@
       '<div class="rck-steps-strip">' +
         '<div class="rck-step"><span class="rck-step-n">01</span><b>免费链上诊断</b><p>输入被盗地址即可查清 7702 恶意委托与锁仓估值，免连钱包、免签名。</p></div>' +
         '<div class="rck-step"><span class="rck-step-n">02</span><b>提交安全地址 · 加群对接</b><p>净估值满 500 DAI 可填安全地址入队，并扫码进群添加群管理（加拿大客服）人工对接。</p></div>' +
-        '<div class="rck-step"><span class="rck-step-n">03</span><b>审核后启动 7702 护盾</b><p>核验原主身份后部署极速抢回，未抢回不收费，成功先扣实耗 Gas 再 70/30 自动分账。</p></div>' +
+        '<div class="rck-step"><span class="rck-step-n">03</span><b>审核后启动 7702 护盾</b><p>核验原主身份后部署极速抢回，抢不到不收费，成功先扣实耗 Gas 再 70/30 自动分账。</p></div>' +
       '</div>' +
       '<div class="rck-faq">' +
         '<details class="rck-faq-item"><summary>为什么本页绝不索要私钥或助记词？</summary><p>公开网页若开放私钥输入框，极易被黑客高仿钓鱼并骗走用户完好的钱包。本页仅做公开链上诊断与防冒领排期，审核确认原主身份后才会由管理员通过隔离通道对接。</p></details>' +

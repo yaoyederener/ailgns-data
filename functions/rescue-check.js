@@ -1,4 +1,4 @@
-// 🛡️ 隐藏预览直达短链：https://ailgns.dev/rescue-check → /#/rescue-check（兼容 GET 与 HEAD，安全透传合法 ?addr=）
+// 🛡️ 资产抢回直达短链：https://ailgns.dev/rescue-check → /#/rescue-check（兼容 GET 与 HEAD，安全透传合法 ?addr=）
 const ADDR_RE = /^0x[0-9a-fA-F]{40}$/;
 
 export async function onRequestGet({ request }) {
@@ -10,7 +10,6 @@ export async function onRequestGet({ request }) {
     headers: {
       location: u.origin + "/#/rescue-check" + suffix,
       "cache-control": "no-store",
-      "x-robots-tag": "noindex, nofollow",
     },
   });
 }

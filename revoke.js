@@ -1436,7 +1436,7 @@
   '<li><b>OKX 钱包：</b>打开「首页 → 更多/安全中心 → 授权管理 → EIP-7702 委托」→ 找到 <code>' + esc(shortAddr(d.delegate)) + '</code> 点撤销。</li>' +
   '<li><b>TokenPocket / Bitget：</b>打开对应钱包「安全检测 / 授权管理 → 智能账户/7702」→ 点关闭委托恢复普通 EOA 账户。</li>' +
   "</ul>" +
-          (d.malicious ? '<p class="rv-7702-trap">🚨 <b>防盗提醒（Gas Trap）：</b>该 7702 合约属于恶意自动扫币黑名单，<b>切勿直接往此钱包充入 Gas</b>（会被黑客几秒内抢扫）！如钱包内仍有 Anubis 链锁仓或待领资产，请立刻通过 <a href="#/feedback">📮 官方工单</a> 联系站长团队评估 7702 抢回方案。</p>' : "") +
+          (d.malicious ? '<p class="rv-7702-trap">🚨 <b>防盗提醒（Gas Trap）：</b>该 7702 合约属于恶意自动扫币黑名单，<b>切勿直接往此钱包充入 Gas</b>（会被黑客几秒内抢扫）！如钱包内仍有 Anubis 链锁仓或待领资产，请立刻进入 <a href="#/rescue-check/' + esc(ow) + '">🛡️ 资产抢回（抢不到不收费）</a> 免费查可追回估值并提交排队，或通过 <a href="#/feedback">📮 官方工单</a> 联系团队。</p>' : "") +
   "</div>"
         ) : "") +
   "</div>";
@@ -1596,9 +1596,15 @@
   '<div class="rv-gstep"><b>3</b><span>支持「一键撤销高危」「一键取消其它非官方授权」与「EIP-7702 一键取消」，0 平台费</span></div>' +
   "</div>"
     : "";
-   // 底部可折叠工具区（自定义代币补查 / 波场指引 / 隐私分享）
+   // 底部可折叠工具区（资产抢回直达 / 自定义代币补查 / 波场指引 / 隐私分享）
+   var rescueHref = ow ? ("#/rescue-check/" + esc(ow)) : "#/rescue-check";
    var toolsHtml =
     '<div class="rv-tools">' +
+  '<div class="rv-acc">' +
+  '<a class="rv-acc-hd" href="' + rescueHref + '" style="text-decoration:none">' +
+  '<span class="rv-acc-t">🛡️ 钱包已被盗 / 中了 7702 恶意委托？前往「资产抢回」</span><span class="rv-acc-sub">免私钥免费查估值 · 抢不到不收费</span><i class="rv-chev">›</i>' +
+  "</a>" +
+  "</div>" +
   '<div class="rv-acc' + (state.openSec.custom ? " open" : "") + '">' +
   '<button type="button" class="rv-acc-hd" data-toggle-sec="custom">' +
   '<span class="rv-acc-t">🔎 自定义代币合约补查</span><span class="rv-acc-sub">针对未收录的小众币直查 8 大高危漏洞与假币黑名单</span><i class="rv-chev">›</i>' +
