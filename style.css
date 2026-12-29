@@ -28238,7 +28238,7 @@ html.night .zd-login { background: #201D30; color: #F6F4FF; border-color: #38344
 .bh .bhn > li > * { margin: 0; }
 .bhn > li > .bh-url { grid-column: 1 / -1; }
 .bhn > li > p:first-child { font-size: 15px; line-height: 1.6; font-weight: 600; color: #2e2654; }
-.bhn-pic { display: grid; gap: 10px; padding: 14px 12px; border-radius: 14px; background: #fff; border: 1px solid #ddd5ee; color: #6b6480; }
+.bhn-pic { display: grid; gap: 10px; max-width: 420px; padding: 14px 12px; border-radius: 14px; background: #fff; border: 1px solid #ddd5ee; color: #6b6480; }
 .bhn-pic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; display: block; }
 .bhn-pic em { font-style: normal; font-size: 12px; line-height: 1.35; }
 .bhn-pic .hit { color: #2e2654; outline: 2.5px solid #7027d9; outline-offset: 3px; border-radius: 10px; background: #f3ebff; font-weight: 700; }
