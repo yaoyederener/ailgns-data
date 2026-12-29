@@ -32,6 +32,9 @@ const DEFAULT_MIN_PROFIT_CENTS = 5000;                  // 站长拍板默认利
 const MIN_PROFIT_FLOOR_CENTS = 4000;                    // 硬下限 40.00 DAI（严禁配置穿透 40–60 DAI 红线）
 const MAX_PROFIT_CEIL_CENTS = 35000;                    // 最高 350.00 DAI
 const DEFAULT_MIN_PROFIT_DAI = 50;
+// 站长 2026-12-29：销毁拼车下线。true = 不收新票、不许认领发车；客户取押金是钱包直接发给合约，不经过这里
+const RETIRED = true;
+const RETIRED_MSG = "LGNS 销毁拼车已下线，不再收押金，也不再发车；存过的押金可以全额取回";
 const PROFIT_WARN_DAI = 60;                             // 利润 50–60 DAI 进入橙色预警区
 const DEFAULT_FEE_BPS = 1000n;                          // 默认成功加收实耗 Gas 的 10%（满额早退/失败 0%）
 const HARD_MAX_FEE_BPS = 2000n;                         // 合约硬顶 20%
@@ -1135,6 +1138,10 @@ function publicTicketView(t) {
   };
 }
 
+function retiredGuard(g) {
+  return RETIRED && g ? { ...g, mode: "retired", canLaunch: false, reason: "retired", reasonText: RETIRED_MSG } : g;
+}
+
 export async function onRequestGet({ request, env }) {
   try {
     const kv = getKV(env);
@@ -1314,7 +1321,9 @@ export async function onRequestGet({ request, env }) {
         minDepositDai: 50,
         maxSubmitGwei: Number(MAX_SUBMIT_GAS_PRICE_WEI / 1000000000n),
         minProfitDai: minProfitDaiP,
-        profitGuard: profitGuardP,
+        retired: RETIRED,
+        paused: RETIRED,
+        profitGuard: retiredGuard(profitGuardP),
         schedule: schedP,
         pool: poolInfo,
         capacity,
@@ -1425,7 +1434,9 @@ export async function onRequestGet({ request, env }) {
       minDepositDai: 50,
       maxSubmitGwei: Number(MAX_SUBMIT_GAS_PRICE_WEI / 1000000000n),
       minProfitDai,
-      profitGuard,
+      retired: RETIRED,
+      paused: RETIRED,
+      profitGuard: retiredGuard(profitGuard),
       schedule: sched,
       battle,
       queue: {
@@ -1584,6 +1595,7 @@ export async function onRequestPost({ request, env }) {
     // 3) 守护进程发车认领（生产优先 D1 先锁后读强一致两阶段认领：locking -> pending -> db.batch 逐户校验提交 -> complete，彻底消除撤单/换票竞态与重试 RPC 依赖）
     if (action === "claim_day") {
       if (!keyOk(request, env)) return jres({ ok: false, error: "无权操作" }, 401);
+      if (RETIRED) return jres({ ok: false, retired: true, code: "RETIRED", error: RETIRED_MSG }, 409);
       const reqDay = Number(body.day || 0);
       if (!Number.isSafeInteger(reqDay) || reqDay <= 0) {
         return jres({ ok: false, error: "day 参数非法" }, 400);
@@ -2226,6 +2238,7 @@ export async function onRequestPost({ request, env }) {
 
     // 6) 客户提交离线签名生成的零私钥授权票据（先做本地密码学验签，再查链上资格防 RPC 放大）
     if (action !== "submit") return jres({ ok: false, error: "未知 action" }, 400);
+    if (RETIRED) return jres({ ok: false, retired: true, paused: true, code: "RETIRED", error: RETIRED_MSG }, 503);
     const cfg = await getConfig(env);
     if (!cfg.poolReady) {
       return jres({ ok: false, error: "拼车池合约正在完成主网部署与终审，部署上线后立即开放入队" }, 503);

@@ -393,6 +393,12 @@ test("回放 15：burn-pool.js 毫秒/秒心跳严格解析 + 真 SQLite 零迁�
       tickets: [{ state: "queued" }],
     },
   });
+  // 已下线（retired:true）：没有心跳不算故障；但合约资金对不上、数据不全，照样报
+  const gone = (over) => { const r = mkBurn(null); r.data.retired = true; r.data.capacity.maxUsers = 0; Object.assign(r.data.pool, over || {}); return evalBurnPoolSignals(r, NOW); };
+  assert.deepEqual(gone().map((x) => [x.status, x.reason_code]), [["OK", "retired"], ["OK", "retired"]]);
+  assert.equal(gone({ invariantOk: false })[1].status, "BREACH");
+  assert.equal(gone({ rpcError: "x" })[1].status, "UNKNOWN");
+  assert.equal(evalBurnPoolSignals(mkBurn(null), NOW)[0].reason_code, "heartbeat_stale");
   // 13 位毫秒（burn-pool.js Date.now()）→ OK
   const [hMs, cMs] = evalBurnPoolSignals(mkBurn({ ts: NOW - 12000 }), NOW);
   assert.equal(hMs.status, "OK");
