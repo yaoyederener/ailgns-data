@@ -1372,11 +1372,13 @@ export async function onRequestGet({ request, env }) {
         if (!Number.isSafeInteger(dp) || dp <= 0) return jres({ ok: false, error: "day 参数非法" }, 400);
         reqDay = dp;
       }
-      const tickets = await listDayTickets(env, reqDay);
+      // 已下线：不再把带签名的排队票交出去
+      const tickets = RETIRED ? [] : await listDayTickets(env, reqDay);
       const active = tickets.filter((t) => t.state === "queued" || t.state === "claimed");
       return jres({
         ok: true,
         admin: true,
+        retired: RETIRED,
         day: reqDay,
         poolAddr: cfg.poolAddr,
         delegateAddr: cfg.delegateAddr,

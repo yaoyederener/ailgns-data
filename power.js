@@ -70,6 +70,7 @@
     var v = Number(wei || 0n) / 1e18;
     return v.toLocaleString("en-US", { minimumFractionDigits: d || 0, maximumFractionDigits: d === undefined ? 2 : d });
   }
+  function rfAmt(wei) { return (Number(wei) / 1e18).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 }); } // 有人只存了 0.064：只留两位会少显示
   function fPlain(wei) {
     var whole = (wei || 0n) / 10n ** 18n, frac = ((wei || 0n) % 10n ** 18n) * 100n / 10n ** 18n;
     return frac ? whole.toString() + "." + frac.toString().padStart(2, "0").replace(/0+$/, "") : whole.toString();
@@ -1004,7 +1005,7 @@
       body = '<p class="pwb-sd">' + T("存过押金的，连上当时那个钱包就能取回。") + '</p>' +
         '<div class="pwb-acts"><button type="button" class="pwb-cta" id="pw-rf-conn">' + T("连接钱包") + '</button></div>';
     } else if (has) {
-      body = '<div class="pwb-bal-pill"><span>' + T("可以取回") + ' · ' + A.short(account) + '</span><b>' + f(rfBal, 2) + ' DAI</b></div>' +
+      body = '<div class="pwb-bal-pill"><span>' + T("可以取回") + ' · ' + A.short(account) + '</span><b>' + rfAmt(rfBal) + ' DAI</b></div>' +
         '<div class="pwb-acts"><button type="button" class="pwb-cta" id="pw-rf-go"' + (rfBusy === account ? " disabled" : "") + '>' + T("全额取回押金") + '</button></div>' +
         '<p class="pwb-subnote">' + T("每天 11:58:15 到 11:59:30（北京时间）不能取，其余时间都可以。") + '</p>';
     } else if (rfBal !== null) {
@@ -1030,16 +1031,17 @@
     try { K().useMarket("ailgns"); } catch (e) {}
     K().ready().then(function () {
       var cur = String(K().account() || "").toLowerCase();
-      if (cur && cur !== who) { now = cur; setAcct(cur); throw new Error(T("钱包里现在是另一个账户，已经换成它了。看清楚押金再点一次。")); }
+      if (!cur) throw new Error(T("请先连接钱包"));
+      if (cur !== who) { now = cur; setAcct(cur); throw new Error(T("钱包里现在是另一个账户，已经换成它了。看清楚押金再点一次。")); }
       return K().send(RF_POOL, SEL.poolWithdraw + u(amt), function (m) { if (account === who) rfSay(m, ""); }, T("全额取回拼车押金"));
     }).then(function (h) {
       if (rfBusy === who) rfBusy = "";
-      if (account === who) { rfBal = 0n; rfSay("✅ " + T("押金已经回到你的钱包") + "：" + f(amt, 2) + " DAI", "ok", h || ""); }
+      if (account === who) { rfBal = 0n; rfSay("✅ " + T("押金已经回到你的钱包") + "：" + rfAmt(amt) + " DAI", "ok", (h && h.transactionHash) || ""); }
       fetchUser();
       setTimeout(fetchRefund, 4000);   // 等几个区块再读，免得读到取之前的旧数
     }).catch(function (e) {
       if (rfBusy === who) rfBusy = "";
-      if (account === now) rfSay(K().niceError(e), "bad"); else paintRefund();   // 中途换了钱包：别把上一个钱包的报错写到新钱包上
+      if (account === now) rfSay(/LOCK_WINDOW/.test(String(e && e.message)) ? T("每天 11:58:15 到 11:59:30（北京时间）不能取，其余时间都可以。") : K().niceError(e), "bad"); else paintRefund();   // 中途换了钱包：别把上一个钱包的报错写到新钱包上
     });
   }
 
@@ -1526,7 +1528,7 @@
           return K().send(d.poolAddr, SEL.claimProtocolFee + u(toA) + u(amtW), function (m) { sayA(m, ""); }, "提取销毁拼车 10% 平台收益");
         }).then(function (h) {
           admBusy = false;
-          sayA("🎉 平台收益提取 " + weiToExactDec(amtW) + " DAI 已链上确认！", "ok", h || "");
+          sayA("🎉 平台收益提取 " + weiToExactDec(amtW) + " DAI 已链上确认！", "ok", (h && h.transactionHash) || "");
           loadAdmin(showDay, { keepMsg: true });
         }).catch(function (e) { admBusy = false; sayA(K().niceError(e), "bad"); });
       };
@@ -1554,7 +1556,7 @@
           return K().send(d.poolAddr, SEL.setFeeBps + u(BigInt(bps)), function (m) { sayA(m, ""); }, "更新销毁拼车成功服务费比例");
         }).then(function (h) {
           admBusy = false;
-          sayA("✅ 成功服务费率已更新为 " + (bps / 100).toFixed(2) + "%！", "ok", h || "");
+          sayA("✅ 成功服务费率已更新为 " + (bps / 100).toFixed(2) + "%！", "ok", (h && h.transactionHash) || "");
           loadAdmin(showDay, { keepMsg: true });
         }).catch(function (e) { admBusy = false; sayA(K().niceError(e), "bad"); });
       };
