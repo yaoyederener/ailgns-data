@@ -48,7 +48,7 @@ GROUPS = {
     "gd":       ["gd.js"],
     "gxlight":  ["gx-light.js"],
     # 2026-12-08（10x 扩容秒开优化）：原 misc.js 632 KB 巨包按业务域拆分为独立小包；2026-12-26 将 lpmatch.js 拆出 helix 独立懒加载，首屏立省 130 KB
-    "helix":    ["turbine.js", "power.js", "bond-claim.js", "earn.js"],
+    "helix":    ["turbine.js", "power.js", "flow.js", "bond-claim.js", "burn-helper.js", "earn.js"],
     "lpmatch":  ["lpmatch.js"],
     "bridge":   ["usdt.js", "gale.js"],
     "checkin":  ["checkin.js"],
@@ -84,7 +84,11 @@ def read(p): return io.open(p, encoding="utf-8").read()
 def write(p, s):
     os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
     io.open(p, "w", encoding="utf-8", newline="\n").write(s)
-def h(s): return "h" + hashlib.sha1(s.encode("utf-8")).hexdigest()[:10]
+# 用坏了的版本号：发版那几秒被机房配上旧文件存下来过（2026-12-29），算出来要是正好是它，就换一个，内容不变
+BURNT = {"h0031527c16", "h07e637271d", "h61f9cf57ca", "haa5dc2e73d", "hb2ec120a80", "hb5d453ff45", "hbadac40486", "hbccc668a96", "hd23a3256c1", "hfdb88ee48d"}
+def h(s):
+    v = "h" + hashlib.sha1(s.encode("utf-8")).hexdigest()[:10]
+    return v if v not in BURNT else h(s + " ")
 # 盖章版指纹：盖了版本章的文件，指纹要跟没盖章的时代区分开，免得同一个 ?v= 指向两份不同内容（站长规矩：版本号不复用）
 def hv(s): return h(s + "\n/*stamped-v1*/")
 
@@ -371,7 +375,7 @@ def gen_code_facts():
             "【源码实时核对 · VIP 会员、官方助手与游戏真实付款规则（最高权威，冲突时以此为准）】\n"
             f"- 👑 VIP 会员（member.js）：初级 VIP {fee_usd} 美元等值（永久，或在 OTC 成交满 50 DAI 免费送）；高级 VIP {pro_usd} 美元等值（终生，初级补差价升级，或 OTC 累计成交满 {otc_pro_s} DAI 免费送）。免连钱包免签名，按页面专属金额转账自动开通；真实支持付款币种：{mb_pay}。\n"
             "- 💧 流动性助手（earn.js）：100% 非托管直连官方 HelixRouter / GaugeLPManager，支持任意单币合成 LP 质押（官方门槛 100 DAI 等值 LP），撤押按官方规则 95% 回钱包 / 5% 留 POL，并支持 0% 税拆回两种原币。\n"
-            "- ⚡ 抢算力与涡轮助手（power.js / turbine.js）：① DAI 抢算力：官方每天北京时间 00:00 / 12:00 各放 100 万 DAI 算力额度，支持提前授权 + 最高 6,000 gwei + 备用节点加速，0 平台费、0 私钥；② LGNS 销毁拼车：2026-12-29 已下线，不再收押金、不再发车，离线签名页 /burn7702-signer 已停用；存过押金的钱包打开抢算力页，最上面有「全额取回押金」（直达 https://ailgns.dev/#/power?tab=burn ，每天北京时间 11:58:15–11:59:30 不能取）；③ **🎫 销毁债券 24h 自动抢领（固定价 + 涡轮双池 · 2026-12-28 正式上线，入口：☰ 更多 → 官方助手 → 抢算力 → 🎫 抢销毁债券，直达 https://ailgns.dev/#/power?tab=bond ）**：支持官方固定价销毁债券（蓝海约 0.25 DAI 稳抢头排）与涡轮销毁债券双池每小时整点 50,000 LGNS 额度链上装箱抢领，不可升级主池 0xca8D…f0E7 + 只进不出零转币 7702 委托 0x3531…36C9（无任何 transfer/approve/burn 代码），仅成功领币收实耗 Gas + 1.5% 实领 LGNS 估值，未领到 0 扣费，独立断网签名页 /bond7702-signer 支持 1h–7 天自动续抢、领完自动解绑，未预留押金 24×7 随时秒提并支持链上 cancelIntent；④ 涡轮助手已固定在首页顶部第 4 栏，一站领排放、激活、领取、复投，0 平台费。\n"
+            "- ⚡ 抢算力与涡轮助手（power.js / turbine.js）：① DAI 抢算力：官方每天北京时间 00:00 / 12:00 各放 100 万 DAI 算力额度，支持提前授权 + 最高 6,000 gwei + 备用节点加速，0 平台费、0 私钥；② **🔥 LGNS 销毁 · 11:59 助手（2026-12-29 起，试运行）**：官方每天北京时间 11:59 放 400 份，每份销毁 500 LGNS 换 1,000 算力，要质押满 20,000 LGNS，每个钱包隔 4 周一次；开场前半小时内点「看看我能不能抢，能就预约」，到点前钱包自动弹出，客户用自己的钱包直接销毁；不收押金、不要私钥、不收费，矿工费约 0.1 DAI（以页面显示为准，没抢到也会扣掉一部分，LGNS 不会少），不保证抢到，销毁掉的 LGNS 拿不回来。以前的「销毁拼车」2026-12-29 已下线，离线签名页 /burn7702-signer 已停用；存过押金的钱包打开抢算力页，最上面有「全额取回押金」（每天北京时间 11:58:15–11:59:30 不能取）；③ **🎫 抢销毁债券 · 整点助手（2026-12-29 起，试运行）**：官方固定价池每小时整点放 50,000 LGNS，点「预约下一个整点」，到点前钱包自动弹出，客户用自己的钱包直接向官方合约领；不收押金、不要私钥、不收费，只付链上矿工费（以页面显示为准，没领到也会扣掉一部分，债券不会少），约一次管一场，不保证领到；涡轮池几乎每场第 0 秒就被机器人领光，这个助手不做；旧的 24h 自动抢领和离线签名页 /bond7702-signer 已停用，存过押金的连上当时的钱包，在 ☰ 更多 → 官方助手 → 抢算力 → 🎫 抢销毁债券 下面点「全额取回押金」，随时能取； ④ 涡轮助手已固定在首页顶部第 4 栏，一站领排放、激活、领取、复投，0 平台费。\n"
             "- 🏡 开心农场 / 🀄 麻将 / 🃏 掼蛋（farm.js / mj.js / gd.js）：开心农场需本人自注册 .ailgns 主名字，每日签到免费领百万金币，可选 Anubis LGNS 充值（1 LGNS = 100 金币），金币仅限农场使用不可提现；麻将与掼蛋单机免费，联机开房房卡 1 张 = 1 DAI（通用，支持 DAI / AiLGNS / LGNS 付，买了不退，积分不可提现）。"
         )
     })
