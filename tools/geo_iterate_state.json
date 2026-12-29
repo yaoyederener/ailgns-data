@@ -1,54 +1,7 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-29T09:44:39Z",
+  "updated_utc": "2026-12-29T15:13:42Z",
   "runs": [
-    {
-      "at": "2026-12-19T08:06:57Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-19T08:06:56Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-19T02:19:32Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-19T12:28:55Z",
-      "score": null,
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-19T08:06:56Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "ok",
-        "detail": "k_guides.py against 127.0.0.1:41773 ...\n[geo-factory 2026-12-19 20:28:55 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-19\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-19T12:28:39Z\",\n    \"updated_date\": \"2026-12-19\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 22056549,\n    \"otc_saved_dai\": 1875659.04,\n    \"otc_trades\": 9393,\n    \"otc_volume_dai\": 6873437.0,\n    \"active_arcade_games\": 18\n  }\n}"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
     {
       "at": "2026-12-19T12:29:09Z",
       "score": {
@@ -1501,6 +1454,53 @@
         "ok": true,
         "warnings": 0,
         "checked_at": "2026-12-29T01:59:46Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-29T15:13:20Z",
+      "score": null,
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T09:44:39Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "ok",
+        "detail": "ides.py against 127.0.0.1:35037 ...\n[geo-factory 2026-12-29 23:13:20 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-29\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-29T15:12:54Z\",\n    \"updated_date\": \"2026-12-29\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 22930104,\n    \"otc_saved_dai\": 2248303.72,\n    \"otc_trades\": 12317,\n    \"otc_volume_dai\": 1009327187.0,\n    \"active_arcade_games\": 18\n  }\n}"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-29T15:13:42Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T15:13:42Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T09:44:39Z"
       },
       "regression": false,
       "topic": {
