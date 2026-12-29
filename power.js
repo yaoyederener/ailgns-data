@@ -611,7 +611,7 @@
 
     K().ready().then(function () {
       var curA = String(K().account() || "").toLowerCase();
-      if (curA && curA !== account) account = curA;
+      if (curA && curA !== account) setAcct(curA);
       var alP = (user && user.allow >= amt) ? Promise.resolve(user.allow) : K().allowance(DAI, account, LEDGER);
       return alP.then(function (al) {
         if (al >= amt) return;
@@ -977,7 +977,7 @@
   // ---------- 「LGNS 销毁拼车」已下线（站长 2026-12-29），这里只留取回押金 ----------
   // 押金在不能升级的合约里，只有本人能取。直接读合约、直接发交易，不经过后台接口，后台停了也能取。
   var RF_POOL = "0x3c199589131fc69c34bc0b753c5267103e068ad1";
-  var rfBal = null, rfErr = false, rfBusy = "", rfLink = false, rfSeq = 0, rfMsg = "", rfKind = "", rfTx = "";
+  var rfBal = null, rfErr = false, rfBusy = "", rfLink = false, rfSeq = 0, rfMsg = "", rfKind = "", rfTx = "", rfWho = "";
 
   function rfReset() { rfBal = null; rfErr = false; rfMsg = ""; rfKind = ""; rfTx = ""; }
   function rfSay(msg, kind, tx) { rfMsg = msg || ""; rfKind = kind || ""; rfTx = tx || ""; paintRefund(); }
@@ -989,7 +989,7 @@
       if (seq !== rfSeq) return;   // 中途换了钱包或又问了一次：这份旧的不要
       var hex = rs && rs[0];
       rfErr = !(typeof hex === "string" && /^0x[0-9a-fA-F]{64}$/.test(hex));
-      if (!rfErr) rfBal = BigInt(hex);
+      if (!rfErr) { rfBal = BigInt(hex); rfWho = who; }
       paintRefund();
     }, function () { if (seq === rfSeq) { rfErr = true; paintRefund(); } });
   }
@@ -1009,7 +1009,8 @@
         '<div class="pwb-acts"><button type="button" class="pwb-cta" id="pw-rf-go"' + (rfBusy === account ? " disabled" : "") + '>' + T("全额取回押金") + '</button></div>' +
         '<p class="pwb-subnote">' + T("每天 11:58:15 到 11:59:30（北京时间）不能取，其余时间都可以。") + '</p>';
     } else if (rfBal !== null) {
-      body = rfKind === "ok" ? "" : '<p class="pwb-sd">' + A.short(account) + " · " + T("这个钱包没有押金。存过的话，换成当时那个钱包再看。") + '</p>';
+      body = rfKind === "ok" ? "" : '<p class="pwb-sd">' + A.short(account) + " · " + T("这个钱包没有押金。存过的话，换成当时那个钱包再看。") + '</p>' +
+        (K().account() ? "" : '<div class="pwb-acts"><button type="button" class="pwb-cta" id="pw-rf-conn">' + T("连接钱包") + '</button></div>');
     } else if (rfErr) {
       body = '<p class="pwb-sd">' + T("没读到你的押金，可能是网络卡了。") + '</p>' +
         '<div class="pwb-acts"><button type="button" class="pwb-cta sec" id="pw-rf-re">' + T("再读一次") + '</button></div>';
@@ -1026,6 +1027,7 @@
 
   function doRefund() {
     if (!account || rfBusy === account || rfBal === null || rfBal <= 0n) return;
+    if (rfWho !== account) { fetchRefund(); return; }   // 这个数是别的钱包的：先重读，不拿它去取
     var who = account, amt = rfBal, now = who;   // who = 点按钮时的钱包；now = 提示该给哪个钱包看
     rfBusy = who; rfSay(T("正在发起，请在钱包里确认…"), "");
     try { K().useMarket("ailgns"); } catch (e) {}

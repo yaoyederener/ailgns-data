@@ -762,8 +762,8 @@
     }, function () { /* 节点查不到：不拦 */ });
   }
   function send(to, data, say, label) {
-    // 防重复点的记号带上钱包地址：几个钱包发的内容可能一模一样（比如都取回 200），不带就会互相挡
-    var eth = W.get(), chain0 = M.chain, from0 = account, pk = (from0 + ":" + to + ":" + data).toLowerCase();
+    var eth = W.get(), pk = (String(to) + ":" + String(data)).toLowerCase();
+    var chain0 = M.chain, from0 = account;
     say("正在检查交易能否成功…");
     // 先模拟一次：会失败的交易直接说明原因，不让钱包弹出一个确认不了的窗口
     // 模拟和估 Gas 同时查（以前一个接一个，钱包弹出来要多等一轮）；用本站节点估好 Gas（多留 30%）交给钱包，有些钱包自己估算会失败
