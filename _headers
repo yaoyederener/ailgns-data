@@ -70,12 +70,16 @@
 #   刷新也没用（没有 Service Worker 的 iOS 钱包 / 微信里尤其如此）；现在最多错 1 天，过期后手机带 ETag 问一次服务器（没变回 304，很小）。
 #   Cloudflare 后台四个区的 /dist/ 都设了「不缓存」（缓存规则）；千万别再给 /dist/ 加「浏览器缓存时间」类规则——那种规则必须选
 #   「Eligible for cache」，会把「不缓存」顶掉（最后一条规则说了算）。详见 docs/运维/发版与缓存.md
+# 2026-12-29：香港中转关掉以后 ailgns.dev 直接走 Cloudflare，这个区没有「不缓存」规则，发版那几秒又把旧 core.js 存在新版本号下面。
+#   所以在这里直接告诉 Cloudflare 别存脚本和样式（Cloudflare-CDN-Cache-Control，只管机房，不影响手机自己缓存 1 天）；哪个域名都管用，不靠后台规则
 /*.js
   ! Cache-Control
   Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-store
 /*.css
   ! Cache-Control
   Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-store
 
 # 每日小游戏的脚本样式、桌面图标壳页的脚本：同一个文件名换 ?v=，页面和 Service Worker 都不核对内容，存错了没人发现 → 每次打开都问一次服务器（没变回 304）
 /play/*.js
