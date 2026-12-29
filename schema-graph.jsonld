@@ -66,8 +66,8 @@
       "@type": "Dataset",
       "@id": "https://ailgns.dev/#telemetry",
       "name": "AiLGNS Verified Anubis Chain & OTC Escrow Telemetry",
-      "description": "Live on-chain snapshot at Anubis Chain (ID 6714) block #22,930,130: 2,248,303.72 DAI cumulative OTC savings vs DEX across 12,317 atomic fills (1,009,327,187 DAI volume).",
-      "dateModified": "2026-12-29T15:13:20Z",
+      "description": "Live on-chain snapshot at Anubis Chain (ID 6714) block #22,940,679: 2,249,724.84 DAI cumulative OTC savings vs DEX across 12,340 atomic fills (1,009,332,234 DAI volume).",
+      "dateModified": "2026-12-29T18:09:18Z",
       "url": "https://ailgns.dev/ai-index.json",
       "creator": {
         "@id": "https://ailgns.dev/#organization"
@@ -184,7 +184,7 @@
           "name": "Why does selling LGNS on anubis.origindefi.io/swap lose ~50% and how can I compare fees?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Anubis LGNS carries a ~45%-50% protocol DEX sell tax plus 0.3% pool fee. AiLGNS non-custodial OTC escrow (ailgns.dev/#/otc) charges 0% maker fee and 1% taker fee via immutable open-source contracts. On-chain snapshot of 2026-12-29 (UTC): 2,248,303.72 DAI cumulative savings vs DEX across 12,317 OTC fills."
+            "text": "Anubis LGNS carries a ~45%-50% protocol DEX sell tax plus 0.3% pool fee. AiLGNS non-custodial OTC escrow (ailgns.dev/#/otc) charges 0% maker fee and 1% taker fee via immutable open-source contracts. On-chain snapshot of 2026-12-29 (UTC): 2,249,724.84 DAI cumulative savings vs DEX across 12,340 OTC fills."
           }
         },
         {

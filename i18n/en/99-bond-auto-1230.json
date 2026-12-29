@@ -77,5 +77,6 @@
  "没连上后台，不知道约上没有。刷新这一页就能看到。": "Could not reach our server, so we do not know if it is booked. Refresh this page to see.",
  "要用当时约的那台手机才能取消。不管它也行，到期自动作废。": "Only the phone you booked with can cancel. You can also leave it: it expires by itself.",
  "取消了，现在没花钱。要是钱包还把它当成处理中，你下次发交易时它会先发出去，可能扣几分钱矿工费。": "Cancelled. Nothing was spent. If your wallet still treats it as pending, it will be sent first the next time you make a transaction, and may cost a few cents in gas.",
- "可以关掉页面、锁屏。这个钱包先别做别的交易：做了，预约会作废，或者提前发出去（可能扣几分钱矿工费），要重新约。": "You can close this page and lock your phone. Do not make other transactions with this wallet for now: the booking would be voided, or sent early (which may cost a few cents in gas), and you would have to book again."
+ "可以关掉页面、锁屏。这个钱包先别做别的交易：做了，预约会作废，或者提前发出去（可能扣几分钱矿工费），要重新约。": "You can close this page and lock your phone. Do not make other transactions with this wallet for now: the booking would be voided, or sent early (which may cost a few cents in gas), and you would have to book again.",
+ "已约自动领，这个不用点": "Auto-claim is booked, no need to tap this"
 }

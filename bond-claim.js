@@ -279,6 +279,7 @@
     var box = document.getElementById("pw-pane-bond"), sub = document.getElementById("pw-tab-bond-sub"), r = F.run, on = !!(r && r.on);
     if (sub) sub.textContent = T("每小时整点");
     if (!box || !A.isCurrent(F.page)) return;
+    var q = Q && Q.a === acct() && Q.d.mine, taken = !!(q && (q.st === "held" || q.st === "sent"));   // 约着自动领的，整点助手先灰着：两个都点会把约好的那笔提前触发掉
     var h = on && r.job === "hour" ? r : null, p = h && h.plan, open = [].map.call(box.querySelectorAll("details[open]"), function (x) { return x.id; });
     var html = autoCard(r, on) + '<section class="u2d-card pw-card bh" id="bh-card"><div class="pw-sec-h"><b>' + T("销毁债券 · 整点助手") + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' +
       (p ? '<div class="bh-clock on"><span>' + T("已约 {t} 这一场（北京时间）").replace("{t}", new Date(h.t + 28800000).toISOString().slice(11, 16)) + '</span><b id="pw-pane-bond-cd">--:--</b></div>' +
@@ -290,7 +291,7 @@
         '<p class="pwb-sd">' + T("提前几分钟来点预约。到点前一点点，你的钱包会自动弹出来，马上点「确认」，LGNS 就从官方合约直接到你钱包里。") + '</p>' +
         '<p class="pwb-sd">' + T("不收押金、不要私钥、不收费，只付链上矿工费。") + '</p>') +
       '<div class="pwb-acts">' + (p && !h.ask ? '<button type="button" class="pwb-cta sec" id="bh-off"' + (h.stop ? ' disabled' : '') + '>' + T("取消预约") + '</button>' :
-        '<button type="button" class="pwb-cta" id="bh-go"' + (on ? ' disabled' : '') + '>' + T("预约下一个整点") + '</button>') + '</div>' +
+        '<button type="button" class="pwb-cta" id="bh-go"' + (on || taken ? ' disabled' : '') + '>' + (taken ? T("已约自动领，这个不用点") : T("预约下一个整点")) + '</button>') + '</div>' +
       F.note("hour") +
       '<details class="bh-why" id="bh-d"><summary>' + T("为什么要卡着整点？") + '</summary>' +
         '<p>' + T("我们翻了链上 4 天：第 3 秒到的，10 笔里 8～9 笔领到；第 4 秒 6～7 笔；第 5 秒 3 笔；第 6 秒以后基本没有。所以到点前 1.5 秒就把钱包弹出来，你一看到就点确认。") + '</p>' +
