@@ -7,6 +7,7 @@
 import { batch } from "../../lib/teamlib.js";
 import { FLAGGED, STOLEN_VICTIMS, MALICIOUS_7702, SAFE_7702, getRefundBlockInfo } from "../../lib/flagged.js";
 import { readRescueGasWallets } from "../../lib/rescue-wallets.js";
+import { ensureLeadsSchema, loadLeads } from "../../lib/rescue-diag.js";
 
 const BL_KEY = "lpmatch:blacklist";
 
@@ -1364,7 +1365,14 @@ export async function onRequestGet(ctx) {
     return json({ ok: true, item: { ...c, liveVault, outcome, ruleDiag }, rescueWallets, prices, ts: Date.now() });
   }
 
-  const cases = await loadAllCases(db);
+  const leadsOffset = Math.max(0, Math.floor(Number(u.searchParams.get("leadsOffset") || 0)));
+  const leadsSort = u.searchParams.get("leadsSort") === "newest" ? "newest" : "est";
+  const [cases, leadsPage] = await Promise.all([
+    loadAllCases(db),
+    loadLeads(db, { limit: 50, offset: leadsOffset, sort: leadsSort }).catch(() => ({
+      items: [], totalAll: 0, totalPending: 0, pendingVictims: 0, hasMore: false, nextOffset: null, sort: leadsSort,
+    })),
+  ]);
   const vaultMap = {};
   const outcomeMap = {};
   const ruleDiagMap = {};
@@ -1401,6 +1409,8 @@ export async function onRequestGet(ctx) {
     ok: true,
     owner: OWNER_DEFAULT,
     rescueWallets,
+    leads: leadsPage.items,
+    leadsPage,
     cases: cases.map((c) => ({
       ...c,
       liveVault: vaultMap[c.id] || null,
@@ -1599,11 +1609,19 @@ export async function onRequestPost(ctx) {
         updatedAt: now,
       };
       try {
-        await db.prepare(
-          "INSERT INTO rescue_cases " +
-          "(id, victim, active_victim, vault_addr, client_req_id, version, status, data_json, telemetry_json, created_at, updated_at) " +
-          "VALUES (?, ?, ?, ?, ?, 1, ?, ?, NULL, ?, ?)"
-        ).bind(id, victim, activeVictim, vaultCol, reqId, status, JSON.stringify(rec), now, now).run();
+        await ensureLeadsSchema(db);
+        // 同一数据库事务原子完成正式建档与归档该受害地址的全部待审线索，杜绝跨表状态分裂
+        await db.batch([
+          db.prepare(
+            "INSERT INTO rescue_cases " +
+            "(id, victim, active_victim, vault_addr, client_req_id, version, status, data_json, telemetry_json, created_at, updated_at) " +
+            "VALUES (?, ?, ?, ?, ?, 1, ?, ?, NULL, ?, ?)"
+          ).bind(id, victim, activeVictim, vaultCol, reqId, status, JSON.stringify(rec), now, now),
+          db.prepare(
+            "UPDATE rescue_leads_v2 SET status = 'converted', active_victim = NULL, reviewed_at = ?, updated_at = ? WHERE active_victim = ?"
+          ).bind(now, now, victim),
+        ]);
+        if (kv) { try { await kv.delete("rck:pubstats:v2"); } catch (e) {} }
         return json({ ok: true, item: { ...rec, telemetry: null, aiDiag: null } });
       } catch (e) {
         const msg = String((e && e.message) || e);
@@ -1726,6 +1744,29 @@ export async function onRequestPost(ctx) {
       throw e;
     }
     return json({ ok: true, item: { ...cur, telemetry: cur0.telemetry || null, aiDiag: null } });
+  }
+
+  if (act === "update_lead") {
+    const leadId = String(b.leadId || "").trim();
+    const st = String(b.status || "").trim();
+    if (!leadId || !["reviewed", "rejected", "converted"].includes(st)) {
+      return json({ error: "申请单号或目标状态无效" }, 400);
+    }
+    await ensureLeadsSchema(db);
+    const now = Date.now();
+    const clearActive = st === "rejected" || st === "converted";
+    const upd = clearActive
+      ? await db.prepare(
+          "UPDATE rescue_leads_v2 SET status = ?, active_victim = NULL, reviewed_at = ?, updated_at = ? WHERE id = ?"
+        ).bind(st, now, now, leadId).run()
+      : await db.prepare(
+          "UPDATE rescue_leads_v2 SET status = ?, reviewed_at = ?, updated_at = ? WHERE id = ?"
+        ).bind(st, now, now, leadId).run();
+    if (!upd || !upd.meta || upd.meta.changes !== 1) {
+      return json({ error: "未找到该待审申请记录" }, 404);
+    }
+    if (kv) { try { await kv.delete("rck:pubstats:v2"); } catch (e) {} }
+    return json({ ok: true, leadId, status: st });
   }
 
   return json({ error: "未知 action" }, 400);

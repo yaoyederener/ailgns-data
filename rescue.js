@@ -30,6 +30,11 @@
 
   var S = {
     cases: [],
+    leads: [],
+    leadsPage: { totalPending: 0, pendingVictims: 0, totalAll: 0, hasMore: false, nextOffset: null, sort: "est" },
+    leadsSort: "est",
+    leadsOffset: 0,
+    leadBusy: {},
     rescueWallets: null,
     prices: null,
     owner: OWNER_DEFAULT,
@@ -101,6 +106,11 @@
     S.authGen++;
     S.loaded = false;
     S.cases = [];
+    S.leads = [];
+    S.leadsPage = { totalPending: 0, pendingVictims: 0, totalAll: 0, hasMore: false, nextOffset: null, sort: "est" };
+    S.leadsSort = "est";
+    S.leadsOffset = 0;
+    S.leadBusy = {};
     S.rescueWallets = null;
     S.prices = null;
     S.form = { victim: "", client: "", ticket: "", splitClientBps: 7000 };
@@ -615,7 +625,7 @@
       var st = document.getElementById("rsq-sync-state");
       if (st) st.textContent = "同步中…";
     }
-    fetch("/api/rescue?live=1", { headers: { "x-key": k } })
+    fetch("/api/rescue?live=1&leadsSort=" + encodeURIComponent(S.leadsSort || "est") + "&leadsOffset=" + Number(S.leadsOffset || 0), { headers: { "x-key": k } })
       .then(function (r) {
         if (r.status === 401 || r.status === 403) {
           clearSensitiveState("管理口令不对或已失效，");
@@ -635,6 +645,8 @@
         S.cases.forEach(function (x) { if (x && x.id) oldMap[x.id] = x; });
         var incoming = Array.isArray(j.cases) ? j.cases : [];
         S.cases = incoming.map(function (c) { return mergeOne(oldMap[c.id], c); });
+        S.leads = Array.isArray(j.leads) ? j.leads : [];
+        if (j.leadsPage && typeof j.leadsPage === "object") S.leadsPage = j.leadsPage;
         applyRescueWallets(j.rescueWallets, true);
         S.prices = j.prices || null;
         S.owner = j.owner || OWNER_DEFAULT;
@@ -796,6 +808,65 @@
       '<div class="rsq-sec-hd"><h2>⛽ 防抢 ' + list.length + ' 小号实时弹药与充值面板</h2><span class="rsq-status-txt ' + sumCls + '">' + esc(sumTxt) + "</span></div>" +
       alertBanner +
       '<div class="rsq-gas-grid">' + cardsHtml + "</div>" +
+      "</section>";
+  }
+
+  function renderLeadsHtml() {
+    var all = Array.isArray(S.leads) ? S.leads : [];
+    var pending = all.filter(function (x) { return x && x.status === "pending"; });
+    var lp = S.leadsPage || { totalPending: pending.length, pendingVictims: 0, hasMore: false, nextOffset: null };
+    var previewLink = "https://ailgns.dev/rescue-check";
+    var sortBar = '<button type="button" class="ghost rsq-btn-sm' + (S.leadsSort === "est" ? " is-on" : "") + '" data-leads-sort="est">按估值</button>' +
+      '<button type="button" class="ghost rsq-btn-sm' + (S.leadsSort === "newest" ? " is-on" : "") + '" data-leads-sort="newest">按最新</button>';
+
+    if (!pending.length && !lp.totalPending) {
+      return '<section class="card rsq-leads-card is-empty">' +
+        '<div class="rsq-sec-hd"><h2>📥 群体救援待审申请（0 条待审）</h2>' +
+        '<div class="rsq-leads-hd-acts"><span class="rsq-muted">隐藏预览页：<code>/rescue-check</code></span>' +
+        '<button type="button" class="rsq-copy" data-copy="' + esc(previewLink) + '">复制预览链接</button></div></div>' +
+        "</section>";
+    }
+    var rows = pending.map(function (ld) {
+      var busy = !!S.leadBusy[ld.id];
+      var contested = !!ld.contested;
+      var estTxt = ld.estDai !== null && ld.estDai !== undefined && isFinite(Number(ld.estDai))
+        ? ("约 " + fmtN(ld.estDai, 2) + " DAI" + (ld.valuationPartial ? "（部分报价）" : ""))
+        : "估值待复核";
+      var ck = ld.codeKind === "MALICIOUS_7702" ? "☠️ 恶意 7702" : (ld.codeKind === "UNKNOWN_7702" ? "⚠️ 未知 7702" : (ld.codeKind === "EOA" ? "普通 EOA" : esc(ld.codeKind || "—")));
+      var ckCls = ld.codeKind === "MALICIOUS_7702" ? "bad" : (ld.codeKind === "UNKNOWN_7702" ? "warn" : "neutral");
+      return '<div class="rsq-lead-item' + (contested ? " is-contested" : "") + '">' +
+        (contested
+          ? '<div class="rsq-lead-warn">🚨 多方竞争认领：同一受害地址存在 ' + Number(ld.distinctSafeForVictim || 2) + ' 个不同收款地址申请！已锁定一键建档，请先人工核实原主并将冒领记录「忽略归档」。</div>'
+          : "") +
+        '<div class="rsq-lead-top">' +
+          '<div class="rsq-lead-meta"><b>' + esc(ld.id) + '</b><span class="rsq-status-txt ' + ckCls + '">' + ck + '</span><span class="rsq-lead-est">' + esc(estTxt) + '</span><span class="rsq-muted">' + esc(fmtAgo(ld.createdAt)) + '</span></div>' +
+          '<div class="rsq-lead-acts">' +
+            '<button type="button" class="nm-go rsq-btn-sm" data-lead-fill="' + esc(ld.id) + '"' + (busy || contested ? " disabled" : "") + ' title="' + (contested ? "存在竞争申请，请先核实并忽略冒领记录" : "") + '">' + (contested ? "竞争锁定" : "一键填入建档") + '</button>' +
+            '<button type="button" class="ghost rsq-btn-sm" data-lead-rej="' + esc(ld.id) + '"' + (busy ? " disabled" : "") + '>忽略归档</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rsq-lead-grid">' +
+          '<div><span class="rsq-muted">被盗地址：</span><a class="rsq-mono-link" href="#/scan/address/' + esc(ld.victim) + '" title="' + esc(ld.victim) + '">' + esc(shortAddr(ld.victim)) + '</a></div>' +
+          '<div><span class="rsq-muted">安全新地址：</span><a class="rsq-mono-link" href="#/scan/address/' + esc(ld.safeClient) + '" title="' + esc(ld.safeClient) + '">' + esc(shortAddr(ld.safeClient)) + '</a></div>' +
+          '<div><span class="rsq-muted">联系方式：</span><b>' + esc(ld.contact) + '</b></div>' +
+        '</div>' +
+        (ld.note ? '<div class="rsq-lead-note">说明：' + esc(ld.note) + '</div>' : "") +
+      '</div>';
+    }).join("");
+
+    var pagerHtml = (S.leadsOffset > 0 || lp.hasMore)
+      ? '<div class="rsq-leads-pager">' +
+          (S.leadsOffset > 0 ? '<button type="button" class="ghost rsq-btn-sm" data-leads-page="prev">← 上一页</button>' : "") +
+          '<span class="rsq-muted">第 ' + (Math.floor(S.leadsOffset / 50) + 1) + ' 页 · 共 ' + Number(lp.totalPending || pending.length) + ' 条待审</span>' +
+          (lp.hasMore ? '<button type="button" class="ghost rsq-btn-sm" data-leads-page="next">下一页 →</button>' : "") +
+        '</div>'
+      : "";
+
+    return '<section class="card rsq-leads-card">' +
+      '<div class="rsq-sec-hd"><h2>📥 群体救援待审申请（共 ' + Number(lp.totalPending || pending.length) + ' 条 · ' + Number(lp.pendingVictims || pending.length) + ' 户）</h2>' +
+      '<div class="rsq-leads-hd-acts">' + sortBar + '<button type="button" class="rsq-copy" data-copy="' + esc(previewLink) + '">复制隐藏预览链接</button></div></div>' +
+      '<div class="rsq-leads-list">' + (rows || '<p class="rsq-muted">本页暂无待审记录。</p>') + '</div>' +
+      pagerHtml +
       "</section>";
   }
 
@@ -1264,6 +1335,7 @@
 
       renderHeroHtml() +
       renderGasWalletsHtml() +
+      renderLeadsHtml() +
 
       '<section class="card tea-intake">' +
       '<div class="rsq-sec-hd"><h2>新案一键链上诊断与建档</h2><span class="rsq-muted">自动扫描 7702 委托、黑名单、涡轮锁仓、待激活成本与净估值</span></div>' +
@@ -1510,6 +1582,66 @@
       }).catch(function () {
         if (!A.isCurrent(rid) || aGen !== S.authGen || dseq !== S.diagSeq) return;
         S.diagErr = "网络异常，建档未完成"; paint();
+      });
+    });
+
+    A.app.querySelectorAll("[data-leads-sort]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var ns = b.getAttribute("data-leads-sort") === "newest" ? "newest" : "est";
+        if (S.leadsSort === ns) return;
+        S.leadsSort = ns;
+        S.leadsOffset = 0;
+        loadData(S.renderId, false);
+      });
+    });
+
+    A.app.querySelectorAll("[data-leads-page]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var dir = b.getAttribute("data-leads-page");
+        if (dir === "next" && S.leadsPage && S.leadsPage.hasMore) S.leadsOffset += 50;
+        else if (dir === "prev") S.leadsOffset = Math.max(0, S.leadsOffset - 50);
+        loadData(S.renderId, false);
+      });
+    });
+
+    A.app.querySelectorAll("[data-lead-fill]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var lid = b.getAttribute("data-lead-fill");
+        var ld = S.leads.find(function (x) { return x && x.id === lid; });
+        if (!ld || ld.contested) return;
+        S.form.victim = ld.victim || "";
+        S.form.client = ld.safeClient || "";
+        S.form.ticket = ld.id || "";
+        S.diag = null; S.diagSnap = null; S.diagReqId = ""; S.diagErr = "";
+        paint();
+        var intake = A.app.querySelector(".tea-intake");
+        if (intake && intake.scrollIntoView) { try { intake.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+        var diagBtn = document.getElementById("rsq-btn-diag");
+        if (diagBtn) diagBtn.click();
+      });
+    });
+
+    A.app.querySelectorAll("[data-lead-rej]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var lid = b.getAttribute("data-lead-rej");
+        if (!lid || S.leadBusy[lid]) return;
+        if (!window.confirm("确认忽略并归档申请 " + lid + " 吗？归档后该地址可重新提交。")) return;
+        S.leadBusy[lid] = true;
+        paint();
+        apiPost({ action: "update_lead", leadId: lid, status: "rejected" }).then(function (j) {
+          delete S.leadBusy[lid];
+          if (j && j.ok) {
+            addLog("已忽略归档群体申请 " + lid);
+            loadData(S.renderId, true);
+          } else {
+            addLog("❌ 归档失败：" + ((j && j.error) || "未知错误"));
+            paint();
+          }
+        }).catch(function () {
+          delete S.leadBusy[lid];
+          addLog("❌ 网络异常，归档申请失败");
+          paint();
+        });
       });
     });
 
