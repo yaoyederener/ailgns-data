@@ -107,7 +107,7 @@
         var L = outs(need(v).r[0], k).map(function (y) { return BigInt(y.returnData); }), b = 0;
         L.forEach(function (x, i) { if (val(x) > val(L[b])) b = i; });
         if (all.ok && val(all.lg) && val(all.lg) >= val(L[b])) return all;
-        if (lim && !val(L[b]) && worth(L[b])) throw { say: T("你的每一笔都超过 4 万枚，一场里很难装下，自动领帮不上。先用下面的整点助手。") };
+        if (lim && !val(L[b]) && L.some(function (x) { return worth(x) > 0; })) throw { say: T("你的每一笔都超过 4 万枚，一场里很难装下，自动领帮不上。先用下面的整点助手。") };
         if (!val(L[b])) throw { say: L.some(function (x) { return x > 0n; }) ? T("你的每一笔都超过了官方一场的总数 5 万枚，领不出来，请联系官方。") : T("链上试了一遍，这个钱包现在领不了。") };
         var one = ONE + pad(b) + TAG;
         return F.read(function (n) { return [sim([one], n)]; }, function (x) { return full(x[0]); }, r.H).then(function (v) { return res(need(v).r[0], one); });
@@ -115,7 +115,7 @@
     }).then(function (p) {
       if (!p.ok) throw { say: T("链上试了一遍，这个钱包现在领不了。") };
       var gas = p.gas * 3n / 2n;
-      if (have < gas * PRICE) throw { say: T("钱包里的 DAI 不够付矿工费，先留 {a} DAI 再来。").replace("{a}", up(gas * PRICE)) };
+      if (!lim && have < gas * PRICE) throw { say: T("钱包里的 DAI 不够付矿工费，先留 {a} DAI 再来。").replace("{a}", up(gas * PRICE)) };
       return { have: have, gas: p.gas, lg: p.lg, fee: p.gas * PRICE, part: p !== all, tx: { to: FIX, data: p.data, gas: "0x" + gas.toString(16), gasPrice: "0x" + PRICE.toString(16) } };
     });
   }
@@ -193,11 +193,14 @@
       h = h.toLowerCase();
       try { localStorage.setItem("ail_ba_" + me.a, JSON.stringify({ h: h, k: key })); } catch (e) {}
       F.say(me, T("正在核对有没有约上…"));
+      var heard;   // 这一阵问到过后台没有
       return (function look(i) {   // 以后台真的收到为准，不看钱包怎么说
         return ask(me.a).then(function (d) {
+          heard = heard || !!d;
           if (d && d.mine && d.mine.h === h) { me.h = h; return T("约好了。现在可以关掉页面、锁屏睡觉。"); }
           if (i < 8) return wait(1500).then(function () { return look(i + 1); });
           me.tx = h;
+          if (!heard) throw { say: T("没连上后台，不知道约上没有。刷新这一页就能看到。"), kind: "bad" };
           throw { say: T("没约上：钱包把这一笔直接发出去了，没有经过我们的节点。点链上记录看一眼，再检查一下节点换好没有。"), kind: "bad" };
         });
       })(0);
@@ -206,14 +209,14 @@
 
   function cancel(me) {
     var m = Q && Q.a === me.a && Q.d.mine, k = keyOf(me.a);
-    if (!m || k.h !== m.h) return Promise.reject({ say: T("要用当时约的那台手机才能取消。或者用这个钱包随便发一笔交易，预约就自动作废。") });
+    if (!m || k.h !== m.h) return Promise.reject({ say: T("要用当时约的那台手机才能取消。不管它也行，到期自动作废。") });
     F.say(me, T("正在取消…"));
     return fetch("/api/bond-auto", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ act: "cancel", h: k.h, k: k.k }) }).then(function (r) { return r.json(); }).then(function (j) {
       if (j.busy) throw { say: T("正好在开场，等半分钟再点。") };
       if (!j.ok && !("st" in j)) throw { say: T("没取消成，请再点一次。"), kind: "bad" };
       return ask(me.a).then(function () {
         if (!j.ok) throw { say: "" };   // 已经有结果了，上面那张卡会写
-        return T("取消了，没花钱。钱包记录里那一笔可能还显示处理中，下次发交易就没了。");
+        return T("取消了，现在没花钱。要是钱包还把它当成处理中，你下次发交易时它会先发出去，可能扣几分钱矿工费。");
       });
     });
   }
@@ -251,7 +254,7 @@
       var why = { full: T("人太多，没排上"), gas: T("钱包里的 DAI 不够付矿工费，请补一点"), none: T("现在没有能领的 LGNS"), gap: T("钱包里还有一笔更早的交易没上链") }[m.why] || T("节点没收");
       body = '<div class="bh-clock on"><span>' + (st === "sent" ? T("已经发出去了，正在等链上结果") : T("已约好，到 {t} 为止，每个整点都替你试，领到就停").replace("{t}", new Date(m.until + 28800000).toISOString().slice(5, 16).replace("T", " "))) + '</span>' + (st === "held" ? '<b>' + T("第 {n} 位").replace("{n}", d.pos || 1) + '</b>' : '') + '</div>' +
         (st === "held" && m.tries ? '<p class="pwb-sd">' + T("已经试了 {n} 场，上一场：{w}。接着等下一场，没发出去不花钱。").replace("{n}", m.tries).replace("{w}", why) + '</p>' : '') +
-        '<p class="pwb-subnote">' + T("可以关掉页面、锁屏。这个钱包先别做别的交易，做了预约就作废，要重新约。") + '</p>';
+        '<p class="pwb-subnote">' + T("可以关掉页面、锁屏。这个钱包先别做别的交易：做了，预约会作废，或者提前发出去（可能扣几分钱矿工费），要重新约。") + '</p>';
       btn = st === "held" ? '<button type="button" class="pwb-cta sec" id="ba-off"' + (on ? ' disabled' : '') + '>' + T("取消自动领") + '</button>' : '';
     } else {
       var res = st === "done" ? T("✅ {t} 那一场领到 {a} LGNS，矿工费 {b} DAI。") : st === "fail" && m.why === "gap" ? T("你发了别的交易，排在它前面的预约只能先发出去，没领到。矿工费扣了 {b} DAI，债券没少。") : st === "fail" ? T("{t} 那一场没领到，被别人先领光了。矿工费扣了 {b} DAI，债券没少。") : st === "void" ? T("上次的预约作废了：约好以后这个钱包又发了别的交易。没花钱。") : st === "late" ? T("上次的预约到期了，24 小时里没排上。没花钱。") : "";

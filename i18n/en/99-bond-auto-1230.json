@@ -12,11 +12,9 @@
  "正在核对有没有约上…": "Checking that the booking went through…",
  "约好了。现在可以关掉页面、锁屏睡觉。": "Booked. You can close this page, lock your phone and go to sleep.",
  "没约上：钱包把这一笔直接发出去了，没有经过我们的节点。点链上记录看一眼，再检查一下节点换好没有。": "Not booked: the wallet sent it straight to the chain instead of through our node. Check the on-chain record, then check that the node was changed.",
- "要用当时约的那台手机才能取消。或者用这个钱包随便发一笔交易，预约就自动作废。": "Only the phone you booked with can cancel. Or send any transaction from this wallet, and the booking is voided automatically.",
  "正在取消…": "Cancelling…",
  "正好在开场，等半分钟再点。": "An opening is in progress. Wait half a minute and tap again.",
  "没取消成，请再点一次。": "Could not cancel. Please tap again.",
- "取消了，没花钱。钱包记录里那一笔可能还显示处理中，下次发交易就没了。": "Cancelled. Nothing was spent. Your wallet may still show it as pending; it disappears when you send your next transaction.",
  "人太多，没排上": "too many people, no room",
  "钱包里的 DAI 不够付矿工费，请补一点": "not enough DAI for the network fee, please top up",
  "现在没有能领的 LGNS": "no LGNS to claim right now",
@@ -26,7 +24,6 @@
  "已约好，到 {t} 为止，每个整点都替你试，领到就停": "Booked. Until {t} we try for you every hour on the hour, and stop once it is claimed",
  "第 {n} 位": "No. {n}",
  "已经试了 {n} 场，上一场：{w}。接着等下一场，没发出去不花钱。": "Tried {n} opening(s). Last one: {w}. Waiting for the next one. Nothing is spent unless it is sent.",
- "可以关掉页面、锁屏。这个钱包先别做别的交易，做了预约就作废，要重新约。": "You can close this page and lock your phone. Do not make other transactions with this wallet for now: that voids the booking and you would need to book again.",
  "取消自动领": "Cancel auto-claim",
  "✅ {t} 那一场领到 {a} LGNS，矿工费 {b} DAI。": "✅ Claimed {a} LGNS at the {t} opening. Network fee {b} DAI.",
  "你发了别的交易，排在它前面的预约只能先发出去，没领到。矿工费扣了 {b} DAI，债券没少。": "You made another transaction, so the booking queued before it had to be sent first and claimed nothing. Network fee {b} DAI; your bond is intact.",
@@ -76,5 +73,9 @@
  "节点看得到你的钱包地址和发出去的交易，这些链上本来就是公开的；看不到助记词和私钥，动不了你的币。": "The node can see your wallet address and the transactions you send, which are public on-chain anyway. It cannot see your recovery phrase or private key and cannot move your coins.",
  "实测：钱包已连本站的自动领节点，也是直连，不用再换": "Tested: your wallet is on our auto-claim node, which is also a direct line. No need to change",
  "回到欧易钱包首页 → 点左上角的九宫格 → 在「基础设置」里点「自定义网络」": "Go to the OKX Wallet home screen → tap the nine-dot icon at the top left → under “Basic settings” tap “Custom networks”",
- "点「Anubis」那一行，把「RPC URL」换成 https://rpc.ailgns.dev，点「确认」": "Tap the “Anubis” row, change “RPC URL” to https://rpc.ailgns.dev and tap “Confirm”"
+ "点「Anubis」那一行，把「RPC URL」换成 https://rpc.ailgns.dev，点「确认」": "Tap the “Anubis” row, change “RPC URL” to https://rpc.ailgns.dev and tap “Confirm”",
+ "没连上后台，不知道约上没有。刷新这一页就能看到。": "Could not reach our server, so we do not know if it is booked. Refresh this page to see.",
+ "要用当时约的那台手机才能取消。不管它也行，到期自动作废。": "Only the phone you booked with can cancel. You can also leave it: it expires by itself.",
+ "取消了，现在没花钱。要是钱包还把它当成处理中，你下次发交易时它会先发出去，可能扣几分钱矿工费。": "Cancelled. Nothing was spent. If your wallet still treats it as pending, it will be sent first the next time you make a transaction, and may cost a few cents in gas.",
+ "可以关掉页面、锁屏。这个钱包先别做别的交易：做了，预约会作废，或者提前发出去（可能扣几分钱矿工费），要重新约。": "You can close this page and lock your phone. Do not make other transactions with this wallet for now: the booking would be voided, or sent early (which may cost a few cents in gas), and you would have to book again."
 }
