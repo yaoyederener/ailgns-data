@@ -5,6 +5,7 @@
   ],
   "exclude": [
     "/admin/*",
+    "/arena-lab/*",
     "/contracts/*",
     "/dist/*",
     "/docs/*",
