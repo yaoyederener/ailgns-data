@@ -70,6 +70,7 @@
   // 只签名：钱包肯把签好的交易交给网页、自己不发，就连节点都不用换
   function signOnly() {
     if (S.sign) return;
+    if (S.kind === "欧易") { S.sign = "no"; if (!S.node) S.node = "hand"; return log("只签名", "欧易跳过（它只会给文字签名）"); }
     say = "正在试「只签名」。钱包要是弹出来，请点确认。"; draw();
     return lim(ask("eth_getTransactionCount", [S.a, "latest"]), 10000).then(function (n) {
       var out = new Promise(function (_, no2) { setTimeout(function () { if (busy && !S.sign) { skip = function () { var e = new Error("钱包没有弹出来"); e.late = 1; no2(e); }; draw(); } }, 6000); });
@@ -98,7 +99,8 @@
     run("查节点", function () {
       return need().then(which).then(function (w) {
         if (w === "hold") { S.node = "ok"; return log("换节点结果", S.auto ? "好了" : "手动换好了"); }
-        S.miss = (S.miss || 0) + 1; say = w === "unknown" ? "钱包没有回答，等几秒再点一次。" : "还没换过来：钱包连的还是原来的节点。保存后把这一页刷新一下，再点「我改好了」。"; return log("还没换过来", w);
+        if (w === "unknown") S.mute = (S.mute || 0) + 1; // 只有钱包答不上来时才让人跳过这一步；答得上来就说明真没换
+        say = w === "unknown" ? "钱包没有回答，等几秒再点一次。" : "还没换过来，钱包现在连的是" + (w === "priv" ? "我们平常用的节点" : "官方的节点") + "。改完点了「确认」吗？点过了就把这一页刷新一下，再点「我改好了」。"; return log("还没换过来", w);
       });
     });
   }
@@ -163,7 +165,7 @@
   function btn(txt, f, cls, free) { var b = el("button", txt, cls); b.type = "button"; b.disabled = !!busy && !free; b.onclick = function () { f(b); }; return b; }
   function card(n, title, state) { var d = el("section", undefined, "st " + (state || "")), h = el("h2"); h.appendChild(el("i", n)); h.appendChild(el("span", title)); d.appendChild(h); box.appendChild(d); return d; }
   function steps(d, url) {
-    var k = S.kind, l = k === "欧易" ? ["退回欧易钱包首页，点顶部的网络，找到 Anubis，点它旁边的「编辑」或「节点设置」", "点「添加自定义节点」，粘贴下面的网址，保存并选中它", "回到这一页，刷新一下"] :
+    var k = S.kind, l = k === "欧易" ? ["先点下面的「复制地址」", "回到欧易钱包首页，点左上角的九宫格图标，点「自定义网络」", "点 Anubis 那一条，把 RPC 网址换成刚复制的这个，点「确认」", "回到这一页，点「我改好了」"] :
       k === "TP" ? ["点底部「我的」→「节点设置」→ 选 Anubis", "点「添加自定义节点」，粘贴下面的网址，保存并勾选", "回到这一页，刷新一下"] :
       ["打开钱包的「设置」，找「网络」或「节点」，选 Anubis", "把节点网址（RPC）改成下面这个，保存", "回到这一页，刷新一下"];
     var o = el("ol"); l.forEach(function (x) { o.appendChild(el("li", x)); }); d.appendChild(o); d.appendChild(el("code", url)); d.appendChild(btn("复制地址", function (b) { copy(url, b); }, "b2"));
@@ -189,7 +191,7 @@
       if (done1) {
         if (S.node === "ok") d.appendChild(el("p", "✅ 换好了" + (S.auto ? "（钱包自动换的）" : ""), "ok"));
         else if (S.node === "cant") { d.appendChild(el("p", "❌ 这个钱包改不了节点，试验到这里就结束了，结果已经记下。", "bad")); d.appendChild(btn("我找到了，再试试", function () { S.node = "hand"; save(); draw(); }, "b2")); }
-        else if (S.node === "hand") { d.appendChild(el("p", "钱包没有自动换，手动改一下：")); steps(d, NODE); d.appendChild(btn("我改好了，查一下", checked)); if (S.miss) d.appendChild(btn("我确定改好了，直接往下试", function () { S.node = "ok"; S.force = 1; save(); log("换节点结果", "查不到，但站长说改好了"); draw(); }, "b2")); d.appendChild(el("p", "找不到改的地方？把 Anubis 这个网络从钱包里删掉，再点下面这个，钱包会重新加上，币不会少。", "dim")); d.appendChild(btn("我删掉了，重新加", change, "b2")); d.appendChild(btn("还是不行，这个钱包改不了", cant, "b2")); }
+        else if (S.node === "hand") { d.appendChild(el("p", S.kind === "欧易" ? "欧易不让网页帮忙换，要自己改一次：" : "钱包没有自动换，手动改一下：")); steps(d, NODE); d.appendChild(btn("我改好了，查一下", checked)); if (S.mute) d.appendChild(btn("我确定改好了，直接往下试", function () { S.node = "ok"; S.force = 1; save(); log("换节点结果", "查不到，但站长说改好了"); draw(); }, "b2")); d.appendChild(el("p", "进去只能删、不能改？那就删掉 Anubis，再点下面这个，钱包会重新加上。币不会少，自己加过的代币可能要重新添加才显示。", "dim")); d.appendChild(btn("我删掉了，重新加", change, "b2")); d.appendChild(btn("还是不行，这个钱包改不了", cant, "b2")); }
         else { d.appendChild(el("p", "点下面的按钮，钱包弹出来就点同意。试完会提醒你换回去。", "dim")); d.appendChild(btn("帮我换", change)); }
       }
       d = card("3", "发一笔 0 DAI 给自己", !ready ? "off" : S.h1 ? "" : "now");
@@ -224,7 +226,7 @@
     if (rel) { var f = r1.st === "drop" ? r2 : r1; d.appendChild(el("p", f.chain === 2 ? "✅ 放出去了，已经上链。" : f.chain === 3 ? "放出去了，链上显示失败。" : "放出去了，等上链…", f.chain === 2 ? "ok" : "dim")); }
     if ((rel || (go4 && r1.chain > 0 && !held)) && S.sign !== "ok") {
       if (S.back === "ok") d.appendChild(el("p", "✅ 节点已经换回去了。", "ok"));
-      else if (S.back === "hand") { d.appendChild(el("p", "钱包没有自动换回，手动改回去：")); steps(d, S.prev === "priv" ? PRIV : OFFICIAL); d.appendChild(btn("我改好了，查一下", back)); }
+      else if (S.back === "hand") { d.appendChild(el("p", "最后一步，自己改回去：")); steps(d, S.prev === "priv" ? PRIV : OFFICIAL); d.appendChild(btn("我改好了，查一下", back)); }
       else d.appendChild(btn("把节点换回去", back));
     }
     if (S.back === "ok" || (S.sign === "ok" && rel && r1.chain === 2)) { S.done = 1; d.appendChild(el("p", "试完了，结果已经自动记下，不用截图。", "ok")); }
