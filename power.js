@@ -20,6 +20,8 @@
   var PROBE_RES = "0x61696c676e732d70726976";
   var walRpcState = "init", walGuideOpen = false, walGuideTab = "", walHookedEth = null;
   var BURN_PUBLIC = true, burnPreview = false;
+  // 站长 2026-12-29：销毁拼车先暂停收单，优化方案。恢复：这里和 functions/api/burn-pool.js 的 INTAKE_PAUSED 一起改回 false
+  var BURN_PAUSED = true;
   var activeTab = "dai"; // "dai" | "burn" | "bond"
   var burnPool = null, burnUser = null, burnBusy = false, burnPresetId = "p128", burnDepStr = "200", burnSayMsg = "", burnSayKind = "", burnSayTx = "", privPingMs = null;
   var BURN_MAX_DEP_DAI = 200, BURN_MIN_DEP_DAI = 50;
@@ -263,6 +265,8 @@
     if (A.isCurrent(pageId)) {
       paintUserAndForm();
       if (account) { fetchUser(); if (burnPreview) fetchBurnUser(); }
+      // 换了钱包：上一个钱包的排队状态马上清掉，按新钱包重查
+      if (burnPreview && (burnPool || activeTab === "burn")) { if (burnPool) burnPool.myTicket = null; fetchBurnPool(true); }
       if (burnPreview) paintBurnPane();
       if (A.bondClaimUI) A.bondClaimUI.setAccount(account);
     }
@@ -1099,12 +1103,14 @@
   }
 
   function fetchBurnPool(silent) {
-    var q = account ? ("?a=" + encodeURIComponent(account)) : "";
+    var reqAcct = account, q = account ? ("?a=" + encodeURIComponent(account)) : "";
     return fetch("/api/burn-pool" + q, { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("http"); return r.json(); })
       .then(function (j) {
         if (j && j.ok) {
+          if (reqAcct !== account) j.myTicket = (burnPool && burnPool.myTicket) || null;   // 这份是换钱包之前问的，排队状态不能用
           burnPool = j;
+          if (account && j.poolReady && !(burnUser && burnUser.poolBalOk)) fetchBurnUser();   // 刚打开时合约地址还没到，押金没查成，这里补查
           if (A.isCurrent(pageId)) {
             if (silent && document.getElementById("pwb-qcard")) paintBurnQueueOnly();
             else paintBurnPane();
@@ -1133,6 +1139,7 @@
 
   function fetchBurnUser() {
     if (!account) { burnUser = null; return Promise.resolve(null); }
+    var reqAcct = account;
     var who = account.slice(2).padStart(64, "0");
     var led = LEDGER.slice(2).padStart(64, "0");
     var poolAddr = (burnPool && burnPool.poolReady && burnPool.poolAddr) ? burnPool.poolAddr : "";
@@ -1152,7 +1159,9 @@
       list.push(["eth_call", [{ to: DAI, data: SEL.allow + who + poolAddr.slice(2).padStart(64, "0") }, "latest"]]);
     }
     return A.rpcMany(list).then(function (rs) {
+      if (account !== reqAcct) return burnUser;   // 中途换了账户：这份是上一个账户的，不要
       var isU256 = function (x) { return typeof x === "string" && /^0x[0-9a-fA-F]{64}$/.test(x); };
+      var balOk = !!(poolAddr && isU256(rs[9])), was = burnUser;
       var codeHex = String(rs[5] || "0x").toLowerCase();
       var burnEpValid = isU256(rs[3]);
       var burnEpBi = burnEpValid ? bi(rs[3]) : null;
@@ -1171,7 +1180,8 @@
         codeHex: codeHex,
         isCleanEoa: codeHex === "0x" || codeHex === "",
         daiBal: bi(rs[6]),
-        poolBal: poolAddr ? bi(rs[9]) : 0n,
+        poolBal: balOk ? bi(rs[9]) : (was ? was.poolBal : 0n),
+        poolBalOk: balOk || !!(was && was.poolBalOk),
         poolDaiAllow: poolAddr ? bi(rs[10]) : 0n
       };
       if (A.isCurrent(pageId)) paintBurnPane();
@@ -1201,10 +1211,65 @@
       (addr ? ("&addr=" + encodeURIComponent(addr)) : "");
   }
 
+  function burnResultHtml(myT) {
+    var resHead = myT.result.won
+      ? ("🎉 " + T("本轮抢中 +1,000 DAI 算力！实扣 ") + myT.result.chargedDai + " DAI")
+      : (Number(myT.result.chargedDai || 0) > 0
+        ? ("ℹ️ " + T("本轮满额早退均摊 ") + myT.result.chargedDai + " DAI（0% 服务费）：" + A.esc(myT.result.note || ""))
+        : ("ℹ️ " + T("本轮未成交（0 扣费）：") + A.esc(myT.result.note || "")));
+    return '<div class="pwb-queued ' + (myT.result.won ? "ok" : "") + '"><b>' + resHead + '</b>' +
+      '<p>' + (myT.result.execTx ? ('<a href="#/scan/tx/' + A.esc(myT.result.execTx) + '">' + T("查看发车交易") + ' →</a> · ') : "") +
+      (myT.result.revokedClean ? ("✅ " + T("已确认还原纯净 EOA")) : ("⚠️ " + T("请点下方按钮复查 EOA 纯净度"))) + '</p></div>';
+  }
+
+  function burnRunsHtml(bp) {
+    return (bp && bp.recentRuns && bp.recentRuns.length)
+      ? '<div class="pwb-runs">' + bp.recentRuns.slice(0, 4).map(function (r) {
+          return '<div class="pwb-run"><span>Day ' + Number(r.day) + '</span><span>' + T("中标") + ' <b>' + Number(r.won || 0) + '/' + Number(r.submitted || 0) + '</b></span><span>' + fmtGweiWan(r.gasPriceGwei) + '</span>' +
+            (r.execTx ? '<a href="#/scan/tx/' + A.esc(r.execTx) + '">' + T("链上凭证") + ' →</a>' : '<span>' + A.esc(r.note || "") + '</span>') + '</div>';
+        }).join("") + '</div>'
+      : '<p class="muted pwb-empty-run">' + T("暂无实盘发车记录（首班实测完成后自动公示每一笔发车哈希、中标数与实扣明细）。") + '</p>';
+  }
+
+  // 暂停收单的页面：不能存、不能排队，只留「取回押金」「看结果」「检查钱包」
+  function paintBurnPaused(box) {
+    var sub = document.getElementById("pw-tab-burn-sub");
+    if (sub) sub.textContent = T("暂停收单");
+    var bp = burnPool, myT = bp && bp.myTicket;
+    var known = !!(burnUser && burnUser.poolBalOk), bal = known ? burnUser.poolBal : 0n;
+    var mine;
+    if (!account) {
+      mine = '<p class="pwb-sd">' + T("存过押金的，连上当时那个钱包就能取回。") + '</p>' +
+        '<div class="pwb-acts"><button type="button" class="pwb-cta" id="pwb-conn-btn">' + T("连接钱包") + '</button></div>';
+    } else if (!known) {
+      mine = '<p class="pwb-sd">' + T("正在读取你的押金…") + '</p>';
+    } else if (bal > 0n) {
+      mine = '<div class="pwb-bal-pill"><span>' + T("可以取回") + ' · ' + A.short(account) + '</span><b>' + f(bal, 2) + ' DAI</b></div>' +
+        '<div class="pwb-acts"><button type="button" class="pwb-cta" id="pwb-wd-btn"' + (burnBusy ? " disabled" : "") + '>' + T("全额取回押金") + '</button></div>' +
+        '<p class="pwb-subnote">' + T("每天 11:58:15 到 11:59:30（北京时间）不能取，其余时间都可以。") + '</p>';
+    } else {
+      mine = '<p class="pwb-sd">' + A.short(account) + " · " + T("这个钱包没有押金。存过的话，换成当时那个钱包再看。") + '</p>';
+    }
+    if (myT && myT.state === "queued") mine += '<p class="pwb-sd">' + T("你排的那一班不会发车，也不扣钱，押金直接取回就行。") + '</p>';
+    else if (myT && myT.result) mine += burnResultHtml(myT);
+    var html = '<section class="u2d-card pw-card pwb-steps">' +
+      '<div class="pwb-prelaunch"><b>' + T("销毁拼车暂停收单") + '</b><p>' + T("我们在优化方案，先不收新押金，也不能排队。恢复时间会写在这一页。") + '</p></div>' +
+      '<div class="pwb-step"><div class="pwb-shd"><b>' + T("我的押金") + '</b></div>' + mine + '</div>' +
+      '<div class="pwb-step"><div class="pwb-shd"><b>' + T("最近发车") + '</b></div>' + burnRunsHtml(bp) +
+        '<p class="pwb-sd">' + T("上过车的钱包，点一下看看有没有恢复成普通钱包。") + '</p>' +
+        '<div class="pwb-acts"><button type="button" class="pwb-cta sec" id="pwb-check-eoa">' + T("检查钱包状态") + '</button></div></div>' +
+      '<div class="pw-say" id="pwb-say" hidden></div>' +
+    '</section>';
+    if (box._pz !== html || !box.firstChild) { box._pz = html; box.innerHTML = html; }   // 内容没变就不重画，免得正要点的按钮被换掉
+    if (burnSayMsg) burnSay(burnSayMsg, burnSayKind, burnSayTx);
+  }
+
   function paintBurnPane() {
     var box = document.getElementById("pw-pane-burn");
     if (!box) return;
     var bp = burnPool;
+    if (BURN_PAUSED || (bp && bp.paused)) { paintBurnPaused(box); return; }
+    box._pz = "";
     var sched = (bp && bp.schedule) || null;
     var bt = (bp && bp.battle) || BURN_FALLBACK_BATTLE;
     var lat = bt.latest || BURN_FALLBACK_BATTLE.latest;
@@ -1365,22 +1430,10 @@
         '<p>' + T("锁定 Nonce:") + " " + myT.nonce + " · " + T("最高 Gas:") + " " + fmtGweiWan(myT.maxGasPriceGwei) + " · " + T("单号成功封顶:") + " " + myT.maxTotalCostDai + " DAI · " + T("含成功 10% 服务费") + '</p>' +
         '<button type="button" class="pw-node-btn ghost" id="pwb-cancel-q">' + T("签名退出本轮队列") + '</button></div>';
     } else if (myT && myT.result) {
-      var resHead = myT.result.won
-        ? ("🎉 " + T("本轮抢中 +1,000 DAI 算力！实扣 ") + myT.result.chargedDai + " DAI")
-        : (Number(myT.result.chargedDai || 0) > 0
-          ? ("ℹ️ " + T("本轮满额早退均摊 ") + myT.result.chargedDai + " DAI（0% 服务费）：" + A.esc(myT.result.note || ""))
-          : ("ℹ️ " + T("本轮未成交（0 扣费）：") + A.esc(myT.result.note || "")));
-      ticketStatusHtml = '<div class="pwb-queued ' + (myT.result.won ? "ok" : "") + '"><b>' + resHead + '</b>' +
-        '<p>' + (myT.result.execTx ? ('<a href="#/scan/tx/' + A.esc(myT.result.execTx) + '">' + T("查看发车交易") + ' →</a> · ') : "") +
-        (myT.result.revokedClean ? ("✅ " + T("已确认还原纯净 EOA")) : ("⚠️ " + T("请点下方按钮复查 EOA 纯净度"))) + '</p></div>';
+      ticketStatusHtml = burnResultHtml(myT);
     }
 
-    var runsHtml = (bp && bp.recentRuns && bp.recentRuns.length)
-      ? '<div class="pwb-runs">' + bp.recentRuns.slice(0, 4).map(function (r) {
-          return '<div class="pwb-run"><span>Day ' + Number(r.day) + '</span><span>' + T("中标") + ' <b>' + Number(r.won || 0) + '/' + Number(r.submitted || 0) + '</b></span><span>' + fmtGweiWan(r.gasPriceGwei) + '</span>' +
-            (r.execTx ? '<a href="#/scan/tx/' + A.esc(r.execTx) + '">' + T("链上凭证") + ' →</a>' : '<span>' + A.esc(r.note || "") + '</span>') + '</div>';
-        }).join("") + '</div>'
-      : '<p class="muted pwb-empty-run">' + T("暂无实盘发车记录（首班实测完成后自动公示每一笔发车哈希、中标数与实扣明细）。") + '</p>';
+    var runsHtml = burnRunsHtml(bp);
 
     var nodePillTxt = privPingMs !== null ? ("🛰 " + T("私人全节点") + " · " + privPingMs + "ms") : ("🛰 " + T("私人全节点测速中…"));
     var nodePillCls = privPingMs !== null ? "pwb-npill ok" : "pwb-npill";
@@ -1643,6 +1696,7 @@
 
   function doPoolDeposit() {
     if (burnBusy || !burnPool || !burnPool.poolReady) return;
+    if (BURN_PAUSED || burnPool.paused) { burnSay(T("销毁拼车暂停收单中，暂时不能排队；已存的押金可以随时全额取回"), "bad"); return; }
     var cd = evalBurnCooldown();
     if (cd.state !== "ok") {
       if (cd.state === "unknown") { fetchBurnPool(); fetchBurnUser(); }
@@ -1707,6 +1761,8 @@
     var poolAddr = burnPool.poolAddr;
     try { K().useMarket("ailgns"); } catch (e) {}
     K().ready().then(function () {
+      var curA = String(K().account() || "").toLowerCase();
+      if (curA && curA !== account) { setAcct(curA); throw new Error(T("钱包里现在是另一个账户，已经换成它了。看清楚押金再点一次。")); }   // 页面记着旧钱包、手机里已经换了：不拿旧钱包的数去取
       return K().send(poolAddr, SEL.poolWithdraw + u(amt), function (m) { burnSay(m, ""); }, T("从拼车池全额提现 DAI 押金"));
     }).then(function (h) {
       burnBusy = false;
@@ -1722,6 +1778,7 @@
 
   function doSubmitTicket() {
     if (burnBusy || !burnPool || !burnPool.poolReady) return;
+    if (BURN_PAUSED || burnPool.paused) { burnSay(T("销毁拼车暂停收单中，暂时不能排队；已存的押金可以随时全额取回"), "bad"); return; }
     var ta = document.getElementById("pwb-ticket-inp");
     var raw = ta ? ta.value.trim() : "";
     if (!raw) { burnSay(T("请先在离线签名器生成授权票据 JSON 后粘贴到上方输入框"), "bad"); return; }
@@ -2186,7 +2243,9 @@
       var maxU = capInfo ? Number(capInfo.maxUsers || 0) : 0;
       var refGwei = capInfo ? Number(capInfo.refGwei || 1280000) : 1280000;
       var pgTone = !pg ? "warn" : (pg.canLaunch ? (Number(pg.estNetProfitDai || 0) >= Number(pg.warnProfitDai || 60) ? "ok" : "warn") : "bad");
-      var pgSummary = !pg
+      var pgSummary = BURN_PAUSED
+        ? "⏸ 已暂停收单：网页不收押金、不收票，客户取钱照常"
+        : !pg
         ? "⚠️ 方案 A 利润熔断状态暂不可读"
         : (pg.canLaunch
           ? ("🟢 方案 A 可抢窗口 · 预估出价 " + fmtGweiWan(pg.plannedBidGwei) + " · 单号净省约 " + Number(pg.estNetProfitDai || 0).toFixed(1) + " DAI（≥ " + Number(pg.minProfitDai || 50) + " DAI 红线）")
@@ -2499,7 +2558,7 @@
       '</button>' +
       (burnPreview
         ? ('<button type="button" role="tab" class="pw-tab' + (activeTab === "burn" ? " on" : "") + '" data-pwtab="burn" aria-selected="' + (activeTab === "burn" ? "true" : "false") + '">' +
-            '<b>🔥 ' + T("LGNS 销毁拼车") + '</b><small id="pw-tab-burn-sub">11:59 · ' + T("400 名额") + '</small>' +
+            '<b>🔥 ' + T("LGNS 销毁拼车") + '</b><small id="pw-tab-burn-sub">' + (BURN_PAUSED ? T("暂停收单") : ("11:59 · " + T("400 名额"))) + '</small>' +
           '</button>')
         : '') +
       '<button type="button" role="tab" class="pw-tab' + (activeTab === "bond" ? " on" : "") + '" data-pwtab="bond" aria-selected="' + (activeTab === "bond" ? "true" : "false") + '">' +

@@ -26,6 +26,10 @@ const MIN_GAS_PRICE_WEI = 200000n * 1000000000n;        // 20 万 gwei 方案 A 
 const MAX_SUBMIT_GAS_PRICE_WEI = 1280000n * 1000000000n; // V2 200 DAI 封顶（10% 费率）可稳压 128 万 gwei（142k * 1.28M * 1.1 = 199.94 DAI）
 const HARD_MAX_GAS_PRICE = 3000000n * 1000000000n;      // 300 万 gwei 合约硬顶
 const MIN_TOTAL_COST_WEI = 50n * 1000000000000000000n;  // 50 DAI 最低合理封顶
+// 站长 2026-12-29：先暂停收单，优化方案。true = 不收新票（没有新票就凑不够人，不会发车）；提现、退出队列、结算、核销都照常
+// 恢复收单：这里和 power.js 的 BURN_PAUSED 一起改回 false
+const INTAKE_PAUSED = true;
+const PAUSED_MSG = "销毁拼车暂停收单中，暂时不能排队；已存的押金可以随时全额取回";
 const MAX_DEPOSIT_DAI = 200;                            // 方案 A：单钱包最高押金与单票封顶 200 DAI（严防高价内卷亏损）
 const MAX_TOTAL_COST_WEI = BigInt(MAX_DEPOSIT_DAI) * 1000000000000000000n;
 const DEFAULT_MIN_PROFIT_CENTS = 5000;                  // 站长拍板默认利润熔断线：50.00 DAI（40–60 DAI 红线中值）
@@ -1417,6 +1421,7 @@ export async function onRequestGet({ request, env }) {
 
     return jres({
       ok: true,
+      paused: INTAKE_PAUSED,
       poolReady: cfg.poolReady,
       poolAddr: cfg.poolAddr,
       delegateAddr: cfg.delegateAddr,
@@ -1425,7 +1430,8 @@ export async function onRequestGet({ request, env }) {
       minDepositDai: 50,
       maxSubmitGwei: Number(MAX_SUBMIT_GAS_PRICE_WEI / 1000000000n),
       minProfitDai,
-      profitGuard,
+      // 暂停时也告诉还开着旧版网页的客户「不能入队」（旧页面只认 canLaunch）
+      profitGuard: INTAKE_PAUSED && profitGuard ? { ...profitGuard, mode: "paused", canLaunch: false, reason: "paused", reasonText: PAUSED_MSG } : profitGuard,
       schedule: sched,
       battle,
       queue: {
@@ -2226,6 +2232,7 @@ export async function onRequestPost({ request, env }) {
 
     // 6) 客户提交离线签名生成的零私钥授权票据（先做本地密码学验签，再查链上资格防 RPC 放大）
     if (action !== "submit") return jres({ ok: false, error: "未知 action" }, 400);
+    if (INTAKE_PAUSED) return jres({ ok: false, paused: true, code: "PAUSED", error: PAUSED_MSG }, 503);
     const cfg = await getConfig(env);
     if (!cfg.poolReady) {
       return jres({ ok: false, error: "拼车池合约正在完成主网部署与终审，部署上线后立即开放入队" }, 503);

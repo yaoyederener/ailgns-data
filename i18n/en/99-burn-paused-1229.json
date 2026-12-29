@@ -1,0 +1,20 @@
+{
+  "暂停收单": "Paused",
+  "存过押金的，连上当时那个钱包就能取回。": "If you made a deposit, connect the same wallet to get it back.",
+  "正在读取你的押金…": "Loading your deposit…",
+  "可以取回": "Available to withdraw",
+  "全额取回押金": "Withdraw full deposit",
+  "每天 11:58:15 到 11:59:30（北京时间）不能取，其余时间都可以。": "Withdrawals close daily from 11:58:15 to 11:59:30 (Beijing time). Any other time is fine.",
+  "这个钱包没有押金。存过的话，换成当时那个钱包再看。": "No deposit in this wallet. If you made one, switch to the wallet you used.",
+  "你排的那一班不会发车，也不扣钱，押金直接取回就行。": "The round you queued for won't launch and you won't be charged. Just withdraw your deposit.",
+  "销毁拼车暂停收单": "LGNS Burn Pool is paused",
+  "我们在优化方案，先不收新押金，也不能排队。恢复时间会写在这一页。": "We're improving how it works, so new deposits and queueing are closed for now. The restart time will be posted on this page.",
+  "我的押金": "My deposit",
+  "最近发车": "Recent rounds",
+  "上过车的钱包，点一下看看有没有恢复成普通钱包。": "If your wallet joined a round, tap to check that it is back to a normal wallet.",
+  "检查钱包状态": "Check wallet status",
+  "链上凭证": "On-chain record",
+  "销毁拼车暂停收单中，暂时不能排队；已存的押金可以随时全额取回": "The burn pool is paused, so queueing is closed. Any deposit can still be withdrawn in full.",
+  "钱包里现在是另一个账户，已经换成它了。看清楚押金再点一次。": "Your wallet is on a different account, so we switched to it. Check the deposit, then tap again.",
+  "当日 0 户入队未发车": "0 wallets queued, no launch"
+}
