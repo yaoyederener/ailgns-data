@@ -4,6 +4,9 @@ import * as secp from "../../lib/vendor/secp256k1.js";
 import { keccak256, recoverAddress } from "../../lib/evmsig.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { readOnlyCockpitKeyOk } from "../../lib/cockpit-auth.js";
+// 暂停收新单（站长 2026-12-29）：不再接收新的授权码；退出排队、机器人对账、查询照旧。恢复时这里改回 false，页面从 git 记录 20b15973 取回。
+const INTAKE_PAUSED = true;
+const INTAKE_PAUSED_MSG = "抢销毁债券已暂停收新单；存过的押金随时可以全额取回";
 const CHAIN_ID = 6714n;
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
 const DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
@@ -683,7 +686,7 @@ export async function onRequestGet({ request, env }) {
       }
     }
     return jres({
-      ok: true, serverNowMs: Date.now(), poolReady: cfg.poolReady, poolAddr: cfg.poolAddr, delegateAddr: cfg.delegateAddr,
+      ok: true, intakePaused: INTAKE_PAUSED, serverNowMs: Date.now(), poolReady: cfg.poolReady, poolAddr: cfg.poolAddr, delegateAddr: cfg.delegateAddr,
       signerSha256: cfg.signerSha256, chain, stats,
       queues: { fixed: { count: fixedActive.length, maxUsers: MAX_USERS_PER_POOL }, bond: { count: bondActive.length, maxUsers: MAX_USERS_PER_POOL } },
       user: userInfo, myTickets, recentRuns: runs.slice(0, 8),
@@ -713,6 +716,7 @@ export async function onRequestPost({ request, env }) {
     if (!db) return jres({ ok: false, error: "D1 存储未绑定" }, 503);
     await ensureSchema(db);
     if (action === "submit") {
+      if (INTAKE_PAUSED) return jres({ ok: false, paused: true, code: "INTAKE_PAUSED", error: INTAKE_PAUSED_MSG }, 503);
       const cfg = getConfig(env);
       if (!cfg.poolReady) return jres({ ok: false, error: "销毁债券抢领池尚未完成主网部署" }, 503);
       const tk = body.ticket;

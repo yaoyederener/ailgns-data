@@ -1623,7 +1623,7 @@
         '<b>⚡ ' + T("DAI 抢算力") + '</b><small>00:00 / 12:00</small>' +
       '</button>' +
       '<button type="button" role="tab" class="pw-tab' + (activeTab === "bond" ? " on" : "") + '" data-pwtab="bond" aria-selected="' + (activeTab === "bond" ? "true" : "false") + '">' +
-        '<b>🎫 ' + T("抢销毁债券") + '</b><small id="pw-tab-bond-sub">24h · ' + T("整点抢领") + '</small>' +
+        '<b>🎫 ' + T("抢销毁债券") + '</b><small id="pw-tab-bond-sub">' + T("暂停收新单") + '</small>' +
       '</button>' +
     '</div>';
 

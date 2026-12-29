@@ -11523,8 +11523,8 @@ html.night .pwb-tbl td { border-color: #3d3358; }
 .pw-sec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .pw-sec-h b { font-size: 15px; color: #24164f; }
 /* 销毁拼车下线后的「取回押金」小卡 */
-#pw-refund:not([hidden]) { display: grid; gap: 12px; }
-#pw-refund .pw-sec-h, #pw-refund .pwb-subnote { margin: 0; }
+#pw-refund:not([hidden]), #pwbc-paused { display: grid; gap: 12px; }
+#pw-refund .pw-sec-h, #pw-refund .pwb-subnote, #pwbc-paused .pw-sec-h, #pwbc-paused .pwb-subnote { margin: 0; }
 .pw-sec-tip { font-size: 12px; color: #7a6fa8; }
 .pw-sec-pill { padding: 2px 8px; border-radius: 999px; background: #fff3e6; border: 1px solid #fdba74; color: #c2410c; font-size: 11px; font-weight: 800; }
 .pw-mt { margin-top: 16px; }
