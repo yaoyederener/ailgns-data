@@ -1509,8 +1509,6 @@ Steps:
 
 - **Q: How do I renew a name, and what happens when it expires?**
   A: On the names page, use "🔍 Search names" to enter your name; a renewal box appears below, with 1/2/3/5/10 years or ♾️ forever. After expiry there is a 90-day grace period in which only the original owner can renew; after that, anyone can register it again, so remember to renew early.
-- **Q: Can I cancel a name / get a refund?**
-  A: Name registration is an on-chain transaction. Once registered, neither the page nor the contract has a "cancel and refund" function; the name is an NFT and stays in your own wallet. If you no longer want it, there are three options: ① Gift it: on the names page, use "🔍 Search names" to find your name, tap "🎁 Gift", and enter the recipient's address; it's free apart from a little gas. ② Sell it: list it on the name market at your own price; the buyer pays a separate 3% fee. ③ Leave it: just don't renew when it expires, and nothing more will be charged. For special cases (for example, you misread the price and tapped by mistake), please submit a ticket explaining: https://ailgns.dev , and the team will verify and reply.
 ### Records and help
 
 - **Q: How do I look up an address or transaction (ledger)?**

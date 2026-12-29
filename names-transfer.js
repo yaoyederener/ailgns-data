@@ -85,7 +85,7 @@
     if (acct && addr === String(acct).toLowerCase()) return { bad: true, reason: "不能转给自己当前连接的钱包" };
     var nm = A.nm || {};
     var C = nm.CONTRACTS || { ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", lgns: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3" };
-    var O = nm.OTC || { ailgns: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", lgns: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d" };
+    var O = nm.OTC || { ailgns: "0x1d33577bcb069682968b080b235841daf58d7556", lgns: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d" };
     var DAI = (nm.DAI || "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14").toLowerCase();
     var sysMap = {};
     sysMap[BATCH_TRANSFER] = "批量转移合约自身";
@@ -93,8 +93,12 @@
     sysMap[String(C.ailgns || "").toLowerCase()] = ".ailgns 域名合约";
     sysMap[String(C.lgns || "").toLowerCase()] = ".lgns 域名合约";
     sysMap[ANUBIS_NFT] = ".anubis 域名合约";
-    sysMap[String(O.ailgns || "").toLowerCase()] = ".ailgns 域名市场托管合约";
+    sysMap[String(O.ailgns || "").toLowerCase()] = ".ailgns 域名市场 V2 托管合约";
+    sysMap["0x1d33577bcb069682968b080b235841daf58d7556"] = ".ailgns 域名市场 V2 托管合约";
+    sysMap["0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e"] = ".ailgns 域名市场 V1 托管合约";
     sysMap[String(O.lgns || "").toLowerCase()] = ".lgns 域名市场托管合约";
+    sysMap["0x3ec3bc5683e3a3092264f543c98184832e015501"] = "域名批量扫单路由 V2";
+    sysMap["0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e"] = "域名批量扫单路由 V1";
     sysMap[ANUBIS_OTC] = ".anubis 域名市场托管合约";
     sysMap[DAI] = "DAI 代币合约";
     sysMap[TOK_AILGNS] = "AiLGNS 代币合约";

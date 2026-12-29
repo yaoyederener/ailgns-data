@@ -7,7 +7,7 @@
   // 两个后缀各一个合约（同一份规则）；网址 #/names/xxx.lgns 打开 .lgns，默认 .ailgns
   var CONTRACTS = { ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", lgns: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3" }; // 第 3 版（中文价格、DAI/LGNS/AiLGNS 付款、最多 100 年），Anubis 区块 18161697 / 18161710
   var TLD = "ailgns", NAMES = CONTRACTS.ailgns;
-  // 域名市场：AWAKE NFT 托管合约同一份代码，各后缀一份；卖家把名字存进合约标价，买家付 DAI 同一笔交易里拿到名字，手续费 3% 买家另付，进回购分账合约
+  // 域名市场：.ailgns 新挂单走 V2（无管理员、买家 2% + 卖家 4% = 6%），与 V1 历史旧单（买家 3%）无缝共存；.lgns 维持 V1
   var START = { ailgns: 18161697, lgns: 18161710 }; // 合约部署区块，从这里开始读链上记录
   var GENESIS = 10000; // 前 1 万个付费注册的名字是「创世域名」，按链上注册顺序编号
  var T_XFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -66,8 +66,36 @@
   }
 
  var T_REG = "0xa15b66031269f1c32be8db1e4353108dc76c84574a7c6697527e431ad921462a", T_FILL = "0xdef4cdb91e8c5e2777b0bf9645ce2c7e0b64a3b3fb94e37c6d78cde1043f80cb";
-  var OTC = { ailgns: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", lgns: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d" }; // Anubis 区块 18161704 / 18161717
-  var NAME_SWEEP = "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e", NAME_SWEEP_START = 21513929; // 域名批量扫单路由（2026-12-13 部署，区块 21513929）
+  var OTC_V1 = { ailgns: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", lgns: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d" }; // V1：Anubis 区块 18161704 / 18161717（买家 3% / 卖家 0%）
+  var OTC_V2 = { ailgns: "0x1d33577bcb069682968b080b235841daf58d7556" }; // V2：Anubis 区块 22942397（买家 2% + 卖家 4% = 6%，直达谷歌钱包）
+  var OTC = { ailgns: OTC_V2.ailgns, lgns: OTC_V1.lgns }; // 新挂单默认合约（.ailgns 走 V2，.lgns 维持 V1）
+  var OTC_ALL = { ailgns: [OTC_V2.ailgns, OTC_V1.ailgns], lgns: [OTC_V1.lgns] };
+  var OTC_START = { "0x1d33577bcb069682968b080b235841daf58d7556": 22942397, "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 18161704, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 18161717 };
+  var V2_MIN_PRICE_WEI = 10n ** 15n, V2_FEE_TO = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
+  var NAME_SWEEP_V1 = "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e", NAME_SWEEP_V1_START = 21513929;
+  var NAME_SWEEP = "0x3ec3bc5683e3a3092264f543c98184832e015501", NAME_SWEEP_START = 22942418; // 域名批量扫单路由 V2（2026-12-29 部署，支持 .ailgns V1/V2 与 .lgns 混合扫单）
+  var NAME_SWEEP_ALL = [[NAME_SWEEP, NAME_SWEEP_START], [NAME_SWEEP_V1, NAME_SWEEP_V1_START]];
+  var NAME_SWEEP_SET = { "0x3ec3bc5683e3a3092264f543c98184832e015501": 1, "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e": 1 };
+  function isV2Otc(addr) { return String(addr || "").toLowerCase() === OTC_V2.ailgns; }
+  function isOtcAddr(tld, addr) { var a = String(addr || "").toLowerCase(), arr = OTC_ALL[tld] || []; return arr.indexOf(a) >= 0; }
+  function buyerFeeBpsOf(addr) { return isV2Otc(addr) ? 200n : 300n; }
+  function sellerFeeBpsOf(addr) { return isV2Otc(addr) ? 400n : 0n; }
+  function buyerFeePctOf(addr) { return isV2Otc(addr) ? 2 : 3; }
+  function buyerPayWei(priceWei, addr) { var w = BigInt(priceWei || 0n); return w + (w * buyerFeeBpsOf(addr)) / 10000n; }
+  function sellerNetWei(priceWei, addr) { var w = BigInt(priceWei || 0n); return w - (w * sellerFeeBpsOf(addr)) / 10000n; }
+  function parseDaiWei(p) {
+    var m = /^(\d+)(?:\.(\d{1,6}))?$/.exec(String(p || "").trim());
+    if (!m) return 0n;
+    return BigInt(m[1]) * 10n ** 18n + BigInt(((m[2] || "") + "000000").slice(0, 6)) * 10n ** 12n;
+  }
+  function fmtWei(w) {
+    w = BigInt(w || 0n);
+    var neg = w < 0n; if (neg) w = -w;
+    var scaled = w / 10n ** 10n; // 8 位小数：精确表示任意 6 位标价乘以 2% / 3% / 4%，零舍入误差
+    var i = scaled / 100000000n, f = (scaled % 100000000n).toString().padStart(8, "0").replace(/0+$/, "");
+    return (neg ? "-" : "") + i.toString() + (f ? "." + f : "");
+  }
+  function orderKey(it) { return String((it && (it.O || it.o)) || OTC_V1[(it && it.t) || "ailgns"] || "").toLowerCase() + ":" + it.id; }
   var T_NAME_BOUGHT = "0xe289b66243dd752e329230e70faee25e16a1a962b79df1ab216a90ccb71f8c02", T_NAME_SWEPT = "0xb901bfe4a042d42aab40c3085f4e30dbfb3d9a62461a81065f97f26c41c0e39b";
   var SEL_NM_SWEEP = "0x25d20a62", MAX_UINT = (1n << 256n) - 1n;
   var DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
@@ -416,7 +444,7 @@
     }, function () { return false; });
   }
   A.nm = { yearPrice: yearPrice, valid: valid, connect: connect, prepay: prepay, register: register, regData: regData, sendCalls: sendCalls, srcDaily: function () { return SRC_DAILY; }, setDaily: function (v) { SRC_DAILY = !!v; }, account: function () { return account; }, NAMES: function () { return NAMES; }, AILGNS_NFT: CONTRACTS.ailgns,
-    CONTRACTS: CONTRACTS, OTC: OTC, SEL: SEL, str: str, word: word, addrOf: addrOf, decStr: decStr,
+    CONTRACTS: CONTRACTS, OTC: OTC, OTC_ALL: OTC_ALL, SEL: SEL, str: str, word: word, addrOf: addrOf, decStr: decStr,
     tx: tx, DAI: DAI, owned: ownedList, ownedAll: ownedListAll, u256: u256, // 销毁页（genesis.js）与批量转移（names-transfer.js）共用
     primaryOf: function (addr) { return call2(CONTRACTS.ailgns, SEL.nameOf + A.pad(addr)).then(function (r) { try { return decStr(r); } catch (e) { return ""; } }, function () { return ""; }); },
     primaryOfStrict: function (addr) { return primaryOfStrictFor("ailgns", addr); },
@@ -555,7 +583,7 @@
         '<div class="nmx-live2"><div id="nm-genc-live"></div><div id="nm-burnc"></div></div>' +
       '</div>' +
       '<div class="nmx-pane" id="nmx-p-market" hidden>' +
-        '<section class="card nmx-card" id="nm-mkcard"><div class="card-head"><div class="nmx-mk-hd"><h2>域名市场</h2><span class="muted">一手交钱一手交名字 · 手续费 3% 买家付</span></div><button type="button" class="nmx-help-btn" id="nmx-mk-help" aria-label="在线客服" title="在线客服"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.2V16h-.5A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 10h.01M12 10h.01M15.5 10h.01"/></svg></button></div>' +
+        '<section class="card nmx-card" id="nm-mkcard"><div class="card-head"><div class="nmx-mk-hd"><h2>域名市场</h2><span class="muted">一手交钱一手交名字 · 新单买家 2% / 卖家 4%</span></div><button type="button" class="nmx-help-btn" id="nmx-mk-help" aria-label="在线客服" title="在线客服"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.2V16h-.5A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 10h.01M12 10h.01M15.5 10h.01"/></svg></button></div>' +
           '<div class="seg nmx-seg" id="nm-side"><button type="button" data-side="buy" class="on">我要买域名</button><button type="button" data-side="sell" id="nm-sellgo">我要卖域名</button><button type="button" data-side="want">求购意向</button><button type="button" data-side="mine">我的挂单</button></div>' +
           '<div id="nm-mk"></div><div id="nm-sp" hidden></div><div id="nm-wp" hidden></div><div id="nm-minep" hidden><div id="nm-mo"></div><p class="muted">成交记录在「我的域名」下方 <a href="#" id="nm-toord">🧾 域名订单查询 →</a></p></div></section>' +
       '</div>' +
@@ -728,7 +756,7 @@
         list.sort(function (x, y) { return (x.no || 1e9) - (y.no || 1e9); });
         if (!list.length) {
           var seen = {}, mv = (movedOf[a] || []).filter(function (x) { var k = x.t + ":" + x.label; if (!x.label || seen[k]) return false; seen[k] = 1; return true; }), sh = function (x) { return x.slice(0, 6) + "…" + x.slice(-4); };
-          var onMk = mv.filter(function (x) { return x.to === OTC[x.t]; }); mv = mv.filter(function (x) { return x.to !== OTC[x.t]; });
+          var onMk = mv.filter(function (x) { return isOtcAddr(x.t, x.to); }); mv = mv.filter(function (x) { return !isOtcAddr(x.t, x.to); });
           o.innerHTML = (onMk.length ? '<div class="nm-mv"><b>🛒 这个钱包有 ' + onMk.length + ' 个域名正在域名市场出售</b>' + onMk.map(function (x) {
             return '<div><a href="#/names/' + encodeURIComponent(x.label + "." + x.t) + '">' + esc(x.label) + "." + x.t + "</a> · 挂单中（暂时托管在市场合约，卖掉前随时可以撤单拿回）</div>";
           }).join("") + "<small>挂单详情、撤单、置顶都在下面的「挂单」列表里。</small></div>" : "") + (mv.length ? '<div class="nm-mv"><b>📦 这个钱包注册/收到过 ' + mv.length + ' 个域名，但现在不在这个钱包：</b>' + mv.map(function (x) {
@@ -894,7 +922,7 @@
         return on(CONTRACTS[t], SEL.ownerOf + id).then(function (ow) { return addrOf(ow); }, function () { return ""; }).then(function (owner) {
           if (my !== mySeq) return;
           if (!owner || /^0x0{40}$/.test(owner)) { o.innerHTML = '<p class="nm-ok">🎉 <b>' + esc(full) + '</b> 还没被注册，<a href="#/names/' + encodeURIComponent(full) + '">现在去注册 →</a></p>'; return; }
-          var anon = PROT[ad] || PROT[owner] || HN[full], sale = owner === OTC[t];
+          var anon = PROT[ad] || PROT[owner] || HN[full], sale = isOtcAddr(t, owner);
           // 页面打开后才注册的名字不在旧的创世编号表里：查不到就重新读一次链（刚注册的也能马上显示创世编号）
           var gP = genesis(t).then(function (g) { if (g[id]) return g; delete genCache[t]; genApi = null; return genesis(t); }).catch(function () { return {}; });
           return gP.then(function (g) {
@@ -947,7 +975,7 @@
         nowAcct(); // 以前要重新进页面才认得出，主人自己看到的是「已经被别人注册了」（工单 #545）
         var mine = account && r.owner === account, now = Date.now() / 1000;
         var anon = !mine && (PROTECT[r.owner] || PROTECT[r.addr] || (A.hiddenNames || {})[v + "." + TLD]); // 匿名持有人：不显示地址、编号
-        var onSale = r.owner && r.owner === OTC[TLD];
+        var onSale = r.owner && isOtcAddr(TLD, r.owner);
         out.innerHTML = (onSale ? '<div class="nm-sale" id="nm-sale"><p class="muted">🛒 这个名字正在市场出售，读取价格中…</p></div>' : "") + '<p class="nm-bad"><b>' + esc(v) + "." + TLD + "</b> 已被注册</p>" +
           '<dl class="nm-dl"><dt>指向地址</dt><dd class="mono">' + (anon ? "🔒 匿名" : onSale ? "🛒 域名市场托管中（挂单出售）" : r.addr !== ZERO ? r.addr : "—") + "</dd><dt>主人</dt><dd class=\"mono\">" + (anon ? "🔒 匿名持有人" : onSale ? "🛒 域名市场托管中，卖出后直接过户给买家" : r.owner || "已过期（宽限期中）") + "</dd><dt>到期</dt><dd>" + date(r.exp) + (r.exp < now ? "（宽限期到 " + date(r.exp + 90 * 86400) + "）" : "") + "</dd></dl>" +
           rarTag(v) + '<p class="nm-gen" id="nm-gen"></p>' + (onSale ? "" : mine ? renewBox(v, r.exp) : (account ? '<div class="nm-taken">❌ <b>' + esc(v + "." + TLD) + '</b> 已经被别人注册了，<b>不能注册</b>。请换一个名字。</div>' : '<div class="nm-taken">❌ <b>' + esc(v + "." + TLD) + '</b> 已被注册，<b>不能再注册</b>。如果这个名字是你的：<button type="button" class="nm-go" id="nm-own">👛 连接持有它的钱包</button> 连上后这里会出现「设为我的主名字」。</div>') + '<details class="nm-rdet"><summary>我是持有人的朋友，要帮他续费（名字不会变成你的）</summary>' + renewBox(v, r.exp) + '</details>') + '<p class="muted nm-st" id="nm-st"></p>' +
@@ -982,8 +1010,8 @@
           var it = ls.filter(function (x) { return x.t === TLD && x.tid === r.id && !x.expired; })[0], sb = document.getElementById("nm-sale");
           if (!sb) return;
           if (!it) { sb.innerHTML = '<p class="muted">🛒 这个名字在市场合约里（挂单可能刚过期，等卖家取回）</p>'; return; }
-          var p = Number(it.price / 10n ** 12n) / 1e6, me = account && it.maker === account;
-          sb.innerHTML = '<p class="nm-sale-t">🛒 <b>' + esc(v) + "." + TLD + '</b> 正在出售</p><p class="nm-sale-p"><b>' + p + ' DAI</b><small>买家付 ' + Math.round(p * 1.03 * 1e6) / 1e6 + " DAI（含 3%）· 剩 " + leftT(it.expiry - Date.now() / 1000) + '</small></p><p class="muted">卖家 <span class="mono">' + (me ? "我" : A.nameTag ? A.nameTag(it.maker) : A.short(it.maker)) + '</span></p>' +
+          var p = fmtWei(it.price), bp = fmtWei(buyerPayWei(it.price, it.O)), fpct = buyerFeePctOf(it.O), me = account && it.maker === account;
+          sb.innerHTML = '<p class="nm-sale-t">🛒 <b>' + esc(v) + "." + TLD + '</b> 正在出售</p><p class="nm-sale-p"><b>' + p + ' DAI</b><small>买家付 ' + bp + " DAI（含 " + fpct + "%" + (isV2Otc(it.O) ? "" : " 旧单") + "）· 剩 " + leftT(it.expiry - Date.now() / 1000) + '</small></p><p class="muted">卖家 <span class="mono">' + (me ? "我" : A.nameTag ? A.nameTag(it.maker) : A.short(it.maker)) + '</span></p>' +
             '<button type="button" class="nm-go" id="nm-salego">' + (me ? "撤单" : "立即买入") + '</button><p class="muted nm-st" id="nm-sst"></p>';
           var sg = document.getElementById("nm-salego"), sst = document.getElementById("nm-sst");
           sg.onclick = function () { sg.disabled = true; buyIt(it, sg, function (t) { sst.textContent = t; }).then(function () { sst.textContent = "✅ 成功"; delete infoCache[TLD + ":" + v]; show(v); market(); ordAfter(); }, function (e) { sg.disabled = false; sst.textContent = ""; A.errTip(e.message || String(e), sg); }); };
@@ -1024,11 +1052,14 @@
         '<p class="note" id="nm-sf-st"></p>';
       out.appendChild(box);
       box.scrollIntoView({ behavior: "smooth", block: "start" });
-      var pi = document.getElementById("nm-sf-p"), sum = document.getElementById("nm-sf-sum"), sst = document.getElementById("nm-sf-st"), go = document.getElementById("nm-sf-go");
-      function ok(p) { return /^\d+(\.\d{1,6})?$/.test(p) && Number(p) > 0; }
+      var pi = document.getElementById("nm-sf-p"), sum = document.getElementById("nm-sf-sum"), sst = document.getElementById("nm-sf-st"), go = document.getElementById("nm-sf-go"), O = OTC[TLD], v2 = isV2Otc(O);
+      function ok(p) { var w = parseDaiWei(p); return v2 ? w >= V2_MIN_PRICE_WEI : w > 0n; }
       function upd() {
-        var p = pi.value.trim();
-        sum.innerHTML = ok(p) ? "你拿到 <b>" + Number(p) + " DAI</b>（完整标价）· 买家付 " + Math.round(Number(p) * 1.03 * 1e6) / 1e6 + " DAI（含 3% 手续费）" : "填好售价后显示你能拿到多少";
+        var p = pi.value.trim(), w = parseDaiWei(p);
+        if (!ok(p)) { sum.textContent = v2 && w > 0n ? "最低挂单价 0.001 DAI" : "填好售价后显示你能拿到多少"; return; }
+        sum.innerHTML = v2
+          ? "成交后你实收 <b>" + fmtWei(sellerNetWei(w, O)) + " DAI</b>（扣 4% 卖方手续费）· 买家付 <b>" + fmtWei(buyerPayWei(w, O)) + " DAI</b>（含 2% 买方手续费）"
+          : "你拿到 <b>" + fmtWei(w) + " DAI</b>（完整标价）· 买家付 " + fmtWei(buyerPayWei(w, O)) + " DAI（含 3% 手续费）";
       }
       pi.oninput = upd; setTimeout(function () { pi.focus(); }, 300);
       document.getElementById("nm-sf-d").onclick = function (e) {
@@ -1039,11 +1070,10 @@
       document.getElementById("nm-sf-x").onclick = function () { box.remove(); };
       function say(t) { sst.textContent = t; }
       go.onclick = function () {
-        var p = pi.value.trim();
-        if (!ok(p)) { A.errTip("价格格式不对，填数字，比如 100", go); return; }
+        var p = pi.value.trim(), wei = parseDaiWei(p);
+        if (!ok(p)) { A.errTip(v2 ? "价格格式不对或低于 0.001 DAI，请填数字（如 100）" : "价格格式不对，填数字，比如 100", go); return; }
         // 名字在挂单期间 + 30 天内不能到期，防止挂在市场里过期
         if (r.exp < Date.now() / 1000 + dur + 30 * 86400) { A.errTip("名字快到期了，先续费再挂单（或选短一点的有效期）", go); return; }
-        var wei = BigInt(Math.round(Number(p) * 1e6)) * 10n ** 12n, O = OTC[TLD];
         go.disabled = true;
         notStolen(r.id).then(function () { return nftOk(NAMES, O, r.id, say); }).then(function () {
           return tx(O, SEL.oList + r.id + u256(wei) + u256(dur), say, "🔒 第 2 步：挂单 " + p + " DAI，名字存进市场合约。请在钱包确认");
@@ -1076,7 +1106,7 @@
         if (done) {
           stepTo(3);
           box.innerHTML = '<div class="nm-guide"><p class="nm-ok">✅ 第 2 步完成：<b>' + esc(full) + '</b> 是你的主名字，你的地址在本站会显示成这个名字</p>' + (TLD === "ailgns" ? '<a class="nm-go nm-go-or" href="#/oracle">🔮 现在就能玩预言家了，去预测 →</a>' : "") + '<div id="nm-mine"></div>' +
-            (OTC[TLD] ? '<button type="button" class="nm-go nm-go4" id="nm-go4">第 3 步：挂到 OTC 市场出售</button><p class="muted">想转手赚钱就挂单：你定价格，买家付 DAI 后名字自动过户，你拿完整标价（买家另付 3% 手续费）。不卖就不用做这一步。</p>' : "") +
+            (OTC[TLD] ? '<button type="button" class="nm-go nm-go4" id="nm-go4">第 3 步：挂到 OTC 市场出售</button><p class="muted">想转手赚钱就挂单：你定价格，买家付 DAI 后名字自动过户（' + (isV2Otc(OTC[TLD]) ? "买家另付 2% 手续费，卖家成交扣 4%、实收 96%" : "你拿完整标价，买家另付 3% 手续费") + '）。不卖就不用做这一步。</p>' : "") +
             '<button type="button" class="nm-go nm-again" id="nm-again">➕ 继续注册下一个</button></div>';
           mine(document.getElementById("nm-mine"));
           bindAgain();
@@ -1472,7 +1502,7 @@
     if (A.just) A.just.set("names", full);
     var box = document.createElement("div"); box.className = "modal";
     box.innerHTML = '<div class="modal-box nm-done"><div class="card-head"><h2>✅ 挂单成功！</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div>' +
-      '<div class="nm-done-row"><span class="nm-done-ico">🏷</span><div><b>' + A.esc(full) + '</b><br><span class="muted">标价 ' + A.esc(String(price)) + ' DAI · 已存进市场合约，有人买下 DAI 直接到你钱包</span></div></div>' +
+      '<div class="nm-done-row"><span class="nm-done-ico">🏷</span><div><b>' + A.esc(full) + '</b><br><span class="muted">标价 ' + A.esc(String(price)) + ' DAI · 已存进市场合约，' + (/\.lgns$/i.test(full) ? "有人买下 DAI 直接到你钱包" : "成交后自动扣 4% 卖方手续费，96% DAI 秒到你钱包") + '</span></div></div>' +
       '<button type="button" class="gm-big" data-seemine>📋 查看我的挂单（刚挂的会高亮）</button>' +
       (account ? '<a class="gm-big alt" style="text-align:center;text-decoration:none" href="#/scan/' + account + '/names" data-close>📒 去账本看「域名」类订单</a>' : "") +
       '<p class="note" style="text-align:center">以后在任何页面顶部「📋 查我的订单 → 域名」都能找到它</p></div>';
@@ -1490,11 +1520,11 @@
       if (r0 !== activeRid || !document.body.contains(box)) return 0;
       var list = all.filter(function (x) { return x.maker === a; }), me = account && a === account, now2 = Date.now() / 1000;
       if (!list.length) { box.innerHTML = '<p class="muted">📋 ' + (me ? "你" : A.short(a)) + ' 现在没有在挂的单。' + (me ? '点上面「我要卖域名」就能挂。' : "") + "</p>"; return 0; }
-      box.innerHTML = '<h3 class="nm-oh">📋 ' + (me ? "我的" : A.short(a) + " 的") + "挂单（" + list.length + ' 个在卖）</h3><div class="nm-otbl"><table><thead><tr><th>操作</th><th>域名</th><th>标价</th><th>买家付（含 3%）</th><th>剩余时间</th></tr></thead><tbody>' +
+      box.innerHTML = '<h3 class="nm-oh">📋 ' + (me ? "我的" : A.short(a) + " 的") + "挂单（" + list.length + ' 个在卖）</h3><div class="nm-otbl"><table><thead><tr><th>操作</th><th>域名</th><th>标价</th><th>实收 / 买家付</th><th>剩余时间</th></tr></thead><tbody>' +
         list.map(function (it, i) {
-          var p = Number(it.price / 10n ** 12n) / 1e6;
+          var p = fmtWei(it.price), bp = fmtWei(buyerPayWei(it.price, it.O)), sn = fmtWei(sellerNetWei(it.price, it.O)), v2 = isV2Otc(it.O);
           var just = A.just && A.just.has("names", it.label + "." + it.t);
-          return '<tr' + (just ? ' class="nm-just"' : '') + '><td class="nm-oact">' + (just ? '<span class="nm-justtag">🆕 刚挂的</span>' : '') + (me ? (it.expired ? "" : '<button type="button" class="act-btn nm-pinbtn" data-op="' + i + '">⭐ 置顶</button>') + '<button type="button" class="ghost act-btn" data-oc="' + i + '">' + (it.expired ? "取回" : "撤单") + '</button>' : it.expired ? "已过期" : "在卖") + '</td><td class="nm-onm"><a href="#/names/' + encodeURIComponent(it.label + "." + it.t) + '"><b>' + esc(it.label) + "." + it.t + '</b></a></td><td class="nm-opx"><b>' + p + ' DAI</b></td><td class="nm-obp">买家付 ' + Math.round(p * 1.03 * 1e6) / 1e6 + ' DAI</td><td class="nm-olt">⏱ ' + (it.expired ? "已过期，点「取回」名字退回钱包" : leftT(it.expiry - now2)) + "</td></tr>";
+          return '<tr' + (just ? ' class="nm-just"' : '') + '><td class="nm-oact">' + (just ? '<span class="nm-justtag">🆕 刚挂的</span>' : '') + (me ? (it.expired ? "" : '<button type="button" class="act-btn nm-pinbtn" data-op="' + i + '">⭐ 置顶</button>') + '<button type="button" class="ghost act-btn" data-oc="' + i + '">' + (it.expired ? "取回" : "撤单") + '</button>' : it.expired ? "已过期" : "在卖") + '</td><td class="nm-onm"><a href="#/names/' + encodeURIComponent(it.label + "." + it.t) + '"><b>' + esc(it.label) + "." + it.t + '</b></a></td><td class="nm-opx"><b>' + p + ' DAI</b></td><td class="nm-obp">实收 <b>' + sn + '</b>' + (v2 ? '（扣 4%）' : '（旧单 0 费）') + ' · 买家付 ' + bp + '（含 ' + (v2 ? "2%" : "3%") + '）</td><td class="nm-olt">⏱ ' + (it.expired ? "已过期，点「取回」名字退回钱包" : leftT(it.expiry - now2)) + "</td></tr>";
         }).join("") + '</tbody></table></div><p class="muted nm-st" id="nm-ost"></p>';
       var st = document.getElementById("nm-ost"), say = function (t) { if (st) st.textContent = t; };
       var jr = box.querySelector("tr.nm-just"); if (jr) setTimeout(function () { jr.scrollIntoView({ behavior: "smooth", block: "center" }); }, 150);
@@ -1541,22 +1571,26 @@
     out.innerHTML = '<p class="muted">查询中…</p>';
     myOpen(a, document.getElementById("nm-olo"));
     var pad = "0x" + A.pad(a);
+    var mkJobs = [];
+    Object.keys(OTC_ALL).forEach(function (t) {
+      OTC_ALL[t].forEach(function (O) {
+        mkJobs.push(Promise.all([logs(O, T_FILL, OTC_START[O] || START[t]), logs(O, T_CREATED, OTC_START[O] || START[t])]).then(function (x) { return { t: t, O: O, fill: x[0], cr: x[1] }; }).catch(function () { return { t: t, O: O, fill: [], cr: [] }; }));
+      });
+    });
     Promise.all([
-      logs(NAME_SWEEP, T_NAME_BOUGHT, NAME_SWEEP_START).catch(function () { return []; })
-    ].concat(Object.keys(OTC).map(function (t) {
-      return Promise.all([logs(OTC[t], T_FILL, START[t]), logs(OTC[t], T_CREATED, START[t])]).then(function (x) { return { t: t, fill: x[0], cr: x[1] }; });
-    }))).then(function (all) {
+      Promise.all(NAME_SWEEP_ALL.map(function (sw) { return logs(sw[0], T_NAME_BOUGHT, sw[1]).catch(function () { return []; }); }))
+    ].concat(mkJobs)).then(function (all) {
       if (r0 !== activeRid || !document.body.contains(out)) return;
       var swBuy = {};
-      all[0].forEach(function (l) {
+      [].concat.apply([], all[0]).forEach(function (l) {
         if (l[1] && l[1].length >= 4) swBuy[("0x" + l[1][1].slice(26)).toLowerCase() + ":" + String(l[1][2]).toLowerCase()] = ("0x" + l[1][3].slice(26)).toLowerCase();
       });
       var rows = [].concat.apply([], all.slice(1).map(function (g) {
-        var t = g.t, mk = {};
+        var t = g.t, O = g.O.toLowerCase(), mk = {};
         g.cr.forEach(function (l) { mk[String(l[1][1]).toLowerCase()] = { maker: ("0x" + l[1][2].slice(26)).toLowerCase(), sell: BigInt("0x" + l[2].slice(2, 66)) === 1n }; });
         return g.fill.map(function (l) {
           var idKey = String(l[1][1]).toLowerCase(), o = mk[idKey] || {}, taker = ("0x" + l[1][2].slice(26)).toLowerCase();
-          if (taker === NAME_SWEEP) taker = swBuy[OTC[t].toLowerCase() + ":" + idKey] || taker;
+          if (NAME_SWEEP_SET[taker]) taker = swBuy[O + ":" + idKey] || taker;
           var buyer = o.sell === false ? o.maker : taker, seller = o.sell === false ? taker : o.maker;
           return { t: t, b: l[0], id: parseInt(l[1][1], 16), tid: l[2].slice(2, 66), price: BigInt("0x" + l[2].slice(66, 130)), buy: buyer === a, sell: seller === a, other: buyer === a ? seller : buyer };
         }).filter(function (r) { return r.buy || r.sell; });
@@ -1583,12 +1617,15 @@
   // 成交排行：最贵 10 笔 + 最近 50 笔（站长 2026-11-21：近期成交都列出来；最新成交放在一个能上下滑的框里；手机上只先显示最新成交，最贵成交折叠着）
   var RANK_LAST = 50; // 最新成交列多少笔
   function ranks() {
-    var r0 = activeRid, box = document.getElementById("nm-rank"), O = OTC[TLD];
-    if (!box || !O) return;
+    var r0 = activeRid, box = document.getElementById("nm-rank"), os = OTC_ALL[TLD] || [];
+    if (!box || !os.length) return;
     box.innerHTML = '<p class="muted">读取中…</p>';
-    Promise.all([logs(O, T_FILL, START[TLD]), genesis().catch(function () { return {}; })]).then(function (x) {
+    Promise.all([
+      Promise.all(os.map(function (O) { return logs(O, T_FILL, OTC_START[O] || START[TLD]).catch(function () { return []; }); })),
+      genesis().catch(function () { return {}; })
+    ]).then(function (x) {
       if (r0 !== activeRid || !document.body.contains(box)) return;
-      var fills = x[0].map(function (l) { return { b: l[0], tid: l[2].slice(2, 66), price: BigInt("0x" + l[2].slice(66, 130)) }; }), g = x[1];
+      var fills = [].concat.apply([], x[0]).map(function (l) { return { b: l[0], tid: l[2].slice(2, 66), price: BigInt("0x" + l[2].slice(66, 130)) }; }).sort(function (a, b) { return a.b - b.b; }), g = x[1];
       if (!fills.length) { box.innerHTML = '<p class="muted">还没有成交。第一笔成交会出现在这里！</p>'; return; }
       var top = fills.slice().sort(function (a, b) { return a.price > b.price ? -1 : a.price < b.price ? 1 : 0; }).slice(0, 10), last = fills.slice(-RANK_LAST).reverse(), all = top.concat(last), names = {};
       return Promise.all(all.map(function (f) { return names[f.tid] || (names[f.tid] = A.bcall(NAMES, SEL.labelOf + f.tid).then(decStr)); })).then(function (labels) {
@@ -1638,7 +1675,7 @@
       var bad = 0;
       d.innerHTML = "<b>📜 这个钱包付款注册过 " + L.length + " 个域名</b>" + L.map(function (x) {
         var full = x.label + "." + x.t, here = x.owner === a, pri = x.primary === x.label, st;
-        var onMk = x.owner && x.owner === OTC[x.t];
+        var onMk = x.owner && isOtcAddr(x.t, x.owner);
         if (onMk) return '<div class="nm-pr"><a href="#/names/' + encodeURIComponent(full) + '">' + esc(full) + "</a> <span>🛒 正在域名市场出售（托管在市场合约）</span></div>";
         if (String(x.owner || "").toLowerCase() === "0x000000000000000000000000000000000000dead") return '<div class="nm-pr"><a href="#/names/' + encodeURIComponent(full) + '">' + esc(full) + "</a> <span>🔥 已销毁（转进黑洞地址，永久消失）</span></div>"; /* 烧掉的名字：不提「转走了」「未设主名字」，免得看不懂（站长 2026-11-14 截图） */
         if (!x.owner) st = "⚪ 已过期或已释放";
@@ -1733,13 +1770,22 @@
       '<div id="nm-sp-safe">' + mktSafeCard("ailgns") + '</div>' +
       '<button id="nm-sp-go" style="padding:12px 22px">发布挂单</button><p class="note" id="nm-sp-st">点「发布挂单」时才会连接钱包；名字先存进托管合约，成交前随时可撤</p>';
     var ni = document.getElementById("nm-sp-n"), pi = document.getElementById("nm-sp-p"), sum = document.getElementById("nm-sp-sum"), sst = document.getElementById("nm-sp-st"), go = document.getElementById("nm-sp-go"), safeBox = document.getElementById("nm-sp-safe"), safeTld = "ailgns";
+    function curSellTld() { return /\.lgns$/i.test((ni.value || "").trim()) ? "lgns" : "ailgns"; }
+    function updSum() {
+      var t = curSellTld(), O = OTC[t], v2 = isV2Otc(O), p = pi.value.trim(), w = parseDaiWei(p);
+      if (v2 ? w < V2_MIN_PRICE_WEI : w <= 0n) { sum.textContent = v2 && w > 0n ? "最低挂单价 0.001 DAI" : "填好售价后显示你能拿到多少"; return; }
+      sum.innerHTML = v2
+        ? "成交后你实收 <b>" + fmtWei(sellerNetWei(w, O)) + " DAI</b>（扣 4% 卖方手续费）· 买家付 <b>" + fmtWei(buyerPayWei(w, O)) + " DAI</b>（含 2% 买方手续费）"
+        : "你拿到 <b>" + fmtWei(w) + " DAI</b>（完整标价，卖家 0 手续费）· 买家付 " + fmtWei(buyerPayWei(w, O)) + " DAI（含 3%）";
+    }
     function syncSafe() {
-      var nt = /\.lgns$/i.test((ni.value || "").trim()) ? "lgns" : "ailgns";
+      var nt = curSellTld();
       if (nt !== safeTld && safeBox) { safeTld = nt; safeBox.innerHTML = mktSafeCard(nt); }
+      updSum();
     }
     ni.oninput = syncSafe;
     syncSafe();
-    try { var pp = sessionStorage.getItem("nm:sellprice"); sessionStorage.removeItem("nm:sellprice"); if (pp) { pi.value = pp; setTimeout(function () { pi.oninput && pi.oninput(); }, 0); } } catch (x) { /* 忽略 */ }
+    try { var pp = sessionStorage.getItem("nm:sellprice"); sessionStorage.removeItem("nm:sellprice"); if (pp) { pi.value = pp; setTimeout(function () { updSum(); }, 0); } } catch (x) { /* 忽略 */ }
     if (account) otcVols([account]).then(function (v) { var e = document.getElementById("nm-sp-vol"), vol = v[account] || 0; if (e) e.innerHTML = "📊 你的 OTC 累计成交：<b>" + A.fmt(vol, 2) + " DAI</b>" + (vol ? "，挂单会排在成交比你少的卖家前面" : "（还没有，挂单排在有成交的卖家后面）") + ' · <a href="#/names/otc">排名规则</a>'; });
     // 已经连过钱包的：把名下的域名列成按钮，点一下就填好（不弹钱包）
     if (account) ownedList(account).then(function (list) {
@@ -1749,18 +1795,17 @@
       m.innerHTML = '<small class="muted">你的域名：</small>' + list.map(function (x) { return '<button type="button" data-n="' + esc(x.label + "." + x.t) + '">' + esc(x.label) + "." + x.t + (x.no ? " 🌟#" + x.no : "") + "</button>"; }).join("");
       m.onclick = function (e) { var b = e.target.closest("button[data-n]"); if (!b) return; ni.value = b.getAttribute("data-n"); syncSafe(); m.querySelectorAll("button").forEach(function (y) { y.className = y === b ? "on" : ""; }); pi.focus(); };
     }, function () {});
-    function ok(p) { return /^\d+(\.\d{1,6})?$/.test(p) && Number(p) > 0; }
-    pi.oninput = function () { var p = pi.value.trim(); sum.innerHTML = ok(p) ? "你拿到 <b>" + Number(p) + " DAI</b>（完整标价，卖家 0 手续费）· 买家付 " + Math.round(Number(p) * 1.03 * 1e6) / 1e6 + " DAI（含 3%）" : "填好售价后显示你能拿到多少"; };
+    pi.oninput = updSum;
     document.getElementById("nm-sp-d").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; dur = Number(b.getAttribute("data-d")); this.querySelectorAll("button").forEach(function (x) { x.className = x === b ? "on" : ""; }); };
     function say(t) { sst.textContent = t; }
     go.onclick = function () {
       var raw = ni.value.trim().toLowerCase(), p = pi.value.trim(), m = raw.match(/^(.+?)(?:\.(ailgns|lgns))?$/), label = m && m[1], t = (m && m[2]) || "ailgns";
       if (!label) { A.errTip("请填要卖的域名，比如 发财.ailgns", go); return; }
-      if (!ok(p)) { A.errTip("价格格式不对，填数字，比如 100", go); return; }
-      var O = OTC[t], C = CONTRACTS[t];
+      var O = OTC[t], C = CONTRACTS[t], v2 = isV2Otc(O), wei = parseDaiWei(p);
       if (!O) { A.errTip("." + t + " 市场还没开放", go); return; }
+      if (v2 ? wei < V2_MIN_PRICE_WEI : wei <= 0n) { A.errTip(v2 ? "价格格式不对或低于 0.001 DAI，请填数字（如 100）" : "价格格式不对，填数字，比如 100", go); return; }
       function on(d) { return W.rpcOn("anubis", "eth_call", [{ to: C, data: d }, "latest"]); }
-      var wei = BigInt(Math.round(Number(p) * 1e6)) * 10n ** 12n, id;
+      var id;
       go.disabled = true;
       connect().then(function () {
         return on(SEL.idOf + "0000000000000000000000000000000000000000000000000000000000000020" + str(label));
@@ -1768,7 +1813,7 @@
         id = word(r, 0);
         return Promise.all([on(SEL.ownerOf + id).then(addrOf, function () { return ""; }), on(SEL.expires + id)]);
       }).then(function (x) {
-        if (x[0] !== account) throw new Error(x[0] === O ? label + "." + t + " 已经在市场里挂着了" : label + "." + t + " 不在你当前连接的钱包里，请换成注册它的钱包");
+        if (x[0] !== account) throw new Error(isOtcAddr(t, x[0]) ? label + "." + t + " 已经在市场里挂着了" : label + "." + t + " 不在你当前连接的钱包里，请换成注册它的钱包");
         if (Number(BigInt("0x" + word(x[1], 0))) < Date.now() / 1000 + dur + 30 * 86400) throw new Error("这个名字快到期了，先续费再挂单（或选短一点的有效期）");
         return notStolen(id).then(function () { return nftOk(C, O, id, say); });
       }).then(function () {
@@ -1789,13 +1834,13 @@
       '</div><div class="nm-wq" id="nm-w-qp"><small class="muted">快捷数量</small>' + [1, 5, 10, 20].map(function (q) { return '<button type="button" data-q="' + q + '"' + (q === 1 ? ' class="on"' : "") + ">" + q + "</button>"; }).join("") + "</div>" +
       '<p class="note nm-w-sum" id="nm-w-sum"></p>' +
       '<button id="nm-w-go" style="padding:12px 22px;margin-top:10px">📢 签名发布求购</button>' +
-      '<p class="note" id="nm-w-tip"><span>填单价和数量：谁手里有创世域名、愿意按这个价卖，就会挂单给你，你再点「买入」。</span><b>签名不扣钱、不花 Gas</b>，随时能撤；钱包里 DAI 要够「单价 × 数量 + 3% 手续费」。</p><p class="note" id="nm-w-st"></p><div id="nm-w-list"><p class="muted">读取中…</p></div>';
+      '<p class="note" id="nm-w-tip"><span>填单价和数量：谁手里有创世域名、愿意按这个价卖，就会挂单给你，你再点「买入」。</span><b>签名不扣钱、不花 Gas</b>，随时能撤；钱包里 DAI 要够「单价 × 数量 + 2% 手续费」。</p><p class="note" id="nm-w-st"></p><div id="nm-w-list"><p class="muted">读取中…</p></div>';
     var go = document.getElementById("nm-w-go"), wst = document.getElementById("nm-w-st"), pi = document.getElementById("nm-w-p"), qi = document.getElementById("nm-w-q"), qp = document.getElementById("nm-w-qp"), sum = document.getElementById("nm-w-sum");
     function qtyNow() { var v = qi.value.trim(); return /^\d+$/.test(v) ? Number(v) : NaN; }
     function sumSet() {
       var p = Math.round(Number(pi.value.trim()) * 100) / 100, q = qtyNow();
       qp.querySelectorAll("button[data-q]").forEach(function (b) { b.classList.toggle("on", Number(b.getAttribute("data-q")) === q); });
-      sum.innerHTML = p >= 1 && q >= 1 && q <= QMAX ? "需校验余额：单价 " + p + " × " + q + " 枚 + 3% 手续费 = <b>" + (Math.ceil(p * q * 1.03 * 100) / 100) + " DAI</b>" : "";
+      sum.innerHTML = p >= 1 && q >= 1 && q <= QMAX ? "需校验余额：单价 " + p + " × " + q + " 枚 + 2% 手续费 = <b>" + (Math.ceil(p * q * 1.02 * 100) / 100) + " DAI</b>" : "";
     }
     pi.oninput = sumSet; qi.oninput = sumSet;
     qp.onclick = function (e) { var b = e.target.closest("button[data-q]"); if (!b) return; qi.value = b.getAttribute("data-q"); sumSet(); };
@@ -1811,8 +1856,8 @@
           wst.textContent = "检查钱包里的 DAI…";
           return W.rpcOn("anubis", "eth_call", [{ to: DAI, data: "0x70a08231" + account.slice(2).padStart(64, "0") }, "latest"]);
         }).then(function (r) {
-          var have = Number(BigInt(r) / 10n ** 14n) / 1e4, want = Math.ceil(p * q * 1.03 * 100) / 100;
-          if (have < want) throw new Error("钱包里 DAI 不够：" + (q > 1 ? "单价 " + p + " × " + q + " 枚" : "出价 " + p) + " + 3% 手续费 = " + want + " DAI，你现在只有 " + have + " DAI（活期/质押里的不算）");
+          var have = Number(BigInt(r) / 10n ** 14n) / 1e4, want = Math.ceil(p * q * 1.02 * 100) / 100;
+          if (have < want) throw new Error("钱包里 DAI 不够：" + (q > 1 ? "单价 " + p + " × " + q + " 枚" : "出价 " + p) + " + 2% 手续费 = " + want + " DAI，你现在只有 " + have + " DAI（活期/质押里的不算）");
           bigTip("签名");
           wst.textContent = "请在钱包里签名（只是签名，不扣钱、不花 Gas）…";
           return A.wallets.ask(eth, { method: "personal_sign", params: [utf8hex(wantText(raw, p, account, day, q)), account] });
@@ -1935,42 +1980,47 @@
     return lsP;
   }
   function slowListings(tlds) {
-    return Promise.all(tlds.map(function (t) {
-      var O = OTC[t], C = CONTRACTS[t];
+    var slots = [];
+    tlds.forEach(function (t) { (OTC_ALL[t] || []).forEach(function (O) { slots.push([t, O]); }); });
+    return Promise.all(slots.map(function (sl) {
+      var t = sl[0], O = sl[1], C = CONTRACTS[t], v2 = isV2Otc(O);
       var oc = function (data) { return W.rpcOn("anubis", "eth_call", [{ to: O, data: data }, "latest"]); };
       var nc = function (data) { return W.rpcOn("anubis", "eth_call", [{ to: C, data: data }, "latest"]); };
       return oc(SEL.oCount).then(function (c) {
         var n = Number(BigInt(c)), from = 0; // 全部挂单都读
+        if (!n) return [];
         return oc(SEL.oGet + u256(from) + u256(n - from)).then(function (res) {
           var w = (res.slice(2).match(/.{64}/g) || []), cnt = w.length > 1 ? Number(BigInt("0x" + w[1])) : 0, now = Date.now() / 1000, list = [];
           for (var i = 0; i < cnt; i++) {
             var o = w.slice(2 + i * 6, 8 + i * 6);
-            var it = { t: t, O: O, id: from + i, maker: "0x" + o[0].slice(24), sell: o[1].slice(-1) === "1", open: o[2].slice(-1) === "1", expiry: Number(BigInt("0x" + o[3])), tid: o[4], price: BigInt("0x" + o[5]) };
+            var it = { t: t, O: O, v: v2 ? 2 : 1, bf: v2 ? 200 : 300, sf: v2 ? 400 : 0, id: from + i, maker: "0x" + o[0].slice(24), sell: o[1].slice(-1) === "1", open: o[2].slice(-1) === "1", expiry: Number(BigInt("0x" + o[3])), tid: o[4], price: BigInt("0x" + o[5]) };
             if (it.sell && it.open) { it.expired = it.expiry <= now; list.push(it); } // 过期没取回的也留着，卖家在「我的挂单」里取回
           }
           return Promise.all(list.map(function (it) {
             return Promise.all([nc(SEL.labelOf + it.tid), nc(SEL.expires + it.tid)]).then(function (x) { it.label = decStr(x[0]); it.exp = Number(BigInt("0x" + word(x[1], 0))); return it; });
           }));
         });
-      });
+      }).catch(function () { return []; });
     })).then(function (all) { return [].concat.apply([], all); });
   }
-  // 买一个在卖的名字：授权 DAI（含 3%）→ 付款，名字同一笔交易到钱包；自己的单就是撤单
+  // 买一个在卖的名字：按该单合约实算买方费（V2 = 2%、V1 旧单 = 3%）→ 授权 DAI → 付款，名字同一笔交易到钱包；自己的单就是撤单
   function buyIt(it, b, say) {
-    var O = it.O, id = it.id, price = it.price, total = price + price * 3n / 100n;
+    var O = String(it.O || OTC[it.t]).toLowerCase(), id = it.id, price = it.price, total = buyerPayWei(price, O), pct = buyerFeePctOf(O);
     return connect().then(function () {
       if (it.maker === account) return tx(O, SEL.oCancel + u256(id), say, "🔒 撤单，名字退回你的钱包。请在钱包确认");
+      if (isV2Otc(O) && account === V2_FEE_TO) throw new Error("收款钱包不能买入 V2 市场挂单（合约内置防自买保护），请切换到其它钱包购买");
       return W.rpcOn("anubis", "eth_call", [{ to: DAI, data: SEL.allowance + A.pad(account) + A.pad(O) }, "latest"]).then(function (a) {
-        if (BigInt(a) < total) return tx(DAI, SEL.approve + A.pad(O) + u256(total), say, "🔒 第 1 步：授权市场合约收 " + Number(total / 10n ** 12n) / 1e6 + " DAI（含 3% 手续费）。请在钱包确认");
+        if (BigInt(a) < total) return tx(DAI, SEL.approve + A.pad(O) + u256(total), say, "🔒 第 1 步：授权市场合约收 " + fmtWei(total) + " DAI（含 " + pct + "% 手续费）。请在钱包确认");
       }).then(function () { return tx(O, SEL.oBuy + u256(id) + u256(total), say, "🔒 第 2 步：付款，名字同一笔交易直接到你钱包。请在钱包确认"); });
     });
   }
   // ⭐ 付费置顶：卖家付 DAI（进回购分账，和域名收入一起分），可选 3 / 7 / 30 / 90 天（时间越长起步价越高），出得多的排前面；没卖掉也不退
   var BUYBACK = "0x99f47ca8e7ed873e01a337aefc5b75f5328d2da3", PIN_MIN = 10;
   var PIN_TIERS = [{ d: 3, min: 10 }, { d: 7, min: 20 }, { d: 30, min: 80 }, { d: 90, min: 200 }]; // 接口读不到时用这份，和 functions/api/name-pin.js 一致
+  function pinKey(it) { return String(it.O || it.o || OTC_V1[it.t] || "").toLowerCase() + ":" + it.id; }
   function pinsGet() {
     return fetch("/api/name-pin?r=" + Date.now()).then(function (r) { return r.json(); }).then(function (j) {
-      var m = {}; (j.pins || []).forEach(function (p) { m[p.t + ":" + p.id] = p.amt; }); m._top = (j.pins || []).map(function (p) { return p.amt; }); m._exp = {}; (j.pins || []).forEach(function (p) { m._exp[p.t + ":" + p.id] = p.exp; });
+      var m = {}; (j.pins || []).forEach(function (p) { m[pinKey(p)] = p.amt; }); m._top = (j.pins || []).map(function (p) { return p.amt; }); m._exp = {}; (j.pins || []).forEach(function (p) { m._exp[pinKey(p)] = p.exp; });
       if (j.tiers && j.tiers.length) m._tiers = j.tiers; return m;
     }, function () { return { _top: [] }; });
   }
@@ -1994,7 +2044,7 @@
     (tbl || row).parentNode.insertBefore(box, (tbl || row).nextSibling);
     box.scrollIntoView({ behavior: "smooth", block: "center" });
     pinsGet().then(function (m) {
-      var top = m._top || [], mine = m[it.t + ":" + it.id] || 0, mexp = (m._exp || {})[it.t + ":" + it.id], beat = top.length ? Math.floor(top[0] - mine + 1) : 0;
+      var pk = pinKey(it), top = m._top || [], mine = m[pk] || 0, mexp = (m._exp || {})[pk], beat = top.length ? Math.floor(top[0] - mine + 1) : 0;
       var tiers = m._tiers || PIN_TIERS, tier = tiers[0];
       box.innerHTML = '<b>⭐ 付费置顶「' + esc(it.label + "." + it.t) + '」</b>' +
         '<p class="nm-pin-t">① 置顶多久？时间越长，起步价越高</p>' +
@@ -2025,7 +2075,7 @@
         ok.disabled = true; b.disabled = true;
         var wei = BigInt(Math.round(n * 100)) * 10n ** 16n;
         tx(DAI, "0xa9059cbb" + A.pad(BUYBACK) + u256(wei), say2, "⭐ 付置顶费 " + n + " DAI（置顶 " + tier.d + " 天，不退）。请在钱包确认").then(function (h) {
-          var p = { tx: h, t: it.t, id: it.id, days: tier.d };
+          var p = { tx: h, t: it.t, o: it.O, id: it.id, days: tier.d };
           try { localStorage.setItem("nmPinTx", JSON.stringify(p)); } catch (e) {}
           say2("付款成功，登记置顶中…");
           return pinPost(p, say2);
@@ -2047,7 +2097,7 @@
         return list.some(function (it) { return it.t === t; }) ? genesis(t).catch(function () { return {}; }) : Promise.resolve({});
       }))).then(function (r) {
         if (r0 !== activeRid || !document.body.contains(box)) return;
-        list.forEach(function (it) { it.pin = r[1][it.t + ":" + it.id] || 0; });
+        list.forEach(function (it) { it.pin = r[1][pinKey(it)] || 0; });
         draw(list, r[0], r.slice(2));
       });
     }).catch(function () { if (r0 === activeRid && document.body.contains(box)) box.innerHTML = '<p class="muted">读取失败，请稍后再试</p>'; });
@@ -2078,15 +2128,15 @@
       var aiMap = null;
       if (mkSort === "ai") {
         if (aiPicks === null) { aiPicks = []; aiErr = "loading"; fetch("/api/name-ai").then(function (r) { return r.json(); }).then(function (j) { aiPicks = j.picks || []; aiAt = j.at || 0; aiErr = j.err || ""; draw(full, vols, gens); }, function () { aiErr = "fail"; draw(full, vols, gens); }); }
-        aiMap = {}; aiPicks.forEach(function (p, k) { aiMap[p.t + ":" + p.id] = { k: k, why: p.why, tag: p.tag }; });
-        list = list.filter(function (it) { return aiMap[it.t + ":" + it.id]; });
-        list.forEach(function (it) { var m = aiMap[it.t + ":" + it.id]; it.why = m.why; it.tag = m.tag; it.aik = m.k; });
+        aiMap = {}; aiPicks.forEach(function (p, k) { aiMap[pinKey(p)] = { k: k, why: p.why, tag: p.tag }; });
+        list = list.filter(function (it) { return aiMap[orderKey(it)]; });
+        list.forEach(function (it) { var m = aiMap[orderKey(it)]; it.why = m.why; it.tag = m.tag; it.aik = m.k; });
       }
       // 排名规则（推荐）：① 卖家 OTC 累计成交多的在前 ② 名字一年注册价高的在前（3 位 640、4 位 160、中文 2 字 50…）③ 创世编号小的在前 ④ 新挂的在前
       list.sort(mkSort === "ai" ? function (a, b) { return a.aik - b.aik; } : mkSort === "price" ? function (a, b) { return a.price < b.price ? -1 : a.price > b.price ? 1 : 0; }
         : mkSort === "priced" ? function (a, b) { return a.price > b.price ? -1 : a.price < b.price ? 1 : 0; } // 价格高→低（站长 2026-11-09）
-        : mkSort === "new" ? function (a, b) { return b.id - a.id; }
-        : function (a, b) { return b.pin - a.pin || b.vol - a.vol || b.cost - a.cost || (a.gno || 1e9) - (b.gno || 1e9) || (a.t === b.t ? 0 : a.t === "ailgns" ? -1 : 1) || b.id - a.id; });
+        : mkSort === "new" ? function (a, b) { return (b.v || 1) - (a.v || 1) || b.id - a.id; }
+        : function (a, b) { return b.pin - a.pin || b.vol - a.vol || b.cost - a.cost || (a.gno || 1e9) - (b.gno || 1e9) || (a.t === b.t ? 0 : a.t === "ailgns" ? -1 : 1) || (b.v || 1) - (a.v || 1) || b.id - a.id; });
       var now2 = Date.now() / 1000, showN = mkShow(), vis = list.slice(0, showN);
       var sortOpts = [["price", "价格低→高"], ["priced", "价格高→低"], ["rec", "推荐排序"], ["ai", "✨ AI 推荐"], ["new", "最新挂单"]];
       box.innerHTML = kindBar + (mkSort !== "rec" ? "" : '<div class="nm-rulebar"><b>📋 挂单展示规则</b><span>⭐ <b>付费置顶</b>的排最前（出价高的在前）</span><span>① 卖家 <b>OTC 累计成交越多</b>，越靠前</span><span>② 名字<b>注册价越高</b>（越稀缺），越靠前</span><span>③ <b>创世编号越小</b>，越靠前</span><span>④ 都一样的，新挂的在前</span></div>') +
@@ -2099,13 +2149,13 @@
         (mkSort === "ai" ? '<p class="muted nm-aidisc">✨ AI 每小时从全部挂单里挑 20 个，只按<b>寓意、稀缺、性价比</b>三条看名字和价格，不看卖家' + (aiAt ? " · 更新于 " + new Date(aiAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Shanghai" }) : "") + ' · 仅供参考，不构成投资建议</p>' +
           (!list.length ? '<p class="muted nm-aiempty">' + (aiErr === "loading" ? "✨ AI 正在挑选，几秒后自动显示…" : aiErr ? "AI 这会儿没答上来，稍后再点一次，或先看「推荐排序」" : "这一小时 AI 没挑出特别值得推荐的，看看其它排序") + "</p>" : "") : "") +
         (!list.length && mkSort !== "ai" ? '<p class="muted nm-kd-none">' + (q ? "没有搜到符合的挂单。" : "这个栏目现在没有挂单。") + "</p>" : "") +
-        '<div class="tbl-wrap"><table class="cards book"><thead><tr><th class="l">操作</th><th class="l">域名</th><th class="r">标价 DAI</th><th class="r">买家付（含 3%）</th><th class="r">剩余时间</th><th class="l">卖家</th></tr></thead><tbody>' + vis.map(function (it, i) {
-        var mine = account && it.maker === account, p = Number(it.price / 10n ** 12n) / 1e6;
+        '<div class="tbl-wrap"><table class="cards book"><thead><tr><th class="l">操作</th><th class="l">域名</th><th class="r">标价 DAI</th><th class="r">买家付（含费）</th><th class="r">剩余时间</th><th class="l">卖家</th></tr></thead><tbody>' + vis.map(function (it, i) {
+        var mine = account && it.maker === account, p = fmtWei(it.price), bp = fmtWei(buyerPayWei(it.price, it.O)), v2 = isV2Otc(it.O);
         var act = mine ? '<button type="button" class="ghost act-btn" data-i="' + i + '" data-m="1">撤单</button>'
           : '<button type="button" class="act-btn btn-buy" data-i="' + i + '" data-m="0">买入</button>';
         var rc = (it.pin && mkSort === "rec" ? "nm-pinrow" : "") + (gKnown && it.gno > 0 ? " nm-grow" : "");
         return '<tr' + (rc ? ' class="' + rc.trim() + '"' : "") + '><td class="act">' + act + '</td><td data-l="域名" class="l">' + (it.pin && mkSort === "rec" ? '<span class="nm-pin">⭐ 置顶</span> ' : "") + '<b>' + esc(it.label) + "." + it.t + '</b> <i class="nm-gb" data-g="' + it.t + ":" + it.tid + '"></i>' + (mkSort === "ai" && it.why ? '<small class="nm-why"><i>' + esc(it.tag || "推荐") + "</i>" + esc(it.why) + "</small>" : "") + '</td>' +
-          '<td data-l="标价" class="price r"><b>' + p + '</b><small class="nmx-u"> DAI</small></td><td data-l="含费实付" class="r nmx-payv"><b>' + Math.round(p * 1.03 * 1e6) / 1e6 + '</b><small class="nmx-u"> DAI</small></td><td data-l="剩余" class="r nmx-tleft">' + leftT(it.expiry - now2) + '</td>' +
+          '<td data-l="标价" class="price r"><b>' + p + '</b><small class="nmx-u"> DAI</small></td><td data-l="含费实付" class="r nmx-payv"><b>' + bp + '</b><small class="nmx-u"> DAI</small><span class="nm-fee-tag' + (v2 ? "" : " old") + '">' + (v2 ? "含 2%" : "旧单 3%") + '</span></td><td data-l="剩余" class="r nmx-tleft">' + leftT(it.expiry - now2) + '</td>' +
           '<td data-l="卖家" class="l mono">' + (mine ? '<b style="color:var(--gold)">我的</b>' : (A.nameTag ? A.nameTag(it.maker) : A.short(it.maker))) +
           '<br><small class="nm-vol">' + (it.vol ? "OTC 累计成交 " + A.fmt(it.vol, 2) + " DAI" : "暂无 OTC 成交") + "</small></td></tr>";
       }).join("") + '</tbody></table></div>' + (list.length > mkStep() ? '<div class="nm-morebar">' + (list.length > showN ? '<button type="button" class="nm-more" id="nm-mkmore">再看 ' + Math.min(mkStep(), list.length - showN) + " 个 ▼ <small>（已显示 " + showN + " / " + list.length + "）</small></button>" : "") + (showN > mkStep() ? '<button type="button" class="nm-more nm-less" id="nm-mkless">收起 ▲</button>' : "") + "</div>" : "") + '<p class="muted nm-st" id="nm-mst"></p>' + rankRules();
@@ -2153,13 +2203,13 @@
       });
     }
   }
-  // 🧹 一键扫单（2026-12-13 升级：接入域名批量扫单路由合约 AilgnsNameSweepRouter，一笔交易原子买下最多 20 个域名）：
+  // 🧹 一键扫单（2026-12-29 升级：接入混合扫单路由合约 AilgnsNameSweepRouterV2，一笔交易混合买下最多 20 个 V1/V2 域名）：
   // 首次只需一次 DAI 授权（支持 EIP-5792 的钱包可把授权 + 扫单合并成 1 次确认），之后每次扫单都只要确认 1 次；
-  // 合约两阶段精确扣款：中途被别人先买走、下架、过期或价格变动的自动跳过，只扣实际买到的钱，不滞留余额
+  // 合约两阶段精确扣款：按每单合约自动算 2%（V2 新单）或 3%（V1 旧单），中途被买走/下架/变价自动跳过，只扣实际买到的钱，不滞留余额
   var BS_MAX = 20, bsNote = null, bsNoteAt = 0;
-  function bsCheap(list) { return list.filter(function (it) { return !it.expired && !(account && it.maker === account); }).sort(function (a, b) { return a.price < b.price ? -1 : a.price > b.price ? 1 : a.id - b.id; }); }
-  function bsDai(w) { return Number(w / 10n ** 12n) / 1e6; }
-  function bsPay(it) { return it.price + it.price * 3n / 100n; }
+  function bsCheap(list) { return list.filter(function (it) { return !it.expired && !(account && it.maker === account) && !(account === V2_FEE_TO && isV2Otc(it.O)); }).sort(function (a, b) { var pa = bsPay(a), pb = bsPay(b); return pa < pb ? -1 : pa > pb ? 1 : a.id - b.id; }); }
+  function bsDai(w) { return fmtWei(w); }
+  function bsPay(it) { return buyerPayWei(it.price, it.O); }
   function bsNoteHtml() { return bsNote && Date.now() - bsNoteAt < 180000 ? '<div class="nm-bs-done' + (/^⚠️/.test(bsNote[0]) ? " nm-bs-warn" : "") + '">' + bsNote.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") + "</div>" : ""; }
   function encNameSweep(items, minGot, deadline) {
     var n = items.length, step = (1 + n) * 32, off0 = 160, off1 = off0 + step, off2 = off1 + step;
@@ -2209,13 +2259,14 @@
     var all = bsCheap(list), cap = Math.min(BS_MAX, all.length), n = Math.min(5, cap), busy = false;
     var opts = [3, 5, 10, 20].filter(function (k) { return k < cap; }); opts.push(cap);
     function paint() {
-      var picks = all.slice(0, n), sum = 0n, pay = 0n;
-      picks.forEach(function (it) { sum += it.price; pay += bsPay(it); });
+      var picks = all.slice(0, n), sum = 0n, pay = 0n, nV2 = 0, nV1 = 0;
+      picks.forEach(function (it) { sum += it.price; pay += bsPay(it); if (isV2Otc(it.O)) nV2++; else nV1++; });
+      var feeTxt = nV2 && !nV1 ? "标价合计 " + bsDai(sum) + " DAI + 2% 买方手续费" : !nV2 ? "标价合计 " + bsDai(sum) + " DAI + 3% 旧单手续费" : "标价合计 " + bsDai(sum) + " DAI + 手续费 " + bsDai(pay - sum) + " DAI（新单 2% · 旧单 3%）";
       box.innerHTML = '<div class="nm-bs"><b class="nm-bs-h">🧹 一键扫单' + (kind === "gen" ? " · 创世域名" : kind === "plain" ? " · 普通域名" : "") + "</b>" +
         '<p class="nm-bs-t">从最便宜的开始，买几个？</p>' +
         '<div class="nm-bs-n">' + opts.map(function (k) { return '<button type="button" data-bn="' + k + '"' + (k === n ? ' class="on"' : "") + ">" + (k === all.length ? "全部 " + k + " 个" : k + " 个") + "</button>"; }).join("") + "</div>" +
-        '<ol class="nm-bs-l">' + picks.map(function (it) { return "<li><span>" + esc(it.label) + "." + it.t + (it.gno > 0 ? " <i>🌟 #" + it.gno + "</i>" : "") + "</span><b>" + bsDai(it.price) + "</b></li>"; }).join("") + "</ol>" +
-        '<p class="nm-bs-sum"><b>共 ' + n + " 个 · 你一共付 " + bsDai(pay) + " DAI</b><small>标价合计 " + bsDai(sum) + " DAI + 3% 手续费</small></p>" +
+        '<ol class="nm-bs-l">' + picks.map(function (it) { return "<li><span>" + esc(it.label) + "." + it.t + (it.gno > 0 ? " <i>🌟 #" + it.gno + "</i>" : "") + ' <em class="nm-bs-f">' + (isV2Otc(it.O) ? "2%" : "旧单3%") + "</em></span><b>" + bsDai(it.price) + "</b></li>"; }).join("") + "</ol>" +
+        '<p class="nm-bs-sum"><b>共 ' + n + " 个 · 你一共付 " + bsDai(pay) + " DAI</b><small>" + feeTxt + "</small></p>" +
         '<div class="nm-bs-b"><button type="button" class="nm-go" id="nm-bs-ok">🧹 确认扫 ' + n + ' 个（1 次确认）</button><button type="button" class="ghost" id="nm-bs-no">取消</button></div>' +
         '<p class="nm-st" id="nm-bs-st"></p>' +
         '<p class="muted nm-bs-tip">通过链上批量扫单合约一笔交易买完，钱包只需确认 1 次（首次使用需多点 1 次免费授权，以后每次扫单都只要确认 1 次）。中途被别人先买走的自动跳过，只扣实际买到的钱。</p></div>';
@@ -2244,10 +2295,13 @@
   function sweepRun(picks, say) {
     var res = { got: 0, paid: 0n, skip: 0, unparsed: false }, NO = /reject|denied|cancel|取消|拒绝/i;
     return connect().then(function () { say("正在核对最新挂单和余额…"); return listings(true); }).then(function (fresh) {
-      var live = {}; fresh.forEach(function (x) { if (!x.expired) live[x.t + ":" + x.id] = x; });
-      var ok = picks.filter(function (it) { var x = live[it.t + ":" + it.id]; return x && x.price === it.price && x.maker !== account; });
+      var live = {}; fresh.forEach(function (x) { if (!x.expired) live[orderKey(x)] = x; });
+      var ok = picks.filter(function (it) { var x = live[orderKey(it)]; return x && x.price === it.price && x.maker !== account && !(account === V2_FEE_TO && isV2Otc(x.O)); });
       res.skip = picks.length - ok.length;
-      if (!ok.length) { var gone = new Error("stale"); gone.bsStale = true; throw gone; }
+      if (!ok.length) {
+        if (account === V2_FEE_TO && picks.some(function (it) { return isV2Otc(it.O); })) throw new Error("收款钱包不能买入 V2 市场挂单（合约内置防自买保护），请切换到其它钱包购买");
+        var gone = new Error("stale"); gone.bsStale = true; throw gone;
+      }
       var total = 0n;
       ok.forEach(function (it) { total += bsPay(it); });
       var gasBuf = ok.length <= 3 ? 10000000000000000n : 40000000000000000n; // 预留 0.01–0.04 DAI 付 Gas（20 单满载实测约 0.022 DAI）
@@ -2257,7 +2311,7 @@
       ]).then(function (x) {
         var bal = x[0], alw = x[1];
         if (bal >= 0n && bal < total + gasBuf) throw new Error("DAI 不够：这 " + ok.length + " 个一共要 " + bsDai(total) + " DAI（另留约 " + bsDai(gasBuf) + " DAI 付 Gas），你钱包里有 " + bsDai(bal) + " DAI。少选几个再试");
-        var sweepMsg = "🧹 确认付款：一笔买下 " + ok.length + " 个域名（最多付 " + bsDai(total) + " DAI，含 3% 手续费；已被买走的自动跳过不扣钱）。请在钱包确认";
+        var sweepMsg = "🧹 确认付款：一笔买下 " + ok.length + " 个域名（最多付 " + bsDai(total) + " DAI，按单实算 2%/3% 买方手续费；已被买走的自动跳过不扣钱）。请在钱包确认";
         var applyParsed = function (s) {
           if (s && s.failed) throw new Error("扫单交易链上执行失败，未扣域名款（仅消耗少量 Gas）");
           if (s && s.got > 0) { res.got = s.got; res.paid = s.paid; res.skip = Math.max(0, picks.length - s.got); }
@@ -2313,7 +2367,7 @@
       "<li><b>成交一样的，按名字一年的注册价排</b>：英文 3 位（640 DAI）＞ 4 位（160 DAI）＞ 中文 2 字（50 DAI）＞ 普通名字（5 DAI），越稀缺越靠前；只看名字本身，和买了几年无关。</li>" +
       "<li><b>再一样的，按创世编号排</b>：创世 #1 最前，编号越小越靠前。</li>" +
       "<li><b>都一样的，按挂单时间排</b>，新挂的在前。</li></ol>" +
-      '<p class="muted">想排前面？多在 <a href="#/otc">OTC 交易</a> 成交就行。也可以点上面「价格低→高」「最新挂单」换排序。刷单每笔要付 3% 手续费，刷不划算。</p>' +
+      '<p class="muted">想排前面？多在 <a href="#/otc">OTC 交易</a> 成交就行。也可以点上面「价格低→高」「最新挂单」换排序。每笔成交合计 6% 手续费（买家 2% + 卖家 4%），刷单不划算。</p>' +
       '<div class="nm-rk"><input id="nm-rk-a" placeholder="填钱包地址，查你的 OTC 累计成交" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" id="nm-rk-go">查询</button></div><p class="note" id="nm-rk-r"></p></details>';
   }
   function rankLookup() {

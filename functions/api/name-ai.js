@@ -44,8 +44,10 @@ async function build(ctx, kv, origin) {
     catch (e) { throw new Error("parse(" + by + "): " + text.slice(0, 160).replace(/\s+/g, " ")); } // 原文截一段，排查 AI 到底回了什么
     const seen = {}, picks = [];
     for (const p of arr) {
-      const x = list[Number(p.i)]; if (!x || seen[x.id]) continue; seen[x.id] = 1;
-      picks.push({ t: x.t, id: x.id, label: x.label, why: String(p.why || "").slice(0, 40), tag: /稀缺/.test(p.tag) ? "稀缺" : /性价比|便宜/.test(p.tag) ? "性价比" : "寓意" });
+      const x = list[Number(p.i)]; if (!x) continue;
+      const k = (x.O || x.t) + ":" + x.id;
+      if (seen[k]) continue; seen[k] = 1;
+      picks.push({ t: x.t, O: x.O || "", id: x.id, label: x.label, why: String(p.why || "").slice(0, 40), tag: /稀缺/.test(p.tag) ? "稀缺" : /性价比|便宜/.test(p.tag) ? "性价比" : "寓意" });
       if (picks.length >= N_PICK) break;
     }
     const out = { at: Date.now(), n, picks, by };

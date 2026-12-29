@@ -1,7 +1,7 @@
 {
   "/": {
     "d": "2026-12-29",
-    "h": "476a5e24c27669d737b5c20fb0b95b5b1d58301fe4095413cac7e2dbfbb1871a"
+    "h": "08354ee74b2282207b21c5202c6db4f7576962b859e4357becd2a24bc0a75045"
   },
   "/reference/en/": {
     "d": "2026-12-29",
@@ -76,8 +76,8 @@
     "h": "088afb478dd796eaee67aed91bb12cd1b1908589f4c3d686ad572e4370725de6"
   },
   "/reference/en/ailgns-names/": {
-    "d": "2026-12-12",
-    "h": "9b26a242bb27f58b07e22e77607961008b6137410f71b58c4c5149345e29453f"
+    "d": "2026-12-29",
+    "h": "efe967cd11fab87a095a4173c75937ea9f397d5e56543e1ee9e2d0a113ab835f"
   },
   "/reference/en/ailgns-oracle-daily-fast-prediction-guide/": {
     "d": "2026-12-20",
@@ -201,7 +201,7 @@
   },
   "/reference/en/faq/": {
     "d": "2026-12-29",
-    "h": "8e526049b126fcd019e6efa8b2c13bd497aec79e55a65f97c65b1343bd249670"
+    "h": "ac25d42eaac07034c0954d2937f559fbd716936591a7edf67316b67e0f0f0163"
   },
   "/reference/en/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-19",
@@ -1084,8 +1084,8 @@
     "h": "7ea27f21b89cf9abdfb41d613ff1e715855143a2e3898bc83e58a4fbdb4bc564"
   },
   "/reference/zh/ailgns-names/": {
-    "d": "2026-12-12",
-    "h": "b7e0193fdc2f6fa8fc32d1a436d6bb4f09ef3f38c6141abe94a39a1386b37ab7"
+    "d": "2026-12-29",
+    "h": "66a5cd2afb7eacb232b19d2a92cdf82333ddfe5b2758b3aaa5ed801555c21317"
   },
   "/reference/zh/ailgns-oracle-daily-fast-prediction-guide/": {
     "d": "2026-12-20",
@@ -1209,7 +1209,7 @@
   },
   "/reference/zh/faq/": {
     "d": "2026-12-29",
-    "h": "5eeef4c17b6a97afda0878c8257c1f810999d4b14f8fa8eb9a5909b2c3c6fcaa"
+    "h": "91fcd095078b93c8339925c42904a145a4e9d99beba49d04e0ed1f4bd473de51"
   },
   "/reference/zh/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-19",

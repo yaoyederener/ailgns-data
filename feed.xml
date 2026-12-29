@@ -93,6 +93,20 @@
     <summary type="text">Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.</summary>
   </entry>
   <entry>
+    <title type="text">.ailgns 域名是什么？怎么注册、续费和转让？ | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-names/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-names/</id>
+    <updated>2026-12-29T00:00:00Z</updated>
+    <summary type="text">.ailgns 是 Anubis 链上的链上身份域名（NFT）。本页说明价格（每年 5 DAI 起）、注册步骤、续费和 90 天宽限期、转赠与域名市场，以及什么是创世域名。</summary>
+  </entry>
+  <entry>
+    <title type="text">What are .ailgns names? How to register, renew and transfer one | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-names/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-names/</id>
+    <updated>2026-12-29T00:00:00Z</updated>
+    <summary type="text">.ailgns are on-chain identity names (NFTs) on the Anubis chain: prices from 5 DAI a year, registration, renewal and the 90-day grace period, transfers and Genesis names.</summary>
+  </entry>
+  <entry>
     <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
     <id>https://ailgns.dev/reference/zh/faq/</id>
@@ -343,19 +357,5 @@
     <id>https://ailgns.dev/reference/en/ailgns-lending-p2p-collateral-dai-guide/</id>
     <updated>2026-12-20T00:00:00Z</updated>
     <summary type="text">Visit the independent community tool site https://ailgns.dev/#/lend to borrow or lend DAI peer-to-peer on Anubis Chain (Chain ID 6714) via the open-source, admin-free…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS P2P 담보 대출(#/lend) 완벽 가이드: AiLGNS·LGNS·gLGNS 담보 DAI 대출, 1% 수수료 및 무청산 규칙 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-lending-p2p-collateral-dai-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-lending-p2p-collateral-dai-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/lend 에서 Anubis Chain(Chain ID 6714) 기반의 관리자 없는 오픈소스 비수탁 컨트랙트 AilgnsLoanEscrow를 통해…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS P2P कोलैटरल लेंडिंग (#/lend) गाइड: AiLGNS, LGNS या gLGNS से DAI उधार, 1% शुल्क और ज़ीरो प्राइस लिक्विडेशन | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-lending-p2p-collateral-dai-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-lending-p2p-collateral-dai-guide/</id>
-    <updated>2026-12-20T00:00:00Z</updated>
-    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/lend खोलकर Anubis Chain (Chain ID 6714) पर ओपन-सोर्स और एडमिन-रहित AilgnsLoanEscrow कॉन्ट्रैक्ट के ज़रिए P2P DAI लोन लें…</summary>
   </entry>
 </feed>

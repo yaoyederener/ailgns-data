@@ -42,8 +42,9 @@ export const MARKETS = [
   { key: "rm", sym: "RM", chain: "Anubis", otc: "0x0fddaa1a312699b2ae43e2b43d8f7595087e21d0", dec: 9, rpcs: RPCS, tx: "https://ailgns.dev", pd: 2, kv: "otcw:rm:", deploy: 19990935, link: "https://ailgns.dev" },
   // AWAKE NFT 卡牌（AwakeNftEscrow）：整张成交，价格就是成交 DAI；没有 DEX 市价，不推「低于市价好单」
   { key: "nft", sym: "AWAKE NFT", chain: "Anubis", nft: true, otc: "0x8c67912b3ed44f4512c2f22b7b2263f6659396ed", dec: 0, rpcs: RPCS, tx: "https://ailgns.dev", pd: 2, kv: "otcw:nft:", deploy: 18008025, link: "https://ailgns.dev" },
-  // 域名市场（同一份 AwakeNftEscrow 代码）：成交通知里显示名字（从域名合约 labelOf 读），不显示编号
+  // 域名市场：V1 旧单托管 + V2 新版（2% 买 + 4% 卖）共存；成交通知显示域名
   { key: "nm_ailgns", sym: ".ailgns 域名", kind: "域名", chain: "Anubis", nft: true, otc: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", names: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", tld: "ailgns", dec: 0, rpcs: RPCS, tx: "https://ailgns.dev", pd: 2, kv: "otcw:nma:", deploy: 18161704, link: "https://ailgns.dev" },
+  { key: "nm_ailgns_v2", sym: ".ailgns 域名", kind: "域名", chain: "Anubis", nft: true, v2: true, buyerFee: 0.02, sellerFee: 0.04, otc: "0x1d33577bcb069682968b080b235841daf58d7556", names: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", tld: "ailgns", dec: 0, rpcs: RPCS, tx: "https://ailgns.dev", pd: 2, kv: "otcw:nma2:", deploy: 22942397, link: "https://ailgns.dev" },
   { key: "nm_lgns", sym: ".lgns 域名", kind: "域名", chain: "Anubis", nft: true, otc: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d", names: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3", tld: "lgns", dec: 0, rpcs: RPCS, tx: "https://ailgns.dev", pd: 2, kv: "otcw:nml:", deploy: 18161717, link: "https://ailgns.dev" },
 ].filter((m) => m.otc);
 const SITE = "https://ailgns.dev";
@@ -74,7 +75,7 @@ async function markTraders(m, kv, logs, cache, live = false) {
     const id = parseInt(l.topics[1], 16), o = cache[id] || (cache[id] = await order(m, id)), d = words(l.data);
     const vol = fillDai(m, o, d);
     for (const a of new Set([o.maker, ("0x" + l.topics[2].slice(26)).toLowerCase()])) {
-      if (a === NAME_SWEEP_ROUTER) continue;
+      if (NAME_SWEEP_SET.has(a)) continue;
       const r = (await kv.get("otct:" + a, "json")) || { id, tx: l.transactionHash, block: parseInt(l.blockNumber, 16), chain: m.chain.toLowerCase() };
       r.vol = (r.vol || 0) + vol;
       r.n = (r.n || 0) + 1;
@@ -99,7 +100,7 @@ async function markVip(m, kv, logs, cache, live = false) {
     const vol = fillDai(m, o, d);
     if (vol >= VIP_MIN_FILL) {
       for (const a of new Set([o.maker, ("0x" + l.topics[2].slice(26)).toLowerCase()])) {
-        if (a === NAME_SWEEP_ROUTER) continue;
+        if (NAME_SWEEP_SET.has(a)) continue;
         const old = await kv.get("otcq:" + a, "json"), r = old || { id, tx: l.transactionHash, block: parseInt(l.blockNumber, 16), chain: m.chain.toLowerCase() };
         const first = (await kv.get("otct:" + a, "json")) || {}; // 50 DAI 门槛之前就成交过的老用户本来就有会员，不算新送的
         if (!old && live && !(first.block < (OLD_VIP_CUTOFF[first.chain || "anubis"] || 0))) {
@@ -128,46 +129,74 @@ async function blockTime(m, bn) {
 }
 // 预言家「贡献榜」：按北京日、按市场记每个地址付的手续费（币 OTC 吃单方付 1%，卡牌买家付 3%，都按 DAI 金额算）→ or:fee:<日>:<市场> = { 地址: DAI }
 const feeDay = (ts) => new Date((ts + 8 * 3600) * 1000).toISOString().slice(0, 10);
-const SWEEP_ROUTER = "0x6ec474047a6c12d0cab53855a990c1c8b3996c20", NAME_SWEEP_ROUTER = "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e", MATCHER = "0xdcc5354175d60ffc8364e71e792fcd66366f00fe";
-const NAME_BOUGHT = "0xe289b66243dd752e329230e70faee25e16a1a962b79df1ab216a90ccb71f8c02"; // AilgnsNameSweepRouter NameBought(market, orderId, buyer, tokenId, price, fee)
-// 从 AilgnsNameSweepRouter 的 NameBought 事件精确还原真实买家（兼容 EIP-5792 / 7702 / AA 代付，不依赖外层 tx.from）
+const SWEEP_ROUTER = "0x6ec474047a6c12d0cab53855a990c1c8b3996c20", NAME_SWEEP_ROUTER = "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e", NAME_SWEEP_ROUTER_V2 = "0x3ec3bc5683e3a3092264f543c98184832e015501", MATCHER = "0xdcc5354175d60ffc8364e71e792fcd66366f00fe";
+const NAME_SWEEP_SET = new Set([NAME_SWEEP_ROUTER, NAME_SWEEP_ROUTER_V2]);
+const NAME_BOUGHT = "0xe289b66243dd752e329230e70faee25e16a1a962b79df1ab216a90ccb71f8c02"; // AilgnsNameSweepRouter(V1/V2) NameBought(market, orderId, buyer, tokenId, price, fee)
+// 从 AilgnsNameSweepRouter(V1/V2) 的 NameBought 事件精确还原真实买家与买方实付手续费（兼容 EIP-5792 / 7702 / AA 代付，不依赖外层 tx.from）
 async function nameSweepBuyers(m, txHash, rcCache) {
   if (rcCache && rcCache[txHash]) return rcCache[txHash];
   const rc = await rpc(m, "eth_getTransactionReceipt", [txHash]);
   if (!rc || !Array.isArray(rc.logs)) return null; // 节点暂时没返回回执：交由调用方重试，绝不写死跳过
   const map = {};
   for (const lg of rc.logs) {
-    if (String(lg.address || "").toLowerCase() !== NAME_SWEEP_ROUTER) continue;
+    if (!NAME_SWEEP_SET.has(String(lg.address || "").toLowerCase())) continue;
     if (!lg.topics || String(lg.topics[0] || "").toLowerCase() !== NAME_BOUGHT || lg.topics.length < 4) continue;
     const mk = "0x" + String(lg.topics[1]).slice(26).toLowerCase();
     const oid = parseInt(lg.topics[2], 16);
     const buyer = "0x" + String(lg.topics[3]).slice(26).toLowerCase();
-    map[mk + ":" + oid] = buyer;
+    const dw = words(lg.data || "");
+    const buyerFeeWei = dw.length >= 3 ? BigInt("0x" + dw[2]) : 0n;
+    map[mk + ":" + oid] = { buyer, feeWei: buyerFeeWei };
   }
   if (rcCache) rcCache[txHash] = map;
   return map;
 }
 async function addFee(kv, rec, m) {
+  const k = "or:fee:" + feeDay(rec.t) + ":" + rec.m;
+  const adds = [];
+  const pW = rec.priceWei != null ? BigInt(rec.priceWei) : null;
+  const feeFromBps = (bps, fallbackRate) => pW !== null ? weiToNum((pW * BigInt(bps)) / 10000n, 4) : r4(rec.dai * fallbackRate);
   let payer = rec.nft ? (rec.makerSide === "卖" ? rec.taker : rec.maker) : rec.taker;
-  if (payer === MATCHER || payer === NAME_SWEEP_ROUTER) return; // 撮合机器人不计贡献；域名扫单的手续费统一在 sweepCredit 经 NameBought 还原真实买家后幂等记账
   if (payer === SWEEP_ROUTER && m && rec.tx) { // 币 OTC 批量扫单：手续费是发起这笔交易的人付的，记到他名下
-    try { const t = await rpc(m, "eth_getTransactionByHash", [rec.tx]); if (t && t.from) payer = String(t.from).toLowerCase(); else return; } catch (e) { return; }
+    try { const t = await rpc(m, "eth_getTransactionByHash", [rec.tx]); payer = t && t.from ? String(t.from).toLowerCase() : ""; } catch (e) { payer = ""; }
   }
-  const fee = Math.round(rec.dai * (rec.nft ? 0.03 : 0.01) * 100) / 100;
-  if (!(fee > 0) || !payer) return;
-  const k = "or:fee:" + feeDay(rec.t) + ":" + rec.m, f = (await kv.get(k, "json")) || {};
-  f[payer] = Math.round(((f[payer] || 0) + fee) * 100) / 100;
-  await kv.put(k, JSON.stringify(f));
+  const baseTag = (rec.tx || "") + ":" + (rec.li != null ? rec.li : rec.id);
+  if (payer && payer !== MATCHER && !NAME_SWEEP_SET.has(payer)) {
+    const fee = m && m.v2 ? feeFromBps(200, m.buyerFee || 0.02) : (rec.nft ? feeFromBps(300, 0.03) : r4(rec.dai * 0.01));
+    if (fee > 0) adds.push([payer, fee, baseTag + ":b"]);
+  }
+  // V2 域名市场卖方成交扣 4%（BigInt 4 位小数精度，0.001 DAI 起均不丢零头）：无论买家直买或扫单，卖家都在这里一次性记账
+  if (m && m.v2 && m.sellerFee > 0 && rec.makerSide === "卖" && rec.maker && rec.maker !== MATCHER && !NAME_SWEEP_SET.has(rec.maker)) {
+    const sFee = feeFromBps(400, m.sellerFee);
+    if (sFee > 0) adds.push([rec.maker, sFee, baseTag + ":s"]);
+  }
+  if (!adds.length) return;
+  const f = (await kv.get(k, "json")) || {};
+  const baseSeen = Array.isArray(f._seen) ? f._seen : [];
+  const seen = new Set(baseSeen);
+  const addedTags = [];
+  let dirty = false;
+  for (const [whoAddr, amt, tag] of adds) {
+    if (seen.has(tag)) continue;
+    f[whoAddr] = r4((Number(f[whoAddr]) || 0) + amt);
+    seen.add(tag); addedTags.push(tag); dirty = true;
+  }
+  if (dirty) {
+    f._seen = [...baseSeen, ...addedTags].slice(-500);
+    await kv.put(k, JSON.stringify(f));
+  }
 }
 async function recordTrades(m, kv, logs, cache) {
   for (const l of logs) {
     if (l.topics[0] !== filledTopic(m)) continue;
-    const key = "tr:f:" + l.transactionHash + ":" + parseInt(l.logIndex, 16);
+    const li = parseInt(l.logIndex, 16);
+    const key = "tr:f:" + l.transactionHash + ":" + li;
     if (await kv.get(key)) continue;
     const id = parseInt(l.topics[1], 16), o = cache[id] || (cache[id] = await order(m, id)), d = words(l.data), taker = ("0x" + l.topics[2].slice(26)).toLowerCase(), bn = parseInt(l.blockNumber, 16);
     const ts = await blockTime(m, bn);
-    let rec;
+    let rec, priceWei = null;
     if (m.nft) {
+      priceWei = BigInt("0x" + d[1]);
       const price = num(d[1]);
       rec = { m: m.key, id, t: ts, tx: l.transactionHash, sym: m.sym, nft: true, tokenId: BigInt("0x" + d[0]).toString(), dai: price, maker: o.maker, taker, makerSide: o.sell ? "卖" : "买" };
     } else {
@@ -175,7 +204,7 @@ async function recordTrades(m, kv, logs, cache) {
       const qty = o.sell ? amount : paid, dai = o.sell ? paid : amount; // 挂单币数量 / DAI 金额
       rec = { m: m.key, id, t: ts, tx: l.transactionHash, sym: m.sym, qty, dai, price: qty ? dai / qty : 0, maker: o.maker, taker, makerSide: o.sell ? "卖" : "买" };
     }
-    await addFee(kv, rec, m).catch(() => {});
+    await addFee(kv, { ...rec, li, priceWei }, m).catch(() => {});
     await addRebate(kv, rec).catch(() => {}); // 💧 做市返佣记账（挂单方 70%）
     // AiLGNS/DAI 真实成交记录（全站一份，最近 300 笔）：预言家奖池用「24 小时真实成交最高价」做预言机
     // 2026-11-12 起 LGNS 也记一份（otc:fills:lgns），给 LGNS 盘口的「最近成交」用；预言家只读 ailgns 那份
@@ -186,7 +215,7 @@ async function recordTrades(m, kv, logs, cache) {
       if (!fl.some((x) => x.tx === rec.tx && x.id === rec.id)) { fl.unshift({ t: rec.t, px: Math.round(fpx * pr) / pr, dai: rec.dai, tx: rec.tx, id: rec.id, mk: rec.maker }); await kv.put(fk, JSON.stringify(fl.slice(0, 300))); }
     }
     for (const a of new Set([o.maker, taker])) {
-      if (a === NAME_SWEEP_ROUTER) continue;
+      if (NAME_SWEEP_SET.has(a)) continue;
       const list = (await kv.get("tr:" + a, "json")) || [];
       if (!list.some((x) => x.tx === rec.tx && x.id === rec.id && x.m === rec.m)) { list.unshift(rec); await kv.put("tr:" + a, JSON.stringify(list.slice(0, TR_MAX))); }
     }
@@ -196,17 +225,20 @@ async function recordTrades(m, kv, logs, cache) {
 // 🧹 一键扫单的成交补记到客户本人名下（客户 2026-11-14：扫单买卖好几次，不显示交易记录、也没送会员）
 // 原因：扫单是客户 → 扫单合约 → OTC，链上「吃单的人」是扫单合约，上面三套记账（排行榜 / 会员 / 成交记录）都记到了合约头上。
 // 这里单独扫一遍「吃单的人 = 扫单合约」的成交，按发起这笔交易的钱包（tx.from）记给客户：以前的一段段补，新的每轮跟上。
-// 会员门槛：一次扫单的几笔合起来满 50 DAI 就算（扫单是客户的一次操作，不按拆出来的小笔算）。每笔交易只记一次（otcs:<交易哈希>）。
-const SWEEP_MK = { ailgns: 18213000, lgns: 18213000, glgns: 19118000, nm_ailgns: 21513929, nm_lgns: 21513929 }; /* 每个市场从哪个区块开始补：币扫单最早在 18213818；域名扫单路由部署于 21513929 */
+// 会员门槛：单市场内一次扫单合起来满 50 DAI 就算。域名市场按 otcs:<交易哈希>:<市场key> 隔离，支持 V2 混合扫单跨 V1/V2 市场各自准确记账。
+const SWEEP_MK = { ailgns: 18213000, lgns: 18213000, glgns: 19118000, nm_ailgns: 21513929, nm_ailgns_v2: 22942397, nm_lgns: 21513929 }; /* 每个市场从哪个区块开始补：币扫单最早在 18213818；域名扫单 V1 于 21513929、V2 于 22942418 */
 const SWEEP_MAX_RETRY = 6; // 单笔异常交易最多重试 6 轮，超过转死信 otcs:dead:* 避免永久卡死游标
 async function sweepCredit(m, kv, upto, cache, budget = 8000) {
   if (!SWEEP_MK[m.key]) return null;
-  const router = m.nft ? NAME_SWEEP_ROUTER : SWEEP_ROUTER, topic = m.nft ? NFT_FILLED : FILLED;
+  const topic = m.nft ? NFT_FILLED : FILLED;
+  const routerTopic = m.nft
+    ? ["0x" + NAME_SWEEP_ROUTER.slice(2).padStart(64, "0"), "0x" + NAME_SWEEP_ROUTER_V2.slice(2).padStart(64, "0")]
+    : "0x" + SWEEP_ROUTER.slice(2).padStart(64, "0");
   const sk = m.kv + "sw:scan", t0 = Date.now(), chain = m.chain.toLowerCase(), rcCache = {};
   let b = Math.max(parseInt((await kv.get(sk)) || "0", 10), SWEEP_MK[m.key] - 1) + 1, n = 0;
   while (b <= upto && Date.now() - t0 < budget) {
     const to = Math.min(upto, b + 4999);
-    const logs = await rpc(m, "eth_getLogs", [{ address: m.otc, fromBlock: "0x" + b.toString(16), toBlock: "0x" + to.toString(16), topics: [topic, null, "0x" + router.slice(2).padStart(64, "0")] }]);
+    const logs = await rpc(m, "eth_getLogs", [{ address: m.otc, fromBlock: "0x" + b.toString(16), toBlock: "0x" + to.toString(16), topics: [topic, null, routerTopic] }]);
     const byTx = {};
     for (const l of logs) (byTx[l.transactionHash] = byTx[l.transactionHash] || []).push(l);
     let cut = false;
@@ -232,10 +264,13 @@ async function sweepCredit(m, kv, upto, cache, budget = 8000) {
         if (!bm) { if ((await retryOrDead("no_receipt")) === "retry") { cut = true; break; } continue; }
         let missing = false;
         for (const l of byTx[h]) {
-          const id = parseInt(l.topics[1], 16), real = bm[String(m.otc).toLowerCase() + ":" + id] || "";
+          const id = parseInt(l.topics[1], 16), info = bm[String(m.otc).toLowerCase() + ":" + id] || null;
+          const real = info ? info.buyer : "";
           if (!real) { missing = true; break; }
-          if (real === SWEEP_ROUTER || real === NAME_SWEEP_ROUTER || real === MATCHER) continue;
-          const o = cache[id] || (cache[id] = await order(m, id)), d = words(l.data), dai = fillDai(m, o, d), feeWei = BigInt("0x" + d[2]);
+          if (real === SWEEP_ROUTER || NAME_SWEEP_SET.has(real) || real === MATCHER) continue;
+          const o = cache[id] || (cache[id] = await order(m, id)), d = words(l.data), dai = fillDai(m, o, d);
+          // 优先取 NameBought 的精确买方手续费（V2 下 Filled.fee 为 6% 合计，NameBought.fee 为 2% 买方实付）
+          const feeWei = info && info.feeWei > 0n ? info.feeWei : (m.v2 ? (BigInt("0x" + d[1]) * 200n) / 10000n : BigInt("0x" + d[2]));
           const g = groups[real] || (groups[real] = { vol: 0, feeWei: 0n, id0: id, recs: [] });
           g.vol += dai; g.feeWei += feeWei;
           g.recs.push({ m: m.key, id, t: ts, tx: h, sym: m.sym, nft: true, tokenId: BigInt("0x" + d[0]).toString(), dai, maker: o.maker, taker: real, makerSide: o.sell ? "卖" : "买", sweep: 1 });
@@ -246,7 +281,7 @@ async function sweepCredit(m, kv, upto, cache, budget = 8000) {
         try { t = await rpc(m, "eth_getTransactionByHash", [h]); } catch (e) { t = null; }
         if (!t || !t.from) { if ((await retryOrDead("no_tx")) === "retry") { cut = true; break; } continue; }
         const real = String(t.from).toLowerCase();
-        if (real !== SWEEP_ROUTER && real !== NAME_SWEEP_ROUTER && real !== MATCHER) {
+        if (real !== SWEEP_ROUTER && !NAME_SWEEP_SET.has(real) && real !== MATCHER) {
           const g = groups[real] || (groups[real] = { vol: 0, feeWei: 0n, id0: 0, recs: [] });
           for (const l of byTx[h]) {
             const id = parseInt(l.topics[1], 16), o = cache[id] || (cache[id] = await order(m, id)), d = words(l.data);
@@ -289,10 +324,10 @@ async function sweepCredit(m, kv, upto, cache, budget = 8000) {
         if (m.nft && g.feeWei > 0n) {
           const kFee = "otcs:f:" + step;
           if (!(await kv.get(kFee))) {
-            const feeDai = Math.round((Number(g.feeWei) / 1e18) * 100) / 100;
+            const feeDai = weiToNum(g.feeWei, 4);
             if (feeDai > 0) {
               const fk = "or:fee:" + feeDay(ts) + ":" + m.key, f = (await kv.get(fk, "json")) || {};
-              f[real] = Math.round(((f[real] || 0) + feeDai) * 100) / 100;
+              f[real] = r4((Number(f[real]) || 0) + feeDai);
               await kv.put(fk, JSON.stringify(f));
             }
             await kv.put(kFee, "1");
@@ -325,7 +360,7 @@ const SPLIT_Q = "0xf0bbdc646977dbfef6d693227b7893283eba820d", SPLIT_Q_DEPLOY = 2
 const SPLIT_CHUNK_FILLED = "0xc1ae5d3b93b68d724336547dd119d2190f23b28f41a429335dc5fc3edbb5c774";
 const GLGNS_MM = "0x7f2bcee23a684600da73b668cfaa7c0efe01a25b", GLGNS_MM_DEPLOY = 21086915;
 const GLGNS_MM_TRADE = "0x4e8d2aa8b8af68eeba4424d2fd548da4c532fc401041dcf176921313ebf54db6";
-const MM_SKIP = new Set([SWEEP_ROUTER, NAME_SWEEP_ROUTER, MATCHER, SPLIT_Q, GLGNS_MM]);
+const MM_SKIP = new Set([SWEEP_ROUTER, NAME_SWEEP_ROUTER, NAME_SWEEP_ROUTER_V2, MATCHER, SPLIT_Q, GLGNS_MM]);
 const MM_ADDR_RE = /^0x[0-9a-f]{40}$/;
 const VIP_MIN_WEI = 499n * 10n ** 17n; // 精确 BigInt 门槛 49.9 DAI = VIP_MIN_FILL（消除逐批舍入边界偏移）
 const MM_MIN_DAI_WEI = 10n ** 17n; // GlgnsInstantMM 单笔最低 0.1 DAI（防极小额粉尘刷写 KV）
@@ -1218,26 +1253,34 @@ export async function onRequestGet(ctx) {
         const txShort = String(l.transactionHash || "").slice(0, 10) + "…" + String(l.transactionHash || "").slice(-6);
         const link = "\n🌐 网址：https://ailgns.dev（账本可查交易 " + txShort + "）", mine = () => "\n🌐 网址：https://ailgns.dev（打开「订单查询 / 账本」查全部成交 · 交易 " + txShort + "）";
         const inWallet = (sym) => (m.key === "ailgns" || m.key === "lgns") ? (sym === "DAI" ? "\n💰 钱已直接到你的钱包，不用再领（DAI 是 Anubis 链的主币：钱包切到 Anubis 链，主余额就是它）" : "\n💰 币已直接到你的钱包，不用再领") : ""; /* 站长 2026-11-13：说清钱在哪 */
-        if (m.nft) { // 卡牌：整张成交
+        if (m.nft) { // 卡牌 / 域名：整张成交
           if (l.topics[0] === NFT_FILLED) {
             let taker = ("0x" + l.topics[2].slice(26)).toLowerCase();
-            if (taker === NAME_SWEEP_ROUTER) {
+            if (NAME_SWEEP_SET.has(taker)) {
               try {
                 const bm = await nameSweepBuyers(m, l.transactionHash, rcCache);
-                const buyer = bm && bm[String(m.otc).toLowerCase() + ":" + id];
-                if (buyer) taker = buyer;
+                const info = bm && bm[String(m.otc).toLowerCase() + ":" + id];
+                if (info && info.buyer) taker = info.buyer;
               } catch (e) {}
             }
-            const tokenId = BigInt("0x" + d[0]).toString(), price = num(d[1]), fee = num(d[2]), nm = await itemName(m, tokenId), kind = m.kind || "卡牌";
+            const tokenId = BigInt("0x" + d[0]).toString(), pW = BigInt("0x" + d[1]), price = num(d[1]), fee = num(d[2]), nm = await itemName(m, tokenId), kind = m.kind || "卡牌";
             const unit = kind === "域名" ? "个域名" : "张" + kind; // 每小时汇总里数件数用（lib/otcdigest.js）
-            msgs.push([o.maker, o.sell
-              ? `🎉 你的${kind}卖单 #${id} 成交了！\n${nm} 已卖出，收到 ${fmt(price)} DAI` + link
-              : `🎉 你的${kind}求购单 #${id} 成交了！\n收到 ${nm}，付出 ${fmt(price)} DAI（另付 3% 手续费 ${fmt(fee)}）` + link,
-              { lb: kind + (o.sell ? "卖单" : "求购单"), ty: "fill", sell: o.sell, a: o.sell ? [1, unit] : [price + fee, "DAI"], b: o.sell ? [price, "DAI"] : [1, unit], nm }]);
-            msgs.push([taker, o.sell
-              ? `✅ 买入成功 #${id}\n收到 ${nm}，付出 ${fmt(price)} DAI（另付 3% 手续费 ${fmt(fee)}）` + link
-              : `✅ 卖出成功 #${id}\n${nm} 已卖给求购方，收到 ${fmt(price)} DAI` + link,
-              { lb: kind, ty: "take", a: o.sell ? [price + fee, "DAI"] : [1, unit], b: o.sell ? [1, unit] : [price, "DAI"], nm }]);
+            if (m.v2) {
+              const bf = Number((pW * 200n) / 10000n) / 1e18, sf = Number((pW * 400n) / 10000n) / 1e18, sNet = Number(pW - (pW * 400n) / 10000n) / 1e18;
+              msgs.push([o.maker, `🎉 你的${kind}卖单 #${id} 成交了！\n${nm} 已卖出，标价 ${fmt(price)} DAI，扣 4% 卖方手续费（${fmt(sf)}）后实收 ${fmt(sNet)} DAI` + link,
+                { lb: kind + "卖单", ty: "fill", sell: true, a: [1, unit], b: [sNet, "DAI"], nm }]);
+              msgs.push([taker, `✅ 买入成功 #${id}\n收到 ${nm}，付出 ${fmt(price)} DAI（另付 2% 手续费 ${fmt(bf)}）` + link,
+                { lb: kind, ty: "take", a: [price + bf, "DAI"], b: [1, unit], nm }]);
+            } else {
+              msgs.push([o.maker, o.sell
+                ? `🎉 你的${kind}卖单 #${id} 成交了！\n${nm} 已卖出，收到 ${fmt(price)} DAI` + link
+                : `🎉 你的${kind}求购单 #${id} 成交了！\n收到 ${nm}，付出 ${fmt(price)} DAI（另付 3% 手续费 ${fmt(fee)}）` + link,
+                { lb: kind + (o.sell ? "卖单" : "求购单"), ty: "fill", sell: o.sell, a: o.sell ? [1, unit] : [price + fee, "DAI"], b: o.sell ? [price, "DAI"] : [1, unit], nm }]);
+              msgs.push([taker, o.sell
+                ? `✅ 买入成功 #${id}\n收到 ${nm}，付出 ${fmt(price)} DAI（另付 3% 手续费 ${fmt(fee)}）` + link
+                : `✅ 卖出成功 #${id}\n${nm} 已卖给求购方，收到 ${fmt(price)} DAI` + link,
+                { lb: kind, ty: "take", a: o.sell ? [price + fee, "DAI"] : [1, unit], b: o.sell ? [1, unit] : [price, "DAI"], nm }]);
+            }
             fills.push({ m, qty: 1, price, k: l.transactionHash + l.logIndex, nm: m.names ? nm : undefined });
           } else {
             if (soldIn.has(l.transactionHash + ":" + l.topics[1])) continue; // 成交带出来的收尾记录，不是撤单

@@ -7,6 +7,8 @@
   var ZERO_ADDR = "0x0000000000000000000000000000000000000000";
   var GROUP_LINK = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp";
   var GROUP_QR_SRC = "icons/otc-group2-qr.png?v=2";
+  var CS_QR_SRC = "icons/juzhang-cs-qr.jpg?v=1";
+  var CS_ID = "@juzhang";
   var RAW_HEX64_RE = /(?:^|[^0-9a-fA-F])(?:0x)?[0-9a-fA-F]{64}(?![0-9a-fA-F])/;
   var WIF_KEY_RE = /\b[5KL][1-9A-HJ-NP-Za-km-z]{50,51}\b/;
   var KEYSTORE_RE = /"crypto"|"ciphertext"|"cipherparams"|"kdfparams"/i;
@@ -268,10 +270,10 @@
       var rSt = String(S.receipt.status || "pending");
       var rHead = rSt === "converted" ? "该申请已转入正式抢回建档" : (rSt === "rejected" ? "该历史申请已归档" : "已成功提交批量抢回申请");
       var rDesc = rSt === "converted"
-        ? "您的申请已完成审核并正式进入抢回队列，如需跟进请进官方群联系群管理（加拿大客服）或通过工单反馈。"
+        ? "您的申请已完成审核并正式进入抢回队列，如需跟进请扫码联系加拿大客服（ID：@juzhang）或通过工单反馈。"
         : (rSt === "rejected"
           ? "该条历史申请记录已归档，如情况有变请刷新页面重新诊断提交。"
-          : "我们已按预计可追回估值把您的案件排入优先审核队列。请复制上方专属申请单号，扫描下方官方群二维码入群，添加群管理（加拿大客服）人工一对一对接。");
+          : "我们已按预计可追回估值把您的案件排入优先审核队列。请复制上方专属申请单号，直接扫描下方加拿大客服二维码（ID：@juzhang）添加好友，人工一对一对接。");
       actionBlockHtml =
         '<section class="rck-card rck-receipt">' +
           '<div class="rck-receipt-ic">✓</div>' +
@@ -382,30 +384,69 @@
     '</section>' + actionBlockHtml;
   }
 
+  function openCsQrModal() {
+    var old = document.getElementById("rck-cs-m");
+    if (old) old.remove();
+    var d = document.createElement("div");
+    d.id = "rck-cs-m";
+    d.className = "grp-m";
+    d.innerHTML =
+      '<div class="grp-c rck-cs-modal">' +
+        '<button type="button" class="grp-x" aria-label="关闭">×</button>' +
+        '<h3>🇨🇦 添加加拿大客服（助理在线）</h3>' +
+        '<p class="muted">用 <b>DeBox</b> 扫一扫下方二维码，或直接搜索 ID：<b>' + esc(CS_ID) + '</b> 添加好友一对一对接</p>' +
+        '<img class="rck-cs-modal-img" src="' + CS_QR_SRC + '" alt="加拿大局长（助理在线）DeBox 客服二维码" width="300" height="384">' +
+        '<div class="rck-btn-row rck-cs-modal-acts">' +
+          '<button type="button" class="rck-cta rck-cta-sm" id="rck-cs-modal-copy" data-copy-text="' + esc(CS_ID) + '">📋 复制客服 ID：' + esc(CS_ID) + '</button>' +
+          '<a class="rck-btn-sec" href="' + GROUP_LINK + '" target="_blank" rel="noopener noreferrer">💬 也可进 OTC2 官方群核验 →</a>' +
+        '</div>' +
+        '<p class="muted grp-tip">手机端：长按二维码保存相册 → 打开 DeBox → 扫一扫 → 相册选图添加。没有 DeBox？<a href="#/app">先看下载指引 →</a></p>' +
+      '</div>';
+    document.body.appendChild(d);
+    var close = function () { d.remove(); };
+    d.addEventListener("click", function (e) {
+      if (e.target === d || e.target.closest(".grp-x") || e.target.closest("a[href^='#/']")) {
+        close();
+        return;
+      }
+      var cp = e.target.closest("#rck-cs-modal-copy");
+      if (cp) {
+        if (A.copyText) A.copyText(CS_ID, cp);
+        else if (navigator.clipboard) {
+          navigator.clipboard.writeText(CS_ID).then(function () {
+            cp.textContent = "已复制 " + CS_ID + " ✓";
+            setTimeout(function () { cp.textContent = "📋 复制客服 ID：" + CS_ID; }, 1600);
+          });
+        }
+      }
+    });
+  }
+
   function renderGroupCardHtml(highlight) {
     return '<section id="rck-group-section" class="rck-card rck-group-card' + (highlight ? " is-highlight" : "") + '">' +
       '<div class="rck-grp-qr-wrap">' +
-        '<button type="button" class="rck-grp-qr-btn" data-group aria-label="放大 Ailgns OTC2群二维码">' +
-          '<img class="rck-grp-qr-img" src="' + GROUP_QR_SRC + '" alt="Ailgns OTC2群二维码" width="160" height="160" loading="lazy">' +
+        '<button type="button" class="rck-grp-qr-btn is-cs" id="rck-cs-qr-btn" aria-label="放大加拿大客服二维码">' +
+          '<img class="rck-grp-qr-img is-cs" src="' + CS_QR_SRC + '" alt="加拿大局长（助理在线）DeBox 客服二维码" width="176" height="225" loading="lazy">' +
         '</button>' +
-        '<span class="rck-grp-qr-cap">DeBox 扫码 · 点击放大</span>' +
+        '<span class="rck-grp-qr-cap">DeBox 扫码直加 · 点击放大</span>' +
       '</div>' +
       '<div class="rck-grp-body">' +
         '<div class="rck-grp-tags">' +
-          '<span class="rck-badge is-gold">🇨🇦 加拿大客服人工对接</span>' +
-          '<span class="rck-badge is-ok">DeBox 官方 · Ailgns OTC2群</span>' +
+          '<span class="rck-badge is-gold">🇨🇦 加拿大客服直连</span>' +
+          '<span class="rck-badge is-ok">加拿大局长（助理在线）· ' + esc(CS_ID) + '</span>' +
         '</div>' +
-        '<h2 class="rck-grp-h">扫码进官方群，添加群管理一对一人工对接</h2>' +
+        '<h2 class="rck-grp-h">扫码直接添加加拿大客服，一对一人工对接</h2>' +
         '<ol class="rck-grp-steps">' +
-          '<li><span>先改名再进群：在 DeBox 把个人昵称改为「志愿者+名字」（如：志愿者+小张）再申请，否则不会通过审核。</span></li>' +
-          '<li><span>添加群管理：进群后在群成员列表认准管理员标识，主动添加群管理（加拿大客服）为好友。</span></li>' +
+          '<li><span>直接扫码加好友：打开 DeBox 扫一扫左侧二维码（或直接搜索 ID：<b>' + esc(CS_ID) + '</b>），添加「加拿大局长（助理在线）」为好友。</span></li>' +
           '<li><span>发单号加速对接：把本页申请单号或被盗钱包地址发给加拿大客服，核实原主后安排人工一对一跟进。</span></li>' +
+          '<li><span>也可进官方群核验：如需加入「Ailgns OTC2群」查看公告，进群前请先把 DeBox 昵称改为「志愿者+名字」。</span></li>' +
         '</ol>' +
         '<div class="rck-btn-row rck-grp-acts">' +
-          '<a class="rck-cta rck-cta-sm rck-grp-go" href="' + GROUP_LINK + '" target="_blank" rel="noopener noreferrer">💬 手机直接打开 DeBox 加群 →</a>' +
-          '<button type="button" class="rck-btn-sec" data-group>🔍 放大保存群二维码</button>' +
+          '<button type="button" class="rck-cta rck-cta-sm" id="rck-copy-cs-id" data-copy-text="' + esc(CS_ID) + '">📋 复制客服 ID：' + esc(CS_ID) + '</button>' +
+          '<button type="button" class="rck-btn-sec" id="rck-cs-qr-zoom">🔍 放大保存客服二维码</button>' +
+          '<button type="button" class="rck-btn-sec" data-group>💬 官方 OTC2 群二维码</button>' +
         '</div>' +
-        '<p class="rck-grp-warn">⚠️ 请务必在官方群内认准群管理标识主动添加；任何主动私聊索要私钥、助记词或 Gas 押金的均为骗子。</p>' +
+        '<p class="rck-grp-warn">⚠️ 请务必通过本页二维码或官方 ID（@juzhang）主动添加加拿大客服；任何主动私聊索要私钥、助记词或 Gas 押金的均为骗子。</p>' +
       '</div>' +
     '</section>';
   }
@@ -416,7 +457,7 @@
       '<h2 class="rck-sec-h">批量抢回怎么运作？三步看懂</h2>' +
       '<div class="rck-steps-strip">' +
         '<div class="rck-step"><span class="rck-step-n">01</span><b>免费链上诊断</b><p>输入被盗地址即可查清 7702 恶意委托与锁仓估值，免连钱包、免签名。</p></div>' +
-        '<div class="rck-step"><span class="rck-step-n">02</span><b>提交安全地址 · 加群对接</b><p>净估值满 500 DAI 可填安全地址入队，并扫码进群添加群管理（加拿大客服）人工对接。</p></div>' +
+        '<div class="rck-step"><span class="rck-step-n">02</span><b>提交安全地址 · 扫码加客服</b><p>净估值满 500 DAI 可填安全地址入队，并直接扫码添加加拿大客服（@juzhang）人工对接。</p></div>' +
         '<div class="rck-step"><span class="rck-step-n">03</span><b>审核后启动 7702 护盾</b><p>核验原主身份后部署极速抢回，抢不到不收费，成功先扣实耗 Gas 再 70/30 自动分账。</p></div>' +
       '</div>' +
       '<div class="rck-faq">' +
@@ -721,6 +762,24 @@
           navigator.clipboard.writeText(txt).then(function () {
             cpBtn.textContent = "已复制 ✓";
             setTimeout(function () { cpBtn.textContent = "复制单号"; }, 1400);
+          });
+        }
+      });
+    }
+
+    var csQrBtn = document.getElementById("rck-cs-qr-btn");
+    var csQrZoom = document.getElementById("rck-cs-qr-zoom");
+    if (csQrBtn) csQrBtn.addEventListener("click", openCsQrModal);
+    if (csQrZoom) csQrZoom.addEventListener("click", openCsQrModal);
+
+    var cpCsBtn = document.getElementById("rck-copy-cs-id");
+    if (cpCsBtn) {
+      cpCsBtn.addEventListener("click", function () {
+        if (A.copyText) A.copyText(CS_ID, cpCsBtn);
+        else if (navigator.clipboard) {
+          navigator.clipboard.writeText(CS_ID).then(function () {
+            cpCsBtn.textContent = "已复制 " + CS_ID + " ✓";
+            setTimeout(function () { cpCsBtn.textContent = "📋 复制客服 ID：" + CS_ID; }, 1600);
           });
         }
       });

@@ -1,4 +1,4 @@
-// 域名求购意向（不上链、不锁钱）：买家连钱包、签名证明是本人，钱包里 DAI 够「出价 + 3% 手续费」才能发
+// 域名求购意向（不上链、不锁钱）：买家连钱包、签名证明是本人，钱包里 DAI 够「出价 + 2% 手续费」才能发
 // 名字主人看到后按这个价挂单，买家再去市场买入（成交走现有托管合约，一手交钱一手交货）
 // GET  → { list: [{ id, name, price, by, at, ok }] }  价格高的排前面，30 天过期；ok = 出价人现在 DAI 还够
 // POST { name, price, by, day, sig }            → 发布（同一个人对同一个名字只留最新一条）；name = "任意一枚创世域名" 就是不指定名字
@@ -20,7 +20,8 @@ const cancelText = (id, by, day) => "AiLGNS 域名求购撤单\n撤销求购 " +
 const wantTextQ = (name, price, qty, by, day) => "AiLGNS 域名求购\n我想用 " + price + " DAI 买 " + name + "\n数量：" + qty + " 枚\n出价地址：" + by + "\n日期：" + day;
 const QMAX = 50;
 const qtyOf = (x) => { const q = Number(x && x.qty); return Number.isInteger(q) && q >= 1 && q <= QMAX ? q : 1; }; // 老数据没有 qty，算 1 枚
-const need = (price, qty) => price * (qty || 1) * 1.03; // 买入时还要另付 3% 手续费；批量 = 单价 × 数量 × 1.03
+const feePctOf = (name) => /\.lgns$/i.test(String(name || "")) ? 3 : 2;
+const need = (price, qty, name) => price * (qty || 1) * (1 + feePctOf(name) / 100); // .ailgns V2 买方 2%，.lgns V1 买方 3%
 
 async function load(kv) {
   let l = [];
@@ -49,7 +50,7 @@ export async function onRequestGet(ctx) {
   if (!kv) return new Response("no kv", { status: 503 });
   const l = sorted(await load(kv)), bal = {};
   await Promise.all([...new Set(l.map((x) => x.by))].map(async (a) => { try { bal[a] = await daiOf(kv, a); } catch (e) { bal[a] = null; } }));
-  return Response.json({ list: pub(l).map((x) => ({ ...x, qty: qtyOf(x), ok: bal[x.by] === null ? true : bal[x.by] >= need(x.price, qtyOf(x)) })) }, { headers: { "cache-control": "no-store" } });
+  return Response.json({ list: pub(l).map((x) => ({ ...x, qty: qtyOf(x), ok: bal[x.by] === null ? true : bal[x.by] >= need(x.price, qtyOf(x), x.name) })) }, { headers: { "cache-control": "no-store" } });
 }
 
 export async function onRequestPost(ctx) {
@@ -90,7 +91,7 @@ export async function onRequestPost(ctx) {
   if (n >= 6) return Response.json({ error: "发得太频繁了，过一小时再来" }, { status: 429 });
   let have;
   try { have = await daiOf(kv, by, true); } catch (e) { return Response.json({ error: "查不到钱包余额，请稍后再试" }, { status: 502 }); }
-  if (have < need(price, qty)) return Response.json({ error: "钱包里 DAI 不够：" + (qty > 1 ? "单价 " + price + " × " + qty + " 枚" : "出价 " + price) + " + 3% 手续费 = " + (Math.ceil(need(price, qty) * 100) / 100) + " DAI，你现在只有 " + have + " DAI（活期/质押里的不算）" }, { status: 400 });
+  if (have < need(price, qty, name)) return Response.json({ error: "钱包里 DAI 不够：" + (qty > 1 ? "单价 " + price + " × " + qty + " 枚" : "出价 " + price) + " + " + feePctOf(name) + "% 手续费 = " + (Math.ceil(need(price, qty, name) * 100) / 100) + " DAI，你现在只有 " + have + " DAI（活期/质押里的不算）" }, { status: 400 });
   await kv.put(rk, String(n + 1), { expirationTtl: 3600 });
   let l = (await load(kv)).filter((x) => !(x.name === name && x.by === by));
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
