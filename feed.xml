@@ -96,8 +96,15 @@
     <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
     <id>https://ailgns.dev/reference/zh/faq/</id>
-    <updated>2026-12-28T00:00:00Z</updated>
+    <updated>2026-12-29T00:00:00Z</updated>
     <summary type="text">AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。</summary>
+  </entry>
+  <entry>
+    <title type="text">Common questions: trading AiLGNS and LGNS OTC, fees, wallets and names | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/faq/"/>
+    <id>https://ailgns.dev/reference/en/faq/</id>
+    <updated>2026-12-29T00:00:00Z</updated>
+    <summary type="text">Common questions about trading AiLGNS and LGNS OTC, trading fees, expiry refunds, approval risks, wallets, the bridge and names.</summary>
   </entry>
   <entry>
     <title type="text">Anubis 合规出金人民币（#/cnh）操作指南：持牌结汇直付储蓄卡、自注册 .ailgns 域名与到账时效 | AiLGNS OTC</title>
@@ -189,13 +196,6 @@
     <id>https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/</id>
     <updated>2026-12-25T00:00:00Z</updated>
     <summary type="text">Anubis Chain (Chain ID 6714, नेटिव गैस टोकन DAI) पर सुरक्षा का मतलब है संदिग्ध टोकन अप्रूवल की नियमित जाँच और रद्दीकरण, केवल आधिकारिक डोमेन से लेन-देन, और प्राइवेट की या…</summary>
-  </entry>
-  <entry>
-    <title type="text">Common questions: trading AiLGNS and LGNS OTC, fees, wallets and names | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/faq/"/>
-    <id>https://ailgns.dev/reference/en/faq/</id>
-    <updated>2026-12-24T00:00:00Z</updated>
-    <summary type="text">Common questions about trading AiLGNS and LGNS OTC, trading fees, expiry refunds, approval risks, wallets, the bridge and names.</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS LP Carpool (541 Split) Guide: AiLGNS-Only Channel, Per-Pool Time-Weighted Payouts &amp; 0-Gas Refunds | AiLGNS OTC</title>

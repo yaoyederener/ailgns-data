@@ -1,4 +1,4 @@
-// 「点一下 → 一步步做完 → 说结果」的公用部分（2026-12-29）。用它的：取押金、整点助手、11:59 助手。
+// 「点一下 → 一步步做完 → 说结果」的公用部分（2026-12-29）。用它的：取押金、整点助手、11:59 助手。后面还有「创世域名专属」那道门（2026-12-30）。
 // 规矩：① 一次只做一件，没出结果以前不接第二件（交易发出去一分钟还没结果的，放开）；② 从头到尾只认点按钮时的那个钱包、那一页，离开过、换了钱包就停下，不发交易；
 //      ③ 数字都是点了以后现读的，读到就用，页面上平时不挂；④ 每次问节点都有时限，只要还有一个好节点就能往下走。
 //      ⑤ 约着场的，中间离开过、又回来了的接着等；到点那一刻人在这一页、页面在前台、还是那个钱包，才弹一次钱包。不自动重试、不自动续约。
@@ -100,17 +100,59 @@
     return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
   }
 
+  // ---------- 创世域名专属（站长 2026-12-30：「我需要持有创世域名才可以用这两个功能，我要给创世域名赋能」）----------
+  // 和「自动领」同一条规矩：创世域名在这个钱包里，而且设成了主名字。后台查（/api/bond-auto?who=1），这里只记最近一次的回答。取回押金不归它管，谁存的谁都能取
+  var vip = { a: "", g: null, q: null }, good = {}, panes = [];   // a 哪个钱包；g 后台的回答 { name 主名字, no 创世编号 }，没查到是 { err }；q 正在查的那一次。good = 查到有的那几个钱包，换来换去不用重查
+  function has(a) { return good[a] || (vip.a === a ? vip.g : null); }
+  function draw() { panes.forEach(function (f) { f(); }); }
+  function who(a) {
+    if (vip.a === a && vip.q) return vip.q;   // 正在查的，等它就行
+    var v = vip = { a: a, g: vip.a === a ? vip.g : null, q: null };
+    v.q = Promise.race([fetch("/api/bond-auto?who=1&a=" + a, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }), wait(12000)]).catch(function () {}).then(function (j) {
+      v.q = null; v.g = j && j.gate && !j.gate.err ? j.gate : { err: 1 }; if (v.g.no) good[a] = v.g;
+      draw(); return v.g;
+    });
+    draw(); return v.q;
+  }
+  function look() { var a = acct(); if (a && !good[a]) who(a); }   // 查到有的不再查；没有的，每次回到这一页都重查：可能刚设好主名字
+  var shown = "";   // 金色那一条上次是给哪个钱包画的
+  setInterval(function () { if (document.querySelector(".gvp") && acct() !== shown) { draw(); look(); } }, 1000);   // 有的钱包是悄悄连上的，没人来通知，自己看一眼
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && document.querySelector(".gvp")) look(); });
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-gvp]")) look(); });
+
   // 一个小标签一份。pane = 那一块的 id，paint = 怎么画。F.run = 最近点的那一次：
   // job 做什么，on 还没有结果，a 哪个钱包，msg / kind / tx 说给客户的话，ask 已经请过钱包，t 约的是哪一刻，stop 客户点了取消
   A.flow = function (pane, paint) {
     var F = { run: null, page: 0, T: T, one: one, read: read }, no = 0;
+    panes.push(paint);
+
+    // 往下做以前：没有创世域名的到此为止。已经查到有的直接放行，别的当场再查一次
+    F.vip = function (me) {
+      return Promise.resolve(good[me.a] || who(me.a)).then(function (g) {
+        F.same(me);
+        if (g.err) throw { say: T("没查到你有没有创世域名，可能是网络卡了。没花钱，请再点一次。"), kind: "bad" };
+        if (!g.no) throw { say: T("这个功能只给创世域名用。怎么得到，看这一页上面金色的那一条。") };
+      });
+    };
+    F.locked = function () { var g = has(acct()); return !!(g && !g.no && !g.err); };   // 查清楚了，确实没有
+    // 页面上面金色的那一条：有的写编号和名字，没有的告诉他去哪买、去哪设
+    F.pass = function () {
+      var a = shown = acct(), g = a ? has(a) : null, ok = !!(g && g.no), say;
+      say = !a ? T("创世域名设成主名字，就能用这些助手。") : !g ? T("正在看这个钱包有没有创世域名…") : g.err ? T("没查到这个钱包有没有创世域名，可能是网络卡了。") : ok ? T("已开通，这一页的助手都能用。") :
+        g.name ? T("你的主名字「{n}」不是创世域名。换成创世域名才能用。").replace("{n}", function () { return A.esc(g.name); }) : T("这个钱包还没有设主名字。把创世域名设成主名字，就能用。");
+      return '<section class="gvp' + (ok ? ' on' : '') + '"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></i>' +
+        '<div><b>' + (ok ? T("创世 #{n}").replace("{n}", g.no) + '</b><em>' + A.esc(g.name) + '</em>' : T("创世域名专属") + '</b>') + '<p>' + say + '</p></div>' +
+        (ok || (a && !g) ? '' : '<div class="gvp-a">' + (g && g.err ? '<button type="button" data-gvp="1">' + T("再查一次") + '</button>' :
+          '<a class="go" href="#/names/otc">' + T("去买创世域名") + '</a><a href="#/names/mine">' + T("我有，去设主名字") + '</a>') + '</div>' +
+          (g && g.err ? '' : '<p class="gvp-s">' + T("有了它才能用助手，不保证每一场都抢得到。") + (a ? ' <button type="button" data-gvp="1">' + T("设好了，再查一次") + '</button>' : '') + '</p>')) + '</section>';
+    };
 
     // 钱包变了：还没请钱包确认的那一次作废，换回来也不接着做；已经有结果的，上一个钱包的收起来；没有结果的留着，上面写着是哪个钱包；「钱包换过了」这一句也留着，点下一次才换掉
     F.tidy = function () {
       var r = F.run;
       if (r && r.on && !r.ask && acct() !== r.a) r.other = true;
       if (r && !r.on && !r.other && r.a !== acct()) F.run = null;
-      paint();
+      paint(); look();
     };
     F.setAccount = function (a) {
       var r = F.run;

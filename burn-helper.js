@@ -53,7 +53,7 @@
   function burn(me) {
     var ms, t, live, sold = false;
     F.say(me, T("正在看这个钱包够不够条件…"));
-    return F.ready(me).then(F.clock).then(function (n) {
+    return F.vip(me).then(function () { return F.ready(me); }).then(F.clock).then(function (n) {   // 创世域名才能用
       F.same(me);
       ms = n; t = Math.floor((ms + DAY - OPEN) / DAY) * DAY + OPEN;   // 下一次 11:59（正好 11:59:00 算已经开了）
       live = ms % DAY >= OPEN && ms % DAY < 16 * 3600000;   // 官方从 11:59 开到北京时间 24:00
@@ -81,7 +81,7 @@
   function paint() {
     var box = document.getElementById("pw-pane-burn"), r = F.run, on = !!(r && r.on), p = on && r.plan, open = box && box.querySelector("details[open]");
     if (!box || !A.isCurrent(F.page)) return;
-    var html = A.countdown("burn") + '<section class="u2d-card pw-card bh" id="br-card"><div class="pw-sec-h"><b>' + T("LGNS 销毁 · 11:59 助手") + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' +
+    var html = A.countdown("burn") + F.pass() + '<section class="u2d-card pw-card bh" id="br-card"><div class="pw-sec-h"><b>' + T("LGNS 销毁 · 11:59 助手") + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' +
       '<p class="pwb-sd">' + T("销毁掉的 500 LGNS 永远拿不回来，换来的是算力。想清楚再来。") + '</p>' +
       (p ? '<div class="bh-clock on"><span>' + T("已约 {t} 这一场（北京时间）").replace("{t}", new Date(r.t + 28800000).toISOString().slice(11, 16)) + '</span><b id="pw-pane-burn-cd">--:--</b></div>' +
         '<p class="pwb-sd">' + T("抢到就销毁 500 LGNS，拿 {a} 算力，矿工费约 {b} DAI。没抢到也会扣掉一部分矿工费，LGNS 不会少。").replace("{a}", (p.pow / 10n ** 18n).toLocaleString("en-US")).replace("{b}", up(p.fee)) + '</p>' +
@@ -90,7 +90,7 @@
         '<p class="pwb-sd">' + T("官方每天北京时间 11:59 放 400 份名额，先到先得，几秒钟就抢完。一份是销毁 500 LGNS，换 1,000 算力。") + '</p>' +
         '<p class="pwb-sd">' + T("到点前一点点，你的钱包会自动弹出来，马上点「确认」。不收押金、不要私钥、不收费，只付链上矿工费。") + '</p>') +
       '<div class="pwb-acts">' + (p && !r.ask ? '<button type="button" class="pwb-cta sec" id="br-off"' + (r.stop ? ' disabled' : '') + '>' + T("取消预约") + '</button>' :
-        '<button type="button" class="pwb-cta" id="br-go"' + (on ? ' disabled' : '') + '>' + T("看看我能不能抢，能就预约") + '</button>') + '</div>' +
+        '<button type="button" class="pwb-cta" id="br-go"' + (on || F.locked() ? ' disabled' : '') + '>' + (F.locked() ? T("有创世域名才能用") : T("看看我能不能抢，能就预约")) + '</button>') + '</div>' +
       F.note("burn") +
       '<details class="bh-why"><summary>' + T("要满足什么条件？") + '</summary>' +
         '<p>' + T("钱包里有 500 LGNS，官方算进去的质押满 20,000 LGNS，而且 4 周内没有销毁过。点按钮的时候会按官方合约当场核对，不够会告诉你差什么。") + '</p>' +

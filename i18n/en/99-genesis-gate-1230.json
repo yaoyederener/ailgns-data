@@ -1,0 +1,20 @@
+{
+ "正在看这个钱包有没有创世域名…": "Checking whether this wallet has a Genesis name…",
+ "没查到这个钱包有没有创世域名，可能是网络卡了。": "Couldn't check whether this wallet has a Genesis name. The network may be slow.",
+ "已开通，这一页的助手都能用。": "Unlocked. You can use every helper on this page.",
+ "你的主名字「{n}」不是创世域名。换成创世域名才能用。": "Your primary name “{n}” isn't a Genesis name. Switch to a Genesis name to use this.",
+ "这个钱包还没有设主名字。把创世域名设成主名字，就能用。": "This wallet has no primary name yet. Set a Genesis name as your primary name to use this.",
+ "创世 #{n}": "Genesis #{n}",
+ "创世域名专属": "For Genesis names only",
+ "再查一次": "Check again",
+ "去买创世域名": "Buy a Genesis name",
+ "我有，去设主名字": "I have one, set it as primary",
+ "有了它才能用助手，不保证每一场都抢得到。": "It unlocks the helpers. It doesn't guarantee you a slot every time.",
+ "设好了，再查一次": "Done, check again",
+ "有创世域名才能用": "Genesis name required",
+ "没查到你有没有创世域名，可能是网络卡了。没花钱，请再点一次。": "Couldn't check whether you have a Genesis name. The network may be slow. Nothing was spent. Please tap again.",
+ "这个功能只给创世域名用。怎么得到，看这一页上面金色的那一条。": "This is only for Genesis names. See the gold box at the top of this page to get one.",
+ "创世域名设成主名字，就能用这些助手。": "Set a Genesis name as your primary name to use the helpers on this page.",
+ "：抢销毁债券（自动领、整点助手）和 LGNS 销毁 11:59 助手，把创世域名设成主名字才能用。": ": the bond helpers (auto-claim, hourly helper) and the 11:59 LGNS burn helper need a Genesis name set as your primary name.",
+ "去看看 ›": "Take a look ›"
+}

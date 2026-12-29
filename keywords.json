@@ -15,23 +15,23 @@
     "sitemap_xml": "https://ailgns.dev/sitemap.xml"
   },
   "counts": {
-    "total_keywords": 2295,
-    "with_answers": 2295,
+    "total_keywords": 2294,
+    "with_answers": 2294,
     "by_category": {
       "brand": 19,
       "long_tail": 114,
       "topic": 534,
-      "faq": 80,
+      "faq": 79,
       "guide_title": 334,
       "guide_faq": 1214
     },
     "by_lang_hint": {
       "zh": 723,
-      "en": 742,
+      "en": 741,
       "ko": 445,
       "hi": 385
     },
-    "query_index_groups": 138
+    "query_index_groups": 137
   },
   "keywords": [
     {
@@ -13454,36 +13454,6 @@
     },
     {
       "keyword": "Can I cancel a name / get a refund?",
-      "lang_hint": "en",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "",
-        "en": ""
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "什么是创世域名？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "",
-        "en": ""
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "What is a Genesis name?",
       "lang_hint": "en",
       "category": "faq",
       "slug": "faq",
@@ -33864,6 +33834,19 @@
       },
       "answers": {
         "zh": "📦 **支持单个转赠与全新「一键批量转移」**（0 平台手续费，仅付极少量链上 Gas）：\n1️⃣ **单个转赠**：打开 https://ailgns.dev → 顶部「域名」→「我的域名」查到自己的域名，点「🎁 转赠」填对方地址即可。\n2️⃣ **一键批量转移（2026-12-23 新上线）**：打开 https://ailgns.dev → 顶部「域名」→「我的域名」→ 点顶部的「📦 批量转移」即可进入工作台：\n   • **🏠 转给同一个钱包（1 对 1 搬家/归集）**：勾选多枚 .ailgns 域名，输入目标 0x 地址或对方 .ailgns 域名，一笔交易原子转移最多 **50 枚**；\n   • **👥 分给多个钱包（1 对多团队分发）**：一次粘贴最多 200 行「域名, 收款地址或域名」，自动去重验真并按每批 50 枚一键分发；\n   • **双模式 + 四重安全保护**：推荐走官方零托管无管理员批量合约（`0x1352…59e5`，首次授权 1 次、随时可收回），也支持「🔁 逐笔直转模式（免合约授权）」；默认前端 + 链上双重锁定保护主名字防误转（全钱包搬家可手动解锁），全程使用安全转移自动拦截黑洞、自身及不兼容 NFT 合约防锁死。\n（想卖掉换 DAI 则请挂到域名市场，买家另付 3% 手续费。）"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "什么是创世域名？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "全站前 1 万个付费注册的名字是🌟创世域名，按链上注册顺序永久编号，编号跟着名字走（转让、卖出后还是这个编号）。未销毁的创世 .ailgns 域名在 OTC 挂单簿、闪兑深度、吃单弹窗、荣耀榜、周榜、中文账本等全站场景自动展示为「黑金黑卡 · 土豪金」专属标识（带 #创世编号），与普通蓝色域名一眼区分。在域名页「🔍 查询域名」输入名字就能看到编号。\n🌟 **创世域名专属功能（2026-12-30 起）**：抢算力页的「抢销毁债券」（自动领、整点助手）和「LGNS 销毁」11:59 助手，要把创世域名设成主名字才能用（https://ailgns.dev → ☰ 更多 → 官方助手 → 抢算力）。没有的可以在域名市场买：https://ailgns.dev/#/names/otc 。有了它才能用助手，但不保证每一场都抢得到。"
       },
       "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
     },

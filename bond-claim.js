@@ -123,7 +123,15 @@
   function hour(me) {
     var t;
     F.say(me, T("正在准备…"));
-    return F.ready(me).then(F.clock).then(function (ms) { F.same(me); t = nextHour(ms); return plan(me.a, t); }).then(function (p) { return F.book(me, t, p, plan); }).then(function (r) {
+    return F.vip(me).then(function () {   // 创世域名才能用
+      // 刚打开页面、还不知道他约没约自动领就点了：先等查到（最多 3 秒，查不到照样约）。两个都发，会把约好的那笔提前触发掉
+      return Promise.race([Q && Q.a === me.a ? null : ask(me.a), wait(3000)]);
+    }).then(function () {
+      F.same(me);
+      var m = Q && Q.a === me.a && Q.d.mine;
+      if (m && (m.st === "held" || m.st === "sent")) throw { say: "" };   // 上面那张卡会写清楚，这个按钮也会变灰
+      return F.ready(me);
+    }).then(F.clock).then(function (ms) { F.same(me); t = nextHour(ms); return plan(me.a, t); }).then(function (p) { return F.book(me, t, p, plan); }).then(function (r) {
       if (r.status !== "0x1") throw { say: T("这一场没领到，债券没少，只扣了矿工费。可以接着约下一场。"), kind: "bad" };
       var n = got(r.logs, me.a);
       return n > 0n ? T("领到了 {a} LGNS，已经在你的钱包里。").replace("{a}", lg(n)) : T("链上成功了，领到多少以钱包里的为准。");
@@ -133,7 +141,7 @@
   // ---------- 自动领 ----------
   var NODE = "https://ailgns.dev/api/rpc", OFFICIAL = "https://rpc.anubispace.org", AUTO = "61696c672d6175746f";   // AUTO = "ailg-auto"，和 lib/bondauto.js 的 MARK 是同一个
   var PROBE = { to: "0x000000000000000000000000000000000000a119", data: "0x61696c67" }, HERE = "0x61696c676e732d6175746f";   // 问钱包这一句，答 "ailgns-auto" 就是连着我们的节点
-  var Q = null, asking = false;   // 最近一次问后台的结果 { a 哪个钱包（没连是空的）, d 回答 }
+  var Q = null, asking = false, nth = 0, newest = 0;   // 最近一次问后台的结果 { a 哪个钱包（没连是空的）, d 回答 }；nth / newest：先问的后到，不许盖掉新的
 
   function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   function acct() { return String(A.otcKit.account() || "").toLowerCase(); }
@@ -141,9 +149,10 @@
   function hm(ms) { return new Date(ms + 28800000).toISOString().slice(11, 16); }   // 北京时间
   function hexOf(b) { return Array.prototype.map.call(b, function (x) { return x.toString(16).padStart(2, "0"); }).join(""); }
   function ask(a, g) {   // g：顺便查主名字是不是创世域名
+    var n = ++nth;
     return Promise.race([fetch("/api/bond-auto?a=" + a + (g ? "&g=1" : ""), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }), wait(15000)]).then(function (d) {
       if (!d || !d.sum) return null;
-      Q = { a: a, d: d }; try { localStorage.setItem("ail_ba_on", d.on ? "1" : ""); } catch (e) {}
+      if (n > newest) { newest = n; Q = { a: a, d: d }; try { localStorage.setItem("ail_ba_on", d.on ? "1" : ""); } catch (e) {} }
       return d;
     }, function () { return null; });
   }
@@ -265,7 +274,7 @@
         '<p class="pwb-sd">' + T("睡前点一次确认就行。到了整点我们替你发出去，LGNS 从官方合约直接到你钱包里。") + '</p>' + how() +
         '<p class="pwb-sd">' + T("要有创世域名，而且设成主名字；现在只支持手机上的欧易钱包。") + ' <a class="pw-txa" href="#/names/mine">' + T("去设主名字") + ' →</a></p>' +
         '<p class="pwb-sd">' + T("不收押金、不要私钥、不收费，只付链上矿工费，一次大约几分钱。") + '</p>');
-      btn = '<button type="button" class="pwb-cta" id="ba-go"' + (on ? ' disabled' : '') + '>' + (me && me.node ? T("我换好了") : st ? T("再约一次") : T("帮我自动领")) + '</button>';
+      btn = '<button type="button" class="pwb-cta" id="ba-go"' + (on || F.locked() ? ' disabled' : '') + '>' + (F.locked() ? T("有创世域名才能用") : me && me.node ? T("我换好了") : st ? T("再约一次") : T("帮我自动领")) + '</button>';
     }
     return '<section class="u2d-card pw-card bh" id="ba-card"><div class="pw-sec-h"><b>' + T("销毁债券 · 自动领") + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' + body + (btn ? '<div class="pwb-acts">' + btn + '</div>' : '') + (me && me.h && !held ? '' : F.note("auto")) +   // 有结果了，「约好了，可以睡觉」这句就收起来
       (held || me && me.node ? '' : '<details class="bh-why" id="ba-dg"><summary>' + T("看图：怎么换成我们的私人节点") + '</summary>' + guide() + '</details>') +
@@ -281,7 +290,7 @@
     if (!box || !A.isCurrent(F.page)) return;
     var q = Q && Q.a === acct() && Q.d.mine, taken = !!(q && (q.st === "held" || q.st === "sent"));   // 约着自动领的，整点助手先灰着：两个都点会把约好的那笔提前触发掉
     var h = on && r.job === "hour" ? r : null, p = h && h.plan, open = [].map.call(box.querySelectorAll("details[open]"), function (x) { return x.id; });
-    var html = A.countdown("hour") + autoCard(r, on) + '<section class="u2d-card pw-card bh" id="bh-card"><div class="pw-sec-h"><b>' + T("销毁债券 · 整点助手") + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' +
+    var html = A.countdown("hour") + F.pass() + autoCard(r, on) + '<section class="u2d-card pw-card bh" id="bh-card"><div class="pw-sec-h"><b>' + T("销毁债券 · 整点助手") + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' +
       (p ? '<div class="bh-clock on"><span>' + T("已约 {t} 这一场（北京时间）").replace("{t}", new Date(h.t + 28800000).toISOString().slice(11, 16)) + '</span><b id="pw-pane-bond-cd">--:--</b></div>' +
         '<p class="pwb-sd">' + T("这一场领 {a} LGNS，矿工费约 {b} DAI。没领到也会扣掉一部分矿工费，债券不会少。").replace("{a}", lg(p.lg)).replace("{b}", up(p.fee)) + '</p>' +
         (p.part ? '<p class="pwb-subnote">' + T("你的数量比较大，一场总共才 5 万枚，容易装不下，所以这一场先领其中一笔。") + '</p>' : '') +
@@ -291,7 +300,7 @@
         '<p class="pwb-sd">' + T("提前几分钟来点预约。到点前一点点，你的钱包会自动弹出来，马上点「确认」，LGNS 就从官方合约直接到你钱包里。") + '</p>' +
         '<p class="pwb-sd">' + T("不收押金、不要私钥、不收费，只付链上矿工费。") + '</p>') +
       '<div class="pwb-acts">' + (p && !h.ask ? '<button type="button" class="pwb-cta sec" id="bh-off"' + (h.stop ? ' disabled' : '') + '>' + T("取消预约") + '</button>' :
-        '<button type="button" class="pwb-cta" id="bh-go"' + (on || taken ? ' disabled' : '') + '>' + (taken ? T("已约自动领，这个不用点") : T("预约下一个整点")) + '</button>') + '</div>' +
+        '<button type="button" class="pwb-cta" id="bh-go"' + (on || taken || F.locked() ? ' disabled' : '') + '>' + (F.locked() ? T("有创世域名才能用") : taken ? T("已约自动领，这个不用点") : T("预约下一个整点")) + '</button>') + '</div>' +
       F.note("hour") +
       '<details class="bh-why" id="bh-d"><summary>' + T("为什么要卡着整点？") + '</summary>' +
         '<p>' + T("我们翻了链上 4 天：第 3 秒到的，10 笔里 8～9 笔领到；第 4 秒 6～7 笔；第 5 秒 3 笔；第 6 秒以后基本没有。所以到点前 1.5 秒就把钱包弹出来，你一看到就点确认。") + '</p>' +
