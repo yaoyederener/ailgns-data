@@ -221,11 +221,16 @@ SEL_FEE_BPS = keccak(b"feeBps()")[:4]
 SEL_DAI_BAL = keccak(b"balanceOf(address)")[:4]
 SEL_STAKE_OF = keccak(b"stakeOf(address)")[:4]
 SEL_BURN_EPOCH = keccak(b"burnEpochOf(address)")[:4]
+SEL_BURN_INTERVAL_EPOCHS = keccak(b"BURN_INTERVAL_EPOCHS()")[:4]
 SEL_CUR_DAY = keccak(b"currentDay()")[:4]
+SEL_CUR_EPOCH = keccak(b"currentEpoch()")[:4]
+SEL_EPOCH_OF_DAY = keccak(b"epochOfDay(uint256)")[:4]
 SEL_DAY_START = keccak(b"dayStart(uint256)")[:4]
 SEL_OPENS_AFTER = keccak(b"DAILY_OPENS_AFTER()")[:4]
 SEL_DAI_RATE_BPS = bytes.fromhex("be7f8c68")
 SEL_LGNS_POWER_RATE = keccak(b"lgnsPowerRate()")[:4]
+MAX_BURN_INTERVAL_EPOCHS = 520  # 官方 LgnsBurnGate 冷却周期安全上界（520 Epoch ≈ 10 年）
+PRECHECK_HDR_LEN = 8            # 预检批量快照头：feeBps/daiRate/lgnsRate/dexDai/dexLgns/burnInterval/epochOfDay/currentEpoch
 
 TOPIC_BATCH_STAGED = "0x" + keccak(b"BatchStaged(uint256,uint256,uint256,uint256)").hex()
 TOPIC_ORDER_EXECUTED = "0x" + keccak(b"OrderExecuted(uint256,address,bool,uint256,uint256)").hex()
@@ -249,7 +254,7 @@ SKIP_REASON_MAP = {
     8: "未完成白名单 7702 委托",
     9: "EIP-712 签名校验未通过",
     10: "池内押金不足封顶额",
-    11: "本 7 天周期已销毁过",
+    11: "冷却期未满（当前周期不可重复销毁）",
     12: "交易日不匹配",
     13: "签名封顶不足以覆盖本档最坏实耗",
     14: "临阵可用 LGNS 不足 500 枚",
@@ -2637,14 +2642,19 @@ class Burn7702Engine:
             await _abort_round_zero_cost("战报中位气价接口不可用，触发安全停枪（0 扣费）")
             return
 
-        # 3) 同一确定性区块快照原子预检（先固定 eth_blockNumber，全部 5 + 6*N 项共享同一区块号，严校验长度与 32 字节 ABI）
+        # 3) 同一确定性区块快照原子预检（先固定 eth_blockNumber，全部 PRECHECK_HDR_LEN + 6*N 项共享同一区块号，严校验长度与 32 字节 ABI）
         p_dex = LGNS_DAI_POOL_ADDR[2:].lower().rjust(64, "0")
-        exp_batch_len = 5 + 6 * len(parsed)
+        exp_batch_len = PRECHECK_HDR_LEN + 6 * len(parsed)
         onchain: Optional[List[Any]] = None
         live_fee_bps = dai_rate_bps = lgns_power_rate_wei = dex_dai_wei = dex_lgns_9 = 0
+        live_burn_interval_epochs = live_day_epoch = live_cur_epoch = 0
         precheck_err = ""
         for pre_try in range(3):
             try:
+                day_int = int(day)
+                if day_int <= 0:
+                    raise ValueError(f"invalid target day: {day_int}")
+                p_day_u256 = f"{day_int:064x}"
                 blk_raw = await self.rpc.call_one("eth_blockNumber", [], prefer_local=False)
                 blk_num = _parse_qty_hex(blk_raw, "eth_blockNumber")
                 if blk_num <= 0:
@@ -2656,6 +2666,9 @@ class Burn7702Engine:
                     ("eth_call", [{"to": LEDGER_ADDR, "data": "0x" + SEL_LGNS_POWER_RATE.hex()}, blk_tag]),
                     ("eth_call", [{"to": DAI_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + p_dex}, blk_tag]),
                     ("eth_call", [{"to": LGNS_ADDR, "data": "0x" + SEL_DAI_BAL.hex() + p_dex}, blk_tag]),
+                    ("eth_call", [{"to": GATE_ADDR, "data": "0x" + SEL_BURN_INTERVAL_EPOCHS.hex()}, blk_tag]),
+                    ("eth_call", [{"to": CLOCK_ADDR, "data": "0x" + SEL_EPOCH_OF_DAY.hex() + p_day_u256}, blk_tag]),
+                    ("eth_call", [{"to": CLOCK_ADDR, "data": "0x" + SEL_CUR_EPOCH.hex()}, blk_tag]),
                 ]
                 for pt in parsed:
                     p_u = pt["user"][2:].rjust(64, "0")
@@ -2675,9 +2688,16 @@ class Burn7702Engine:
                 c_lpr = _parse_u256_word(cand[2], "lgnsPowerRate")
                 c_dai = _parse_u256_word(cand[3], "dexDai")
                 c_lgn = _parse_u256_word(cand[4], "dexLgns")
+                c_int_ep = _parse_u256_word(cand[5], "burnIntervalEpochs")
+                c_day_ep = _parse_u256_word(cand[6], "epochOfDay")
+                c_cur_ep = _parse_u256_word(cand[7], "currentEpoch")
+                if c_int_ep < 1 or c_int_ep > MAX_BURN_INTERVAL_EPOCHS:
+                    raise ValueError(f"burnIntervalEpochs out of range: {c_int_ep}")
+                if c_cur_ep < 1 or c_day_ep != c_cur_ep:
+                    raise ValueError(f"epochOfDay({day})={c_day_ep} != currentEpoch={c_cur_ep}")
                 # 校验全部用户 6 元组返回格式完好
                 for idx in range(len(parsed)):
-                    b0 = 5 + idx * 6
+                    b0 = PRECHECK_HDR_LEN + idx * 6
                     _parse_u256_word(cand[b0 + 0], "stakeOf")
                     _parse_u256_word(cand[b0 + 1], "lgnsBal")
                     _parse_u256_word(cand[b0 + 2], "burnEpoch")
@@ -2687,6 +2707,7 @@ class Burn7702Engine:
                         raise ValueError("userCode invalid hex")
                 onchain = cand
                 live_fee_bps, dai_rate_bps, lgns_power_rate_wei, dex_dai_wei, dex_lgns_9 = c_fee, c_drb, c_lpr, c_dai, c_lgn
+                live_burn_interval_epochs, live_day_epoch, live_cur_epoch = c_int_ep, c_day_ep, c_cur_ep
                 break
             except Exception as e:
                 precheck_err = str(e)
@@ -2703,12 +2724,11 @@ class Burn7702Engine:
             return
 
         min_stake = int(sched["minimumStakeLgns"])
-        cur_epoch = int(sched["currentEpoch"])
         exp_deleg_code = "0xef0100" + del_addr[2:].lower()
 
         # 记录各户链上 EOA 纯净度供熔断报告使用
         for idx, pt in enumerate(parsed):
-            base_pre = 5 + idx * 6
+            base_pre = PRECHECK_HDR_LEN + idx * 6
             pt["obs_clean"] = (str(onchain[base_pre + 5]).lower() == "0x")
 
         if (
@@ -2757,7 +2777,7 @@ class Burn7702Engine:
 
         eligible: List[Dict[str, Any]] = []
         for idx, pt in enumerate(parsed):
-            base = 5 + idx * 6
+            base = PRECHECK_HDR_LEN + idx * 6
             stake = _parse_u256_word(onchain[base + 0], "stakeOf")
             lgns_b = _parse_u256_word(onchain[base + 1], "lgnsBal")
             b_ep = _parse_u256_word(onchain[base + 2], "burnEpoch")
@@ -2776,8 +2796,14 @@ class Burn7702Engine:
                 skip_note = "老质押不足 2 万 LGNS"
             elif lgns_b < FIXED_LGNS:
                 skip_note = "可用 LGNS 不足 500 枚"
-            elif b_ep >= cur_epoch:
-                skip_note = "本 7 天周期已销毁过"
+            elif b_ep > 0 and live_day_epoch < b_ep + live_burn_interval_epochs:
+                next_ep = b_ep + live_burn_interval_epochs
+                days = live_burn_interval_epochs * 7
+                approx_lbl = "（约 1 个月）" if live_burn_interval_epochs == 4 else ""
+                skip_note = (
+                    f"冷却期未满（上次销毁于 Epoch {b_ep}，官方当前每 {live_burn_interval_epochs} 个 Epoch/{days} 天"
+                    f"{approx_lbl}限 1 次，下次于 Epoch {next_ep} 开放）"
+                )
             elif pt["maxFeeBps"] < live_fee_bps:
                 skip_note = f"签名服务费比例上限({pt['maxFeeBps'] / 100:.1f}%)低于合约当前费率({live_fee_bps / 100:.1f}%)"
             elif p_bal < pt["maxTotalCostWei"]:

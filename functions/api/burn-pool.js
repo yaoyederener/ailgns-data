@@ -348,11 +348,15 @@ const padAddr = (a) => a.slice(2).toLowerCase().padStart(64, "0");
 const padU256 = (n) => BigInt(n).toString(16).padStart(64, "0");
 const fnSel = (sig) => "0x" + toHex(keccak256(enc.encode(sig)).slice(0, 4));
 
+const MAX_BURN_INTERVAL_EPOCHS = 520n;                  // 官方 LgnsBurnGate 冷却周期安全上界（520 Epoch ≈ 10 年）
+
 const SEL = {
   currentDay:       fnSel("currentDay()"),       // 0x5c9302c9
   currentEpoch:     fnSel("currentEpoch()"),     // 0x76671808
+  epochOfDay:       fnSel("epochOfDay(uint256)"),
   dayStart:         fnSel("dayStart(uint256)"),  // 0x65b09d2d
   dailyOpensAfter:  fnSel("DAILY_OPENS_AFTER()"),// 0xa4b5c200
+  burnIntervalEpochs: fnSel("BURN_INTERVAL_EPOCHS()"), // 0x29e55d58
   dailyMaxLgns:     fnSel("dailyMaximumLgns()"), // 0x020bb577
   burnedLgnsToday:  fnSel("burnedLgnsToday()"),  // 0xcb9ebaf2
   minimumStake:     fnSel("minimumStake()"),     // 0xec5ffac2
@@ -674,17 +678,34 @@ function calcRelayerCapacity(relayerDaiWei, refGwei) {
 }
 
 async function readChainSchedule(poolAddr) {
+  const MAX_SAFE_BI = BigInt(Number.MAX_SAFE_INTEGER);
+  const bHead = await rpcBatch([["eth_getBlockByNumber", ["latest", false]]]);
+  const head = bHead[0];
+  if (!head || typeof head.timestamp !== "string" || typeof head.number !== "string") {
+    throw new Error("RPC latest block 字段不完整");
+  }
+  const blockTsBi = biStrict(head.timestamp, "block.timestamp");
+  const blockNumBi = biStrict(head.number, "block.number");
+  if (blockNumBi <= 0n || blockNumBi > MAX_SAFE_BI || blockTsBi <= 0n || blockTsBi > MAX_SAFE_BI) {
+    throw new Error("RPC latest block 数值异常");
+  }
+  const blockTs = Number(blockTsBi);
+  const blockNum = Number(blockNumBi);
+  const blkTag = "0x" + blockNumBi.toString(16);
+
   const b1Calls = [
-    ["eth_call", [{ to: CLOCK, data: SEL.currentDay }, "latest"]],
-    ["eth_call", [{ to: CLOCK, data: SEL.currentEpoch }, "latest"]],
-    ["eth_call", [{ to: GATE,  data: SEL.dailyOpensAfter }, "latest"]],
-    ["eth_call", [{ to: GATE,  data: SEL.dailyMaxLgns }, "latest"]],
-    ["eth_call", [{ to: GATE,  data: SEL.burnedLgnsToday }, "latest"]],
-    ["eth_call", [{ to: GATE,  data: SEL.minimumStake }, "latest"]],
-    ["eth_getBlockByNumber", ["latest", false]],
+    ["eth_call", [{ to: CLOCK, data: SEL.currentDay }, blkTag]],
+    ["eth_call", [{ to: CLOCK, data: SEL.currentEpoch }, blkTag]],
+    ["eth_call", [{ to: GATE,  data: SEL.dailyOpensAfter }, blkTag]],
+    ["eth_call", [{ to: GATE,  data: SEL.dailyMaxLgns }, blkTag]],
+    ["eth_call", [{ to: GATE,  data: SEL.burnedLgnsToday }, blkTag]],
+    ["eth_call", [{ to: GATE,  data: SEL.minimumStake }, blkTag]],
+    ["eth_call", [{ to: GATE,  data: SEL.burnIntervalEpochs }, blkTag]],
   ];
+  let feeIdx = -1;
   if (isAddr(poolAddr)) {
-    b1Calls.push(["eth_call", [{ to: poolAddr, data: SEL.feeBps }, "latest"]]);
+    feeIdx = b1Calls.length;
+    b1Calls.push(["eth_call", [{ to: poolAddr, data: SEL.feeBps }, blkTag]]);
   }
   const b1 = await rpcBatch(b1Calls);
   const curDay = biStrict(b1[0], "currentDay");
@@ -693,26 +714,45 @@ async function readChainSchedule(poolAddr) {
   const dailyMax = biStrict(b1[3], "dailyMaximumLgns");
   const burnedToday = biStrict(b1[4], "burnedLgnsToday");
   const minStake = biStrict(b1[5], "minimumStake");
-  if (!b1[6] || typeof b1[6].timestamp !== "string" || typeof b1[6].number !== "string") {
-    throw new Error("RPC latest block 字段不完整");
-  }
-  const blockTs = Number(biStrict(b1[6].timestamp, "block.timestamp"));
-  const blockNum = Number(biStrict(b1[6].number, "block.number"));
-  const feeBps = isAddr(poolAddr) ? biStrict(b1[7], "feeBps") : DEFAULT_FEE_BPS;
+  const burnIntervalEpochs = biStrict(b1[6], "BURN_INTERVAL_EPOCHS");
+  const feeBps = feeIdx >= 0 ? biStrict(b1[feeIdx], "feeBps") : DEFAULT_FEE_BPS;
 
-  if (curDay <= 0n || opensAfter <= 0n || dailyMax <= 0n) {
+  if (
+    curDay <= 0n ||
+    curDay >= MAX_SAFE_BI ||
+    curEpoch <= 0n ||
+    curEpoch >= MAX_SAFE_BI ||
+    opensAfter <= 0n ||
+    opensAfter > MAX_SAFE_BI ||
+    dailyMax <= 0n ||
+    burnIntervalEpochs < 1n ||
+    burnIntervalEpochs > MAX_BURN_INTERVAL_EPOCHS
+  ) {
     throw new Error("链上 Clock/Gate 参数读取异常");
   }
 
   const b2 = await rpcBatch([
-    ["eth_call", [{ to: CLOCK, data: SEL.dayStart + padU256(curDay) }, "latest"]],
-    ["eth_call", [{ to: CLOCK, data: SEL.dayStart + padU256(curDay + 1n) }, "latest"]],
+    ["eth_call", [{ to: CLOCK, data: SEL.dayStart + padU256(curDay) }, blkTag]],
+    ["eth_call", [{ to: CLOCK, data: SEL.dayStart + padU256(curDay + 1n) }, blkTag]],
+    ["eth_call", [{ to: CLOCK, data: SEL.epochOfDay + padU256(curDay) }, blkTag]],
+    ["eth_call", [{ to: CLOCK, data: SEL.epochOfDay + padU256(curDay + 1n) }, blkTag]],
   ]);
   const todayStart = Number(biStrict(b2[0], "dayStart(curDay)"));
   const nextStart = Number(biStrict(b2[1], "dayStart(curDay+1)"));
+  const todayEpoch = biStrict(b2[2], "epochOfDay(curDay)");
+  const nextDayEpoch = biStrict(b2[3], "epochOfDay(curDay+1)");
+  if (
+    todayEpoch !== curEpoch ||
+    nextDayEpoch < todayEpoch ||
+    nextDayEpoch > todayEpoch + 1n ||
+    nextDayEpoch > MAX_SAFE_BI
+  ) {
+    throw new Error("链上 epochOfDay 参数读取异常");
+  }
   const todayOpenTs = todayStart + Number(opensAfter);
   const todayClosed = blockTs > todayOpenTs + Number(MAX_WINDOW_SEC) || burnedToday + FIXED_LGNS > dailyMax;
   const targetDay = todayClosed ? Number(curDay + 1n) : Number(curDay);
+  const targetEpoch = todayClosed ? Number(nextDayEpoch) : Number(todayEpoch);
   const targetOpenTs = todayClosed ? (nextStart + Number(opensAfter)) : todayOpenTs;
   const remSlotsToday = dailyMax > burnedToday ? Number((dailyMax - burnedToday) / FIXED_LGNS) : 0;
 
@@ -721,6 +761,9 @@ async function readChainSchedule(poolAddr) {
     blockTs,
     currentDay: Number(curDay),
     currentEpoch: Number(curEpoch),
+    targetEpoch,
+    burnIntervalEpochs: Number(burnIntervalEpochs),
+    burnIntervalDays: Number(burnIntervalEpochs) * 7,
     dailyMaxLgns: dailyMax.toString(),
     burnedTodayLgns: burnedToday.toString(),
     remainingSlotsToday: remSlotsToday,
@@ -2297,28 +2340,49 @@ export async function onRequestPost({ request, env }) {
       return jres({ ok: true, queued: true, idempotent: true, targetDay: sched.targetDay, queueCount: qCount, ticket: publicTicketView(preCheck.existing) });
     }
 
-    // 链上实时核验：老质押 ≥ 2万、余额 ≥ 500 LGNS、本周期未烧、池内押金 >= maxTotalCostWei、EOA Nonce 与委托状态匹配、usedIntentNonce 与 dayStatus 均为未使用，并同步读取热中继地址核算硬承载上限
+    // 链上同区块快照实时核验：老质押 ≥ 2万、余额 ≥ 500 LGNS、链上实时冷却周期 (BURN_INTERVAL_EPOCHS) 已满、池内押金 >= maxTotalCostWei、EOA Nonce 与委托状态匹配、usedIntentNonce 与 dayStatus 均为未使用，并同步读取热中继地址核算硬承载上限
+    if (!Number.isSafeInteger(sched.targetEpoch) || sched.targetEpoch < 1) {
+      return jres({ ok: false, error: "链上销毁冷却周期参数读取异常，为防误入队已暂停提交，请稍后重试" }, 503);
+    }
     const pUser = padAddr(user);
+    const snapRes = await rpcBatch([["eth_blockNumber", []]]);
+    const snapBlkBi = biStrict(snapRes[0], "eth_blockNumber");
+    if (snapBlkBi <= 0n) {
+      return jres({ ok: false, error: "链上区块号读取异常，请稍后重试" }, 503);
+    }
+    const snapTag = "0x" + snapBlkBi.toString(16);
     const onchain = await rpcBatch([
-      ["eth_call", [{ to: GATE, data: SEL.stakeOf + pUser }, "latest"]],
-      ["eth_call", [{ to: LGNS, data: SEL.balanceOf + pUser }, "latest"]],
-      ["eth_call", [{ to: GATE, data: SEL.burnEpochOf + pUser }, "latest"]],
-      ["eth_getTransactionCount", [user, "latest"]],
-      ["eth_call", [{ to: cfg.poolAddr, data: SEL.poolBalances + pUser }, "latest"]],
-      ["eth_getCode", [user, "latest"]],
-      ["eth_call", [{ to: cfg.poolAddr, data: SEL.usedIntentNonce + pUser + padU256(vInt.iNonce) }, "latest"]],
-      ["eth_call", [{ to: cfg.poolAddr, data: SEL.dayStatus + padU256(sched.targetDay) + pUser }, "latest"]],
-      ["eth_call", [{ to: cfg.poolAddr, data: SEL.relayer }, "latest"]],
+      ["eth_call", [{ to: GATE, data: SEL.stakeOf + pUser }, snapTag]],
+      ["eth_call", [{ to: LGNS, data: SEL.balanceOf + pUser }, snapTag]],
+      ["eth_call", [{ to: GATE, data: SEL.burnEpochOf + pUser }, snapTag]],
+      ["eth_getTransactionCount", [user, snapTag]],
+      ["eth_call", [{ to: cfg.poolAddr, data: SEL.poolBalances + pUser }, snapTag]],
+      ["eth_getCode", [user, snapTag]],
+      ["eth_call", [{ to: cfg.poolAddr, data: SEL.usedIntentNonce + pUser + padU256(vInt.iNonce) }, snapTag]],
+      ["eth_call", [{ to: cfg.poolAddr, data: SEL.dayStatus + padU256(sched.targetDay) + pUser }, snapTag]],
+      ["eth_call", [{ to: cfg.poolAddr, data: SEL.relayer }, snapTag]],
+      ["eth_call", [{ to: GATE, data: SEL.burnIntervalEpochs }, snapTag]],
+      ["eth_call", [{ to: CLOCK, data: SEL.epochOfDay + padU256(sched.targetDay) }, snapTag]],
     ]);
     const stakeLgns = biStrict(onchain[0], "stakeOf");
     const lgnsBal = biStrict(onchain[1], "lgnsBal");
-    const burnEp = Number(biStrict(onchain[2], "burnEpochOf"));
+    const burnEpBi = biStrict(onchain[2], "burnEpochOf");
     const chainNonce = Number(biStrict(onchain[3], "nonce"));
     const poolBal = biStrict(onchain[4], "poolBal");
     const codeHex = String(onchain[5] || "").toLowerCase();
     const nonceUsedOnchain = biStrict(onchain[6], "usedIntentNonce") !== 0n;
     const dayStatusOnchain = biStrict(onchain[7], "dayStatus");
     const relayerAddrRaw = String(onchain[8] || "").toLowerCase();
+    const liveIntEpBi = biStrict(onchain[9], "BURN_INTERVAL_EPOCHS");
+    const liveTargetEpBi = biStrict(onchain[10], "epochOfDay(targetDay)");
+    if (
+      liveIntEpBi < 1n ||
+      liveIntEpBi > MAX_BURN_INTERVAL_EPOCHS ||
+      liveTargetEpBi < 1n ||
+      liveTargetEpBi !== BigInt(sched.targetEpoch)
+    ) {
+      return jres({ ok: false, error: "链上销毁冷却周期参数读取异常，为防误入队已暂停提交，请稍后重试" }, 503);
+    }
     const relayerAddr = /^0x[0-9a-f]{64}$/.test(relayerAddrRaw) ? ("0x" + relayerAddrRaw.slice(-40)) : "";
     if (!isAddr(relayerAddr) || relayerAddr === ZERO_ADDR) {
       return jres({ ok: false, error: "链上热中继地址读取异常，为防超额承诺已暂停新增入队" }, 503);
@@ -2345,8 +2409,18 @@ export async function onRequestPost({ request, env }) {
     if (lgnsBal < FIXED_LGNS) {
       return jres({ ok: false, error: "钱包可用 LGNS 不足 500 枚（当前 " + (Number(lgnsBal) / 1e9).toFixed(2) + " LGNS）" }, 400);
     }
-    if (burnEp >= sched.currentEpoch) {
-      return jres({ ok: false, error: "该钱包本 7 天周期已销毁过，请等下个周期再参与" }, 400);
+    if (burnEpBi > 0n && liveTargetEpBi < burnEpBi + liveIntEpBi) {
+      const nextOpenEp = burnEpBi + liveIntEpBi;
+      const days = Number(liveIntEpBi) * 7;
+      const approxLbl = liveIntEpBi === 4n ? "（约 1 个月）" : "";
+      return jres({
+        ok: false,
+        code: "COOLDOWN_ACTIVE",
+        burnEpoch: burnEpBi.toString(),
+        burnIntervalEpochs: Number(liveIntEpBi),
+        nextOpenEpoch: nextOpenEp.toString(),
+        error: "该钱包冷却期未满（上次销毁于 Epoch " + burnEpBi.toString() + "，官方当前每 " + liveIntEpBi.toString() + " 个 Epoch / " + days + " 天" + approxLbl + "限 1 次，下次于 Epoch " + nextOpenEp.toString() + " 开放）",
+      }, 400);
     }
     const expectedDelegCode = "0xef0100" + cfg.delegateAddr.slice(2).toLowerCase();
     if (codeHex === "0x" || codeHex === "") {

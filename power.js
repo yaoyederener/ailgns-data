@@ -44,6 +44,8 @@
     deposited: "0xf92c8133",
     stakeOf: "0x42623360",
     burnEpochOf: "0x99e02c2d",
+    burnIntervalEpochs: "0x29e55d58",
+    currentEpoch: "0x76671808",
     poolDeposit: "0xb6b55f25",
     poolWithdraw: "0x2e1a7d4d",
     poolBal: "0x27e235e3",
@@ -1141,25 +1143,36 @@
       ["eth_call", [{ to: GATE, data: SEL.burnEpochOf + who }, "latest"]],
       ["eth_getTransactionCount", [account, "latest"]],
       ["eth_getCode", [account, "latest"]],
-      ["eth_call", [{ to: DAI, data: SEL.bal + who }, "latest"]]
+      ["eth_call", [{ to: DAI, data: SEL.bal + who }, "latest"]],
+      ["eth_call", [{ to: GATE, data: SEL.burnIntervalEpochs }, "latest"]],
+      ["eth_call", [{ to: CLOCK, data: SEL.currentEpoch }, "latest"]]
     ];
     if (poolAddr) {
       list.push(["eth_call", [{ to: poolAddr, data: SEL.poolBal + who }, "latest"]]);
       list.push(["eth_call", [{ to: DAI, data: SEL.allow + who + poolAddr.slice(2).padStart(64, "0") }, "latest"]]);
     }
     return A.rpcMany(list).then(function (rs) {
+      var isU256 = function (x) { return typeof x === "string" && /^0x[0-9a-fA-F]{64}$/.test(x); };
       var codeHex = String(rs[5] || "0x").toLowerCase();
+      var burnEpValid = isU256(rs[3]);
+      var burnEpBi = burnEpValid ? bi(rs[3]) : null;
+      var chainIntBi = isU256(rs[7]) ? bi(rs[7]) : 0n;
+      var chainEpBi = isU256(rs[8]) ? bi(rs[8]) : 0n;
       burnUser = {
         stakeLgns: bi(rs[0]),
         lgnsBal: bi(rs[1]),
         lgnsAllow: bi(rs[2]),
-        burnEpoch: Number(bi(rs[3])),
+        burnEpochValid: burnEpValid,
+        burnEpochBi: burnEpBi,
+        burnEpoch: burnEpValid ? Number(burnEpBi) : -1,
+        burnIntervalEpochs: (chainIntBi >= 1n && chainIntBi <= 520n) ? Number(chainIntBi) : 0,
+        chainEpoch: (chainEpBi >= 1n && chainEpBi <= 1000000000n) ? Number(chainEpBi) : 0,
         nonce: Number(bi(rs[4])),
         codeHex: codeHex,
         isCleanEoa: codeHex === "0x" || codeHex === "",
         daiBal: bi(rs[6]),
-        poolBal: poolAddr ? bi(rs[7]) : 0n,
-        poolDaiAllow: poolAddr ? bi(rs[8]) : 0n
+        poolBal: poolAddr ? bi(rs[9]) : 0n,
+        poolDaiAllow: poolAddr ? bi(rs[10]) : 0n
       };
       if (A.isCurrent(pageId)) paintBurnPane();
       return burnUser;
@@ -1204,7 +1217,9 @@
     if (tabSubEl) tabSubEl.textContent = qm.tabSub;
     var minMarkPct = ((qm.minTeam / qm.maxB) * 100).toFixed(2);
     var poolReady = !!(bp && bp.poolReady && bp.poolAddr && bp.delegateAddr);
-    var curEpoch = sched ? Number(sched.currentEpoch || 0) : 0;
+    var cd0 = evalBurnCooldown();
+    var dispIntEp = cd0.dispIntEp;
+    var dispIntDays = dispIntEp * 7;
     var minStake = sched ? bi(sched.minimumStakeLgns) : 20000000000000n;
 
     // 方案 A 实时性价比 & 双重熔断雷达（fail-closed：仅当 sched 与 profitGuard.canLaunch === true 同时成立时开放入队，提现始终可用）
@@ -1256,25 +1271,33 @@
       ? T("合约正完成 L2 终审签章 · 当前可先查资格、查行情与下载核验开源签名器")
       : (guardPaused
         ? T("当前处于自动熔断休眠期（0 扣费停枪），已有押金随时可全额秒提，对手降温且利润 ≥ 50 DAI 时自动开闸")
-        : (!account ? T("先连钱包核验老质押 ≥ 2 万与 7 天周期资格，零私钥上传") : T("钱包已连接 · 单钱包最高 200 DAI 封顶，非锁窗随时可存入与全额秒提")));
+        : (!account ? T("先连钱包核验老质押 ≥ 2 万与每月（28天）周期资格，零私钥上传") : T("钱包已连接 · 单钱包最高 200 DAI 封顶，非锁窗随时可存入与全额秒提")));
 
     // 4 项资格实测卡片
     var qHtml = "";
     if (!account) {
       qHtml = '<div class="pw-conn"><div class="pw-conn-t"><b>' + T("4 项销毁资格一键自查") + '</b><p class="muted">' +
-        T("官方 LgnsBurnGate 合约硬性要求：老质押 ≥ 20,000 LGNS、余额 ≥ 500 LGNS、每 7 天限 1 次，空小号无法代抢。") +
+        (dispIntEp === 4
+          ? T("官方 LgnsBurnGate 合约硬性要求：老质押 ≥ 20,000 LGNS、余额 ≥ 500 LGNS、每 28 天（4 个 Epoch / 约 1 个月）限 1 次，空小号无法代抢。")
+          : T("官方 LgnsBurnGate 合约硬性要求：老质押 ≥ 20,000 LGNS、余额 ≥ 500 LGNS、每 {0} 天（{1} 个 Epoch）限 1 次，空小号无法代抢。").replace("{0}", String(dispIntDays)).replace("{1}", String(dispIntEp))) +
         '</p></div><button type="button" class="pw-node-btn ghost" id="pwb-conn-btn">' + T("连接钱包自查") + '</button></div>';
     } else {
       var u0 = burnUser;
       var okStake = !!(u0 && u0.stakeLgns >= minStake);
       var okBal   = !!(u0 && u0.lgnsBal >= 500000000000n);
-      var okEp    = !!(u0 && (!curEpoch || u0.burnEpoch < curEpoch));
+      var epKnown = (cd0.state === "ok" || cd0.state === "cooldown");
+      var okEp    = (cd0.state === "ok");
+      var nextOpenEpBi = cd0.nextOpenEpBi || 0n;
       var okClean = !!(u0 && u0.isCleanEoa);
       var okLgnsAl = !!(u0 && u0.lgnsAllow >= 500000000000n);
+      var epTitle = dispIntEp === 4 ? T("冷却周期 (28天/约1月)") : T("冷却周期 ({0}天)").replace("{0}", String(dispIntDays));
+      var epValHtml = !u0 || !epKnown
+        ? "…"
+        : (okEp ? ("✓ " + T("可参与")) : ("✗ " + T("冷却中 · 下次开放 Epoch {0}").replace("{0}", nextOpenEpBi.toString())));
       qHtml = '<div class="pwb-qgrid">' +
         '<div class="pwb-qi ' + (u0 ? (okStake ? "ok" : "bad") : "") + '"><span>' + T("老质押门槛 ≥ 2万") + '</span><b>' + (u0 ? ((okStake ? "✓ " : "✗ ") + (Number(u0.stakeLgns) / 1e9).toLocaleString("en-US", { maximumFractionDigits: 0 }) + " LGNS") : "…") + '</b></div>' +
         '<div class="pwb-qi ' + (u0 ? (okBal ? "ok" : "bad") : "") + '"><span>' + T("钱包余额 ≥ 500") + '</span><b>' + (u0 ? ((okBal ? "✓ " : "✗ ") + (Number(u0.lgnsBal) / 1e9).toLocaleString("en-US", { maximumFractionDigits: 1 }) + " LGNS") : "…") + '</b></div>' +
-        '<div class="pwb-qi ' + (u0 ? (okEp ? "ok" : "bad") : "") + '"><span>' + T("本周期 (7天) 资格") + '</span><b>' + (u0 ? (okEp ? ("✓ " + T("可参与")) : ("✗ " + T("本周期已烧"))) : "…") + '</b></div>' +
+        '<div class="pwb-qi ' + (u0 && epKnown ? (okEp ? "ok" : "bad") : "") + '"><span>' + epTitle + '</span><b>' + epValHtml + '</b></div>' +
         '<div class="pwb-qi ' + (u0 ? (okClean ? "ok" : "warn") : "") + '"><span>' + T("EOA 委托纯净度") + '</span><b>' + (u0 ? (okClean ? ("✓ " + T("纯净 EOA")) : ("⚠ " + T("存在 7702 委托"))) : "…") + '</b></div>' +
       '</div>' +
       '<div class="pw-ufoot"><span class="mono pw-addr">' + A.short(account) + (u0 ? (" · Nonce " + u0.nonce + " · " + T("钱包 DAI ") + f(u0.daiBal, 2)) : "") + '</span>' +
@@ -1581,14 +1604,57 @@
     return frac ? (whole.toString() + "." + frac) : whole.toString();
   }
 
+  function validIntRange(v, minV, maxV) {
+    return typeof v === "number" && Number.isSafeInteger(v) && v >= minV && v <= maxV;
+  }
+
+  // 统一三态冷却评估（ok / cooldown / unknown）：展示卡、存押金、打开签名页共用同一口径；提现、撤单与残留 7702 解绑不受此限
+  function evalBurnCooldown() {
+    var sched = burnPool && burnPool.schedule ? burnPool.schedule : null;
+    var schedInt = sched && validIntRange(sched.burnIntervalEpochs, 1, 520) ? sched.burnIntervalEpochs : 0;
+    var userInt = burnUser && validIntRange(burnUser.burnIntervalEpochs, 1, 520) ? burnUser.burnIntervalEpochs : 0;
+    var intConflict = !!(schedInt && userInt && schedInt !== userInt);
+    var liveIntEp = intConflict ? 0 : (schedInt || userInt || 0);
+    var dispIntEp = intConflict ? Math.max(schedInt, userInt) : (liveIntEp || 4);
+    if (intConflict) {
+      return { state: "unknown", conflict: true, dispIntEp: dispIntEp, nextOpenEpBi: 0n, err: T("链上冷却参数正在同步，请稍候重试") };
+    }
+    if (!burnUser || !burnUser.burnEpochValid || typeof burnUser.burnEpochBi !== "bigint") {
+      return { state: "unknown", conflict: false, dispIntEp: dispIntEp, nextOpenEpBi: 0n, err: T("正在读取链上销毁冷却资格，请稍候重试") };
+    }
+    var burnEpBi = burnUser.burnEpochBi;
+    if (burnEpBi === 0n) {
+      return { state: "ok", conflict: false, dispIntEp: dispIntEp, burnEpBi: 0n, nextOpenEpBi: 0n, err: "" };
+    }
+    var schedTargetEp = sched && validIntRange(sched.targetEpoch, 1, Number.MAX_SAFE_INTEGER) ? sched.targetEpoch : 0;
+    if (!schedTargetEp || !liveIntEp) {
+      return { state: "unknown", conflict: false, dispIntEp: dispIntEp, burnEpBi: burnEpBi, nextOpenEpBi: 0n, err: T("正在同步当前场次冷却参数，请稍候重试") };
+    }
+    var nextEp = burnEpBi + BigInt(liveIntEp);
+    if (BigInt(schedTargetEp) < nextEp) {
+      var days = liveIntEp * 7;
+      var msg = liveIntEp === 4
+        ? T("该钱包冷却期未满（上次销毁于 Epoch {0}，官方每 28 天/约 1 个月限 1 次，下次开放于 Epoch {1}）").replace("{0}", burnEpBi.toString()).replace("{1}", nextEp.toString())
+        : T("该钱包冷却期未满（上次销毁于 Epoch {0}，官方每 {1} 天限 1 次，下次开放于 Epoch {2}）").replace("{0}", burnEpBi.toString()).replace("{1}", String(days)).replace("{2}", nextEp.toString());
+      return { state: "cooldown", conflict: false, dispIntEp: liveIntEp, burnEpBi: burnEpBi, nextOpenEpBi: nextEp, err: msg };
+    }
+    return { state: "ok", conflict: false, dispIntEp: liveIntEp, burnEpBi: burnEpBi, nextOpenEpBi: nextEp, err: "" };
+  }
+
   function doPoolDeposit() {
     if (burnBusy || !burnPool || !burnPool.poolReady) return;
+    var cd = evalBurnCooldown();
+    if (cd.state !== "ok") {
+      if (cd.state === "unknown") { fetchBurnPool(); fetchBurnUser(); }
+      burnSay((cd.state === "cooldown" ? "❌ " : "⏳ ") + cd.err, cd.state === "cooldown" ? "bad" : "");
+      return;
+    }
     var amtWei = parseStrictDaiWei(burnDepStr);
     var maxDepDai = burnMaxDepDai();
     var maxDepWei = burnMaxDepWei();
     var minDepWei = BigInt(BURN_MIN_DEP_DAI) * 10n ** 18n;
     if (amtWei === null || amtWei <= 0n) { burnSay(T("请输入有效的 DAI 数字金额（支持小数点，禁用逗号小数，单钱包最高 ") + maxDepDai + " DAI）", "bad"); return; }
-    if (amtWei > maxDepWei) { burnSay(T("单钱包最高押金限额为 ") + maxDepDai + T(" DAI（每号 7 天仅限烧 1 次，严禁无限多存）"), "bad"); return; }
+    if (amtWei > maxDepWei) { burnSay(T("单钱包最高押金限额为 ") + maxDepDai + T(" DAI（每号每月/28天仅限烧 1 次，严禁无限多存）"), "bad"); return; }
     burnBusy = true; burnSay(T("正在核验链上池内余额并准备存入 DAI 押金…"), "");
     var poolAddr = burnPool.poolAddr;
     var checkPoolLimit = function (curA) {
@@ -1676,7 +1742,14 @@
       .then(function (res) {
         burnBusy = false;
         if (!res.ok || !res.j || !res.j.ok) {
-          burnSay("❌ " + ((res.j && res.j.error) || T("入队校验失败")), "bad");
+          var errMsg = (res.j && res.j.error) ? T(res.j.error) : T("入队校验失败");
+          if (res.j && res.j.code === "COOLDOWN_ACTIVE" && res.j.burnEpoch && res.j.nextOpenEpoch) {
+            var rInt = validIntRange(res.j.burnIntervalEpochs, 1, 520) ? res.j.burnIntervalEpochs : 4;
+            errMsg = rInt === 4
+              ? T("该钱包冷却期未满（上次销毁于 Epoch {0}，官方每 28 天/约 1 个月限 1 次，下次开放于 Epoch {1}）").replace("{0}", String(res.j.burnEpoch)).replace("{1}", String(res.j.nextOpenEpoch))
+              : T("该钱包冷却期未满（上次销毁于 Epoch {0}，官方每 {1} 天限 1 次，下次开放于 Epoch {2}）").replace("{0}", String(res.j.burnEpoch)).replace("{1}", String(rInt * 7)).replace("{2}", String(res.j.nextOpenEpoch));
+          }
+          burnSay("❌ " + errMsg, "bad");
           return;
         }
         if (ta) ta.value = "";
@@ -1865,6 +1938,15 @@
           burnSay(T("正在读取您的钱包序号与场次信息，请 1 秒后再点一次打开…"), "");
           fetchBurnPool(); fetchBurnUser();
           return;
+        }
+        if (burnUser.isCleanEoa) {
+          var cdOpen = evalBurnCooldown();
+          if (cdOpen.state !== "ok") {
+            e.preventDefault();
+            if (cdOpen.state === "unknown") { fetchBurnPool(); fetchBurnUser(); }
+            burnSay((cdOpen.state === "cooldown" ? "❌ " : "⏳ ") + cdOpen.err, cdOpen.state === "cooldown" ? "bad" : "");
+            return;
+          }
         }
         var linkEl = e.target.closest("#pwb-open-signer");
         if (linkEl) linkEl.setAttribute("href", buildSignerHref());
