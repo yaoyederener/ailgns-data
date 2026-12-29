@@ -614,10 +614,12 @@ button:not(.ghost) .vip-mini { box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
 /* 站长 2026-12-27：客户说有的页面找不到，改成全站每一页都在左下角、放大；点 × 收成左边的小耳朵，点小耳朵再放出来。
    新页面别再按页面把它藏掉、挪到右边、缩小（打包时会提醒）；挡住东西就给那一页底部留白。例外只有：斗地主牌桌、站长后台页、话题弹层打开时 */
 /* 站长 2026-11-12（工单 #136 老误点）：客服按钮从右下角移到左下角，右边留给「撤单」「卖出」这些按钮 */
-:root { --cb-b: 18px; } /* 客服按钮离屏幕底部多高；哪一页底部有固定的操作条，就只改这个数 */
+:root { --cb-b: 18px; /* 客服按钮离屏幕底部多高；哪一页底部有固定的操作条，就只改这个数 */
+  --cb-s: .75; } /* 客服按钮的大小：1 = 2026-12-27 那一版。站长 2026-12-30「原来的框缩小一点，字缩小一点，带一点透明，等比例缩小就好」：要大要小只改这个数 */
 .cb { position: fixed; left: 18px; bottom: calc(var(--cb-b) + env(safe-area-inset-bottom)); z-index: 40; font-size: 14px; }
-.cb-fab { display: flex; align-items: center; gap: 9px; min-height: 58px; background: var(--grad); color: #fff; border: 0; border-radius: 999px; padding: 0 24px 0 18px; font-size: 18px; font-weight: 700; white-space: nowrap; box-shadow: 0 10px 30px rgba(73, 54, 255, .35); }
-.cb-fab svg { width: 28px; height: 28px; flex: none; color: #fff; }
+.cb-fab { display: flex; align-items: center; gap: calc(9px * var(--cb-s)); min-height: calc(58px * var(--cb-s)); background: var(--grad); color: #fff; border: 0; border-radius: 999px; padding: 0 calc(24px * var(--cb-s)) 0 calc(18px * var(--cb-s)); font-size: calc(18px * var(--cb-s)); font-weight: 700; white-space: nowrap; box-shadow: 0 calc(10px * var(--cb-s)) calc(30px * var(--cb-s)) rgba(73, 54, 255, .35); }
+.cb-fab svg { width: calc(28px * var(--cb-s)); height: calc(28px * var(--cb-s)); flex: none; color: #fff; }
+.cb-fab::before { content: ""; position: absolute; inset: -2px -2px -8px -8px; border-radius: inherit; } /* 看着小了，手指点得到的往屏幕边上放宽 */
 .cb.open .cb-fab { display: none; }
 .cb-panel { width: 360px; height: min(560px, calc(100vh - 40px)); background: var(--panel); border-radius: 20px; box-shadow: 0 20px 60px rgba(25, 24, 57, .25), 0 0 0 1px var(--line); display: flex; flex-direction: column; overflow: hidden; }
 .cb-panel[hidden] { display: none; }
@@ -651,8 +653,8 @@ button:not(.ghost) .vip-mini { box-shadow: 0 0 0 1px rgba(255, 255, 255, .35); }
 @media (max-width: 600px) {
   :root { --cb-b: 12px; }
   .cb { left: 12px; }
-  .cb-fab { min-height: 54px; gap: 8px; padding: 0 20px 0 15px; font-size: 17px; }
-  .cb-fab svg { width: 26px; height: 26px; }
+  .cb-fab { min-height: calc(54px * var(--cb-s)); gap: calc(8px * var(--cb-s)); padding: 0 calc(20px * var(--cb-s)) 0 calc(15px * var(--cb-s)); font-size: calc(17px * var(--cb-s)); }
+  .cb-fab svg { width: calc(26px * var(--cb-s)); height: calc(26px * var(--cb-s)); }
   .cb.open { inset: 0; right: 0; bottom: 0; }
   .cb-panel { width: 100%; height: 100%; border-radius: 0; }
   .cb-head { padding-top: calc(14px + env(safe-area-inset-top)); }
@@ -1289,17 +1291,23 @@ html.dw-lock, html.dw-lock body { overflow: hidden; }
 .cb-tag { display: inline-block; font-size: 11px; font-weight: 700; color: #c2410c; background: #ffedd5; border-radius: 999px; padding: 1px 8px; margin: 0 0 4px; }
 .cb-fab { position: relative; }
 /* 站长 2026-11-12（工单 #136 老误点）：客服按钮左上角加 ×，点了缩成屏幕左边的小耳朵，点小耳朵再放出来 */
-.cb-hide { position: absolute; right: -9px; top: -11px; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid #d9d4f5; background: #fff; color: #6b7280; font-size: 17px; line-height: 1; box-shadow: 0 2px 8px rgba(73, 54, 255, .18); }
-.cb-hide::after { content: ""; position: absolute; inset: -8px; }
-.cb-tab { display: none; position: fixed; left: 0; bottom: calc(var(--cb-b) + 10px + env(safe-area-inset-bottom)); flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 29px; min-height: 92px; padding: 10px 0; border: 0; border-radius: 0 14px 14px 0; background: var(--grad); color: #fff; font-size: 16px; font-weight: 700; line-height: 1.15; box-shadow: 0 6px 20px rgba(73, 54, 255, .32); }
-.cb-tab::before { content: ""; position: absolute; inset: -6px -12px -6px 0; } /* 看着 29px，手指点得到的有 41px：再宽就压到卡片里的数字 */
-.cb-tab svg { width: 19px; height: 19px; flex: none; color: #fff; }
+.cb-hide { position: absolute; right: calc(-9px * var(--cb-s)); top: calc(-11px * var(--cb-s)); width: calc(28px * var(--cb-s)); height: calc(28px * var(--cb-s)); padding: 0; border-radius: 50%; border: 1px solid #d9d4f5; background: #fff; color: #6b7280; font-size: calc(17px * var(--cb-s)); line-height: 1; box-shadow: 0 2px 8px rgba(73, 54, 255, .18); }
+.cb-hide::after { content: ""; position: absolute; inset: -16px -16px -4px -4px; } /* 往外放宽、不往里：免得想点客服却点成收起 */
+.cb-tab { display: none; position: fixed; left: 0; bottom: calc(var(--cb-b) + 10px * var(--cb-s) + env(safe-area-inset-bottom)); flex-direction: column; align-items: center; justify-content: center; gap: calc(6px * var(--cb-s)); width: calc(29px * var(--cb-s)); min-height: calc(92px * var(--cb-s)); padding: calc(10px * var(--cb-s)) 0; border: 0; border-radius: 0 14px 14px 0; background: var(--grad); color: #fff; font-size: calc(16px * var(--cb-s)); font-weight: 700; line-height: 1.15; box-shadow: 0 6px 20px rgba(73, 54, 255, .32); }
+.cb-tab::before { content: ""; position: absolute; inset: -10px calc(29px * var(--cb-s) - 41px) -10px 0; } /* 看着窄，手指点得到的一直有 41px：再宽就压到卡片里的数字 */
+/* 站长 2026-12-30：底色带透明（先八成，看了说「再透明一点」→ 六成半）。字和图标不透明、加一点字影；底下的内容先磨成一片再透上来，不和字打架。手机不支持磨糊的就不透 */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .cb-fab, .cb-tab { background: linear-gradient(110deg, rgba(0, 156, 255, .65), rgba(73, 54, 255, .65) 55%, rgba(160, 20, 248, .65)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .cb-fab span, .cb-tab span { text-shadow: 0 1px 2px rgba(38, 12, 120, .5); }
+  html.night .cb-fab, html.night .cb-tab, html.night .cb-fab svg, html.night .cb-tab svg { color: #fff; }
+}
+.cb-tab svg { width: calc(19px * var(--cb-s)); height: calc(19px * var(--cb-s)); flex: none; color: #fff; }
 .cb-tab span { writing-mode: vertical-rl; letter-spacing: 2px; }
 .cb.mini .cb-fab, .cb.mini .cb-hide, .cb.open .cb-hide { display: none; }
 .cb.mini .cb-tab { display: flex; }
 .cb.open .cb-tab { display: none; }
 .cb:has(.cb-new) .cb-tab::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #ef4444; border: 2px solid #fff; }
-.cb-fab.cb-new::after { content: ""; position: absolute; top: -2px; right: -2px; width: 12px; height: 12px; border-radius: 50%; background: #ef4444; border: 2px solid #fff; }
+.cb-fab.cb-new::after { content: ""; position: absolute; top: -2px; left: -2px; /* 放左上角：右上角是 ×，会把红点整个盖住 */ width: 12px; height: 12px; border-radius: 50%; background: #ef4444; border: 2px solid #fff; }
 /* 手机和平板：给左下角的客服按钮让位。页脚最后一行滚到底要能点；工单 / 留言提示条停在按钮上面。
    交易所模式页：底部「买入 / 卖出」条以前把它整个盖住，抬到条上面；大按钮会压住表单里的下单按钮，所以这页只放小耳朵，点一下直接打开客服 */
 @media (max-width: 900px) {
@@ -1307,8 +1315,8 @@ html.dw-lock, html.dw-lock body { overflow: hidden; }
   body:has(.tr2-bar) .cb:not(.open) .cb-fab, body:has(.tr2-bar) .cb:not(.open) .cb-hide { display: none; }
   body:has(.tr2-bar) .cb:not(.open) .cb-tab { display: flex; }
   .foot { padding-bottom: calc(var(--cb-b) + 74px + env(safe-area-inset-bottom)); }
-  body .msg-pill, body .fb-pill { bottom: calc(var(--cb-b) + 72px + env(safe-area-inset-bottom)); }
-  body:has(.msg-pill) .fb-pill { bottom: calc(var(--cb-b) + 122px + env(safe-area-inset-bottom)); }
+  body .msg-pill, body .fb-pill { bottom: calc(var(--cb-b) + 54px * var(--cb-s) + 18px + env(safe-area-inset-bottom)); }
+  body:has(.msg-pill) .fb-pill { bottom: calc(var(--cb-b) + 54px * var(--cb-s) + 68px + env(safe-area-inset-bottom)); }
 }
 /* 手机上市场切换缩小：三列、小字、窄内边距，少占屏幕 */
 @media (max-width: 600px) {
