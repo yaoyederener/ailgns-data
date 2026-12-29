@@ -14,7 +14,7 @@
     { k: "o3", name: "官方节点 3", url: "https://rpc3.anubispace.org" },
     { k: "us", name: "本站备用节点", url: OURS, ours: 1 }
   ];
-  var timer = 0, curId = 0, wState = "init", gOpen = false, gTab = "", hookedVis = false;
+  var timer = 0, curId = 0, wState = "init", wAuto = false, gOpen = false, gTab = "", hookedVis = false;
   function T(s) { try { return window.AIL_LANG_T ? window.AIL_LANG_T(s) : s; } catch (e) { return s; } } // 拼进一句里的小词，自己先翻好
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
@@ -84,14 +84,14 @@
       var num = typeof cid === "string" ? parseInt(cid, 16) : Number(cid);
       if (num !== CHAIN_ID) return { state: "wrong_chain" };
       return withTimeout(eth.request({ method: "eth_call", params: [{ to: PROBE_TO, data: PROBE_DATA }, "latest"] }), 5000).then(function (res) {
-        return { state: String(res || "").toLowerCase() === PROBE_RES ? "priv" : "other" };
+        var x = String(res || "").toLowerCase(); return { state: x === PROBE_RES || x === "0x61696c676e732d6175746f" ? "priv" : "other", auto: x !== PROBE_RES };   // 后一个是「债券自动领」的节点 ailgns.dev/api/rpc，也是本站的
       });
     }).catch(function () { return { state: "unknown" }; });
   }
   var GTABS = [{ id: "mm", l: "MetaMask" }, { id: "okx", l: "OKX" }, { id: "tp", l: "TP" }, { id: "bitget", l: "Bitget" }, { id: "other", l: "其他钱包" }];
   function gSteps(id) {
     if (id === "mm") return [T("退回钱包首页 → 点右下角「⚙ 设置」→「网络」→ 点「Anubis」"), T("点「默认 RPC URL」→「添加 RPC URL」，粘贴 https://rpc.ailgns.dev 并保存"), T("选中刚添加的 rpc.ailgns.dev 后切回本页，本页会自动检测并变绿确认！")];
-    if (id === "okx") return [T("退回钱包首页 → 点顶部当前网络 → 找到「Anubis」点右侧「编辑 / 节点设置」"), T("点「添加自定义节点」，粘贴 https://rpc.ailgns.dev 保存并选中"), T("切回本页，本页会自动检测并变绿确认！")];
+    if (id === "okx") return [T("回到欧易钱包首页 → 点左上角的九宫格 → 在「基础设置」里点「自定义网络」"), T("点「Anubis」那一行，把「RPC URL」换成 https://rpc.ailgns.dev，点「确认」"), T("切回本页，本页会自动检测并变绿确认！")];
     if (id === "tp") return [T("点底部「我的」→「节点设置」→ 选「Anubis」"), T("点「添加自定义节点」，粘贴 https://rpc.ailgns.dev 保存并勾选"), T("切回本页，本页会自动检测并变绿确认！")];
     if (id === "bitget") return [T("点「我的」→「网络设置」→ 找到「Anubis」→「RPC 节点」"), T("点「添加节点」，粘贴 https://rpc.ailgns.dev 保存并切换"), T("切回本页，本页会自动检测并变绿确认！")];
     return [T("打开钱包「设置 → 网络 / 节点管理 → Anubis」"), T("找到 RPC 地址或「添加自定义节点」，粘贴 https://rpc.ailgns.dev 保存并选中"), T("切回本页点下方「我改好了，立即检测」，确认变绿即生效！")];
@@ -100,7 +100,7 @@
     var ws = document.getElementById("rpcp-wstat"), gd = document.getElementById("rpcp-guide"), btn = document.getElementById("rpcp-add");
     var isPriv = wState === "priv";
     if (ws) {
-      if (wState === "priv") { ws.hidden = false; ws.className = "rpcp-wstat on"; ws.innerHTML = '<span>✅ ' + T("实测：钱包当前已连本站私人专线（rpc.ailgns.dev）") + '</span><button type="button" class="rpcp-wchk" id="rpcp-wchk">' + T("重测") + "</button>"; }
+      if (wState === "priv") { ws.hidden = false; ws.className = "rpcp-wstat on"; ws.innerHTML = '<span>✅ ' + T(wAuto ? "实测：钱包已连本站的自动领节点，也是直连，不用再换" : "实测：钱包当前已连本站私人专线（rpc.ailgns.dev）") + '</span><button type="button" class="rpcp-wchk" id="rpcp-wchk">' + T("重测") + "</button>"; }
       else if (wState === "other") { ws.hidden = false; ws.className = "rpcp-wstat warn"; ws.innerHTML = '<span>🟡 ' + T("实测：钱包当前仍在用官方公共节点（未切到私人专线）") + '</span><button type="button" class="rpcp-wchk" id="rpcp-wchk">' + T("重测") + "</button>"; }
       else if (wState === "wrong_chain") { ws.hidden = false; ws.className = "rpcp-wstat"; ws.innerHTML = '<span>⚪ ' + T("钱包当前不在 Anubis 链") + '</span><button type="button" class="rpcp-wchk" id="rpcp-wchk">' + T("重测") + "</button>"; }
       else ws.hidden = true;
@@ -127,8 +127,8 @@
     var say = function (t) { var s = document.getElementById("rpcp-say"); if (s) s.textContent = t; };
     return detectWalletRpc(getEth()).then(function (r) {
       if (!A.isCurrent(curId)) return r;
-      wState = r.state;
-      if (r.state === "priv") { gOpen = false; if (showMsg) say("✅ " + T("实测已连上本站私人专线（rpc.ailgns.dev）！")); }
+      wState = r.state; wAuto = !!r.auto;
+      if (r.state === "priv") { gOpen = false; if (showMsg) say("✅ " + T(wAuto ? "实测：钱包已连本站的自动领节点，也是直连，不用再换" : "实测已连上本站私人专线（rpc.ailgns.dev）！")); }
       else if (showMsg) say(r.state === "other" ? ("🟡 " + T("实测钱包后台目前仍在用官方节点，请确认已在钱包网络设置中保存并选中 https://rpc.ailgns.dev 后再点检测。")) : T("未检测到已切至 Anubis 链的钱包。"));
       paintWalletUi();
       return r;
@@ -163,7 +163,7 @@
       .then(function (probe) {
         if (!A.isCurrent(curId)) return;
         btn.disabled = false;
-        wState = probe.state;
+        wState = probe.state; wAuto = !!probe.auto;
         if (probe.state === "priv") {
           gOpen = false;
           say("✅ " + T("实测切换成功！你的钱包后台现在已直连本站私人专线（rpc.ailgns.dev）。"));

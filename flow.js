@@ -161,8 +161,8 @@
       return Promise.resolve().then(function () { F.same(me); K().useMarket("ailgns"); return K().ready(); }).then(function () { F.same(me); });   // 先看人还在不在这一页：人在别的市场的话，不能把那边的市场换掉
     };
 
-    // 请本人在钱包里确认 → 等上链 → 回执。tx 里 gas 和 gasPrice 都要写好：缺一样的话，有的钱包会报错，wallets.js 会隔一会儿自己补上再弹一次，那时人可能已经离开了
-    F.send = function (me, tx, say) {
+    // 请本人在钱包里确认，拿回交易号。tx 里 gas 和 gasPrice 都要写好：缺一样的话，有的钱包会报错，wallets.js 会隔一会儿自己补上再弹一次，那时人可能已经离开了
+    F.ask = function (me, tx, say) {
       var w = A.wallet.get();
       F.same(me);
       return astray(w).then(function (off) {   // 有的钱包不理交易里写的链编号，停在别的链上就会发到别的链去，白付那边的矿工费：弹之前先看一眼
@@ -173,8 +173,14 @@
         return A.wallets.ask(w, { method: "eth_sendTransaction", params: [tx] });
       }).then(function (h) {
         if (!/^0x[0-9a-f]{64}$/i.test(String(h))) throw { say: T("钱包没有给出交易号，不知道发出去没有。先到钱包记录里看一眼，再决定要不要重来。"), kind: "bad" };
+        return String(h);
+      });
+    };
+    // 上面那一步 → 等上链 → 回执
+    F.send = function (me, tx, say) {
+      return F.ask(me, tx, say).then(function (h) {
         var open = true;
-        me.tx = String(h);
+        me.tx = h;
         F.say(me, T("已经发出去了，等链上确认，一般几秒钟。关掉或者刷新这一页都没关系。"));
         // 一分钟还没结果就把按钮放开：在钱包里点过「加速 / 取消」的话，这个交易号永远查不到。结果晚来了照样会写上
         setTimeout(function () { if (open && me.on) { me.on = false; F.say(me, T("一分钟了还没等到结果。在钱包里点过「加速」或「取消」的，以钱包记录为准。要重来的话再点一次按钮。")); } }, 60000);
