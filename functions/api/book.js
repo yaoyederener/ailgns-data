@@ -3,6 +3,7 @@
 // 缓存超过 8 秒照样先返回旧的（秒开），同时后台去链上刷新；fresh=1（自己刚挂单 / 成交 / 撤单后）直接读链并更新缓存
 import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
+import { bell } from "../../lib/bell.js";
 
 const POLYGON_RPCS = ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"];
 const MARKETS = {
@@ -160,6 +161,7 @@ export async function onRequestGet(ctx) {
   const u = new URL(ctx.request.url), k = u.searchParams.get("m") || "ailgns";
   const m = Object.hasOwn(MARKETS, k) ? MARKETS[k] : null;
   if (!m || !m.otc) return new Response("bad market", { status: 400 });
+  bell(ctx, true); // 🔔 整点闹钟的替补：有人开着盘口就有人敲（债券自动领）
   const key = new Request("https://ailgns.dev/__book/" + k);
   const mine = String(u.searchParams.get("mine") || "").toLowerCase();
   if (mine) {

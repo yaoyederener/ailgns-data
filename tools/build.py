@@ -48,7 +48,7 @@ GROUPS = {
     "gd":       ["gd.js"],
     "gxlight":  ["gx-light.js"],
     # 2026-12-08（10x 扩容秒开优化）：原 misc.js 632 KB 巨包按业务域拆分为独立小包；2026-12-26 将 lpmatch.js 拆出 helix 独立懒加载，首屏立省 130 KB
-    "helix":    ["turbine.js", "power.js", "flow.js", "bond-claim.js", "burn-helper.js", "earn.js"],
+    "helix":    ["turbine.js", "power.js", "countdown.js", "flow.js", "bond-claim.js", "burn-helper.js", "earn.js"],
     "lpmatch":  ["lpmatch.js"],
     "bridge":   ["usdt.js", "gale.js"],
     "checkin":  ["checkin.js"],

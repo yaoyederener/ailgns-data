@@ -281,7 +281,7 @@
     if (!box || !A.isCurrent(F.page)) return;
     var q = Q && Q.a === acct() && Q.d.mine, taken = !!(q && (q.st === "held" || q.st === "sent"));   // 约着自动领的，整点助手先灰着：两个都点会把约好的那笔提前触发掉
     var h = on && r.job === "hour" ? r : null, p = h && h.plan, open = [].map.call(box.querySelectorAll("details[open]"), function (x) { return x.id; });
-    var html = autoCard(r, on) + '<section class="u2d-card pw-card bh" id="bh-card"><div class="pw-sec-h"><b>' + T("销毁债券 · 整点助手") + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' +
+    var html = A.countdown("hour") + autoCard(r, on) + '<section class="u2d-card pw-card bh" id="bh-card"><div class="pw-sec-h"><b>' + T("销毁债券 · 整点助手") + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' +
       (p ? '<div class="bh-clock on"><span>' + T("已约 {t} 这一场（北京时间）").replace("{t}", new Date(h.t + 28800000).toISOString().slice(11, 16)) + '</span><b id="pw-pane-bond-cd">--:--</b></div>' +
         '<p class="pwb-sd">' + T("这一场领 {a} LGNS，矿工费约 {b} DAI。没领到也会扣掉一部分矿工费，债券不会少。").replace("{a}", lg(p.lg)).replace("{b}", up(p.fee)) + '</p>' +
         (p.part ? '<p class="pwb-subnote">' + T("你的数量比较大，一场总共才 5 万枚，容易装不下，所以这一场先领其中一笔。") + '</p>' : '') +
@@ -303,7 +303,7 @@
       '<div class="pwb-acts"><button type="button" class="pwb-cta" id="pwbc-wd-btn"' + (on ? ' disabled' : '') + '>' + T("全额取回押金") + '</button></div>' +
       F.note("back") +
       '<p class="pwb-subnote">' + T("排过队的不用另外操作：押金取走，排队的票就用不了了。") + '</p></section>');
-    if (box._h !== html || !box.firstChild) { box._h = html; box.innerHTML = html; open.forEach(function (id) { var e = document.getElementById(id); if (e) e.open = true; }); }   // 内容没变就不重画，免得正要点的按钮被换掉；正在看说明的不给他合上
+    if (box._h !== html || !box.firstChild) { box._h = html; box.innerHTML = html; A.countdown.run(); open.forEach(function (id) { var e = document.getElementById(id); if (e) e.open = true; }); }   // 内容没变就不重画，免得正要点的按钮被换掉；正在看说明的不给他合上
   }
 
   A.bondClaimUI = {

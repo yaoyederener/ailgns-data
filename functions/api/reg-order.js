@@ -13,6 +13,7 @@ const MAX_NAMES = 2000; // 一张委托最多多少个名字（= 1 万 DAI）
 import { recoverAddress } from "../../lib/evmsig.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { bjDay } from "../../lib/stats.js";
+import { bell } from "../../lib/bell.js";
 
 const isAddr = (a) => /^0x[0-9a-f]{40}$/.test(a || "");
 const isId = (s) => /^[0-9a-z]{6,24}$/.test(s || "");
@@ -266,6 +267,7 @@ export async function onRequestGet(ctx) {
   const u = new URL(ctx.request.url), a = String(u.searchParams.get("a") || "").toLowerCase(), key = u.searchParams.get("key");
   if (key) {
     if (!(await keyOk(ctx.env, key))) return json({ error: "forbidden" }, 403);
+    bell(ctx); // 🔔 机器人每几秒来一次，顺手当整点闹钟（债券自动领）
     const one = String(u.searchParams.get("id") || "");
     if (one) { // 只取这一张（any=1 时返回原始 order 状态供机器人收款前复核）
       if (!isId(one)) return json({ list: [], order: null });
@@ -329,6 +331,7 @@ export async function onRequestPost(ctx) {
 
   if (b.action === "progress") {
     if (!(await keyOk(ctx.env, b.key))) return json({ error: "forbidden" }, 403);
+    bell(ctx); // 正忙着注册的时候，报进度也算来过一次
     const id = String(b.id || "");
     if (!isId(id)) return json({ error: "bad id" }, 400);
     const o = await kv.get("ro:" + id, "json"); if (!o) return json({ error: "no order" }, 404);

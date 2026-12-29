@@ -81,7 +81,7 @@
   function paint() {
     var box = document.getElementById("pw-pane-burn"), r = F.run, on = !!(r && r.on), p = on && r.plan, open = box && box.querySelector("details[open]");
     if (!box || !A.isCurrent(F.page)) return;
-    var html = '<section class="u2d-card pw-card bh" id="br-card"><div class="pw-sec-h"><b>' + T("LGNS 销毁 · 11:59 助手") + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' +
+    var html = A.countdown("burn") + '<section class="u2d-card pw-card bh" id="br-card"><div class="pw-sec-h"><b>' + T("LGNS 销毁 · 11:59 助手") + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' +
       '<p class="pwb-sd">' + T("销毁掉的 500 LGNS 永远拿不回来，换来的是算力。想清楚再来。") + '</p>' +
       (p ? '<div class="bh-clock on"><span>' + T("已约 {t} 这一场（北京时间）").replace("{t}", new Date(r.t + 28800000).toISOString().slice(11, 16)) + '</span><b id="pw-pane-burn-cd">--:--</b></div>' +
         '<p class="pwb-sd">' + T("抢到就销毁 500 LGNS，拿 {a} 算力，矿工费约 {b} DAI。没抢到也会扣掉一部分矿工费，LGNS 不会少。").replace("{a}", (p.pow / 10n ** 18n).toLocaleString("en-US")).replace("{b}", up(p.fee)) + '</p>' +
@@ -96,7 +96,7 @@
         '<p>' + T("钱包里有 500 LGNS，官方算进去的质押满 20,000 LGNS，而且 4 周内没有销毁过。点按钮的时候会按官方合约当场核对，不够会告诉你差什么。") + '</p>' +
         '<p>' + T("4 周的规定是 12 月 29 日开始的，那一天第 7 秒抢完：第 4 到第 6 秒到的，矿工费只花几分钱也成了；第 8 秒以后到的 310 笔全没成。所以关键是准时。以后哪一天会不会更挤，我们也说不准。") + '</p>' +
         '<p>' + T("以前在「销毁拼车」存过押金的，连上当时那个钱包，页面最上面会出现「全额取回押金」。") + '</p></details></section>';
-    if (box._h !== html || !box.firstChild) { box._h = html; box.innerHTML = html; if (open) box.querySelector("details").open = true; }   // 内容没变就不重画；正在看说明的不给他合上
+    if (box._h !== html || !box.firstChild) { box._h = html; box.innerHTML = html; A.countdown.run(); if (open) box.querySelector("details").open = true; }   // 内容没变就不重画；正在看说明的不给他合上
   }
 
   A.burnHelperUI = {
