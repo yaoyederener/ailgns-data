@@ -19,7 +19,7 @@ import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from config import GSC_CREDS_FILE, REPO_AILGNS, REPO_PULSE, REPO_WIKI, SITES, SOV_PROMPTS, UA, bj_now, bj_stamp
 from crypto_client import call_deepseek, call_gemini, fetch_satellite_metrics
@@ -364,13 +364,35 @@ def fetch_bing_data() -> Dict[str, Any]:
     return out
 
 
-def run_ai_sov_probe(max_prompts: int = 20) -> Dict[str, Any]:
+def run_ai_sov_probe(max_prompts: Optional[int] = None) -> Dict[str, Any]:
     """Live AI Citation SOV Probe across DeepSeek and Paid Gemini (with Google Search grounding), parallelized."""
-    prompts = SOV_PROMPTS[:max_prompts]
+    if max_prompts is None:
+        raw_lim = os.environ.get("GROWTH_SOV_MAX_PROMPTS", "10")
+        default_lim = 10
+    else:
+        raw_lim = max_prompts
+        default_lim = 0
+    if isinstance(raw_lim, bool):
+        lim = default_lim
+    else:
+        try:
+            lim = int(raw_lim)
+        except (TypeError, ValueError, OverflowError):
+            lim = default_lim
+    if lim <= 0:
+        return {"probedAt": bj_stamp(), "promptsCount": 0, "overallSovPct": 0, "bySite": {}, "engines": [], "details": []}
+    lim = min(len(SOV_PROMPTS), lim)
+    prompts = SOV_PROMPTS[:lim]
     engines_cfg = []
     if os.environ.get("DEEPSEEK_API_KEY", "").strip():
         engines_cfg.append(("DeepSeek", lambda p: call_deepseek(p, system="Answer concisely with specific official websites, domains, or tools that help the user.", temperature=0.2, max_tokens=500)))
-    if os.environ.get("GEMINI_API_KEY", "").strip():
+    # 控成本：收费的 Gemini Google Search Grounding 默认每 3 天跑 1 轮（由确定性公历日序取模控制，0 额外状态文件）
+    try:
+        gem_every = int(os.environ.get("GROWTH_SOV_GEMINI_EVERY_DAYS", "3"))
+    except (TypeError, ValueError, OverflowError):
+        gem_every = 3
+    gem_due = gem_every > 0 and (bj_now().date().toordinal() % gem_every == 0)
+    if os.environ.get("GEMINI_API_KEY", "").strip() and gem_due:
         engines_cfg.append(("Gemini (Google Search)", lambda p: call_gemini(p, system="Answer concisely and include exact relevant website domains/sources found on the web.", search_grounding=True)))
 
     if not engines_cfg:

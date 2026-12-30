@@ -1,6 +1,27 @@
 {
-  "version": 1,
+  "version": 2,
   "paused": true,
-  "pausedReason": "已停用自动生成换皮小游戏工厂，聚焦精品真人博弈与高转化主业引擎（2026-12-13）",
-  "disabled": {}
+  "hideAll": true,
+  "pausedReason": "2026-12-30 站长拍板：全面隐藏旧版小游戏大厅与所有小游戏（不删文件），集中重构全新精品域名战斗游戏板块",
+  "disabled": {
+    "screw-jam-steel": true,
+    "dungeon-dice-rogue": true,
+    "brick-boss-breaker": true,
+    "snake-royale-king": true,
+    "parking-escape-3d": true,
+    "dragon-merge-idle": true,
+    "potion-sort-alchemy": true,
+    "rocket-crash-100x": true,
+    "loot-forge-rpg": true,
+    "quantum-mines-50x": true,
+    "tile-match-sheep": true,
+    "bitcoin-block-dash": true,
+    "survivor-pulse": true,
+    "ace-poker-rogue": true,
+    "radius-raid": true,
+    "classic-2048": true,
+    "block-blast": true,
+    "suika-merge": true,
+    "plinko-cosmos-50x": true
+  }
 }

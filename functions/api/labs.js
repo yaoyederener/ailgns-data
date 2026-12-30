@@ -2,24 +2,26 @@
 //   GET  ?key=… (或 x-key)                    → { updated, items: [...], marks: { id: { approved, at, note } } }
 //   POST { key, id, approved?: bool, note? }  → 保存站长验收状态 / 备注（KV labs:marks）
 import { LABS } from "../../lib/labs.js";
+import { adminKeyOk, readAdminKey, safeJsonBody } from "../../lib/sec.js";
 
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
-const keyOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
+const keyOk = (env, k) => adminKeyOk(env, k);
 
 export async function onRequestGet(ctx) {
   const env = ctx.env, kv = env.TEAM_KV;
-  const u = new URL(ctx.request.url);
-  const key = ctx.request.headers.get("x-key") || u.searchParams.get("key") || "";
-  if (!keyOk(env, key)) return json({ error: "口令不对" }, 403);
+  const key = readAdminKey(ctx.request);
+  if (!(await keyOk(env, key))) return json({ error: "口令不对" }, 403);
   const marks = (kv && (await kv.get("labs:marks", "json"))) || {};
   return json({ updated: LABS.updated, items: LABS.items, marks });
 }
 
 export async function onRequestPost(ctx) {
   const env = ctx.env, kv = env.TEAM_KV;
-  let b = {}; try { b = await ctx.request.json(); } catch (e) {}
-  const key = ctx.request.headers.get("x-key") || b.key || "";
-  if (!keyOk(env, key)) return json({ error: "口令不对" }, 403);
+  const parsed = await safeJsonBody(ctx.request, 32768);
+  if (!parsed.ok) return json({ error: "格式不对" }, 400);
+  const b = parsed.body;
+  const key = readAdminKey(ctx.request, b);
+  if (!(await keyOk(env, key))) return json({ error: "口令不对" }, 403);
   if (!kv) return json({ error: "no kv" }, 503);
   const id = String(b.id || "");
   if (!LABS.items.some((x) => x.id === id)) return json({ error: "没有这一项" }, 404);

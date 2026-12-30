@@ -1299,7 +1299,7 @@ def produce_meeting(meeting: dict, langs: list, keys: dict, sample_sec: int = 0,
         "meeting_title": meeting["title"],
         "date": meeting.get("date", ""),
         "sample_sec": sample_sec,
-        "produced_at": datetime.datetime.now().isoformat(),
+        "produced_at": datetime.datetime.now().astimezone().isoformat(),
         "outputs": results,
     }
     manifest_p = out_dir / "manifest.json"
@@ -1315,7 +1315,7 @@ def produce_meeting(meeting: dict, langs: list, keys: dict, sample_sec: int = 0,
         st.setdefault("history", {})[mid] = {
             "title": meeting["title"],
             "date": meeting.get("date", ""),
-            "done_at": datetime.datetime.now().isoformat(),
+            "done_at": datetime.datetime.now().astimezone().isoformat(),
             "videos": {lg: results[lg]["youtube"]["url"] for lg in langs},
         }
         if st.get("in_progress_id") == mid:
@@ -1468,24 +1468,126 @@ def send_tg_report(keys: dict, manifest: dict, total_pool: int, done_count: int,
             log(f"  ⚠️ TG 战报发送跳过 ({cid}): {e}")
 
 
-def pick_next_meeting_for_daemon(meetings: list, st: dict, min_sec: int = 1800) -> dict | None:
-    """智能双队列选片：1) 优先续跑未传完的在途会议；2) 优先最新日期新更会议；3) 自动倒序消化全部历史存货"""
+BJ_TZ = datetime.timezone(datetime.timedelta(hours=8))
+
+
+def bj_today_str(now_utc: datetime.datetime | None = None) -> str:
+    dt = now_utc or datetime.datetime.now(datetime.timezone.utc)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=datetime.timezone.utc)
+    return dt.astimezone(BJ_TZ).strftime("%Y-%m-%d")
+
+
+def iso_to_bj_day(iso_str: str) -> str:
+    s = str(iso_str or "").strip()
+    if not s:
+        return ""
+    try:
+        dt = datetime.datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            local_tz = datetime.datetime.now().astimezone().tzinfo
+            dt = dt.replace(tzinfo=local_tz)
+        return dt.astimezone(BJ_TZ).strftime("%Y-%m-%d")
+    except Exception:
+        m = re.match(r"^(\d{4}-\d{2}-\d{2})", s)
+        return m.group(1) if m else ""
+
+
+def count_done_on_bj_day(st: dict, bj_day: str) -> int:
+    """统计指定北京时间自然日已完成的独立场次数（按 history.done_at 折算为 UTC+8 日期）"""
+    if not bj_day:
+        return 0
+    hist = st.get("history") or {}
+    seen = set()
+    for mid, info in hist.items():
+        if not isinstance(info, dict):
+            continue
+        if iso_to_bj_day(info.get("done_at", "")) == bj_day:
+            seen.add(str(mid))
+    return len(seen)
+
+
+def is_meeting_date_allowed(
+    meeting_date: str,
+    only_since: str = "",
+    max_age_days: int = 0,
+    today_bj: str = "",
+) -> bool:
+    """判断会议日期是否落在允许的新会议窗口内（防止补跑历史老会议消耗 API 费用）"""
+    since_clean = str(only_since or "").strip()
+    max_age = int(max_age_days or 0)
+    if not since_clean and max_age <= 0:
+        return True
+    d_str = str(meeting_date or "").strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", d_str):
+        return False
+    try:
+        d_obj = datetime.date.fromisoformat(d_str)
+    except ValueError:
+        return False
+    if since_clean:
+        try:
+            since_obj = datetime.date.fromisoformat(since_clean)
+        except ValueError:
+            raise ValueError(f"--only-since 日期格式无效（应为 YYYY-MM-DD）: {since_clean}")
+        if d_obj < since_obj:
+            return False
+    if max_age > 0:
+        ref_day = datetime.date.fromisoformat(today_bj or bj_today_str())
+        cutoff = ref_day - datetime.timedelta(days=max_age)
+        if d_obj < cutoff:
+            return False
+    return True
+
+
+def pick_next_meeting_for_daemon(
+    meetings: list,
+    st: dict,
+    min_sec: int = 1800,
+    only_since: str = "",
+    max_age_days: int = 0,
+    max_per_day: int = 0,
+    today_bj: str = "",
+) -> dict | None:
+    """智能控速选片：
+    1) 若开启每日限额（max_per_day > 0）且今日北京时间已达上限，直接返回 None 休眠控费；
+    2) 优先续跑仍在允许日期窗口内的未传完断点任务（超窗旧断点自动清理）；
+    3) 仅在允许日期窗口（only_since / max_age_days）内按最新日期 + 重磅场次优先选片，绝不无休补跑历史存货。
+    """
+    day_bj = today_bj or bj_today_str()
+    if max_per_day and int(max_per_day) > 0:
+        done_today = count_done_on_bj_day(st, day_bj)
+        if done_today >= int(max_per_day):
+            return None
+
     done_set = set(st.get("done_ids") or [])
     skip_set = set(st.get("skip_ids") or [])
     by_id = {m.get("id"): m for m in meetings}
 
     in_prog = st.get("in_progress_id") or ""
     if in_prog and in_prog not in done_set and in_prog in by_id:
-        log(f"  ♻️ 检测到未传完断点任务，优先续跑: {in_prog}")
-        return by_id[in_prog]
+        m_prog = by_id[in_prog]
+        if is_meeting_date_allowed(m_prog.get("date", ""), only_since=only_since, max_age_days=max_age_days, today_bj=day_bj):
+            log(f"  ♻️ 检测到未传完断点任务，优先续跑: {in_prog}")
+            return m_prog
+        log(f"  🧹 断点任务 {in_prog}（{m_prog.get('date','')}）超出新会议控速窗口，已清除断点不再补跑")
+        st["in_progress_id"] = ""
+        save_state(st)
 
-    # 按日期降序 + ID 降序排列：网站一有最新期立刻排第 1，平时一路把全部历史存货由新到旧自动做完！
+    # 按日期降序 + 场次权重降序（高能晚会 > 高能午/早会 > 共识早会）+ ID 降序排列
     def sort_key(m):
         mid = str(m.get("id") or "")
         num = int(re.sub(r"[^0-9]", "", mid) or "0")
-        return (str(m.get("date") or ""), num)
+        title = str(m.get("title") or "")
+        prio = 3 if "晚会" in title else (2 if ("高能午会" in title or "高能早会" in title) else (1 if "共识早会" in title else 0))
+        return (str(m.get("date") or ""), prio, num)
 
-    cands = [m for m in meetings if m.get("id") not in done_set and m.get("id") not in skip_set]
+    cands = [
+        m for m in meetings
+        if m.get("id") not in done_set
+        and m.get("id") not in skip_set
+        and is_meeting_date_allowed(m.get("date", ""), only_since=only_since, max_age_days=max_age_days, today_bj=day_bj)
+    ]
     cands.sort(key=sort_key, reverse=True)
     for m in cands[:20]:
         try:
@@ -1504,18 +1606,48 @@ def pick_next_meeting_for_daemon(meetings: list, st: dict, min_sec: int = 1800) 
 
 def run_daemon(langs: list, keys: dict, min_sec: int, privacy: str,
                token_file: str = None, secret_file: str = None,
-               retain_days: float = 3.0, poll_sec: int = 1800) -> None:
-    """24×7 无人值守守护模式：网站更新一期立刻跟进一期 + 空闲自动消化全部历史存货 + 三天自动定期清理旧视频防占盘"""
-    log(f"🛡️ 启动 24×7 四语高质量长视频自动工厂（新更优先 + 历史存货自动追更 | 语种={','.join(langs)} | 可见性={privacy} | 成品保留={retain_days:g}天自动清理）")
+               retain_days: float = 3.0, poll_sec: int = 1800,
+               only_since: str = "", max_age_days: int = 0, max_per_day: int = 0) -> None:
+    """24×7 无人值守守护模式：支持仅跟进每日新会议 + 每日场次上限控费 + 三天自动定期清理旧视频防占盘"""
+    if only_since:
+        datetime.date.fromisoformat(only_since)
+    mode_parts = []
+    if only_since:
+        mode_parts.append(f"仅新会议>={only_since}")
+    if max_age_days > 0:
+        mode_parts.append(f"滚动窗口{max_age_days}天")
+    if max_per_day > 0:
+        mode_parts.append(f"每日上限{max_per_day}场(北京时间)")
+    mode_desc = " · ".join(mode_parts) if mode_parts else "新更优先 + 历史存货自动追更"
+    log(f"🛡️ 启动 24×7 四语高质量长视频自动工厂（{mode_desc} | 语种={','.join(langs)} | 可见性={privacy} | 成品保留={retain_days:g}天自动清理）")
     while True:
         try:
             # 每轮先执行三天一删定期磁盘清理
             cleanup_expired_videos(retain_days=retain_days)
             meetings = fetch_audio_meetings()
             st = load_state()
-            target = pick_next_meeting_for_daemon(meetings, st, min_sec=min_sec)
+            day_bj = bj_today_str()
+            if max_per_day > 0:
+                done_today = count_done_on_bj_day(st, day_bj)
+                if done_today >= max_per_day:
+                    log(f"😴 今日（北京时间 {day_bj}）已完成 {done_today}/{max_per_day} 场新会议，已达每日控费上限，休眠 {poll_sec}s 等待明日新会议...")
+                    time.sleep(poll_sec)
+                    continue
+
+            target = pick_next_meeting_for_daemon(
+                meetings,
+                st,
+                min_sec=min_sec,
+                only_since=only_since,
+                max_age_days=max_age_days,
+                max_per_day=max_per_day,
+                today_bj=day_bj,
+            )
             if not target:
-                log(f"😴 全部 {len(meetings)} 条长音频存货已同步追平！休眠 {poll_sec}s 等待网站新更...")
+                if only_since or max_age_days > 0:
+                    log(f"😴 当前新会议窗口内暂无待制作音频（已忽略历史旧存货），休眠 {poll_sec}s 等待网站更新新会议...")
+                else:
+                    log(f"😴 全部 {len(meetings)} 条长音频存货已同步追平！休眠 {poll_sec}s 等待网站新更...")
                 time.sleep(poll_sec)
                 continue
 
@@ -1544,14 +1676,20 @@ def run_daemon(langs: list, keys: dict, min_sec: int, privacy: str,
             send_tg_report(keys, manifest, len(meetings), len(st2.get("done_ids") or []), social_res=social_res)
             cleanup_intermediate_now(mid)
             cleanup_expired_videos(retain_days=retain_days)
-            # 每完成 1 场四语（=4 条视频，约占 YouTube 单日 8,600/10,000 配额），短暂休息 120s 后检查下一场或等配额重置
-            log("⏸️ 本场四语全部发布完成，休息 120 秒后检查下一场任务...")
-            time.sleep(120)
+            if max_per_day > 0 and count_done_on_bj_day(st2, bj_today_str()) >= max_per_day:
+                log(f"✅ 本场四语全部发布完成（已达今日 {max_per_day} 场控费上限），休眠 {poll_sec}s 等待明日新会议...")
+                time.sleep(poll_sec)
+            else:
+                log("⏸️ 本场四语全部发布完成，休息 120 秒后检查下一场任务...")
+                time.sleep(120)
         except Exception as e:
             err_s = str(e)
             if "quotaExceeded" in err_s or "uploadLimitExceeded" in err_s:
                 log("⏳ YouTube 今日官方 API 上传配额已用满（已安全保留当前成品与进度，绝不重做），休眠 30 分钟等待配额重置后秒续上传...")
                 time.sleep(1800)
+            elif "429" in err_s or "RESOURCE_EXHAUSTED" in err_s or "exceeded your current quota" in err_s.lower():
+                log("⏳ Gemini API 触发 429 配额限流（已安全缓存已完成音频段，绝不重做），退避休眠 60 分钟后再续跑...")
+                time.sleep(3600)
             elif "invalid_grant" in err_s or "401" in err_s:
                 log(f"🚨 YouTube OAuth 认证异常，休眠 1 小时等待恢复: {err_s[:260]}")
                 time.sleep(3600)
@@ -1565,7 +1703,10 @@ def main():
     ap.add_argument("--list", action="store_true", help="列出最新可制作的 1–2 小时社区会议音频")
     ap.add_argument("--meeting", default="", help="指定会议 ID（如 a-648）")
     ap.add_argument("--daily", action="store_true", help="单次模式：自动挑选最新 1 场未做的 1–2 小时重磅会议")
-    ap.add_argument("--daemon", action="store_true", help="24×7 守护模式：新更优先 + 自动消化全部历史存货 + 三天定期自动清理")
+    ap.add_argument("--daemon", action="store_true", help="24×7 守护模式：支持新会议控速限额 + 三天定期自动清理")
+    ap.add_argument("--only-since", default="", help="仅制作指定日期（YYYY-MM-DD）及之后的新会议，不再补跑历史老存货")
+    ap.add_argument("--max-age-days", type=int, default=0, help="滚动窗口天数（如 2 表示仅处理最近 2 天内的新会议，0=不限）")
+    ap.add_argument("--max-per-day", type=int, default=0, help="按北京时间每日最多完成的场次数（如 1 表示每天限做 1 场控费，0=不限）")
     ap.add_argument("--cleanup-now", action="store_true", help="立即执行一次超期视频磁盘清理并退出")
     ap.add_argument("--retain-days", type=float, default=3.0, help="已发布成品视频保留天数，超期自动删除（默认 3 天）")
     ap.add_argument("--langs", default="zh,en,ko,hi", help="输出语种（默认 zh,en,ko,hi）")
@@ -1596,6 +1737,9 @@ def main():
             token_file=args.token_file or None,
             secret_file=args.secret_file or None,
             retain_days=args.retain_days,
+            only_since=args.only_since,
+            max_age_days=args.max_age_days,
+            max_per_day=args.max_per_day,
         )
         return
 

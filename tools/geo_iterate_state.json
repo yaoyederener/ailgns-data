@@ -1,998 +1,7 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-22T22:09:42Z",
+  "updated_utc": "2026-12-29T23:47:02Z",
   "runs": [
-    {
-      "at": "2026-12-10T23:04:29Z",
-      "score": null,
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-10T21:00:29Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "skipped",
-        "reason": "topic generation failed (non-blocking)",
-        "detail": "_once(state_dir, dry_run=False, skip_git=args.no_push)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/ailgns-data/ailgns-data/tools/geo-factory/factory.py\", line 399, in run_once\n    new_topic = writer.generate_topic(candidate, today)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/ailgns-data/ailgns-data/tools/geo-factory/writer.py\", line 278, in generate_topic\n    raise RuntimeError(f\"Failed to generate valid GEO topic `{candidate['slug']}`: {last_err}\")\nRuntimeError: Failed to generate valid GEO topic `origindefi-awakehelix-qa-20261210`: attempt 3 error: Expecting ',' delimiter: line 164 column 6 (char 11904)"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-10T23:04:39Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-10T23:04:39Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-10T21:00:29Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-11T10:57:22Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-11T10:57:22Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-10T23:04:39Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-11T23:43:27Z",
-      "score": null,
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-11T10:57:22Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "ok",
-        "detail": "k_guides.py against 127.0.0.1:37743 ...\n[geo-factory 2026-12-12 07:43:27 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-12\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-11T23:43:10Z\",\n    \"updated_date\": \"2026-12-11\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 21408778,\n    \"otc_saved_dai\": 1675780.92,\n    \"otc_trades\": 7809,\n    \"otc_volume_dai\": 6091772.0,\n    \"active_arcade_games\": 21\n  }\n}"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-11T23:43:41Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-11T23:43:41Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-11T10:57:22Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-12T19:51:26Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-12T19:51:26Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-11T23:43:41Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-12T22:27:37Z",
-      "score": null,
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-12T19:51:26Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "ok",
-        "detail": "k_guides.py against 127.0.0.1:43491 ...\n[geo-factory 2026-12-13 06:27:37 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-13\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-12T22:27:20Z\",\n    \"updated_date\": \"2026-12-12\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 21489189,\n    \"otc_saved_dai\": 1693762.54,\n    \"otc_trades\": 8011,\n    \"otc_volume_dai\": 6158227.0,\n    \"active_arcade_games\": 23\n  }\n}"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-12T22:27:51Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-12T22:27:51Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-12T19:51:26Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-13T08:44:08Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-13T08:44:08Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-12T22:27:51Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-13T21:54:56Z",
-      "score": null,
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-13T08:44:08Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "ok",
-        "detail": "k_guides.py against 127.0.0.1:34937 ...\n[geo-factory 2026-12-14 05:54:56 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-14\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-13T21:54:43Z\",\n    \"updated_date\": \"2026-12-13\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 21572241,\n    \"otc_saved_dai\": 1722518.35,\n    \"otc_trades\": 8146,\n    \"otc_volume_dai\": 6252792.0,\n    \"active_arcade_games\": 18\n  }\n}"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-13T21:55:09Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-13T21:55:09Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-13T08:44:08Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-14T01:07:18Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-14T01:07:18Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-13T21:55:09Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-14T15:49:47Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-14T15:49:47Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-14T01:07:18Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-15T02:07:24Z",
-      "score": null,
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-14T15:49:47Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "ok",
-        "detail": "k_guides.py against 127.0.0.1:43021 ...\n[geo-factory 2026-12-15 10:07:24 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-15\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-15T02:07:09Z\",\n    \"updated_date\": \"2026-12-15\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 21673764,\n    \"otc_saved_dai\": 1745498.58,\n    \"otc_trades\": 8334,\n    \"otc_volume_dai\": 6342138.0,\n    \"active_arcade_games\": 18\n  }\n}"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-15T02:07:38Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-15T02:07:38Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-14T15:49:47Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-15T12:48:58Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-15T12:48:58Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-15T02:07:38Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-16T02:29:03Z",
-      "score": null,
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-15T12:48:58Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "ok",
-        "detail": "ck_guides.py against 127.0.0.1:43607 ...\n[geo-factory 2026-12-16 10:29:03 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-16\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-16T02:28:49Z\",\n    \"updated_date\": \"2026-12-16\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 21761438,\n    \"otc_saved_dai\": 1771358.9,\n    \"otc_trades\": 8496,\n    \"otc_volume_dai\": 6431177.0,\n    \"active_arcade_games\": 18\n  }\n}"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-16T02:29:15Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-16T02:29:15Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-15T12:48:58Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-16T06:39:43Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-16T06:39:43Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-16T02:29:15Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-16T17:24:06Z",
-      "score": null,
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-16T06:39:43Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "ok",
-        "detail": "k_guides.py against 127.0.0.1:41161 ...\n[geo-factory 2026-12-17 01:24:06 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-17\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-16T17:23:52Z\",\n    \"updated_date\": \"2026-12-16\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 21815128,\n    \"otc_saved_dai\": 1796028.83,\n    \"otc_trades\": 8665,\n    \"otc_volume_dai\": 6520418.0,\n    \"active_arcade_games\": 18\n  }\n}"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-16T17:24:18Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-16T17:24:18Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-16T06:39:43Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-16T18:06:14Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-16T18:06:14Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-16T17:24:18Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-17T00:19:26Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T00:19:26Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-16T18:06:14Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-17T06:08:04Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T06:08:04Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T00:19:26Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-17T13:24:52Z",
-      "score": null,
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T06:08:04Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "ok",
-        "detail": "k_guides.py against 127.0.0.1:45519 ...\n[geo-factory 2026-12-17 21:24:52 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-17\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-17T13:24:38Z\",\n    \"updated_date\": \"2026-12-17\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 21887159,\n    \"otc_saved_dai\": 1834045.37,\n    \"otc_trades\": 8936,\n    \"otc_volume_dai\": 6651512.0,\n    \"active_arcade_games\": 18\n  }\n}"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-17T13:25:04Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T13:25:04Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T06:08:04Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-17T14:28:46Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T14:28:46Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T13:25:04Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-17T19:48:24Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T19:48:24Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T14:28:46Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-17T23:41:23Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T23:41:23Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T19:48:24Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-18T05:37:43Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-18T05:37:43Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-17T23:41:23Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-18T12:59:00Z",
-      "score": null,
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-18T05:37:43Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "ok",
-        "detail": "k_guides.py against 127.0.0.1:43327 ...\n[geo-factory 2026-12-18 20:59:00 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-18\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-18T12:58:46Z\",\n    \"updated_date\": \"2026-12-18\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 21971980,\n    \"otc_saved_dai\": 1853886.65,\n    \"otc_trades\": 9210,\n    \"otc_volume_dai\": 6788794.0,\n    \"active_arcade_games\": 18\n  }\n}"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-18T12:59:13Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-18T12:59:13Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-18T05:37:43Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-18T14:00:55Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-18T14:00:55Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-18T12:59:13Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-18T19:00:54Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-18T19:00:54Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-18T14:00:55Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-18T22:53:35Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-18T22:53:35Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-18T19:00:54Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-19T02:19:32Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-19T02:19:32Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-18T22:53:35Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-19T08:06:57Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-19T08:06:56Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-19T02:19:32Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-19T12:28:55Z",
-      "score": null,
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-19T08:06:56Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "ok",
-        "detail": "k_guides.py against 127.0.0.1:41773 ...\n[geo-factory 2026-12-19 20:28:55 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-19\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-19T12:28:39Z\",\n    \"updated_date\": \"2026-12-19\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 22056549,\n    \"otc_saved_dai\": 1875659.04,\n    \"otc_trades\": 9393,\n    \"otc_volume_dai\": 6873437.0,\n    \"active_arcade_games\": 18\n  }\n}"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-19T12:29:09Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-19T12:29:09Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-19T08:06:56Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
-    {
-      "at": "2026-12-19T14:20:05Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-19T14:20:05Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-19T12:29:09Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
     {
       "at": "2026-12-19T18:36:05Z",
       "score": {
@@ -1487,6 +496,1011 @@
         "ok": true,
         "warnings": 0,
         "checked_at": "2026-12-22T16:57:59Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-23T02:35:17Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-23T02:35:17Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-22T22:09:42Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-23T10:26:11Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-23T10:26:11Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-23T02:35:17Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-23T14:00:26Z",
+      "score": null,
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-23T10:26:11Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "ok",
+        "detail": "_guides.py against 127.0.0.1:40267 ...\n[geo-factory 2026-12-23 22:00:26 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-23\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-23T14:00:01Z\",\n    \"updated_date\": \"2026-12-23\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 22407517,\n    \"otc_saved_dai\": 2022941.95,\n    \"otc_trades\": 10447,\n    \"otc_volume_dai\": 7419644.0,\n    \"active_arcade_games\": 18\n  }\n}"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-23T14:00:50Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-23T14:00:50Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-23T10:26:11Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-23T17:57:52Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-23T17:57:52Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-23T14:00:50Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-23T23:13:49Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-23T23:13:49Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-23T17:57:52Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-24T03:27:46Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-24T03:27:45Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-23T23:13:49Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-24T11:41:38Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-24T11:41:38Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-24T03:27:45Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-24T14:03:54Z",
+      "score": null,
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-24T11:41:38Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "ok",
+        "detail": "ides.py against 127.0.0.1:33995 ...\n[geo-factory 2026-12-24 22:03:54 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-24\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-24T14:03:36Z\",\n    \"updated_date\": \"2026-12-24\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 22494103,\n    \"otc_saved_dai\": 2057166.84,\n    \"otc_trades\": 10774,\n    \"otc_volume_dai\": 1008641519.0,\n    \"active_arcade_games\": 18\n  }\n}"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-24T14:04:11Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-24T14:04:11Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-24T11:41:38Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-24T18:56:42Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-24T18:56:42Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-24T14:04:11Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-24T23:35:44Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-24T23:35:44Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-24T18:56:42Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-25T06:25:56Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-25T06:25:56Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-24T23:35:44Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-25T14:00:29Z",
+      "score": null,
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-25T06:25:56Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "ok",
+        "detail": "ides.py against 127.0.0.1:42569 ...\n[geo-factory 2026-12-25 22:00:29 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-25\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-25T14:00:10Z\",\n    \"updated_date\": \"2026-12-25\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 22580269,\n    \"otc_saved_dai\": 2099762.63,\n    \"otc_trades\": 11197,\n    \"otc_volume_dai\": 1008798524.0,\n    \"active_arcade_games\": 18\n  }\n}"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-25T14:00:47Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-25T14:00:47Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-25T06:25:56Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-25T14:53:29Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-25T14:53:29Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-25T14:00:47Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-25T20:39:01Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-25T20:39:01Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-25T14:53:29Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-26T01:20:17Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T01:20:17Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-25T20:39:01Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-26T07:24:23Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T07:24:23Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T01:20:17Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-26T13:25:02Z",
+      "score": null,
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T07:24:23Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "ok",
+        "detail": "uides.py against 127.0.0.1:37027 ...\n[geo-factory 2026-12-26 21:25:02 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-26\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-26T13:24:45Z\",\n    \"updated_date\": \"2026-12-26\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 22664512,\n    \"otc_saved_dai\": 2129612.9,\n    \"otc_trades\": 11491,\n    \"otc_volume_dai\": 1008908329.0,\n    \"active_arcade_games\": 18\n  }\n}"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-26T13:25:17Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T13:25:17Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T07:24:23Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-26T14:58:46Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T14:58:46Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T13:25:17Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-26T19:28:44Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T19:28:44Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T14:58:46Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-26T23:46:00Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T23:46:00Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T19:28:44Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-27T05:59:41Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-27T05:59:41Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-26T23:46:00Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-27T13:36:09Z",
+      "score": null,
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-27T05:59:41Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "ok",
+        "detail": "ides.py against 127.0.0.1:35227 ...\n[geo-factory 2026-12-27 21:36:09 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-27\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-27T13:35:53Z\",\n    \"updated_date\": \"2026-12-27\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 22751543,\n    \"otc_saved_dai\": 2166471.86,\n    \"otc_trades\": 11796,\n    \"otc_volume_dai\": 1009033981.0,\n    \"active_arcade_games\": 18\n  }\n}"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-27T13:36:25Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-27T13:36:25Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-27T05:59:41Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-27T14:41:21Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-27T14:41:20Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-27T13:36:25Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-27T19:53:00Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-27T19:53:00Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-27T14:41:20Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-28T00:00:53Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-28T00:00:53Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-27T19:53:00Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-28T06:56:50Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-28T06:56:50Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-28T00:00:53Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-28T16:55:57Z",
+      "score": null,
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-28T06:56:50Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "ok",
+        "detail": "ides.py against 127.0.0.1:35385 ...\n[geo-factory 2026-12-29 00:55:57 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-29\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-28T16:55:35Z\",\n    \"updated_date\": \"2026-12-28\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 22849890,\n    \"otc_saved_dai\": 2209471.72,\n    \"otc_trades\": 12074,\n    \"otc_volume_dai\": 1009179656.0,\n    \"active_arcade_games\": 18\n  }\n}"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-28T16:56:16Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-28T16:56:16Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-28T06:56:50Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-28T17:56:40Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-28T17:56:40Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-28T16:56:16Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-29T01:59:46Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T01:59:46Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-28T17:56:40Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-29T09:44:39Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T09:44:39Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T01:59:46Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-29T15:13:20Z",
+      "score": null,
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T09:44:39Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "ok",
+        "detail": "ides.py against 127.0.0.1:35037 ...\n[geo-factory 2026-12-29 23:13:20 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=stats-refresh)!\n{\n  \"status\": \"local_stats_built\",\n  \"date\": \"2026-12-29\",\n  \"telemetry\": {\n    \"updated_utc\": \"2026-12-29T15:12:54Z\",\n    \"updated_date\": \"2026-12-29\",\n    \"anubis_chain_id\": 6714,\n    \"anubis_block\": 22930104,\n    \"otc_saved_dai\": 2248303.72,\n    \"otc_trades\": 12317,\n    \"otc_volume_dai\": 1009327187.0,\n    \"active_arcade_games\": 18\n  }\n}"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-29T15:13:42Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T15:13:42Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T09:44:39Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-29T18:09:39Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T18:09:39Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T15:13:42Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-29T23:47:02Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T23:47:02Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-29T18:09:39Z"
       },
       "regression": false,
       "topic": {

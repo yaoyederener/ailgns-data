@@ -308,6 +308,7 @@ def run_browser_check(base_url):
             a.setAttribute('data-reload', '');
             a.id = '__test_reload_btn';
             a.textContent = 'test-reload';
+            a.style.cssText = 'position:fixed;top:50%;left:50%;z-index:2147483647;padding:6px 10px;background:#fff;color:#000';
             document.body.appendChild(a);
         }""")
         with page.expect_navigation(timeout=10000):

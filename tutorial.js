@@ -408,7 +408,7 @@
             '</div>' +
             '<div class="vdm-cinfo"><b data-nobrand="1">' + esc(it.title) + '</b>' +
             (it.date || it.views ? '<small>' + (it.date ? esc(it.date) : '') + (it.date && it.views ? ' · ' : '') + (it.views ? '👁 ' + Number(it.views).toLocaleString("en-US") : '') + '</small>' : '') +
-            '</div></button>' + shareBtnHtml(it, "vdm-cshare") + '</div>';
+            '</div></button>' + '<div class="vdm-cfoot">' + shareBtnHtml(it, "vdm-cshare") + '</div></div>';
         }).join("") + '</div>';
       }
 
@@ -512,7 +512,7 @@
                   '<span class="vdg-num">' + n + '</span>' +
                   '<span class="vdg-ttl" data-nobrand="1">' + esc(x.title) + '</span>' +
                   '<span class="vdg-act">' + (isOpen ? '收起 ▴' : '▶ 播放') + '</span>' +
-                '</button>' + tutShareBtnHtml(x, "vdg-rshare") + '</div>' +
+                '</button>' + tutShareBtnHtml(x, "vdg-rshare") + '</div>' + '<div class="vdg-rsharebar">' + tutShareBtnHtml(x, "vdg-rshare vdg-rshare2") + '</div>' +
                 (isOpen ? '<div class="vdg-playbox"><div class="vdg-vbox" id="' + bid + '"><video controls autoplay playsinline preload="metadata" ' + vidAttrs(x.id) + '></video>' + FULL_X + '</div><div class="vdg-fsrow">' + tutShareBtnHtml(x, "vdg-pshare") + fullBtn(bid) + '</div></div>' : '') +
               '</div>';
             }).join("") + "</div>";

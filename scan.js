@@ -332,8 +332,10 @@
   KNOWN["0xdcc5354175d60ffc8364e71e792fcd66366f00fe"] = "OTC 自动撮合合约";
   KNOWN["0xf09b0cd8bd6ed6fa528284f53fc8e9df753b62de"] = "🏆 OTC 商户奖金池"; // 站长 2026-11-15：手续费周榜的奖金钱包，账本里统一叫这个名字
   KNOWN["0x6ec474047a6c12d0cab53855a990c1c8b3996c20"] = "OTC 批量扫单合约";
-  KNOWN["0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e"] = "域名批量扫单路由";
+  KNOWN["0x3ec3bc5683e3a3092264f543c98184832e015501"] = "域名批量扫单路由 V2";
+  KNOWN["0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e"] = "域名批量扫单路由（V1）";
   KNOWN["0x91221a0d32457e0e4b86966f9e35994b0a520a03"] = "域名一键批量销毁合约";
+  KNOWN["0x1352fdb8b810fb6945da0cd1daddb1ebbab159e5"] = "域名一键批量转移合约";
   KNOWN["0xb6a7a3be9a17ad241665ab9bddbd9a573d488818"] = "LGNS OTC";
   KNOWN["0x4e730be6d46be71223ded5a32dc45799f6d4bc15"] = "AiLGNS OTC";
   KNOWN["0x2b0ab121d60f823fffc4cef75af26055df388e2b"] = "gLGNS OTC";
@@ -343,7 +345,8 @@
   KNOWN["0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c"] = "像素墙 / 游戏";
   KNOWN[NAMES.ailgns] = ".ailgns 域名合约";
   KNOWN[NAMES.lgns] = ".lgns 域名合约";
-  KNOWN["0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e"] = ".ailgns 域名市场";
+  KNOWN["0x1d33577bcb069682968b080b235841daf58d7556"] = ".ailgns 域名市场 V2";
+  KNOWN["0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e"] = ".ailgns 域名市场（V1）";
   KNOWN["0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d"] = ".lgns 域名市场";
 
   /* OFFICIAL-BEGIN 官方合约名单（站长 2026-11-25：账本里把官方合约标出名字）。取自两个官方站自己的前端代码：
@@ -456,9 +459,9 @@
   Object.keys(OFFICIAL).forEach(function (x) { if (!KNOWN[x]) KNOWN[x] = "🏛 官方 · " + OFFICIAL[x]; });
   A.OFFICIAL = OFFICIAL;
   // 本站自己部署的合约（lib/addresses.js 里 k: "contract" 的那些）：授权清单里高亮「本站合约 · 安全」。新部署合约要同步
-  var OURS = {}; "bf962402ffeb49e695d22b53bfea421b94594931 0188cb88025571652853c847f6db7bddf4abba54 01b1d8f184f9dff6337c5e8f8ec91f14e68203f2 531cb6e05654082757a7a32a7822ff2c6f9f57b2 5449ad74dd30360ee2f77e0a82a69053e3c48993 5de6907df4af1e21fbae8b0031139c73c77227c1 00e674bb1559557966a6c2244c36d12a63218a5f 0fddaa1a312699b2ae43e2b43d8f7595087e21d0 242ab392571d325d814a48892ac16115a6d285dc 2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d 2b0ab121d60f823fffc4cef75af26055df388e2b 4060f38d3e837843b69014d9f85ecfb3e29fa2db 431c87b1ec15cb955c60262bd4d2ce798281e501 439cb33e9c5d7a26dd1fa503efe6fd3033ac173b 477abc5b8f2de7bf50e0728a44707ca0c670a982 4e730be6d46be71223ded5a32dc45799f6d4bc15 6ec474047a6c12d0cab53855a990c1c8b3996c20 7bf0cf0e4fcdaef1d3173843a16e4b5d2347784e 7f2bcee23a684600da73b668cfaa7c0efe01a25b 88258ef74f372a65b64b0552046d2331623b105c 8c67912b3ed44f4512c2f22b7b2263f6659396ed 8d84d678d195e770caad263d1c37967ec796165c 93af23fe74e5180f54f0996fa6bb6c157775f7f3 99f47ca8e7ed873e01a337aefc5b75f5328d2da3 a5cadd70dca00c5a91631d4550b1ca6234019314 b6a7a3be9a17ad241665ab9bddbd9a573d488818 bc408e9d7350967e7247c917a086cb4ece0ed988 c5da7d212aad698008d2bf6004aca2ee352a6723 cb3670db84ec9e9dd8c9f341e461c29e4e789a7e cc274e07847a6a86917b6ccd4e67706170d4036f dcc5354175d60ffc8364e71e792fcd66366f00fe dcf7429615615d02bf77d30ea6fa2e19cdd03a8e 91221a0d32457e0e4b86966f9e35994b0a520a03 dee883146124ab29cd36939c6daf46576e6f681b eee877c1b6285b82890bdcd027d2715f658ecf23 f0bbdc646977dbfef6d693227b7893283eba820d f1d45cfbcd430d5e90cc5fa25e8958cc3c798abe f1fb8f098979dc29a3020070ac93ef24f1b2ca4c feeaa5f8a104836d15b492399b2ea587a41c4771".split(" ").forEach(function (x) { OURS["0x" + x] = 1; });
+  var OURS = {}; "1d33577bcb069682968b080b235841daf58d7556 3ec3bc5683e3a3092264f543c98184832e015501 bf962402ffeb49e695d22b53bfea421b94594931 0188cb88025571652853c847f6db7bddf4abba54 01b1d8f184f9dff6337c5e8f8ec91f14e68203f2 531cb6e05654082757a7a32a7822ff2c6f9f57b2 5449ad74dd30360ee2f77e0a82a69053e3c48993 5de6907df4af1e21fbae8b0031139c73c77227c1 00e674bb1559557966a6c2244c36d12a63218a5f 0fddaa1a312699b2ae43e2b43d8f7595087e21d0 242ab392571d325d814a48892ac16115a6d285dc 2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d 2b0ab121d60f823fffc4cef75af26055df388e2b 4060f38d3e837843b69014d9f85ecfb3e29fa2db 431c87b1ec15cb955c60262bd4d2ce798281e501 439cb33e9c5d7a26dd1fa503efe6fd3033ac173b 477abc5b8f2de7bf50e0728a44707ca0c670a982 4e730be6d46be71223ded5a32dc45799f6d4bc15 6ec474047a6c12d0cab53855a990c1c8b3996c20 7bf0cf0e4fcdaef1d3173843a16e4b5d2347784e 7f2bcee23a684600da73b668cfaa7c0efe01a25b 88258ef74f372a65b64b0552046d2331623b105c 8c67912b3ed44f4512c2f22b7b2263f6659396ed 8d84d678d195e770caad263d1c37967ec796165c 93af23fe74e5180f54f0996fa6bb6c157775f7f3 99f47ca8e7ed873e01a337aefc5b75f5328d2da3 a5cadd70dca00c5a91631d4550b1ca6234019314 b6a7a3be9a17ad241665ab9bddbd9a573d488818 bc408e9d7350967e7247c917a086cb4ece0ed988 c5da7d212aad698008d2bf6004aca2ee352a6723 cb3670db84ec9e9dd8c9f341e461c29e4e789a7e cc274e07847a6a86917b6ccd4e67706170d4036f dcc5354175d60ffc8364e71e792fcd66366f00fe dcf7429615615d02bf77d30ea6fa2e19cdd03a8e 91221a0d32457e0e4b86966f9e35994b0a520a03 1352fdb8b810fb6945da0cd1daddb1ebbab159e5 dee883146124ab29cd36939c6daf46576e6f681b eee877c1b6285b82890bdcd027d2715f658ecf23 f0bbdc646977dbfef6d693227b7893283eba820d f1d45cfbcd430d5e90cc5fa25e8958cc3c798abe f1fb8f098979dc29a3020070ac93ef24f1b2ca4c feeaa5f8a104836d15b492399b2ea587a41c4771".split(" ").forEach(function (x) { OURS["0x" + x] = 1; });
   // 本站自己的合约 / 钱包，和已经登记过的第三方（池子、跨链桥路由等）：只用来判断「认不认识」，不显示名字。和 lib/addresses.js 同步（tools 里重新生成）
-  var REG = {}; "bf962402ffeb49e695d22b53bfea421b94594931 0188cb88025571652853c847f6db7bddf4abba54 33b5facad6e75232aa80fc14df8a500963da2aef 01b1d8f184f9dff6337c5e8f8ec91f14e68203f2 531cb6e05654082757a7a32a7822ff2c6f9f57b2 5449ad74dd30360ee2f77e0a82a69053e3c48993 5b4946b040d1cc4730a54949c51bbdb622258389 5de6907df4af1e21fbae8b0031139c73c77227c1 7f2bcee23a684600da73b668cfaa7c0efe01a25b 88258ef74f372a65b64b0552046d2331623b105c a5cadd70dca00c5a91631d4550b1ca6234019314 0000000000000000000000000000000000000000 000000000000000000000000000000000000dead 0000000000000000000000000000000000a11905 00e674bb1559557966a6c2244c36d12a63218a5f 06cc2a46d7ad17496c2de9c61362808e06b44437 0fddaa1a312699b2ae43e2b43d8f7595087e21d0 16b309670cfc6e855d1def7ee55e395827e8a869 1af3f329e8be154074d8769d1ffa4ee058b1dbc3 21425f852a1e0fb798fb9ebeb288def27bc0f2d1 242ab392571d325d814a48892ac16115a6d285dc 2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d 2b0ab121d60f823fffc4cef75af26055df388e2b 2e045e1380f5f5b6e7550328910a7377c9fce59d 3b528845f03a46016bed5f1b9178707b7ac277bb 3c499c542cef5e3811e1192ce70d8cc03d5c3359 4060f38d3e837843b69014d9f85ecfb3e29fa2db 41fd86243836b698405554ae311d223dec7e3552 431c87b1ec15cb955c60262bd4d2ce798281e501 439cb33e9c5d7a26dd1fa503efe6fd3033ac173b 477abc5b8f2de7bf50e0728a44707ca0c670a982 4e730be6d46be71223ded5a32dc45799f6d4bc15 5505d382bf5d705c5d3ec0cbfc17a3dde394b322 55d398326f99059ff775485246999027b3197955 57b515c5cc7fe248b5ab32b6ef461a914020723f 589b441a19fdfd28aee5e57891a842e96d91de31 5daf3a821b562cc4131e37ac501e6b79a8dfc4c1 6131b5fae19ea4f9d964eac0408e4408b66337b5 6a000f20005980200259b80c5102003040001068 6b175474e89094c44da98b954eedeac495271d0f 6c18c9226c30bd3057b9606ba5b506efd4c2506a 6ec474047a6c12d0cab53855a990c1c8b3996c20 701876eb1b6cea82774f7041e092f7740624af81 728f7ecb50760d4655b71753b58dd478c09646c2 7bf0cf0e4fcdaef1d3173843a16e4b5d2347784e 7dd9c7cbc32df500fa3c06fd60cd62c4e97b2eef 85ff1e15cabca867f244b9c2465227477f251972 8610bf581b1c10cb7d372f93b8cdcde382a7c1d1 882df4b0fb50a229c3b4124eb18c759911485bfb 8932fe7726c1ee743f662f485c3e5a5d1d595f71 89dd06754bb239b6c4c92bc47c8fa72889084e27 8ac76a51cc950d9822d68b83fe1ad97b32cd580d 8c67912b3ed44f4512c2f22b7b2263f6659396ed 8cbabf4e076baaad295fd32b3249e7f9d812b9c5 8d84d678d195e770caad263d1c37967ec796165c 8f3cf7ad23cd3cadbd9735aff958023239c6a063 93af23fe74e5180f54f0996fa6bb6c157775f7f3 98dc516992437ad3c750bc7fd9916624599c324c 99f47ca8e7ed873e01a337aefc5b75f5328d2da3 a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 a2c1ec79872d2c961cbd33ef750659e3b2439647 ab907917d541313e2ded546f39912c6d508c04f1 ae5a079ad9b76703d5e3950f3375b4d5fdd5f2ab b6a7a3be9a17ad241665ab9bddbd9a573d488818 bc408e9d7350967e7247c917a086cb4ece0ed988 c2132d05d31c914a87c6611c10748aeb04b58e8f c5da7d212aad698008d2bf6004aca2ee352a6723 c615f91a31791f1bf4ac7f7fdc60525bf1804186 cb3670db84ec9e9dd8c9f341e461c29e4e789a7e cc274e07847a6a86917b6ccd4e67706170d4036f cc95906da4b92b3a5c4b187553050df0f90eae08 d1a5c8492ed1773ca0f1a97abad71afb122a750a d53a00bb90bb606f10d888419a14eca779f17285 d69fd045e23c8a45c6b3f6b9a4ef66592d51dba4 dac17f958d2ee523a2206206994597c13d831ec7 dcc5354175d60ffc8364e71e792fcd66366f00fe dcf7429615615d02bf77d30ea6fa2e19cdd03a8e 91221a0d32457e0e4b86966f9e35994b0a520a03 dee883146124ab29cd36939c6daf46576e6f681b e8782615e32557f257dd88d70b1eb0d7f47b91c3 eb51d9a39ad5eef215dc0bf39a8821ff804a0f01 edb9c6900a11d2dd37da6b59f3604c35a39db1e6 eee877c1b6285b82890bdcd027d2715f658ecf23 f09b0cd8bd6ed6fa528284f53fc8e9df753b62de f0bbdc646977dbfef6d693227b7893283eba820d f1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2 f1d45cfbcd430d5e90cc5fa25e8958cc3c798abe f1fb8f098979dc29a3020070ac93ef24f1b2ca4c f1fb9ce9472dec231bced60d6aa729f5e403020b feeaa5f8a104836d15b492399b2ea587a41c4771".split(" ").forEach(function (x) { REG["0x" + x] = 1; });
+  var REG = {}; "1d33577bcb069682968b080b235841daf58d7556 3ec3bc5683e3a3092264f543c98184832e015501 bf962402ffeb49e695d22b53bfea421b94594931 0188cb88025571652853c847f6db7bddf4abba54 33b5facad6e75232aa80fc14df8a500963da2aef 01b1d8f184f9dff6337c5e8f8ec91f14e68203f2 531cb6e05654082757a7a32a7822ff2c6f9f57b2 5449ad74dd30360ee2f77e0a82a69053e3c48993 5b4946b040d1cc4730a54949c51bbdb622258389 5de6907df4af1e21fbae8b0031139c73c77227c1 7f2bcee23a684600da73b668cfaa7c0efe01a25b 88258ef74f372a65b64b0552046d2331623b105c a5cadd70dca00c5a91631d4550b1ca6234019314 0000000000000000000000000000000000000000 000000000000000000000000000000000000dead 0000000000000000000000000000000000a11905 00e674bb1559557966a6c2244c36d12a63218a5f 06cc2a46d7ad17496c2de9c61362808e06b44437 0fddaa1a312699b2ae43e2b43d8f7595087e21d0 16b309670cfc6e855d1def7ee55e395827e8a869 1af3f329e8be154074d8769d1ffa4ee058b1dbc3 21425f852a1e0fb798fb9ebeb288def27bc0f2d1 242ab392571d325d814a48892ac16115a6d285dc 2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d 2b0ab121d60f823fffc4cef75af26055df388e2b 2e045e1380f5f5b6e7550328910a7377c9fce59d 3b528845f03a46016bed5f1b9178707b7ac277bb 3c499c542cef5e3811e1192ce70d8cc03d5c3359 4060f38d3e837843b69014d9f85ecfb3e29fa2db 41fd86243836b698405554ae311d223dec7e3552 431c87b1ec15cb955c60262bd4d2ce798281e501 439cb33e9c5d7a26dd1fa503efe6fd3033ac173b 477abc5b8f2de7bf50e0728a44707ca0c670a982 4e730be6d46be71223ded5a32dc45799f6d4bc15 5505d382bf5d705c5d3ec0cbfc17a3dde394b322 55d398326f99059ff775485246999027b3197955 57b515c5cc7fe248b5ab32b6ef461a914020723f 589b441a19fdfd28aee5e57891a842e96d91de31 5daf3a821b562cc4131e37ac501e6b79a8dfc4c1 6131b5fae19ea4f9d964eac0408e4408b66337b5 6a000f20005980200259b80c5102003040001068 6b175474e89094c44da98b954eedeac495271d0f 6c18c9226c30bd3057b9606ba5b506efd4c2506a 6ec474047a6c12d0cab53855a990c1c8b3996c20 701876eb1b6cea82774f7041e092f7740624af81 728f7ecb50760d4655b71753b58dd478c09646c2 7bf0cf0e4fcdaef1d3173843a16e4b5d2347784e 7dd9c7cbc32df500fa3c06fd60cd62c4e97b2eef 85ff1e15cabca867f244b9c2465227477f251972 8610bf581b1c10cb7d372f93b8cdcde382a7c1d1 882df4b0fb50a229c3b4124eb18c759911485bfb 8932fe7726c1ee743f662f485c3e5a5d1d595f71 89dd06754bb239b6c4c92bc47c8fa72889084e27 8ac76a51cc950d9822d68b83fe1ad97b32cd580d 8c67912b3ed44f4512c2f22b7b2263f6659396ed 8cbabf4e076baaad295fd32b3249e7f9d812b9c5 8d84d678d195e770caad263d1c37967ec796165c 8f3cf7ad23cd3cadbd9735aff958023239c6a063 93af23fe74e5180f54f0996fa6bb6c157775f7f3 98dc516992437ad3c750bc7fd9916624599c324c 99f47ca8e7ed873e01a337aefc5b75f5328d2da3 a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48 a2c1ec79872d2c961cbd33ef750659e3b2439647 ab907917d541313e2ded546f39912c6d508c04f1 ae5a079ad9b76703d5e3950f3375b4d5fdd5f2ab b6a7a3be9a17ad241665ab9bddbd9a573d488818 bc408e9d7350967e7247c917a086cb4ece0ed988 c2132d05d31c914a87c6611c10748aeb04b58e8f c5da7d212aad698008d2bf6004aca2ee352a6723 c615f91a31791f1bf4ac7f7fdc60525bf1804186 cb3670db84ec9e9dd8c9f341e461c29e4e789a7e cc274e07847a6a86917b6ccd4e67706170d4036f cc95906da4b92b3a5c4b187553050df0f90eae08 d1a5c8492ed1773ca0f1a97abad71afb122a750a d53a00bb90bb606f10d888419a14eca779f17285 d69fd045e23c8a45c6b3f6b9a4ef66592d51dba4 dac17f958d2ee523a2206206994597c13d831ec7 dcc5354175d60ffc8364e71e792fcd66366f00fe dcf7429615615d02bf77d30ea6fa2e19cdd03a8e 91221a0d32457e0e4b86966f9e35994b0a520a03 1352fdb8b810fb6945da0cd1daddb1ebbab159e5 dee883146124ab29cd36939c6daf46576e6f681b e8782615e32557f257dd88d70b1eb0d7f47b91c3 eb51d9a39ad5eef215dc0bf39a8821ff804a0f01 edb9c6900a11d2dd37da6b59f3604c35a39db1e6 eee877c1b6285b82890bdcd027d2715f658ecf23 f09b0cd8bd6ed6fa528284f53fc8e9df753b62de f0bbdc646977dbfef6d693227b7893283eba820d f1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2 f1d45cfbcd430d5e90cc5fa25e8958cc3c798abe f1fb8f098979dc29a3020070ac93ef24f1b2ca4c f1fb9ce9472dec231bced60d6aa729f5e403020b feeaa5f8a104836d15b492399b2ea587a41c4771".split(" ").forEach(function (x) { REG["0x" + x] = 1; });
   // 先走我们自己的缓存代理（/api/bs，30 秒边缘缓存，官方接口冷启动慢时也快）；代理不通再直连官方接口
   function viaProxy(p) {
     return fetch("/api/bs?p=" + encodeURIComponent(p)).then(function (r) { if (!r.ok || (r.headers.get("content-type") || "").indexOf("json") < 0) throw new Error("proxy"); return r.json(); })
@@ -526,7 +529,7 @@
         return allLogs(NAMES[t], T_XFER).then(function (d) {
           var cur = {};
           // 挂在域名市场里的名字（转进托管合约），仍然算挂单人的
-          var ESC = { "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1 };
+          var ESC = { "0x1d33577bcb069682968b080b235841daf58d7556": 1, "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1 };
           (d.result || []).forEach(function (l) { var to = "0x" + l.topics[2].slice(26), from = "0x" + l.topics[1].slice(26); cur[l.topics[3]] = { to: ESC[to] ? from : to, b: parseInt(l.blockNumber, 16) }; });
           return cur;
         });
@@ -713,9 +716,9 @@
   var C = {
     otc: { "0x4e730be6d46be71223ded5a32dc45799f6d4bc15": "AiLGNS", "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818": "LGNS", "0x2b0ab121d60f823fffc4cef75af26055df388e2b": "gLGNS", "0x8c67912b3ed44f4512c2f22b7b2263f6659396ed": "AWAKE NFT 卡牌",
       "0xfeeaa5f8a104836d15b492399b2ea587a41c4771": "LP", "0x0fddaa1a312699b2ae43e2b43d8f7595087e21d0": "RM", "0x5449ad74dd30360ee2f77e0a82a69053e3c48993": "fLGNS" }, // 后 3 个市场以前漏了，成交写成「非本站」（审查 2026-11-30）
-    market: { "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1 },
+    market: { "0x1d33577bcb069682968b080b235841daf58d7556": 1, "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1 }, marketV2: "0x1d33577bcb069682968b080b235841daf58d7556",
     loan: { "0x242ab392571d325d814a48892ac16115a6d285dc": "AiLGNS", "0x8d84d678d195e770caad263d1c37967ec796165c": "AiLGNS（旧）", "0x439cb33e9c5d7a26dd1fa503efe6fd3033ac173b": "LGNS", "0x00e674bb1559557966a6c2244c36d12a63218a5f": "gLGNS" },
-    sweep: { "0xdcc5354175d60ffc8364e71e792fcd66366f00fe": 1, "0x6ec474047a6c12d0cab53855a990c1c8b3996c20": 1, "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e": 1 }, nmSweep: "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e", play: "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c",
+    sweep: { "0xdcc5354175d60ffc8364e71e792fcd66366f00fe": 1, "0x6ec474047a6c12d0cab53855a990c1c8b3996c20": 1, "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e": 1, "0x3ec3bc5683e3a3092264f543c98184832e015501": 1 }, nmSweep: { "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e": 1, "0x3ec3bc5683e3a3092264f543c98184832e015501": 1 }, play: "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c",
     buyback: "0x99f47ca8e7ed873e01a337aefc5b75f5328d2da3", pool: "0xd69fd045e23c8a45c6b3f6b9a4ef66592d51dba4",
     tokens: { "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14": "DAI", "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb": "AiLGNS", "0x4d1d808a081fdac440703b3765fc61f8028c06b8": "LGNS", "0xf140a92c156e76f5a1d3d6f96284b250330f8f4c": "gLGNS" }
   };
@@ -847,7 +850,7 @@
       if (inOtc && msel === "0x34bfca5c") return { ico: "↩️", text: "<b>挂单到期</b>，自动退回 " + fmtN(inOtc.v, inOtc.sym) };
       if (isFill && daiIn && daiOut && !coinIn && !coinOut) return { ico: "🤖", text: "<b>自动撮合</b>：垫付 " + fmtN(daiOut, "DAI") + "，收回 " + fmtN(daiIn, "DAI") + (daiIn > daiOut ? "，赚 " + fmtN(daiIn - daiOut, "DAI") : "") };
       if (isFill && coinIn && !C.otc[coinIn.other] && !coinOut) return { ico: "✅", text: "<b>买单成交</b>，买入 " + fmtN(coinIn.v, coinIn.sym) + (botTxt(coinIn.other, "卖家") || "，卖家 " + who(coinIn.other)) + feeTxt };
-      if (isFill && cpDai && !daiOut) return { ico: "✅", text: (cpDai.other === C.nmSweep ? "你的<b>域名卖出成交</b>，收到 " : "<b>卖单成交</b>，卖出收到 ") + fmtN(cpDai.v, "DAI") + (botTxt(cpDai.other, "买家") || "，买家 " + who(cpDai.other)) + feeTxt };
+      if (isFill && cpDai && !daiOut) return { ico: "✅", text: (C.nmSweep[cpDai.other] ? "你的<b>域名卖出成交</b>，收到 " : "<b>卖单成交</b>，卖出收到 ") + fmtN(cpDai.v, "DAI") + (botTxt(cpDai.other, "买家") || "，买家 " + who(cpDai.other)) + feeTxt };
       if (inOtc && isFill && TEAM[a]) return { ico: "🪙", text: "<b>OTC 手续费收入</b> " + fmtN(inOtc.v, inOtc.sym) + "（" + esc(C.otc[inOtc.other]) + " 市场有人成交，合约自动扣的）" };
     }
     // —— LP 拼车官方批量直发合约（V2 订单防重 / V1，退款、541 分红、到期本金）——
@@ -866,9 +869,9 @@
       return { ico: "💸", text: "<b>" + (bOfficial ? "LP 拼车官方批量直发" : "批量防重直发合约交互") + "</b>（链上防重合约 · 退款 / 分红 / 到期本金）" };
     }
     // —— 一键扫单 / 自动撮合（合约替你一次吃多张单）——
-    if (to === C.nmSweep || (!t && ms.some(function (m) { return m.other === C.nmSweep; }))) {
+    if (C.nmSweep[to] || (!t && ms.some(function (m) { return C.nmSweep[m.other]; }))) {
       var nftsIn = ms.filter(function (m) { return m.nft && m.dir === "in"; });
-      if (nftsIn.length) return { ico: "🧹", text: "<b>域名一键扫单买入 " + nftsIn.length + " 个</b> " + nftsIn.slice(0, 3).map(nftTag).join("、") + (nftsIn.length > 3 ? " 等" : "") + (daiOut ? "，共付 " + fmtN(daiOut, "DAI") + "（含 3% 手续费）" : "") };
+      if (nftsIn.length) return { ico: "🧹", text: "<b>域名一键扫单买入 " + nftsIn.length + " 个</b> " + nftsIn.slice(0, 3).map(nftTag).join("、") + (nftsIn.length > 3 ? " 等" : "") + (daiOut ? "，共付 " + fmtN(daiOut, "DAI") + (to === "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e" ? "（含 3% 手续费）" : "（含买方手续费）") : "") };
       if (!t && daiIn) return { ico: "✅", text: "你的<b>域名卖出成交</b>，收到 " + fmtN(daiIn, "DAI") + '<span class="lg-swp" data-swp="' + esc(row.h || "") + '" data-role="买家">（对方一键扫单）</span>' };
     }
     if (C.sweep[to] || (!t && ms.some(function (m) { return C.sweep[m.other]; }))) {
@@ -910,12 +913,16 @@
     }
     // —— 域名市场 ——
     if (C.market[to]) {
-      if (sel === "0xd6febde8") return { ico: "🛒", text: "<b>买入域名</b> " + nftTag(nftIn) + "，付 " + fmtN(daiOut, "DAI") + "（含 3% 手续费）" };
+      var isV2m = to === C.marketV2;
+      if (sel === "0xd6febde8") return { ico: "🛒", text: "<b>买入域名</b> " + nftTag(nftIn) + "，付 " + fmtN(daiOut, "DAI") + (isV2m ? "（含 2% 手续费）" : "（含 3% 手续费）") };
       if (sel === "0xca690ea2") return { ico: "🏷", text: "<b>域名挂单出售</b> " + nftTag(nftOut) + "（域名托管在市场合约，卖掉前随时可撤）" };
       if (sel === "0x40e58ee5") return { ico: "↩️", text: "<b>撤回域名挂单</b>，" + nftTag(nftIn) + " 退回钱包" };
       return { ico: "🏷", text: "域名市场操作" };
     }
-    if (!t && daiIn && ms.some(function (m) { return C.market[m.other]; })) return { ico: "✅", text: "你的<b>域名卖出成交</b>，收到 " + fmtN(daiIn, "DAI") };
+    if (!t && daiIn && ms.some(function (m) { return C.market[m.other]; })) {
+      var fromV2 = ms.some(function (m) { return m.dir === "in" && m.other === C.marketV2; });
+      return { ico: "✅", text: "你的<b>域名卖出成交</b>，实收 " + fmtN(daiIn, "DAI") + (fromV2 ? "（已扣 4% 卖方手续费）" : "") };
+    }
     // —— 借贷 ——
     if (C.loan[to]) {
       var L = { "0x2fedd319": ["🤝", "<b>抵押</b> " + (coinOut ? fmtN(coinOut.v, coinOut.sym) : "币") + " 发布借款单（等人出借 DAI）"], "0xa65e2cfd": ["💵", "<b>出借</b> " + fmtN(daiOut, "DAI") + " 给一张借款单（到期连本带息收回）"], "0x992001bd": ["📣", "<b>挂出借单</b>，锁定 " + fmtN(daiOut, "DAI") + "（等人来借）"], "0x4fd9efc4": ["💰", "<b>借到</b> " + fmtN(daiIn, "DAI") + (coinOut ? "，抵押 " + fmtN(coinOut.v, coinOut.sym) : "")], "0x371fd8e6": ["✅", "<b>还款</b> " + fmtN(daiOut, "DAI") + (coinIn ? "，取回抵押 " + fmtN(coinIn.v, coinIn.sym) : "")], "0x379607f5": ["⚖️", "<b>到期处置</b>：拿到 " + ms.filter(function (m) { return m.dir === "in"; }).map(function (m) { return fmtN(m.v, m.sym); }).join("、")], "0x40e58ee5": ["↩️", "<b>撤销借贷挂单</b>，退回 " + ms.filter(function (m) { return m.dir === "in"; }).map(function (m) { return fmtN(m.v, m.sym); }).join("、")] };
@@ -1613,8 +1620,9 @@
       if (C.market[hit.a.toLowerCase()]) {
         return fetch("/api/name-market").then(function (r) { return r.json(); }).catch(function () { return {}; }).then(function (j) {
           var it = ((j && j.list) || []).filter(function (x) { return x.label === hit.label && x.t === hit.tld; })[0], full = hit.label + "." + hit.tld;
-          var p = it ? Number(BigInt(it.price) / 10n ** 12n) / 1e6 : 0;
-          out.innerHTML = '<section class="card"><h2>🏷 ' + esc(full) + '</h2><div class="lg-one"><span class="lg-ico">🏷</span><div>这个域名<b>正在域名市场挂单出售</b>' + (it ? "，标价 <b>" + p + " DAI</b>（买家付 " + Math.round(p * 1.03 * 100) / 100 + "，含 3% 手续费）" : "") + "，暂时托管在市场合约里，卖掉前卖家随时可以撤回。</div></div>" +
+          var pw = it ? BigInt(it.price) : 0n, bfBps = it && Number(it.bf) === 200 ? 200n : 300n, fpct = bfBps === 200n ? 2 : 3;
+          var p = it ? Number(pw / 10n ** 12n) / 1e6 : 0, bp = it ? Number((pw + (pw * bfBps) / 10000n) / 10n ** 12n) / 1e6 : 0;
+          out.innerHTML = '<section class="card"><h2>🏷 ' + esc(full) + '</h2><div class="lg-one"><span class="lg-ico">🏷</span><div>这个域名<b>正在域名市场挂单出售</b>' + (it ? "，标价 <b>" + p + " DAI</b>（买家付 " + bp + "，含 " + fpct + "% 手续费）" : "") + "，暂时托管在市场合约里，卖掉前卖家随时可以撤回。</div></div>" +
             (it ? "<p>卖家：" + who(it.maker) + "</p>" : "") +
             '<p><a class="nm-go" href="#/names/' + encodeURIComponent(full) + '">去看这个域名 / 买下它 →</a></p>' + (it ? '<p><a href="#/scan/' + it.maker + '">看卖家的账本 →</a></p>' : "") + "</section>";
           fillNames(out);
@@ -2204,7 +2212,7 @@
     // 站长 2026-11-17 深夜：说明里不要出现「抛售」两个字（哪怕是「不是抛售」），那个词本身会引起恐慌 → 改讲它做的正事：把买单价格拉高。它会把收来的币换回 DAI 这件事照实保留
     if (FAKE[a]) teamNote = '<section class="card sc-flag"><h2>🚫 风险提示：假 AILGNS</h2><p>' + (a === FAKE_TOKEN ? '这个币叫「AILGNS / 新 AILGNS」，但它<b>不是真的 AiLGNS</b>，全链只有几个地址持有。真的 AiLGNS 合约是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb。' : '这个地址和「假 AILGNS」有关：有人仿冒本站做了一个「AiLGNS OTC 担保交易」页面，卖的是假币，买家付的 DAI 直接进了对方钱包。技术人员已经在链上逐个核对过。') + '</p><p>它不是本站的合约或钱包。请不要向它付款、不要给它授权；本站只有 ailgns.dev 这一个正式网址。</p><p>仿冒网站的网址是 ailgns.fun，它不是本站。请不要打开它，不要在上面连接钱包、点授权。</p><p class="muted">官方不会主动私聊你，不会索要助记词、私钥。</p></section>';
     if (FLAG[a]) teamNote = '<section class="card sc-flag"><h2>⚠️ 风险提示：涉嫌盗号钱包</h2>' + (FLAG_WHY[a] || '<p>有客户报案：2026 年 11 月 22 日被冒充客服的骗子骗走助记词，钱包里的创世域名被转到了这个地址。技术人员已经逐笔核对过链上记录。</p><p>本站域名市场已不再展示这个地址的挂单。请不要和它交易。</p>') + '<p class="muted">官方不会主动私聊你，不会索要助记词、私钥。凡是私聊你的「客服」都是骗子。</p></section>';
-    if (STOLEN[a]) teamNote = '<section class="card sc-flag"><h2>🚨 安全提醒：已报失被盗钱包（严禁退款 / 转币）</h2><p>' + esc(STOLEN[a]) + '</p><p>请所有用户与工作人员切勿再向该地址转入任何代币、退款或 Gas 费，否则会立刻落入黑客手中。真实失主请通过「<a href="#/feedback">反馈工单</a>」联系官方人工核实处理。</p></section>';
+    if (STOLEN[a]) teamNote = '<section class="card sc-flag"><h2>🚨 安全提醒：已报失被盗钱包（严禁退款 / 转币）</h2><p>' + esc(STOLEN[a]) + '</p><p>请所有用户与工作人员切勿再向该地址转入任何代币、退款或 Gas 费，否则会立刻落入黑客手中。真实失主可点此进入「<a href="#/rescue-check/' + esc(a) + '">🛡️ 资产抢回（抢不到不收费）</a>」免费查可追回估值并排队抢回，或通过「<a href="#/feedback">反馈工单</a>」联系官方人工核实处理。</p></section>';
     if (TP[a]) teamNote = tpCard(a);
     if (A.BOT && a === A.BOT && !isMe(a)) teamNote = '<section class="card"><h2>🤖 官方做市机器人</h2><p>这是团队的<b>做市机器人</b>，全天在本站 OTC 挂买单。它做的事只有一件：<b>把买单的价格拉高</b>，一直挂在紧贴官方 DEX 实际到手价的位置，让想卖 AiLGNS 的朋友随时有人接、卖得上价。</p>' +
       '<p>有它在，盘口上的最高买价比以前高出一截，而且全天不断档。</p>' +
@@ -2236,6 +2244,7 @@
     if (a === C.pool) S.pays = '<section class="card sc-pays"><div class="card-head"><h2>💸 发放记录</h2><span class="muted">奖金从这个钱包发出 · 链上可查</span></div><div id="sc-pays">' + wait + '</div></section>';
     S.appr = '<section class="card" id="sc-apc"><div class="card-head"><h2>🔑 授权检查</h2><span class="muted">谁能动这个钱包的币</span></div>' +
       '<p class="muted">「授权」就是允许某个合约从这个钱包里扣币。用不着的、不认识的，建议取消。取消不收费，只花一点链上 Gas。</p>' +
+      '<p class="muted">想一次查齐 <b>Anubis + 6 条外链全部授权、官方合约标注与高危 EIP-7702 委托</b>？👉 <a href="#/revoke/' + esc(a) + '"><b>打开 7 链全量授权安全中心 →</b></a></p>' +
       '<button type="button" class="ghost sc-apgo" id="sc-apgo">🔍 查一下这个钱包的授权</button><div id="sc-apl"></div></section>';
     if (TP[a]) S.msg = ""; // 第三方程序的地址：不显示留言卡
     out.innerHTML = ["head", "pledge", "bal", "cards", "pays", "pos", "appr", "hist", "names", "msg"].filter(function (k) { return S[k]; }).map(function (k) { return S[k]; }).join("");

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0d0b1a">
+  <title>AiLGNS 域名乱斗实验室 · 4 套战斗原型试玩挑选</title>
+  <link rel="stylesheet" href="./lab.css?v=1">
+</head>
+<body>
+  <header class="lab-top" id="lab-top">
+    <div class="lab-brand">
+      <span class="lab-logo">⚔️</span>
+      <div class="lab-titles">
+        <b>AiLGNS 域名战斗实验室</b>
+        <span>隐藏选品预览 · 头顶创世域名实时开打</span>
+      </div>
+    </div>
+    <nav class="lab-tabs" id="lab-tabs" aria-label="切换战斗原型">
+      <button type="button" class="lab-tab on" data-game="sword"><i>🗡</i><span>1. 巨刃大乱斗</span><em>吃鸡进化</em></button>
+      <button type="button" class="lab-tab" data-game="smash"><i>💥</i><span>2. 浮空击飞台</span><em>物理乱斗</em></button>
+      <button type="button" class="lab-tab" data-game="duel"><i>⚡</i><span>3. 弹反死斗擂</span><em>1v1守擂</em></button>
+      <button type="button" class="lab-tab" data-game="survivor"><i>🔥</i><span>4. 六兵无双斗</span><em>割草合成</em></button>
+    </nav>
+    <div class="lab-tools">
+      <div class="tier-seg" id="tier-seg" title="切换你的头顶域名身份效果">
+        <button type="button" class="tier-btn on" data-tier="vip">👑专属创世</button>
+        <button type="button" class="tier-btn" data-tier="genesis">🏅创世</button>
+        <button type="button" class="tier-btn" data-tier="normal">🏷普通</button>
+      </div>
+      <input id="name-inp" class="name-inp" type="text" maxlength="14" value="发财.ailgns" placeholder="输入你的.ailgns" aria-label="自定义头顶域名">
+      <button type="button" class="icon-btn" id="sfx-btn" title="开关音效">🔊</button>
+    </div>
+  </header>
+
+  <main class="stage-wrap" id="stage-wrap">
+    <canvas id="arena-canvas"></canvas>
+
+    <!-- 顶中实时状态条（由各游戏按需渲染） -->
+    <div class="hud-top" id="hud-top"></div>
+
+    <!-- 观战吸引覆盖层（透明不遮挡背后正在激战的小人！） -->
+    <div class="attract-bar" id="attract-bar">
+      <div class="attract-meta">
+        <span class="live-dot">LIVE 激战中</span>
+        <b id="attract-title">巨刃大乱斗 · 吞噬进化</b>
+        <span id="attract-desc">砍人变大 · 肉鸽神技三选一 · 缩圈决战榜一</span>
+      </div>
+      <div class="attract-actions">
+        <button type="button" class="play-cta" id="play-cta">⚔️ 立刻上场开打</button>
+        <button type="button" class="sub-cta" id="mode-cta" hidden>切 4 人混战</button>
+      </div>
+    </div>
+
+    <!-- 肉鸽三选一 / 商店弹窗（纯 DOM，高清晰度大按钮） -->
+    <div class="pick-overlay" id="pick-overlay" hidden>
+      <div class="pick-card">
+        <div class="pick-hd">
+          <b id="pick-title">⚡ 升级！三选一强化神技</b>
+          <span id="pick-sub">点击卡片立刻生效</span>
+        </div>
+        <div class="pick-grid" id="pick-grid"></div>
+        <div class="pick-ft" id="pick-ft"></div>
+      </div>
+    </div>
+
+    <!-- 结算弹层 -->
+    <div class="result-overlay" id="result-overlay" hidden>
+      <div class="result-card">
+        <div class="res-badge" id="res-badge">🏆 胜利</div>
+        <h2 id="res-title">称霸竞技场！</h2>
+        <div class="res-who" id="res-who"></div>
+        <div class="res-stats" id="res-stats"></div>
+        <div class="res-actions">
+          <button type="button" class="play-cta" id="res-again">⚔️ 再来一局</button>
+          <button type="button" class="sub-cta" id="res-next">换下一个原型 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 手机端双拇指原生触控层（桌面端自动隐藏，触屏/窄屏显示） -->
+    <div class="touch-layer" id="touch-layer">
+      <div class="joy-zone" id="joy-zone">
+        <div class="joy-base" id="joy-base"><div class="joy-knob" id="joy-knob"></div></div>
+      </div>
+      <div class="btn-cluster" id="btn-cluster">
+        <button type="button" class="t-btn t-ult" data-act="ult" id="btn-ult"><span>奥义</span><small>Q</small></button>
+        <button type="button" class="t-btn t-dash" data-act="dash" id="btn-dash"><span>闪避</span><small>Space</small></button>
+        <button type="button" class="t-btn t-alt" data-act="alt" id="btn-alt"><span>重击</span><small>K</small></button>
+        <button type="button" class="t-btn t-atk" data-act="atk" id="btn-atk"><span>攻击</span><small>J</small></button>
+      </div>
+    </div>
+
+    <!-- 底部操作提示条（桌面端） -->
+    <div class="keys-hint" id="keys-hint">WASD 移动 · J/左键 攻击 · K/右键 重击/弹反 · Space 冲刺/跳 · Q 必杀奥义</div>
+  </main>
+
+  <script src="./shared.js?v=1"></script>
+  <script src="./g1_sword_io.js?v=1"></script>
+  <script src="./g2_smash_island.js?v=1"></script>
+  <script src="./g3_duel_parry.js?v=1"></script>
+  <script src="./g4_brawl_survivor.js?v=1"></script>
+  <script src="./lab.js?v=1"></script>
+</body>
+</html>

@@ -78,7 +78,7 @@ def _atomic_write_json(path: Path, data: Any) -> None:
         raise
 
 
-def fetch_ops_digest(host: str = "5.222.0.5") -> Dict[str, Any]:
+def fetch_ops_digest(host: str = "5.223.53.54") -> Dict[str, Any]:
     """Fetch unified backend report JSON from https://ailgns.dev/api/ops-digest via RSA-SHA256 signature."""
     if not HUB_PRIV_KEY.exists():
         raise FileNotFoundError(f"Missing RSA signing key: {HUB_PRIV_KEY}")

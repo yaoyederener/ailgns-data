@@ -860,7 +860,7 @@ STRICT: 0 Chinese characters in en/ko/hi. NEVER include external URLs, domains, 
 
 def build_and_push_ailab_report(
     council_json_path: Optional[Path] = None,
-    host: str = "5.222.0.5",
+    host: str = "5.223.53.54",
     dry_run: bool = False,
 ) -> tuple:
     """Compile the Multi-Model Council Report + Shipped Products + Live Hotspots and push `aiLab` to ailgns.dev/api/ai-report."""

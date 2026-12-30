@@ -41,7 +41,7 @@
       fullscreen: "全屏", exitFs: "退出全屏", mute: "静音", unmute: "开声", share: "分享", copied: "链接已复制！",
       lgnsNote: "LGNS 按官方池价 5 折折算（与全站规则一致）", daiNote: "1 DAI 等值标价，0 滑点", ailNote: "按 AiLGNS/DAI 官方池实时价折算",
       signTip: "免费签名确认身份（0 Gas、不转账），首次即送 50 乐园币", welcomeToast: "🎉 欢迎！已免费赠送 50 乐园币体验金",
-      scoreSaved: "🏆 新纪录已上传全球榜（第 {r} 名）", allCat: "全部", disabledMsg: "这款游戏已下架。"
+      scoreSaved: "🏆 新纪录已上传全球榜（第 {r} 名）", allCat: "全部", disabledMsg: "游戏板块正在全面重构升级中，原有小游戏已暂时隐藏，敬请期待全新战斗游戏！"
     },
     hant: {
       brand: "AiLGNS 爆款遊戲廳", home: "返回 OTC", hub: "遊戲大廳",
@@ -58,7 +58,7 @@
       fullscreen: "全螢幕", exitFs: "退出全螢幕", mute: "靜音", unmute: "開聲", share: "分享", copied: "連結已複製！",
       lgnsNote: "LGNS 按官方池價 5 折折算（與全站規則一致）", daiNote: "1 DAI 等值標價，0 滑點", ailNote: "按 AiLGNS/DAI 官方池即時價折算",
       signTip: "免費簽名確認身份（0 Gas、不轉帳），首次即送 50 樂園幣", welcomeToast: "🎉 歡迎！已免費贈送 50 樂園幣體驗金",
-      scoreSaved: "🏆 新紀錄已上傳全球榜（第 {r} 名）", allCat: "全部", disabledMsg: "這款遊戲已下架。"
+      scoreSaved: "🏆 新紀錄已上傳全球榜（第 {r} 名）", allCat: "全部", disabledMsg: "遊戲板塊正在全面重構升級中，原有小遊戲已暫時隱藏，敬請期待全新戰鬥遊戲！"
     },
     en: {
       brand: "AiLGNS AI Arcade", home: "Back to OTC", hub: "All Games",
@@ -75,7 +75,7 @@
       fullscreen: "Fullscreen", exitFs: "Exit", mute: "Mute", unmute: "Sound", share: "Share", copied: "Link copied!",
       lgnsNote: "LGNS priced at 50% of DEX pool (standard site rate)", daiNote: "1:1 DAI pricing, 0 slippage", ailNote: "Live AiLGNS/DAI pool price",
       signTip: "Free 0-Gas signature to sign in & claim 50 free coins", welcomeToast: "🎉 Welcome! 50 free Arcade Coins added",
-      scoreSaved: "🏆 New High Score! Rank #{r}", allCat: "All", disabledMsg: "This game has been disabled."
+      scoreSaved: "🏆 New High Score! Rank #{r}", allCat: "All", disabledMsg: "The game hub is undergoing a full rebuild. Legacy mini-games are temporarily hidden while our new battle arena is in development."
     },
     ko: {
       brand: "AiLGNS AI 아케이드", home: "OTC 홈", hub: "전체 게임",
@@ -92,7 +92,7 @@
       fullscreen: "전체화면", exitFs: "닫기", mute: "음소거", unmute: "소리켜기", share: "공유", copied: "링크 복사됨!",
       lgnsNote: "LGNS는 공식 풀 시세의 50% 기준 적용", daiNote: "1:1 DAI 기준, 슬리피지 없음", ailNote: "AiLGNS/DAI 공식 풀 실시간 시세",
       signTip: "무료 서명(0 Gas)으로 로그인하고 50코인 받기", welcomeToast: "🎉 환영합니다! 50 무료 코인이 지급되었습니다",
-      scoreSaved: "🏆 최고 기록 갱신! 글로벌 {r}위", allCat: "전체", disabledMsg: "이 게임은 비공개 처리되었습니다."
+      scoreSaved: "🏆 최고 기록 갱신! 글로벌 {r}위", allCat: "전체", disabledMsg: "게임 섹션이 전면 리뉴얼 중입니다. 기존 미니게임은 일시 숨김 처리되었으며 새로운 배틀 아레나로 곧 돌아옵니다."
     },
     hi: {
       brand: "AiLGNS AI आर्केड", home: "OTC होम", hub: "सभी गेम",
@@ -109,7 +109,7 @@
       fullscreen: "फुलस्क्रीन", exitFs: "बाहर", mute: "म्यूट", unmute: "आवाज़", share: "शेयर", copied: "लिंक कॉपी हुआ!",
       lgnsNote: "LGNS की गणना आधिकारिक पूल कीमत के 50% पर होती है", daiNote: "1:1 DAI कीमत, 0 स्लिपेज", ailNote: "लाइव AiLGNS/DAI पूल कीमत",
       signTip: "मुफ्त 0-Gas साइन-इन और 50 मुफ्त कॉइन पाएं", welcomeToast: "🎉 स्वागत है! 50 मुफ्त आर्केड कॉइन मिले",
-      scoreSaved: "🏆 नया उच्च स्कोर! रैंक #{r}", allCat: "सभी", disabledMsg: "यह गेम हटा दिया गया है।"
+      scoreSaved: "🏆 नया उच्च स्कोर! रैंक #{r}", allCat: "सभी", disabledMsg: "गेम सेक्शन का पूरा रीबिल्ड चल रहा है। पुराने मिनी-गेम्स अस्थायी रूप से छिपा दिए गए हैं; नया बैटल एरीना जल्द आ रहा है।"
     }
   };
 
@@ -303,6 +303,15 @@
     });
   }
 
+  // 欧易（OKX）在 Anubis 上签名 / 付款前会弹「请确认使用的网络是否正确」：先明确要一次 Anubis 再签（和主站 wallets.js 的 sayNet 同一个办法，2026-12-27）。
+  // 只对欧易、只在钱包已经停在 Anubis 时做；拒绝、报错、4 秒不回话都照样往下走
+  function sayNet(eth) {
+    var okx = false; try { okx = !!(eth && (eth.isOkxWallet || eth.isOKExWallet || eth === window.okxwallet)) || /OKApp|OKEx/i.test(navigator.userAgent || ""); } catch (e) {}
+    if (!okx) return Promise.resolve();
+    var quiet = function (m, ms) { return Promise.race([Promise.resolve().then(function () { return eth.request(m); }), new Promise(function (ok) { setTimeout(ok, ms); })]).catch(function () { return null; }); };
+    return quiet({ method: "eth_chainId" }, 2500).then(function (id) { return Number(id) === 6714 ? quiet({ method: "wallet_switchEthereumChain", params: [{ chainId: ANUBIS_HEX }] }, 4000) : null; });
+  }
+
   function connectAndSign() {
     var eth = getProvider();
     if (!eth) { toast(T("noWallet"), "err"); return Promise.reject(new Error("no_wallet")); }
@@ -312,7 +321,7 @@
       var day = todayBJ();
       var msg = "AiLGNS Arcade\nWallet: " + addr + "\nSign to save coins & scores (0 Gas, no transfer).\nDate: " + day;
       toast(T("signTip"));
-      return eth.request({ method: "personal_sign", params: [utf8hex(msg), addr] }).catch(function () {
+      return sayNet(eth).then(function () { return eth.request({ method: "personal_sign", params: [utf8hex(msg), addr] }); }).catch(function () {
         return eth.request({ method: "personal_sign", params: [msg, addr] });
       }).then(function (sig) {
         return apiPost({ act: "login", addr: addr, day: day, sig: sig }).then(function (res) {
@@ -450,6 +459,7 @@
           stEl.textContent = T("paying") + " (" + q.show + " " + q.sym + ")";
           return eth.request({ method: "eth_call", params: [{ from: me, to: q.token, data: data }, "latest"] })
             .catch(function () { throw new Error(q.sym + " 余额不足（需 " + q.show + "），或缺少少量 DAI 付 Gas"); })
+            .then(function () { return sayNet(eth); })
             .then(function () { return eth.request({ method: "eth_sendTransaction", params: [{ from: me, to: q.token, data: data }] }); });
         })
         .then(function (txHash) {
@@ -580,8 +590,8 @@
 
     // 查控制开关
     fetch("/play/control.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (c) {
-      if (c && c.disabled && c.disabled[SLUG]) {
-        stage.innerHTML = '<div class="gone">' + esc(T("disabledMsg")) + '</div>';
+      if (c && (c.hideAll || (c.disabled && c.disabled[SLUG]))) {
+        stage.innerHTML = '<div class="gone" style="padding:48px 20px;text-align:center"><p style="font-size:18px;font-weight:800;margin:0 0 12px">⚔️ ' + esc(T("disabledMsg")) + '</p><a href="/" style="display:inline-block;padding:10px 22px;border-radius:12px;background:#7c3aed;color:#fff;font-weight:700;text-decoration:none">' + esc(T("home")) + '</a></div>';
         return;
       }
       var src = frame.getAttribute("data-src") || "";
@@ -652,6 +662,34 @@
 
   function bootHubFilters() {
     var bar = d.getElementById("arc-cats");
+    // 检查全局隐藏开关：全面重构期隐藏全部旧游戏卡片（不删源码）
+    fetch("/play/control.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (c) {
+      if (!c) return;
+      if (c.hideAll) {
+        if (bar) { bar.hidden = true; bar.style.display = "none"; }
+        Array.prototype.forEach.call(d.querySelectorAll(".hero, .cats, .grid, .gcard, .ggrid, .hero-stat, .arc-featured"), function (el) {
+          el.hidden = true;
+          el.style.display = "none";
+        });
+        var wrap = d.querySelector(".wrap") || d.querySelector("main") || d.body;
+        var nav = wrap.querySelector(".top");
+        var box = d.createElement("section");
+        box.className = "gone";
+        box.style.cssText = "max-width:560px;margin:48px auto;padding:34px 24px;border-radius:20px;text-align:center;background:rgba(255,255,255,0.94);border:1px solid rgba(124,58,237,0.18);box-shadow:0 12px 36px rgba(45,25,95,0.08)";
+        box.innerHTML = '<div style="font-size:40px;margin-bottom:10px">⚔️</div><h2 style="margin:0 0 10px;font-size:20px;color:#1e1b4b">' + esc(T("brand")) + '</h2><p style="margin:0 0 20px;font-size:14.5px;line-height:1.65;color:#475569">' + esc(T("disabledMsg")) + '</p><a href="/" style="display:inline-block;padding:11px 24px;border-radius:12px;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-weight:800;text-decoration:none">' + esc(T("home")) + ' →</a>';
+        if (nav && nav.nextSibling) wrap.insertBefore(box, nav.nextSibling);
+        else wrap.appendChild(box);
+        return;
+      }
+      if (c.disabled) {
+        Array.prototype.forEach.call(d.querySelectorAll(".gcard"), function (card) {
+          var a = card.querySelector("a[href]");
+          if (!a) return;
+          var m = /\/play\/(?:(?:en|ko|hi)\/)?([^\/?#]+)/.exec(a.getAttribute("href") || "");
+          if (m && c.disabled[m[1]]) card.hidden = true;
+        });
+      }
+    });
     if (!bar) return;
     bar.onclick = function (e) {
       var b = e.target && e.target.closest("button[data-cat]");

@@ -4,6 +4,7 @@ import { recoverAddress } from "../../lib/evmsig.js";
 import { pushInbox, OWNER } from "../../lib/inbox.js";
 import { clientIp, fromHK } from "../../lib/clientip.js";
 import { claimPrimaryOf, NEED_PRIMARY_ERR } from "../../lib/invitereview.js";
+import { eqSecret, adminKeyOk, readAdminKey, safeJsonBody, validateImageDataUrl, normRateIp } from "../../lib/sec.js";
 import {
   AUTO_APPROVE_MAX_DAI, AI_MAX_TRIES, IMG_MIN, IMG_MAX, IMG_RE, GRACE_MS, CLAIM_LEASE_MS, DRAW_MUTEX_MS, STUCK_MS,
   K_CFG, K_ROUND, K_DRAW, K_REG, K_APP, K_WIN, K_WIMG,
@@ -14,8 +15,8 @@ import {
 } from "../../lib/lucky.js";
 
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
-const admOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
-const botOk = (env, req) => { const k = req.headers.get("x-backup-key") || ""; return !!env.BACKUP_KEY && k === env.BACKUP_KEY; };
+const admOk = (env, k) => adminKeyOk(env, k);
+const botOk = (env, req) => eqSecret(req.headers.get("x-backup-key") || "", env.BACKUP_KEY);
 const SIGN_TTL_MS = 10 * 60e3;
 const CLAIM_SIGN_TTL_MS = 15 * 60e3;
 
@@ -28,7 +29,7 @@ function isCnReq(req) {
 }
 
 async function rateLimit(kv, req, prefix, ms) {
-  const key = "lk:rl:" + prefix + ":" + (clientIp(req) || "x");
+  const key = "lk:rl:" + prefix + ":" + normRateIp(clientIp(req));
   const now = Date.now();
   if (now - Number((await kv.get(key)) || 0) < ms) return false;
   await kv.put(key, String(now), { expirationTtl: 60 });
@@ -88,8 +89,10 @@ export async function onRequestGet(ctx) {
 export async function onRequestPost(ctx) {
   const kv = ctx.env.TEAM_KV, db = ctx.env.CNH_DB || null;
   if (!kv || !db) return json({ error: "数据库暂未连接（fail-closed）" }, 503);
-  let b;
-  try { b = await ctx.request.json(); } catch (e) { return json({ error: "请求格式不对" }, 400); }
+  const parsed = await safeJsonBody(ctx.request, 3 * 1024 * 1024);
+  if (!parsed.ok) return json({ error: "请求格式不对" }, 400);
+  const b = parsed.body;
+  const reqKey = readAdminKey(ctx.request, b);
   const env = ctx.env, now = Date.now(), A = String((b && b.action) || "");
 
   try {
@@ -97,7 +100,7 @@ export async function onRequestPost(ctx) {
 
     // ── 0. 机器人推进开奖（仅限 x-backup-key 请求头）─────────────────────────
     if (A === "draw_tick") {
-      if (!botOk(env, ctx.request)) return new Response("forbidden", { status: 403 });
+      if (!(await botOk(env, ctx.request))) return new Response("forbidden", { status: 403 });
       return json(await drawTick(env, db, kv, now));
     }
 
@@ -184,9 +187,12 @@ export async function onRequestPost(ctx) {
       try { signer = lc(recoverAddress(claimSignText(r, a, ts), String(b.sig || ""))); } catch (e) {}
       if (signer !== a) return json({ error: "签名核对失败，请用中奖钱包本人签名提交" }, 400);
 
-      const img = String(b.img || "");
-      if (!img || img.length > IMG_MAX || !IMG_RE.test(img)) return json({ error: "请上传 1 张清晰有效的 DeBox 宣传帖截图（JPG / PNG / WebP）" }, 400);
-      if (img.length < IMG_MIN) return json({ error: "截图太小或为空白图，请重新截一张上传" }, 400);
+      const rawImg = String(b.img || "");
+      if (!rawImg || rawImg.length > IMG_MAX || !IMG_RE.test(rawImg)) return json({ error: "请上传 1 张清晰有效的 DeBox 宣传帖截图（JPG / PNG / WebP）" }, 400);
+      if (rawImg.length < IMG_MIN) return json({ error: "截图太小或为空白图，请重新截一张上传" }, 400);
+      const iv = validateImageDataUrl(rawImg.replace(/\s+/g, ""), { maxLen: IMG_MAX, minBytes: 128 });
+      if (!iv.ok) return json({ error: iv.error }, 400);
+      const img = iv.dataUrl;
       const imgHash = await sha256ImageDataUrl(img);
       if (!imgHash) return json({ error: "图片编码异常，请重新截屏上传" }, 400);
 
@@ -274,7 +280,7 @@ export async function onRequestPost(ctx) {
 
     // ── 4. 站长管理后台（FEEDBACK_KEY 或 BACKUP_KEY）────────────────────────
     if (["admin_list", "view", "approve", "reject", "config", "trigger_draw", "force_unlock", "settle_lock", "cancel_draw"].includes(A)) {
-      if (!admOk(env, b.key)) return json({ error: "后台口令不对" }, 403);
+      if (!(await admOk(env, reqKey))) return json({ error: "后台口令不对" }, 403);
       const round = await roundOf(kv);
 
       if (A === "admin_list") {
@@ -481,7 +487,7 @@ export async function onRequestPost(ctx) {
 
     // ── 5. 发奖机器人强一致原子接口（x-backup-key + D1 lockId CAS + 链上实核）──
     if (A === "lock" || A === "unlock" || A === "paid") {
-      if (!botOk(env, ctx.request)) return new Response("forbidden", { status: 403 });
+      if (!(await botOk(env, ctx.request))) return new Response("forbidden", { status: 403 });
       const p = pidOf(b.id);
       if (!p) return json({ error: "没有这笔" }, 404);
       const myPid = "lk:" + p.r + ":" + p.a;

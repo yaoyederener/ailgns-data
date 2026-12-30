@@ -100,16 +100,29 @@ jobs:
           BR=$GITHUB_REF_NAME
           echo "rolled=0" >> "$GITHUB_OUTPUT"
           git fetch -q --depth=1 origin "$BR"
-          if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then echo "::warning title=没退回::$BR 已经有更新的提交，这次不退回，免得把新改动一起退掉"; exit 0; fi
+          TIP=$(git rev-parse FETCH_HEAD); ALSO=""
+          if [ "$TIP" != "$GITHUB_SHA" ]; then
+            # 2026-12-27：自动刷新 AI 资料的程序（geo-autopilot.yml）一天往 main 推 6～8 次。它的提交正好压在这次推送上面时，以前会被当成「有新改动」而不退回。
+            # 现在：压在上面的每一笔都是它的（邮箱和标题都对得上）就照样退回，那几份资料它下次刷新会自己重做；只要有一笔不是它的，还是不退。
+            # 只认标题不行：有人手工提交也用过「chore(geo-auto)」这个标题
+            git fetch -q --depth=20 origin "$BR"
+            TIP=$(git rev-parse FETCH_HEAD)
+            ALL=$(git rev-list --count "$GITHUB_SHA..$TIP")
+            BOT=$(git log --format='%ae %s' "$GITHUB_SHA..$TIP" | grep -c '^geo-autopilot@ailgns\.dev chore(geo-auto)' || true)
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" "$TIP" || [ "$ALL" != "$BOT" ]; then echo "::warning title=没退回::$BR 已经有更新的提交，这次不退回，免得把新改动一起退掉"; exit 0; fi
+            ALSO="；上面 $BOT 笔自动刷新的 AI 资料一起退，下次刷新会重做"
+          fi
           case "$BEFORE" in ""|0000000*) echo "::warning title=没退回::找不到上一个版本"; exit 0;; esac
           git fetch -q --depth=1 origin "$BEFORE"
           git config user.name "ailgns-autocheck"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 退回这一笔要接在最新的提交后面，不然推不上去（上面没有别的提交时，这一句等于没动）
+          git reset -q --soft "$TIP"
           git read-tree --reset -u "$BEFORE"
           # 体检流程和体检脚本自己不跟着退（退掉了下一次上线就没人体检了）
           git checkout -q "$GITHUB_SHA" -- .github tools/healthcheck.mjs
-          if git diff --cached --quiet; then echo "::warning title=没退回::和上一个版本没有差别，没什么可退的"; exit 0; fi
-          git commit -q -m "自动退回：$WHY（退回到 ${BEFORE:0:7}，出问题的提交 ${GITHUB_SHA:0:7}）"
+          if git diff --cached --quiet "$GITHUB_SHA"; then echo "::warning title=没退回::和上一个版本没有差别，没什么可退的"; exit 0; fi
+          git commit -q -m "自动退回：$WHY（退回到 ${BEFORE:0:7}，出问题的提交 ${GITHUB_SHA:0:7}${ALSO}）"
           git push -q origin HEAD:"$BR"
           echo "rolled=1" >> "$GITHUB_OUTPUT"
           OF=boot.js; OLD=$(git show "$BEFORE":index.html | grep -o 'boot.js?v=h[0-9a-f]*' | head -1 | sed 's/.*v=//')

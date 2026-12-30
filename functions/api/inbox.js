@@ -9,6 +9,7 @@ import { ensureWeek } from "../../lib/cred.js";
 import { rpc } from "../../lib/oracle.js";
 import { txNote } from "../../lib/txnote.js";
 import { reviewerOf } from "../../lib/reviewers.js";
+import { adminKeyOk, readAdminKey, safeJsonBody } from "../../lib/sec.js";
 
 // 🔒 私密聊天不进「发送记录」（站长 2026-11-23：「后台隐藏一下私密聊天」）：收信人全是私密工单名单里的钱包的，不记、也不显示。
 //    发送记录是口令就能看的，私密工单的规矩是只有站长钱包签名和本人能看。群发里顺带有这些钱包的不算私密，照常记
@@ -39,11 +40,13 @@ export async function onRequestGet(ctx) {
 }
 export async function onRequestPost(ctx) {
   const kv = ctx.env.TEAM_KV; if (!kv) return json({ error: "没有存储" }, 500);
-  let b; try { b = await ctx.request.json(); } catch (e) { return json({ error: "格式不对" }, 400); }
+  const parsed = await safeJsonBody(ctx.request, 65536);
+  if (!parsed.ok) return json({ error: "格式不对" }, 400);
+  const b = parsed.body;
   // 📣 站长给指定地址发站内信（2026-11-08 站长定）：口令和工单后台同一个；一次最多 50 个地址，不做全站群发
   if (b.action === "admin" || b.action === "adminlog") {
-    const k = String(b.key || ""), env = ctx.env;
-    if (!k || !((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY))) return json({ error: "口令不对" }, 403);
+    const k = readAdminKey(ctx.request, b);
+    if (!(await adminKeyOk(ctx.env, k))) return json({ error: "口令不对" }, 403);
     const log = pubLog(await kv.get("ib:adminlog", "json"));
     if (b.action === "adminlog") return json({ log });
     // 「@商户」= 本周全部 OTC 商户（✔ 认证商家及以上，名单按 lib/cred.js 每周一轮换）

@@ -54,7 +54,7 @@ def fetch_satellite_metrics(site_id: str, days: int = 7) -> Optional[Dict[str, A
         return None
 
 
-def push_growth_hub(sections: Dict[str, Any], host: str = "5.222.0.5") -> Tuple[bool, str]:
+def push_growth_hub(sections: Dict[str, Any], host: str = "5.223.53.54") -> Tuple[bool, str]:
     """Sign and push one or more atomic sections to https://ailgns.dev/api/ai-report."""
     if not HUB_PRIV_KEY.exists():
         return False, f"missing key {HUB_PRIV_KEY}"
@@ -123,7 +123,7 @@ def call_gemini(prompt: str, system: str = "", search_grounding: bool = False, m
     gm_tok = os.environ.get("GEMINI_API_KEY", "").strip()
     if not gm_tok:
         raise RuntimeError("GEMINI_API_KEY not set")
-    mdl = model or os.environ.get("GEMINI_MODEL", "gemini-4-carbon")
+    mdl = model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent"
     payload: Dict[str, Any] = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],

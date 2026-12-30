@@ -31,6 +31,7 @@ import { pushInbox } from "../../lib/inbox.js";
 import { clientIp, fromHK } from "../../lib/clientip.js";
 import { sqM, qOfRec, qOfMeta, tk, drawTick, drawView, snapView, wKey, wPut, pid, pidOf, pubW, toOwner, tellOk, aiReview, hex256, wRows, MAX_IMG, IMG_MAX, GRACE } from "../../lib/bonusdraw.js";
 import { claimPrimaryOf, NEED_PRIMARY_ERR, evaluateRewardAutoPass } from "../../lib/invitereview.js";
+import { eqSecret, adminKeyOk, readAdminKey, safeJsonBody, validateImageDataUrl, normRateIp } from "../../lib/sec.js";
 
 export const GOAL = 500;
 // 站长 2026-11-21：「上级要求，域名分红，需要持有一枚 ailgns」→ 签到那一刻要有至少 1 枚 AiLGNS。
@@ -223,12 +224,12 @@ export async function onRequestGet(ctx) {
   const u = new URL(ctx.request.url), a = (u.searchParams.get("a") || "").toLowerCase(), day = dayOf(Date.now());
   try {
     if (u.searchParams.get("draw")) { // 🎲 发奖机器人：开奖往前推一步 + 可以发的奖
-      if (!ctx.env.BACKUP_KEY || u.searchParams.get("key") !== ctx.env.BACKUP_KEY) return new Response("forbidden", { status: 403 });
+      if (!(await eqSecret(readAdminKey(ctx.request), ctx.env.BACKUP_KEY))) return new Response("forbidden", { status: 403 });
       if (RETIRED) return json({ pool: "0xf1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2", retired: true, pay: [], stuck: [], log: ["创世域名签到分红已停办，后续由幸运随机空投接管"] });
       return json(await drawTick(ctx.env, kv, Date.now(), rowsOf));
     }
     if (u.searchParams.get("aitest")) { // 上线后核对看图 AI 通不通（只读，什么都不写）：拿第一张宣传海报给 AI 看——海报本身不是朋友圈动态，正常应该判「不通过」
-      if (!admOk(ctx.env, u.searchParams.get("key"))) return new Response("forbidden", { status: 403 });
+      if (!(await admOk(ctx.env, readAdminKey(ctx.request)))) return new Response("forbidden", { status: 403 });
       const x = ((await kv.get("po:list", "json")) || [])[0], im = x ? await kv.getWithMetadata("po:img:" + x.id, "arrayBuffer") : null;
       if (!im || !im.value) return json({ error: "没有海报可以拿来试" });
       const by = new Uint8Array(im.value); let bin = "";
@@ -257,9 +258,11 @@ export async function onRequestGet(ctx) {
 
 export async function onRequestPost(ctx) {
   const kv = ctx.env.TEAM_KV; if (!kv) return json({ error: "签到暂时没开，稍后再试" }, 503);
-  let b; try { b = await ctx.request.json(); } catch (e) { return json({ error: "bad" }, 400); }
+  const parsed = await safeJsonBody(ctx.request, 8 * 1024 * 1024);
+  if (!parsed.ok) return json({ error: "bad" }, 400);
+  const b = parsed.body;
   if (RETIRED) {
-    if (b && b.action === "says" && admOk(ctx.env, b.key)) return json({ list: [] });
+    if (b && b.action === "says" && (await admOk(ctx.env, readAdminKey(ctx.request, b)))) return json({ list: [] });
     return json({ error: "创世域名签到分红已停办并升级合并为统一奖池「幸运随机空投」", retired: true }, 410);
   }
   if (b && b.action) { try { return await act(ctx, kv, b); } catch (e) { return json({ error: "没办成，稍后再试一次" }, 503); } }
@@ -305,11 +308,11 @@ export async function onRequestPost(ctx) {
 }
 
 // 🎁 领奖 / 后台 / 发奖机器人（规矩在 lib/bonusdraw.js）
-const admOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY)); // 工单后台看截图、点「通过」用工单口令（和预言家、周榜一样）
+const admOk = (env, k) => adminKeyOk(env, k); // 工单后台看截图、点「通过」用工单口令（和预言家、周榜一样）
 const IMG_MIN = 4000, IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function act(ctx, kv, b) {
-  const env = ctx.env, now = Date.now(), A = b.action;
+  const env = ctx.env, now = Date.now(), A = b.action, reqKey = readAdminKey(ctx.request, b);
   if (A === "shots") { // 中奖人交好友名单与选传截图（0~5 张）：全部直进工单后台人工审核
     const a = String(b.a || "").toLowerCase(), r = Number(b.r);
     if (!isAddr(a) || !(r >= 1)) return json({ error: "参数不对，请刷新页面再试" }, 400);
@@ -317,11 +320,17 @@ async function act(ctx, kv, b) {
     const inv = String(b.inv || "").trim().slice(0, 200);
     if (dbx.length < 2) return json({ error: "请填写你本人的 DeBox 昵称（至少 2 个字）" }, 400);
     if (inv.length < 2) return json({ error: "请填写邀请好友或邀请人的 DeBox 群昵称（至少 2 个字）" }, 400);
-    const imgs = Array.isArray(b.imgs) ? b.imgs.filter((x) => typeof x === "string") : [];
-    if (imgs.length > MAX_IMG) return json({ error: "最多选 " + MAX_IMG + " 张截图" }, 400);
-    if (imgs.some((x) => x.length > IMG_MAX || !IMG_RE.test(x))) return json({ error: "截图格式不对或太大，请换一张手机截图再试" }, 400);
-    if (imgs.some((x) => x.length < IMG_MIN)) return json({ error: "截图太小（可能是一张白图），请重新截一张再传" }, 400);
-    const ip = clientIp(ctx.request) || "x", rk = "bn:rl:" + ip; // 同一个网络 8 秒内只收一次，防乱刷
+    const rawImgs = Array.isArray(b.imgs) ? b.imgs.filter((x) => typeof x === "string") : [];
+    if (rawImgs.length > MAX_IMG) return json({ error: "最多选 " + MAX_IMG + " 张截图" }, 400);
+    const imgs = [];
+    for (const x of rawImgs) {
+      if (x.length > IMG_MAX || !IMG_RE.test(x)) return json({ error: "截图格式不对或太大，请换一张手机截图再试" }, 400);
+      if (x.length < IMG_MIN) return json({ error: "截图太小（可能是一张白图），请重新截一张再传" }, 400);
+      const v = validateImageDataUrl(x, { maxLen: IMG_MAX, minBytes: 128 });
+      if (!v.ok) return json({ error: v.error }, 400);
+      imgs.push(v.dataUrl);
+    }
+    const ip = normRateIp(clientIp(ctx.request)), rk = "bn:rl:" + ip; // 同一个网络 8 秒内只收一次，防乱刷
     if (now - Number((await kv.get(rk)) || 0) < 8000) return json({ error: "交得太快了，请等 10 秒再试" }, 429);
     await kv.put(rk, String(now), { expirationTtl: 60 });
     const w = await kv.get(wKey(r, a), "json");
@@ -355,7 +364,7 @@ async function act(ctx, kv, b) {
     return json({ ok: true, st: "rv", auto: false, why: verdict.reason, me: pubW(w) });
   }
   if (A === "says" || A === "view" || A === "approve" || A === "reject") {
-    if (!admOk(env, b.key)) return json({ error: "口令不对" }, 403);
+    if (!(await admOk(env, reqKey))) return json({ error: "口令不对" }, 403);
     if (A === "says") { // 后台「中奖待认证」：待人工审核的、退回重填的、已通过没发的（可以撤回）。只列目录不逐条读
       const rows = (await wRows(kv)).filter((x) => x.m.st === "rv" || x.m.st === "ai" || x.m.st === "ok" || x.m.st === "bad");
       return json({ list: rows.map((x) => ({ id: "bn:" + x.r + ":" + x.a, src: "bonus", kind: "bonus", day: "第 " + x.r + " 轮", name: x.a.slice(0, 6) + "…" + x.a.slice(-4), a: x.a, amt: Number(x.m.d) || 0, st: x.m.st, need: 0, bn: 0, due: Number(x.m.t) || 0, say: "", dbx: x.m.dbx || "", inv: x.m.inv || "", shots: Number(x.m.s) || 0, video: false, has: !!(x.m.dbx || x.m.inv || Number(x.m.s) > 0), ok: x.m.st === "ok", auto: !!x.m.au, anom: x.m.an || "", rej: x.m.st === "bad" ? (x.m.y || "") : "", why: x.m.y || "" })) });
@@ -378,7 +387,7 @@ async function act(ctx, kv, b) {
     return json({ ok: true, st: w.st });
   }
   if (A !== "lock" && A !== "unlock" && A !== "paid") return json({ error: "不认识的操作" }, 400);
-  if (!env.BACKUP_KEY || b.key !== env.BACKUP_KEY) return new Response("forbidden", { status: 403 });
+  if (!(await eqSecret(reqKey, env.BACKUP_KEY))) return new Response("forbidden", { status: 403 });
   const p = pidOf(b.id); if (!p) return json({ error: "没有这笔" }, 404);
   const w = await kv.get(wKey(p.r, p.a), "json"); if (!w) return json({ error: "没有这笔" }, 404);
   if (A === "lock") { // 机器人买币之前先锁住：只有「审核通过，等发放」且钱包已设主域名的才给锁

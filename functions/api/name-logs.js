@@ -4,8 +4,8 @@
 import { RPCS } from "../../lib/teamlib.js";
 
 const NAMES = { "0xbc408e9d7350967e7247c917a086cb4ece0ed988": 18161697, "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3": 18161710 };
-const OTC = { "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 18161697, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 18161710 };
-const NAME_SWEEP = "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e", NAME_SWEEP_START = 21513929;
+const OTC = { "0x1d33577bcb069682968b080b235841daf58d7556": 22942397, "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 18161697, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 18161710 };
+const NAME_SWEEPS = { "0x3ec3bc5683e3a3092264f543c98184832e015501": 22942418, "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e": 21513929 };
 const T_REG = "0xa15b66031269f1c32be8db1e4353108dc76c84574a7c6697527e431ad921462a";
 const T_XFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const T_FILL = "0xdef4cdb91e8c5e2777b0bf9645ce2c7e0b64a3b3fb94e37c6d78cde1043f80cb";
@@ -16,7 +16,7 @@ const STEP = 5000, MAX_RANGES = 40;
 function startOf(a, t) {
   if (NAMES[a] && (t === T_REG || t === T_XFER)) return NAMES[a];
   if (OTC[a] && (t === T_FILL || t === T_CREATED)) return OTC[a];
-  if (a === NAME_SWEEP && t === T_NAME_BOUGHT) return NAME_SWEEP_START;
+  if (NAME_SWEEPS[a] && t === T_NAME_BOUGHT) return NAME_SWEEPS[a];
   return 0;
 }
 async function rpc(method, params) {
