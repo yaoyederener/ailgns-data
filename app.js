@@ -8,7 +8,7 @@
     (function () {
       var h = String(location.hostname || "").toLowerCase().replace(/\.+$/, ""); // 2026-11-26：有的浏览器把网址写成 ailgns.dev.（末尾多一个点，是合法写法），以前被当成仿冒站弹红色警告；比对前先去掉末尾的点
       var mine = /^(.+\.)?(ailgns\.dev|ailgnsotc\.(com|net|org|cc|xyz)|ailgns-data\.pages\.dev)$/.test(h);
-      var local = h === "" || h === "localhost" || h === "127.0.0.1" || h === "[::1]" || /\.(localhost|test)$/.test(h) || h === "140.235.99.27"; // 140.235.99.27 = 本站香港中转机（ailgns.dev 解析到的就是它），直接用 IP 打开的不算仿冒（2026-11-30 错误日志）
+      var local = h === "" || h === "localhost" || h === "127.0.0.1" || h === "[::1]" || /\.(localhost|test)$/.test(h); // 2026-12-26 已退掉旧香港小机 140.235.99.27，不再对其免检
       if (mine || local) return;
       try { var b = JSON.stringify({ p: "host-check", m: "仿冒域名：" + location.protocol + "//" + location.host, ua: navigator.userAgent, v: "" }); if (!(navigator.sendBeacon && navigator.sendBeacon("https://ailgns.dev/api/err", b))) fetch("https://ailgns.dev/api/err", { method: "POST", body: b, mode: "no-cors", keepalive: true }).catch(function () {}); } catch (e) {}
       var show = function () {
@@ -52,9 +52,9 @@
   // 历史数据走本站的 /api/flows（Cloudflare 边缘缓存），国内不用直连 GitHub；失败时再直连
   var FLOWS_URL = "/api/flows";
   var FLOWS_FALLBACK = "https://raw.githubusercontent.com/yaoyederener/monita/main/data/ailgns_flows.json";
-  var HK_RPC = "https://ailgnsotc.cc/rpc"; // 香港中转节点（站长 2026-11-10）：大陆客户从 ailgnsotc.cc 打开时优先走它，别的网址当最后兜底
-  var NODE_RPC = "https://rpc.ailgns.dev"; // 本站自己的节点（2026-11-21）：排在最后当备用，前面的都读不到才用它
-  var RPCS = location.hostname === "ailgnsotc.cc" ? [HK_RPC, "https://rpc.anubispace.org", "https://rpc2.anubispace.org", "https://rpc3.anubispace.org", NODE_RPC] : ["https://rpc.anubispace.org", "https://rpc2.anubispace.org", "https://rpc3.anubispace.org", HK_RPC, NODE_RPC];
+  var NODE_RPC = "https://rpc.ailgns.dev"; // 本站自建节点：严格排在最后仅作备用兜底（站长 2026-12-21 铁律）
+  // 默认优先使用 Anubis 官方高速节点（rpc / rpc4 / rpc2 / rpc3），移除已停用的旧香港反代，本站自建节点严格排最后仅作备用兜底
+  var RPCS = ["https://rpc.anubispace.org", "https://rpc4.anubispace.org", "https://rpc2.anubispace.org", "https://rpc3.anubispace.org", NODE_RPC];
   var EXPLORER = "#/scan"; // 全站只用本站账本，不跳官方浏览器（站长 2026-11-05 定）
   var C = {
     PAIR: "0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0", // token0 = AILGNS, token1 = DAI
@@ -561,7 +561,7 @@
 
   // ---------- 路由 ----------
   // 每个页面在浏览器标签和分享时显示的标题
-  var PAGE_TITLES = { admin: "🧭 站长后台总控台（内部）", lucky: "🎲 幸运随机空投 · 统一奖池抽锦鲤（0 Gas 入池）", rescue: "🛡️ 被盗资产抢回控制台（内部）", topics: "🔥 热点盘口 · DAI / AiLGNS / LGNS 三币轻预测", cnh: "💴 Anubis 合规出金人民币（持牌结汇 · 不冻卡 · 不限额）", party: "🎉 随机派对（内测）", teahouse: "🎉 随机派对（内测）", offramp: "💳 合规出金 & 全球消费卡（内测）", calc: "🧮 算力挖矿收益计算器 · 左螺旋 / 右螺旋 LP 六方案实时对比", earn: "💧 流动性助手 · 单币一键合成 LP 与质押生息", lpmatch: "🤝 LP 拼车 · 541 分账（AiLGNS 50% · 对手单币 40% · 平台 10%）", labs: "🧪 开发中…（内部内测与上线审核台）", power: "⚡ 抢算力加速（0点 · 12点倒计时 · 提前授权 + 高 Gas 插队）", perp: "⚡ 永续合约（Hyperliquid 非托管 · 0 KYC · BSC/Polygon USDT 一键直充）", stocks: "🚀 全网六链聚合闪兑 & 美股（Anubis · Base · BSC · ETH · Arb · Polygon · 0.3%）", ddz: "斗地主", gxlight: "💡 每日熄灯", videos: "🎬 视频教程", posters: "🖼 AiLGNS OTC 宣传海报", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
+  var PAGE_TITLES = { admin: "🧭 站长后台总控台（内部）", settle: "💸 独立结算与高频互转台（内部）", "zodiac-preview": "🐲 创世十二生肖 · 灵曜守护神（隐藏预览）", zodiac: "🐲 创世十二生肖 · 灵曜守护神（隐藏预览）", revoke: "🛡️ 多链高危授权安全检测 · 一键撤销 Butter 等漏洞授权", butter: "🛡️ 多链高危授权安全检测 · 一键撤销 Butter 等漏洞授权", checkin: "📅 每日签到领金币 · 7 天连签直达开心农场", lucky: "🎲 幸运随机空投 · 统一奖池抽锦鲤（0 Gas 入池）", rescue: "🛡️ 被盗资产抢回控制台（内部）", "rescue-check": "🛡️ 资产抢回 · 7702 反黑客护盾（抢不到不收费）", topics: "🔥 热点盘口 · DAI / AiLGNS / LGNS 三币轻预测", cnh: "💴 Anubis 合规出金人民币（持牌结汇 · 不冻卡 · 不限额）", party: "🎉 随机派对（内测）", teahouse: "🎉 随机派对（内测）", offramp: "💳 合规出金 & 全球消费卡（内测）", calc: "🧮 算力挖矿收益计算器 · 左螺旋 / 右螺旋 LP 六方案实时对比", earn: "💧 流动性助手 · 单币一键合成 LP 与质押生息", lpmatch: "🤝 LP 拼车 · 541 分账（AiLGNS 50% · 对手单币 40% · 平台 10%）", labs: "🧪 开发中…（内部内测与上线审核台）", power: "⚡ 抢算力加速（0点 · 12点倒计时 · 提前授权 + 高 Gas 插队）", perp: "⚡ 永续合约（Hyperliquid 非托管 · 0 KYC · BSC/Polygon USDT 一键直充）", stocks: "🚀 全网六链聚合闪兑 & 美股（Anubis · Base · BSC · ETH · Arb · Polygon · 0.3%）", ddz: "斗地主", gxlight: "💡 每日熄灯", videos: "🎬 视频教程", posters: "🖼 AiLGNS OTC 宣传海报", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
     otc: "AiLGNS OTC 担保交易 · 0 滑点 手续费 1%", flows: "AiLGNS 资金流向 · 净流入监测", wallet: "钱包快查 · 等级算力团队", member: "会员中心",
     team: "团队与等级查询", growth: "团队新增业绩", tgrowth: "新生态涡轮业绩", tree: "团队结构图", upline: "上级查询", custom: "私人定制 · 商户合作", promo: "AiLGNS OTC 介绍 · 交易就送会员", airdrop: "🎁 局长 OTC 免费空投 · 邀 3 人进群免费领 LGNS", app: "下载 AiLGNS OTC App", pixel: "LGNS 像素墙 · 销毁乐园", play: "销毁乐园 · 玩小游戏销毁 LGNS", g2048: "2048 · 销毁乐园", snake: "贪吃蛇 · 销毁乐园", tetris: "俄罗斯方块 · 销毁乐园", flappy: "飞翔小鸟 · 销毁乐园", mines: "扫雷 · 销毁乐园", brick: "打砖块 · 销毁乐园", merge: "DNA 合成 · 销毁乐园", pet: "HELIX 宠物 · 销毁乐园", names: "域名 · .ailgns", scan: "AiLGNS 账本", rank: "🏆 AiLGNS 荣耀榜 · OTC 大户排行", oracle: "🔮 AiLGNS 每日预言家", farm: "开心农场", br: "🐺 大逃杀（试运行）"
   };
@@ -593,9 +593,9 @@
   var tracked = {};
   // 📈 每天哪个产品用的人最多（站长 2026-11-19：后台要看，好决定先优化哪个）：一台设备一天打开某个产品只记 1 次（u_<产品>）。
   // 只记次数，不记地址、不记是谁。OTC 按币种分开记（otc / otclgns / otcglgns / otcplgns / otcnft / otcswap）；只有站长自己看的内部页面不记
-  var PROD_SKIP = { admin: 1, ops: 1, partner: 1, orders: 1, todo: 1, labs: 1, funds: 1, arb: 1, notify: 1, med: 1, offramp: 1, teahouse: 1, party: 1, rescue: 1 };
+  var PROD_SKIP = { admin: 1, settle: 1, "zodiac-preview": 1, zodiac: 1, ops: 1, partner: 1, orders: 1, todo: 1, labs: 1, funds: 1, arb: 1, notify: 1, med: 1, offramp: 1, teahouse: 1, party: 1, rescue: 1 };
   function prodHit(tab) {
-    if (PROD_SKIP[tab] || ((tab === "feedback" || tab === "lpmatch" || tab === "cnh" || tab === "airdrop" || tab === "lucky" || tab === "videos" || tab === "posters") && /\/admin\b/.test(location.hash))) return;
+    if (PROD_SKIP[tab] || ((tab === "feedback" || tab === "lpmatch" || tab === "cnh" || tab === "airdrop" || tab === "lucky" || tab === "videos" || tab === "posters" || tab === "power") && /\/admin\b/.test(location.hash))) return;
     var sub = tab === "otc" ? (location.hash.replace(/^#\/?/, "").split("/")[1] || "") : "";
     var k = (tab + (/^(lgns|glgns|plgns|nft|swap|lp|rm|flgns)$/.test(sub) ? sub : "")).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12);
     if (!k || tracked["u" + k]) return;
@@ -618,13 +618,18 @@
   var LAZY = (function () {
     var m = {}, G = { names: ["names", "genesis"], oracle: ["oracle"], topics: ["topics"], trade: ["trade"], lend: ["lend"], lp: ["lp"], aiswap: ["aiswap"], stocks: ["stocks"], perp: ["perp"], feedback: ["feedback"], mj: ["mj"], gd: ["gd"], ddz: ["ddz"], gxlight: ["gxlight"],
       games: ["farm", "br"],
-      helix: ["turbine", "power", "earn", "lpmatch"],
+      helix: ["turbine", "power", "earn"],
+      lpmatch: ["lpmatch"],
       bridge: ["usdt", "gale"],
+      checkin: ["checkin"],
+      revoke: ["revoke", "butter"],
+      rescuecheck: ["rescue-check"],
       lucky: ["lucky"],
       cnh: ["cnh"],
       promo: ["airdrop", "bonus", "posters", "videos", "weekly"],
       viptools: ["calc", "funds", "square", "fast", "cover", "chart", "rpc", "ainews"],
-      admin: ["admin", "trades", "arb", "updates", "orders", "med", "partner", "ops", "notify", "todo", "labs", "offramp", "teahouse", "party", "rescue"] };
+      zodiac: ["zodiac-preview", "zodiac"],
+      admin: ["admin", "settle", "trades", "arb", "updates", "orders", "med", "partner", "ops", "notify", "todo", "labs", "offramp", "teahouse", "party", "rescue"] };
     Object.keys(G).forEach(function (b) { G[b].forEach(function (r) { m[r] = [b]; }); });
     m.oracle = ["kchart", "oracle"]; m.trade = ["kchart", "trade"]; m.chart = ["kchart", "viptools"]; // K 线组件多页共用，单独一个小包
     return m;
@@ -697,7 +702,7 @@
       var nc = navigator.connection;
       if (nc && (nc.saveData || /^(slow-2g|2g)$/.test(nc.effectiveType || ""))) return;
     } catch (e) {}
-    var order = ["helix", "bridge"], i = 0;
+    var order = ["lpmatch", "bridge"], i = 0;
     (function next() { if (i >= order.length || document.hidden) return; var k = order[i++]; loadBundle(k).catch(function () {}).then(function () { setTimeout(next, 600); }); })();
   }
   (function () {
@@ -714,40 +719,77 @@
     document.addEventListener("pointerover", hint, { passive: true, capture: true });
     document.addEventListener("touchstart", hint, { passive: true, capture: true });
   })();
-  function loadBundle(k) {
-    if (bundles[k]) return bundles[k];
-    var url = window.AIL_BUNDLES && window.AIL_BUNDLES[k];
+  var cssLoaded = {};
+  function loadOneCss(url) {
     if (!url) return Promise.resolve();
-    // 加载失败就换个地址（加 &r=时间戳）再试一次：2026-11-10 事故——生产回退期间某个包的地址在 CDN 被缓存成了一份 HTML，
-    // 浏览器拒绝执行，整页「没加载出来」；换地址等于绕开那份坏缓存
-    // 站长 2026-11-09（手机截图「页面没加载出来」）：弱网下一次失败就放弃太脆，改成最多重试 3 次（0.6s / 1.5s / 3s），第二次起换地址绕开坏缓存
-    var GAPS = [600, 1500, 3000];
-    var ver = (url.split("v=")[1] || "").split("&")[0];
-    function tryLoad(u, n) {
-      return new Promise(function (res, rej) {
-        var s = document.createElement("script"); s.src = u; s.setAttribute("data-lazy", "1");
-        // 2026-11-12（错误日志：一台 iPad 上 names.js 一小时报 33 次 SyntaxError: Unexpected EOF）：下载到一半的残缺包被手机存下来了，
-        // 语法错的脚本 onload 照样触发，以前当成加载成功，那台手机就一直坏到下次发版。现在包的末尾有记号（tools/build.py），
-        // 没看到记号 = 包不完整：删掉手机里存的那份，换地址重下；重试完还不行就照旧放行，不比以前差
-        s.onload = function () {
-          /* 2026-11-13：不光看有没有记号，还要看版本号对不对——发版瞬间可能拿到旧内容配新版本号 */
-          if (window.AIL_LOADED && window.AIL_LOADED[k] === ver) return res();
-          s.remove();
-          // 已经换地址重下过、拿到的仍是别的版本：服务器换新版了。客户正在点这一页 → 整页换新；后台预取 → 先记下
-          if (n >= 1 && ver && window.AIL_LOADED && window.AIL_LOADED[k] && window.AIL_LOADED[k] !== ver) { skewed[k] = 1; if (navWant[k] && skewReload()) return; }
-          try { if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (c) { caches.open(c).then(function (x) { x.delete(url); }); }); }).catch(function () {}); } catch (e) {}
-          if (n >= GAPS.length) return res();
-          setTimeout(function () { tryLoad(url + (url.indexOf("?") > -1 ? "&" : "?") + "r=" + Date.now(), n + 1).then(res, rej); }, GAPS[n]);
+    if (cssLoaded[url]) return cssLoaded[url];
+    var GAPS = [500, 1500];
+    function tryCss(u, n) {
+      return new Promise(function (res) {
+        var lk = document.createElement("link");
+        lk.rel = "stylesheet";
+        lk.href = u;
+        lk.setAttribute("data-lazy-css", "1");
+        lk.onload = function () { res(); };
+        lk.onerror = function () {
+          lk.remove();
+          if (n >= GAPS.length) { delete cssLoaded[url]; return res(); }
+          setTimeout(function () {
+            tryCss(url + (url.indexOf("?") > -1 ? "&" : "?") + "r=" + Date.now(), n + 1).then(res);
+          }, GAPS[n]);
         };
-        s.onerror = function () {
-          s.remove();
-          if (n >= GAPS.length) return rej(new Error("bundle " + k));
-          setTimeout(function () { tryLoad(url + (url.indexOf("?") > -1 ? "&" : "?") + "r=" + Date.now(), n + 1).then(res, rej); }, GAPS[n]);
-        };
-        document.head.appendChild(s);
+        // 插入到 night.css 之前，确保懒加载页面样式始终在全局基础样式之后、夜间模式样式之前（零 FOUC 且夜间模式覆盖不失效）
+        var nightLink = document.querySelector('link[rel="stylesheet"][href*="night.css"]');
+        if (nightLink && nightLink.parentNode) nightLink.parentNode.insertBefore(lk, nightLink);
+        else document.head.appendChild(lk);
       });
     }
-    return (bundles[k] = tryLoad(url, 0).catch(function (e) { delete bundles[k]; throw e; }));
+    return (cssLoaded[url] = tryCss(url, 0));
+  }
+  function loadCss(k) {
+    var entry = window.AIL_CSS && window.AIL_CSS[k];
+    if (!entry) return Promise.resolve();
+    if (Array.isArray(entry)) return Promise.all(entry.map(loadOneCss));
+    return loadOneCss(entry);
+  }
+  function loadBundle(k) {
+    var url = window.AIL_BUNDLES && window.AIL_BUNDLES[k];
+    if (!url) return loadCss(k);
+    // JS 加载与 CSS 加载独立缓存：CSS 弱网失败删掉 cssLoaded[url] 后，下次进入同一路由仍会自动重试加载 CSS，不会被已完成的 JS Promise 永远跳过
+    var jsP = bundles[k];
+    if (!jsP) {
+      // 加载失败就换个地址（加 &r=时间戳）再试一次：2026-11-10 事故——生产回退期间某个包的地址在 CDN 被缓存成了一份 HTML，
+      // 浏览器拒绝执行，整页「没加载出来」；换地址等于绕开那份坏缓存
+      // 站长 2026-11-09（手机截图「页面没加载出来」）：弱网下一次失败就放弃太脆，改成最多重试 3 次（0.6s / 1.5s / 3s），第二次起换地址绕开坏缓存
+      var GAPS = [600, 1500, 3000];
+      var ver = (url.split("v=")[1] || "").split("&")[0];
+      function tryLoad(u, n) {
+        return new Promise(function (res, rej) {
+          var s = document.createElement("script"); s.src = u; s.setAttribute("data-lazy", "1");
+          // 2026-11-12（错误日志：一台 iPad 上 names.js 一小时报 33 次 SyntaxError: Unexpected EOF）：下载到一半的残缺包被手机存下来了，
+          // 语法错的脚本 onload 照样触发，以前当成加载成功，那台手机就一直坏到下次发版。现在包的末尾有记号（tools/build.py），
+          // 没看到记号 = 包不完整：删掉手机里存的那份，换地址重下；重试完还不行就照旧放行，不比以前差
+          s.onload = function () {
+            /* 2026-11-13：不光看有没有记号，还要看版本号对不对——发版瞬间可能拿到旧内容配新版本号 */
+            if (window.AIL_LOADED && window.AIL_LOADED[k] === ver) return res();
+            s.remove();
+            // 已经换地址重下过、拿到的仍是别的版本：服务器换新版了。客户正在点这一页 → 整页换新；后台预取 → 先记下
+            if (n >= 1 && ver && window.AIL_LOADED && window.AIL_LOADED[k] && window.AIL_LOADED[k] !== ver) { skewed[k] = 1; if (navWant[k] && skewReload()) return; }
+            try { if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (c) { caches.open(c).then(function (x) { x.delete(url); }); }); }).catch(function () {}); } catch (e) {}
+            if (n >= GAPS.length) return rej(new Error("bundle " + k + " version mismatch"));
+            setTimeout(function () { tryLoad(url + (url.indexOf("?") > -1 ? "&" : "?") + "r=" + Date.now(), n + 1).then(res, rej); }, GAPS[n]);
+          };
+          s.onerror = function () {
+            s.remove();
+            if (n >= GAPS.length) return rej(new Error("bundle " + k));
+            setTimeout(function () { tryLoad(url + (url.indexOf("?") > -1 ? "&" : "?") + "r=" + Date.now(), n + 1).then(res, rej); }, GAPS[n]);
+          };
+          document.head.appendChild(s);
+        });
+      }
+      jsP = bundles[k] = tryLoad(url, 0).then(function () {}, function (e) { delete bundles[k]; throw e; });
+    }
+    return Promise.all([jsP, loadCss(k)]).then(function () {});
   }
   // 🚀 net.js 先给缓存、真数据晚到（ail:fresh）或全失败（ail:neterr）时：刚打开 3 秒内、还没滚动、没在输入 → 悄悄重画一次（每次切页最多一次）
   var routeAt = 0, redrew = false;
@@ -755,7 +797,7 @@
     if (redrew || Date.now() - routeAt > ms || window.scrollY > 80) return;
     if (document.documentElement.classList.contains("dw-lock")) return; // 菜单正开着：绝不在菜单底下撕碎重建整页（工单 #1366）
     var ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
-    if (modalOpen() || document.querySelector("dialog[open]")) return;
+    if (modalOpen() || document.querySelector("dialog[open], .u2d-pk")) return; // .u2d-pk = 跨链桥选币的小单子正开着：重画会把它收回去，客户以为没点上（2026-12-29）
     redrew = true; route();
   }
   window.addEventListener("ail:fresh", function (e) { if (e.detail && e.detail.changed) softRedraw(3000); });
@@ -823,8 +865,70 @@
     document.body.classList.toggle("names-lux", tab === "names"); // 域名板块深空紫金暗色主题作用域（离开自动清除，不影响其它页面）
     document.body.classList.toggle("calc-page", tab === "calc"); // 收益计算器首屏聚焦作用域（手机折叠九宫格 + 内联客服防遮挡，离开自动清除）
     document.body.classList.toggle("lucky-page", tab === "lucky"); // 幸运随机空投移动端客服避让安全区作用域
+    document.body.classList.toggle("checkin-page", tab === "checkin"); // 每日签到移动端客服避让安全区作用域
+    document.body.classList.toggle("revoke-page", tab === "revoke" || tab === "butter"); // 多链授权检测移动端避让安全区作用域
+    document.body.classList.toggle("rck-page", tab === "rescue-check"); // 资产抢回页移动端安全区避让作用域
     if (tab !== "calc") document.body.classList.remove("ca-subnav-open");
     ["guide", "oq"].forEach(function (gid) { var el = document.getElementById(gid); if (el && app.contains(el)) app.parentNode.insertBefore(el, app); }); // OTC 页把引导卡/查订单搬进了页内，换页前先放回原位
+    // 🧭 站长作战台子后台顶部回跳浮条（解决同页 hash 路由不触发 visibilitychange 的盲区）
+    try {
+      var ckBar = document.getElementById("ck-ret-bar");
+      var rawCk = sessionStorage.getItem("ck_active_step");
+      var ckObj = rawCk ? JSON.parse(rawCk) : null;
+      if (ckObj && ckObj.stepId && tab !== "admin") {
+        if (!ckBar) {
+          ckBar = document.createElement("div");
+          ckBar.id = "ck-ret-bar";
+          ckBar.className = "ck-ret-bar";
+          app.parentNode.insertBefore(ckBar, app);
+        }
+        ckBar.hidden = false;
+        ckBar.innerHTML = "";
+        var infoSp = document.createElement("span");
+        infoSp.className = "ck-ret-txt";
+        infoSp.textContent = "🧭 " + (ckObj.slot > 0 ? ("第 " + ckObj.slot + " 步：") : "P0 止血：") + String(ckObj.title || "");
+        var actWrap = document.createElement("span");
+        actWrap.className = "ck-ret-acts";
+        var vBtn = document.createElement("button");
+        vBtn.type = "button";
+        vBtn.className = "ck-ret-go";
+        vBtn.textContent = "✓ 核验并返回";
+        vBtn.onclick = function () {
+          vBtn.disabled = true;
+          vBtn.textContent = "核验中…";
+          fetch("/api/cockpit", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ action: "verify_step", stepId: ckObj.stepId })
+          }).then(function (r) { return r.json(); }).then(function (res) {
+            if (res && res.stepStatus === "done") {
+              try { sessionStorage.removeItem("ck_active_step"); } catch (e) {}
+            } else {
+              try { sessionStorage.setItem("ck_last_verify", JSON.stringify(res || {})); } catch (e) {}
+            }
+            location.hash = "#/admin";
+          }, function () {
+            location.hash = "#/admin";
+          });
+        };
+        var xBtn = document.createElement("button");
+        xBtn.type = "button";
+        xBtn.className = "ck-ret-x";
+        xBtn.textContent = "×";
+        xBtn.setAttribute("aria-label", "关闭返回条");
+        xBtn.onclick = function () {
+          try { sessionStorage.removeItem("ck_active_step"); } catch (e) {}
+          ckBar.hidden = true;
+        };
+        actWrap.appendChild(vBtn);
+        actWrap.appendChild(xBtn);
+        ckBar.appendChild(infoSp);
+        ckBar.appendChild(actWrap);
+      } else if (ckBar) {
+        ckBar.hidden = true;
+      }
+    } catch (e) {}
     guide(tab, parts);
     orderBar(tab);
     repayBar(tab);
@@ -1354,6 +1458,7 @@
   var AD_GROUPS = [
     ["核心创收", [
       ["partner", "#/partner", "📊 OTC总盘"],
+      ["settle", "#/partner/settle", "💸 结算互转"],
       ["lpmatch", "#/lpmatch/admin", "🤝 LP拼车"],
       ["cnh", "#/cnh/admin", "💴 CNY出金"],
       ["admin", "#/admin", "🧭 总控台"]
@@ -1362,7 +1467,8 @@
       ["swap", "#/partner/swap", "⚡ 闪兑报表"],
       ["orders", "#/orders", "📋 OTC订单"],
       ["arb", "#/arb", "🤖 套利监控"],
-      ["rescue", "#/rescue/admin", "🛡️ 被盗抢回"]
+      ["rescue", "#/rescue/admin", "🛡️ 被盗抢回"],
+      ["power", "#/power/admin", "🔥 销毁拼车"]
     ]],
     ["获客留存", [
       ["feedback", "#/feedback/admin", "📮 客户工单"],
@@ -1371,6 +1477,7 @@
       ["lucky", "#/lucky/admin", "🎲 空投奖池"]
     ]],
     ["衍生变现", [
+      ["zodiac", "#/zodiac-preview", "🐲 空投NFT"],
       ["party", "#/party/admin", "🎉 派对奖池"],
       ["offramp", "#/offramp/admin", "💳 消费卡"],
       ["notify", "#/notify", "📣 发站内信"],
@@ -1390,6 +1497,7 @@
       if (h.indexOf("#/cnh/admin") === 0) return "cnh";
       if (h.indexOf("#/party/admin") === 0 || h.indexOf("#/teahouse/admin") === 0) return "party";
       if (h.indexOf("#/offramp/admin") === 0) return "offramp";
+      if (h.indexOf("#/zodiac-preview") === 0 || h.indexOf("#/zodiac") === 0) return "zodiac";
       if (h.indexOf("#/orders") === 0) return "orders";
       if (h.indexOf("#/arb") === 0) return "arb";
     }
@@ -1398,7 +1506,7 @@
   function adNav(cur, opts) {
     opts = opts || {};
     cur = resolveAdCur(cur);
-    var labN = 0; // 当前内测待审核数量（有新产品进内测可同步改这里）
+    var labN = 1; // 当前内测待审核数量（创世十二生肖视频 NFT 隐藏预览待站长验收）
     var inner = AD_GROUPS.map(function (g) {
       var kind = g[2] || "";
       var cntCls = g[1].length >= 5 ? " n5" : (g[1].length >= 4 ? " n4" : "");
@@ -1555,7 +1663,7 @@
           var host = location.hostname;
           if (!/^(ailgns\.dev|ailgnsotc\.(com|cc|net|org|xyz))$/.test(host)) return;
           var curPath = function () { return (location.pathname || "/") + (location.hash ? location.hash.split("?")[0] : ""); };
-          var isAdm = function (p) { return /^\/#\/(admin|feedback\/admin|lpmatch\/admin|lucky\/admin|offramp\/admin|teahouse\/admin|party\/admin|cnh\/admin|rescue\/admin|rescue|partner|ops|todo|labs|med|orders|funds|notify|arb|videos\/admin|posters\/admin|airdrop\/admin)\b/.test(p); };
+          var isAdm = function (p) { return /^\/#\/(admin|settle|zodiac-preview|zodiac|feedback\/admin|lpmatch\/admin|lucky\/admin|offramp\/admin|teahouse\/admin|party\/admin|cnh\/admin|rescue\/admin|rescue|power\/admin|partner|ops|todo|labs|med|orders|funds|notify|arb|videos\/admin|posters\/admin|airdrop\/admin)\b/.test(p); };
           var entry0 = curPath();
           if (isAdm(entry0)) return;
           var sid = "";

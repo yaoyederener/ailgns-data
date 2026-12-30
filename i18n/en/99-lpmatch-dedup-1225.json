@@ -1,0 +1,3 @@
+{
+  "🔒 「LP 拼车」分红领取与复投防并发重复单加固上线（入口：首页顶部「LP拼车」，网址 https://ailgns.dev）：① 新增单用户精确待发索引，大幅降低多名客户同秒并发提交领取时因同步延迟导致的漏显与重复下单风险；② 新增提交后 1 分钟防重冷却保护与单地址最多 20 笔在途待发上限（同笔网络超时重试不受冷却影响、可自动续跑完成），让分红领取与后台发币对账更稳妥顺畅。": "🔒 LP Pool Claim & Reinvest Anti-Duplicate Hardening Live (Top bar → LP Pool, https://ailgns.dev): (1) Added a per-user direct pending request index to significantly reduce missing display and duplicate submissions caused by sync lag when multiple users claim in the same second; (2) Added a 1-minute anti-duplicate cooldown after submission and a 20 pending-orders cap per address (network timeout retries of the exact same request bypass the cooldown and resume seamlessly), making reward claims and payout reconciliation smoother and safer."
+}

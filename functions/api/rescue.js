@@ -6,6 +6,8 @@
 //   POST { action: "telemetry", caseId, ... }      → 服务器只读心跳上报（优先独立低权 RESCUE_TELE_KEY，仅更新独立 telemetry_json 列，与版本锁零冲突）
 import { batch } from "../../lib/teamlib.js";
 import { FLAGGED, STOLEN_VICTIMS, MALICIOUS_7702, SAFE_7702, getRefundBlockInfo } from "../../lib/flagged.js";
+import { readRescueGasWallets } from "../../lib/rescue-wallets.js";
+import { ensureLeadsSchema, loadLeads } from "../../lib/rescue-diag.js";
 
 const BL_KEY = "lpmatch:blacklist";
 
@@ -344,7 +346,7 @@ async function readVaultV4(vault, sponsor, owner) {
     { method: "eth_call", params: [{ to: TOK.AILGNS.addr, data: SEL.BAL + padAddr(v) }, "latest"] },
     { method: "eth_call", params: [{ to: TOK.LGNS.addr, data: SEL.BAL + padAddr(v) }, "latest"] },
     { method: "eth_call", params: [{ to: TOK.GLGNS.addr, data: SEL.BAL + padAddr(v) }, "latest"] },
-    { method: "eth_call", params: [{ to: TOK.DAI.addr, data: SEL.BAL + padAddr(sp || ow) }, "latest"] },
+    { method: "eth_getBalance", params: [sp || ow, "latest"] },
     { method: "eth_call", params: [{ to: TOK.DAI.addr, data: SEL.BAL + padAddr(ow) }, "latest"] },
     { method: "eth_call", params: [{ to: v, data: SEL.TARGET_RES }, "latest"] },
     { method: "eth_call", params: [{ to: v, data: SEL.ACT_PAUSED }, "latest"] },
@@ -663,7 +665,7 @@ function fmtTokMapInline(m) {
 }
 
 // 实时统计案件在链上的真实抢回胜负战绩（按官方白名单逐代币过滤查询，彻底防垃圾 ERC-20 刷页挤出；截断时严禁伪报已抢回或无损失）
-async function readCaseOutcome(c, prices, maxPagesPerTok = 4) {
+async function readCaseOutcome(c, prices, maxPagesPerTok = 6) {
   const victim = low(c && c.victim);
   if (!isAddr(victim)) return { verdict: "unavailable", verdictLabel: "链上战绩暂未同步", error: "无效受害地址", fetchedAt: Date.now() };
   const client = isAddr(c.client) ? low(c.client) : "";
@@ -674,7 +676,8 @@ async function readCaseOutcome(c, prices, maxPagesPerTok = 4) {
   const now = Date.now();
   const sinceMs = Math.max(0, (Number(c.createdAt) || now) - 86400e3);
   const cutoff24h = now - 86400e3;
-  const pageCap = Math.max(1, Math.min(4, Number(maxPagesPerTok) || 4));
+  const cutoff7d = now - 7 * 86400e3;
+  const pageCap = Math.max(1, Math.min(6, Number(maxPagesPerTok) || 6));
 
   let victimCode = null;
   try {
@@ -788,11 +791,16 @@ async function readCaseOutcome(c, prices, maxPagesPerTok = 4) {
   }
 
   const txList = Array.from(byTx.values()).sort((a, b) => b.at - a.at);
-  let winCount = 0, lossCount = 0, recentLoss24hCount = 0, recentWin24hCount = 0;
+  let winCount = 0, lossCount = 0, mixedLeakCount = 0;
+  let recentLoss24hCount = 0, recentWin24hCount = 0;
+  let recentLoss7dCount = 0, recentWin7dCount = 0;
   let lastWinAt = 0, lastWinTx = "", lastLossAt = 0, lastLossTx = "";
-  const clientSum = {}, platformSum = {}, hackerSum = {}, hacker24hSum = {};
+  let maxWinDai = null, maxLossDai = null;
+  const clientSum = {}, platformSum = {}, hackerSum = {}, hacker24hSum = {}, hacker7dSum = {};
+  const win24hSum = {}, win7dSum = {};
   const hackerAddrs = new Set();
   const recentEvents = [];
+  const lossEvents = [];
 
   for (const item of txList) {
     const hasOurs = item.rows.some((r) => ourDests.has(r.to));
@@ -800,67 +808,88 @@ async function readCaseOutcome(c, prices, maxPagesPerTok = 4) {
     if (hasOurs) {
       winCount++;
       if (item.at >= cutoff24h) recentWin24hCount++;
+      if (item.at >= cutoff7d) recentWin7dCount++;
       if (!lastWinAt) { lastWinAt = item.at; lastWinTx = item.tx; }
       const cliEv = {}, pltEv = {}, leakEv = {}, allEv = {};
+      let leakTo = "";
       for (const r of item.rows) {
         if (r.to === client) {
           clientSum[r.sym] = (clientSum[r.sym] || 0) + r.amt;
           cliEv[r.sym] = (cliEv[r.sym] || 0) + r.amt;
           allEv[r.sym] = (allEv[r.sym] || 0) + r.amt;
+          if (item.at >= cutoff24h) win24hSum[r.sym] = (win24hSum[r.sym] || 0) + r.amt;
+          if (item.at >= cutoff7d) win7dSum[r.sym] = (win7dSum[r.sym] || 0) + r.amt;
         } else if (r.to === vault || r.to === owner || (executor && r.to === executor)) {
           // from===victim 的 ERC-20 日志互相独立，executor 归为平台控制通道，确保流出守恒不低估
           platformSum[r.sym] = (platformSum[r.sym] || 0) + r.amt;
           pltEv[r.sym] = (pltEv[r.sym] || 0) + r.amt;
           allEv[r.sym] = (allEv[r.sym] || 0) + r.amt;
+          if (item.at >= cutoff24h) win24hSum[r.sym] = (win24hSum[r.sym] || 0) + r.amt;
+          if (item.at >= cutoff7d) win7dSum[r.sym] = (win7dSum[r.sym] || 0) + r.amt;
         } else {
           hackerSum[r.sym] = (hackerSum[r.sym] || 0) + r.amt;
           if (item.at >= cutoff24h) hacker24hSum[r.sym] = (hacker24hSum[r.sym] || 0) + r.amt;
+          if (item.at >= cutoff7d) hacker7dSum[r.sym] = (hacker7dSum[r.sym] || 0) + r.amt;
           leakEv[r.sym] = (leakEv[r.sym] || 0) + r.amt;
           hackerAddrs.add(r.to);
+          if (!leakTo) leakTo = r.to;
         }
       }
+      const winDai = valTokMapDai(allEv, prices);
+      if (winDai !== null && (maxWinDai === null || winDai > maxWinDai)) maxWinDai = winDai;
+      let leakDai = null;
       if (hasUnknown) {
         lossCount++;
+        mixedLeakCount++;
         if (item.at >= cutoff24h) recentLoss24hCount++;
+        if (item.at >= cutoff7d) recentLoss7dCount++;
         if (!lastLossAt) { lastLossAt = item.at; lastLossTx = item.tx; }
+        leakDai = valTokMapDai(leakEv, prices);
+        if (leakDai !== null && (maxLossDai === null || leakDai > maxLossDai)) maxLossDai = leakDai;
       }
-      if (recentEvents.length < 10) {
-        recentEvents.push({
-          at: item.at,
-          tx: item.tx,
-          outcome: "win",
-          mixedLeak: hasUnknown,
-          tokens: roundTokMap(allEv),
-          clientTokens: roundTokMap(cliEv),
-          platformTokens: roundTokMap(pltEv),
-          leakedTokens: hasUnknown ? roundTokMap(leakEv) : undefined,
-          estDai: valTokMapDai(allEv, prices),
-          counterparty: client && Object.keys(cliEv).length ? client : (vault || owner || executor),
-        });
-      }
+      const evObj = {
+        at: item.at,
+        tx: item.tx,
+        outcome: "win",
+        mixedLeak: hasUnknown,
+        tokens: roundTokMap(allEv),
+        clientTokens: roundTokMap(cliEv),
+        platformTokens: roundTokMap(pltEv),
+        leakedTokens: hasUnknown ? roundTokMap(leakEv) : undefined,
+        leakedDai: hasUnknown ? leakDai : undefined,
+        estDai: winDai,
+        counterparty: client && Object.keys(cliEv).length ? client : (vault || owner || executor),
+        leakCounterparty: hasUnknown ? leakTo : undefined,
+      };
+      if (hasUnknown && lossEvents.length < 40) lossEvents.push(evObj);
+      if (recentEvents.length < 50) recentEvents.push(evObj);
     } else {
       const evMap = {};
       let primaryTo = "";
       for (const r of item.rows) {
         hackerSum[r.sym] = (hackerSum[r.sym] || 0) + r.amt;
         if (item.at >= cutoff24h) hacker24hSum[r.sym] = (hacker24hSum[r.sym] || 0) + r.amt;
+        if (item.at >= cutoff7d) hacker7dSum[r.sym] = (hacker7dSum[r.sym] || 0) + r.amt;
         evMap[r.sym] = (evMap[r.sym] || 0) + r.amt;
         hackerAddrs.add(r.to);
         if (!primaryTo) primaryTo = r.to;
       }
+      const lossDai = valTokMapDai(evMap, prices);
+      if (lossDai !== null && (maxLossDai === null || lossDai > maxLossDai)) maxLossDai = lossDai;
       lossCount++;
       if (item.at >= cutoff24h) recentLoss24hCount++;
+      if (item.at >= cutoff7d) recentLoss7dCount++;
       if (!lastLossAt) { lastLossAt = item.at; lastLossTx = item.tx; }
-      if (recentEvents.length < 10) {
-        recentEvents.push({
-          at: item.at,
-          tx: item.tx,
-          outcome: "loss",
-          tokens: roundTokMap(evMap),
-          estDai: valTokMapDai(evMap, prices),
-          counterparty: primaryTo,
-        });
-      }
+      const evObj = {
+        at: item.at,
+        tx: item.tx,
+        outcome: "loss",
+        tokens: roundTokMap(evMap),
+        estDai: lossDai,
+        counterparty: primaryTo,
+      };
+      if (lossEvents.length < 40) lossEvents.push(evObj);
+      if (recentEvents.length < 50) recentEvents.push(evObj);
     }
   }
 
@@ -871,10 +900,15 @@ async function readCaseOutcome(c, prices, maxPagesPerTok = 4) {
 
   const totalContests = winCount + lossCount;
   const winRatePct = totalContests > 0 ? Math.round((winCount / totalContests) * 100) : null;
+  const total24h = recentWin24hCount + recentLoss24hCount;
+  const winRate24hPct = total24h > 0 ? Math.round((recentWin24hCount / total24h) * 100) : null;
+  const total7d = recentWin7dCount + recentLoss7dCount;
+  const winRate7dPct = total7d > 0 ? Math.round((recentWin7dCount / total7d) * 100) : null;
   const clientReceived = roundTokMap(clientSum);
   const platformReceived = roundTokMap(platformSum);
   const hackerTaken = roundTokMap(hackerSum);
   const hacker24hTaken = roundTokMap(hacker24hSum);
+  const hacker7dTaken = roundTokMap(hacker7dSum);
 
   let verdict = "pending";
   let verdictLabel = "等待首次抢回";
@@ -920,7 +954,39 @@ async function readCaseOutcome(c, prices, maxPagesPerTok = 4) {
     hackerDaiVal: valTokMapDai(hackerTaken, prices),
     hacker24hTaken,
     hacker24hDaiVal: valTokMapDai(hacker24hTaken, prices),
-    hackerAddrs: Array.from(hackerAddrs).slice(0, 3),
+    hacker7dTaken,
+    hacker7dDaiVal: valTokMapDai(hacker7dTaken, prices),
+    recentWin7dCount,
+    recentLoss7dCount,
+    mixedLeakCount,
+    stats: {
+      recent24h: {
+        winCount: recentWin24hCount,
+        lossCount: recentLoss24hCount,
+        winRatePct: winRate24hPct,
+        winDaiVal: valTokMapDai(roundTokMap(win24hSum), prices),
+        lossDaiVal: valTokMapDai(hacker24hTaken, prices),
+      },
+      recent7d: {
+        winCount: recentWin7dCount,
+        lossCount: recentLoss7dCount,
+        winRatePct: winRate7dPct,
+        winDaiVal: valTokMapDai(roundTokMap(win7dSum), prices),
+        lossDaiVal: valTokMapDai(hacker7dTaken, prices),
+      },
+      allTime: {
+        winCount,
+        lossCount,
+        mixedLeakCount,
+        winRatePct,
+        maxWinDai,
+        maxLossDai,
+        scannedTxCount: txList.length,
+        scannedTransfers: rawItems.length,
+      },
+    },
+    hackerAddrs: Array.from(hackerAddrs).slice(0, 5),
+    lossEvents,
     recentEvents,
     victimCode,
     truncated,
@@ -929,8 +995,8 @@ async function readCaseOutcome(c, prices, maxPagesPerTok = 4) {
   };
 }
 
-// 0ms 即时规则诊断引擎：把真实链上胜负、守护心跳、金库水位、待卖库存与黑客行为转成可执行优化项（全程脱敏，数据缺失与健康状态严格分离）
-function buildRuleDiagnosis(c, lv, outcome, prices) {
+// 0ms 即时规则诊断引擎：把真实链上胜负、守护心跳、金库水位、4 小号弹药、待卖库存与黑客行为转成可执行优化项（全程脱敏，数据缺失与健康状态严格分离）
+function buildRuleDiagnosis(c, lv, outcome, prices, rescueWallets) {
   const items = [];
   const now = Date.now();
   const tele = c && c.telemetry ? c.telemetry : null;
@@ -1030,17 +1096,49 @@ function buildRuleDiagnosis(c, lv, outcome, prices) {
   }
 
   // 数据不完整/缺失与健康态严格分离，绝不误报“无需介入”
-  if (!outcome || outcome.verdict === "unavailable" || outcome.truncated || (lv && lv.error)) {
+  const vcCode = o && o.victimCode ? String(o.victimCode) : "";
+  const vcUncertain = vcCode === "UNKNOWN_7702" || vcCode === "RPC_UNKNOWN";
+  if (!outcome || outcome.verdict === "unavailable" || outcome.truncated || (lv && (lv.error || lv.partial)) || vcUncertain) {
     const missParts = [];
     if (!outcome) missParts.push("尚未扫描单案战绩（点展开触发）");
     else if (outcome.verdict === "unavailable") missParts.push("链上战绩暂未同步（" + cleanText(outcome.error || "接口超时", 60) + "）");
     else if (outcome.truncated) missParts.push("部分代币历史分页截断或超时，样本未覆盖建档至今全部记录");
     if (lv && lv.error) missParts.push("V4 金库链上读数超时");
+    else if (lv && lv.partial) missParts.push("V4 金库部分只读字段（开关/余额）暂未完整返回");
+    if (vcUncertain) missParts.push("受害钱包 EIP-7702 委托码状态未知（" + vcCode + "）");
     items.push({
       level: "warn",
-      title: "链上战绩或金库数据未完整同步",
+      title: "链上战绩、委托或金库数据未完整同步",
       evidence: missParts.join("；") + "。",
       action: "请点击「刷新」或展开单案复核完整链上转账记录，并在站内账本确认无遗漏外流。",
+    });
+  }
+
+  if (rescueWallets && Array.isArray(rescueWallets.wallets)) {
+    const lowW = rescueWallets.wallets.filter((w) => w.level === "critical" || w.level === "warn");
+    const unkW = rescueWallets.wallets.filter((w) => w.level === "unknown" || (w.level !== "critical" && w.level !== "warn" && w.level !== "ok"));
+    if (lowW.length) {
+      const hasCritW = lowW.some((w) => w.level === "critical");
+      items.push({
+        level: hasCritW ? "critical" : "warn",
+        title: "防抢小号 Gas 弹药需要充值（" + lowW.length + " 个低于警戒线）",
+        evidence: lowW.map((w) => w.label + "仅余 " + (typeof w.dai === "number" ? w.dai.toFixed(2) : "—") + " DAI（" + w.address.slice(0, 6) + "…" + w.address.slice(-4) + "）").join("；") + "。",
+        action: "请立即在上方「防抢 4 小号实时弹药与充值面板」一键复制地址并补足至建议水位，避免竞价时弹药不足漏抢。",
+      });
+    } else if (unkW.length) {
+      items.push({
+        level: "warn",
+        title: "防抢小号实时余额未完整读取（" + unkW.length + " 个待刷新）",
+        evidence: unkW.map((w) => w.label).join("、") + " 余额读取超时，暂无法确认 Gas 弹药是否充足。",
+        action: "请点击页面右上角「刷新」重新核验 4 个防抢小号实时余额。",
+      });
+    }
+  } else {
+    items.push({
+      level: "warn",
+      title: "防抢 4 小号余额快照暂未获取",
+      evidence: "本次请求未能拉取 4 个独立防抢小号的实时原生 DAI 余额。",
+      action: "请点击页面右上角「刷新」复核 4 个小号弹药水位。",
     });
   }
 
@@ -1053,7 +1151,7 @@ function buildRuleDiagnosis(c, lv, outcome, prices) {
     });
   }
 
-  const maxItems = items.slice(0, 4);
+  const maxItems = items.slice(0, 6);
   const hasCrit = maxItems.some((x) => x.level === "critical");
   const hasWarn = maxItems.some((x) => x.level === "warn");
   return {
@@ -1256,45 +1354,63 @@ export async function onRequestGet(ctx) {
   if (singleId) {
     const c = await loadCaseById(db, singleId);
     if (!c) return json({ error: "未找到该案件" }, 404);
-    const [liveVault, outcome] = wantLive
+    const [liveVault, outcome, rescueWallets] = wantLive
       ? await Promise.all([
           isAddr(c.vault) ? readVaultV4(c.vault, c.sponsor, c.owner).catch(() => ({ error: "链上读取暂超时" })) : Promise.resolve(null),
-          readCaseOutcome(c, pricesFull).catch(() => ({ verdict: "unavailable", verdictLabel: "链上战绩暂未同步", fetchedAt: Date.now() })),
+          readCaseOutcome(c, pricesFull, 6).catch(() => ({ verdict: "unavailable", verdictLabel: "链上战绩暂未同步", fetchedAt: Date.now() })),
+          readRescueGasWallets(2800).catch(() => null),
         ])
-      : [null, null];
-    const ruleDiag = wantLive ? buildRuleDiagnosis(c, liveVault, outcome, pricesFull) : null;
-    return json({ ok: true, item: { ...c, liveVault, outcome, ruleDiag }, prices, ts: Date.now() });
+      : [null, null, null];
+    const ruleDiag = wantLive ? buildRuleDiagnosis(c, liveVault, outcome, pricesFull, rescueWallets) : null;
+    return json({ ok: true, item: { ...c, liveVault, outcome, ruleDiag }, rescueWallets, prices, ts: Date.now() });
   }
 
-  const cases = await loadAllCases(db);
+  const leadsOffset = Math.max(0, Math.floor(Number(u.searchParams.get("leadsOffset") || 0)));
+  const leadsSort = u.searchParams.get("leadsSort") === "newest" ? "newest" : "est";
+  const [cases, leadsPage] = await Promise.all([
+    loadAllCases(db),
+    loadLeads(db, { limit: 50, offset: leadsOffset, sort: leadsSort }).catch(() => ({
+      items: [], totalAll: 0, totalPending: 0, pendingVictims: 0, hasMore: false, nextOffset: null, sort: leadsSort,
+    })),
+  ]);
   const vaultMap = {};
   const outcomeMap = {};
   const ruleDiagMap = {};
+  let rescueWallets = null;
   if (wantLive) {
-    // 列表模式最多并发扫描 2 个活跃案件（每代币最多 3 页，严控 Worker 子请求预算）；其余案件展开时由 ?caseId= 全量刷新
+    // 列表模式最多并发扫描 2 个活跃案件（每代币最多 3 页，严控 Worker 子请求预算）；其余案件展开时由 ?caseId= 全量 6 页刷新
     const scanIds = new Set(
       cases
         .filter((c) => c.status !== "completed")
         .slice(0, 2)
         .map((c) => c.id)
     );
-    await Promise.all(cases.map(async (c) => {
-      const doOutcome = scanIds.has(c.id);
-      const [lv, oc] = await Promise.all([
-        isAddr(c.vault) ? readVaultV4(c.vault, c.sponsor, c.owner).catch(() => ({ error: "链上读取暂超时" })) : Promise.resolve(null),
-        doOutcome
-          ? readCaseOutcome(c, pricesFull, 3).catch(() => ({ verdict: "unavailable", verdictLabel: "链上战绩暂未同步", fetchedAt: Date.now() }))
-          : Promise.resolve(null),
-      ]);
-      vaultMap[c.id] = lv;
-      outcomeMap[c.id] = oc;
-      ruleDiagMap[c.id] = buildRuleDiagnosis(c, lv, oc, pricesFull);
-    }));
+    const [rw] = await Promise.all([
+      readRescueGasWallets(2800).catch(() => null),
+      Promise.all(cases.map(async (c) => {
+        const doOutcome = scanIds.has(c.id);
+        const [lv, oc] = await Promise.all([
+          isAddr(c.vault) ? readVaultV4(c.vault, c.sponsor, c.owner).catch(() => ({ error: "链上读取暂超时" })) : Promise.resolve(null),
+          doOutcome
+            ? readCaseOutcome(c, pricesFull, 3).catch(() => ({ verdict: "unavailable", verdictLabel: "链上战绩暂未同步", fetchedAt: Date.now() }))
+            : Promise.resolve(null),
+        ]);
+        vaultMap[c.id] = lv;
+        outcomeMap[c.id] = oc;
+      })),
+    ]);
+    rescueWallets = rw;
+    for (const c of cases) {
+      ruleDiagMap[c.id] = buildRuleDiagnosis(c, vaultMap[c.id] || null, outcomeMap[c.id] || null, pricesFull, rescueWallets);
+    }
   }
 
   return json({
     ok: true,
     owner: OWNER_DEFAULT,
+    rescueWallets,
+    leads: leadsPage.items,
+    leadsPage,
     cases: cases.map((c) => ({
       ...c,
       liveVault: vaultMap[c.id] || null,
@@ -1383,13 +1499,14 @@ export async function onRequestPost(ctx) {
     const snapshotAt = Date.now();
     let pricesFull = null;
     try { pricesFull = await readPrices(); } catch (e) { pricesFull = null; }
-    const [liveVault, outcome] = await Promise.all([
+    const [liveVault, outcome, rescueWallets] = await Promise.all([
       isAddr(c.vault) ? readVaultV4(c.vault, c.sponsor, c.owner).catch(() => ({ error: "链上读取暂超时" })) : Promise.resolve(null),
       readCaseOutcome(c, pricesFull).catch(() => ({ verdict: "unavailable", verdictLabel: "链上战绩暂未同步", fetchedAt: Date.now() })),
+      readRescueGasWallets(2800).catch(() => null),
     ]);
-    const ruleDiag = buildRuleDiagnosis(c, liveVault, outcome, pricesFull);
+    const ruleDiag = buildRuleDiagnosis(c, liveVault, outcome, pricesFull, rescueWallets);
     const aiRes = await runDeepAiDiagnosis(ctx.env, c, liveVault, outcome, ruleDiag, pricesFull);
-    if (!aiRes.ok) return json({ error: aiRes.error, outcome, ruleDiag, caseVersion: sourceVersion }, 502);
+    if (!aiRes.ok) return json({ error: aiRes.error, outcome, ruleDiag, rescueWallets, caseVersion: sourceVersion }, 502);
     const stampedDiag = {
       ...aiRes.aiDiag,
       sourceVersion,
@@ -1411,7 +1528,7 @@ export async function onRequestPost(ctx) {
         aiDiag: latest ? latest.aiDiag : null,
       }, 409);
     }
-    return json({ ok: true, caseId, caseVersion: sourceVersion, aiDiag: stampedDiag, outcome, ruleDiag, liveVault });
+    return json({ ok: true, caseId, caseVersion: sourceVersion, aiDiag: stampedDiag, outcome, ruleDiag, liveVault, rescueWallets });
   }
 
   if (act === "diagnose") {
@@ -1492,11 +1609,19 @@ export async function onRequestPost(ctx) {
         updatedAt: now,
       };
       try {
-        await db.prepare(
-          "INSERT INTO rescue_cases " +
-          "(id, victim, active_victim, vault_addr, client_req_id, version, status, data_json, telemetry_json, created_at, updated_at) " +
-          "VALUES (?, ?, ?, ?, ?, 1, ?, ?, NULL, ?, ?)"
-        ).bind(id, victim, activeVictim, vaultCol, reqId, status, JSON.stringify(rec), now, now).run();
+        await ensureLeadsSchema(db);
+        // 同一数据库事务原子完成正式建档与归档该受害地址的全部待审线索，杜绝跨表状态分裂
+        await db.batch([
+          db.prepare(
+            "INSERT INTO rescue_cases " +
+            "(id, victim, active_victim, vault_addr, client_req_id, version, status, data_json, telemetry_json, created_at, updated_at) " +
+            "VALUES (?, ?, ?, ?, ?, 1, ?, ?, NULL, ?, ?)"
+          ).bind(id, victim, activeVictim, vaultCol, reqId, status, JSON.stringify(rec), now, now),
+          db.prepare(
+            "UPDATE rescue_leads_v2 SET status = 'converted', active_victim = NULL, reviewed_at = ?, updated_at = ? WHERE active_victim = ?"
+          ).bind(now, now, victim),
+        ]);
+        if (kv) { try { await kv.delete("rck:pubstats:v2"); } catch (e) {} }
         return json({ ok: true, item: { ...rec, telemetry: null, aiDiag: null } });
       } catch (e) {
         const msg = String((e && e.message) || e);
@@ -1619,6 +1744,29 @@ export async function onRequestPost(ctx) {
       throw e;
     }
     return json({ ok: true, item: { ...cur, telemetry: cur0.telemetry || null, aiDiag: null } });
+  }
+
+  if (act === "update_lead") {
+    const leadId = String(b.leadId || "").trim();
+    const st = String(b.status || "").trim();
+    if (!leadId || !["reviewed", "rejected", "converted"].includes(st)) {
+      return json({ error: "申请单号或目标状态无效" }, 400);
+    }
+    await ensureLeadsSchema(db);
+    const now = Date.now();
+    const clearActive = st === "rejected" || st === "converted";
+    const upd = clearActive
+      ? await db.prepare(
+          "UPDATE rescue_leads_v2 SET status = ?, active_victim = NULL, reviewed_at = ?, updated_at = ? WHERE id = ?"
+        ).bind(st, now, now, leadId).run()
+      : await db.prepare(
+          "UPDATE rescue_leads_v2 SET status = ?, reviewed_at = ?, updated_at = ? WHERE id = ?"
+        ).bind(st, now, now, leadId).run();
+    if (!upd || !upd.meta || upd.meta.changes !== 1) {
+      return json({ error: "未找到该待审申请记录" }, 404);
+    }
+    if (kv) { try { await kv.delete("rck:pubstats:v2"); } catch (e) {} }
+    return json({ ok: true, leadId, status: st });
   }
 
   return json({ error: "未知 action" }, 400);

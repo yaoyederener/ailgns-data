@@ -372,7 +372,7 @@ async function uploadGrowthHub(env, bytes, sig, data) {
     toWrite.push(sec);
   }
 
-  const host = String(data.host || "5.222.0.5").slice(0, 40);
+  const host = String(data.host || "5.223.53.54").slice(0, 40);
   for (const sec of toWrite) {
     await kv.put(
       GROWTH_SLOT_PREFIX + sec,

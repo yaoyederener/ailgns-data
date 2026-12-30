@@ -1,0 +1,20 @@
+{
+ "暂停收新单": "Paused",
+ "抢销毁债券已暂停收新单": "Burn Bond Claim is paused for new orders",
+ "现在不收押金，也不收授权码。存过的押金随时可以全额取回。": "We are not taking deposits or authorization codes right now. Any deposit you already made can be withdrawn in full at any time.",
+ "不到 0.01": "less than 0.01",
+ "排过队的不用另外操作：押金取走，排队的票就用不了了。": "If you had joined the queue, there is nothing else to do: once the deposit is withdrawn, the queued ticket can no longer be used.",
+ "正在取回": "Withdrawing",
+ "取回了 {a} DAI，已经在你的钱包里。": "{a} DAI has been withdrawn and is now in your wallet. ",
+ "要是还有没取到的（比如正锁在这一轮里），过几分钟再点一次。": "If some of it is still missing (for example, locked in this round), tap again in a few minutes.",
+ "钱包没弹出来？先打开钱包看看有没有等你确认的；没有的话，刷新这一页再点一次。": "Wallet did not pop up? Open your wallet and look for a request waiting for you. If there is none, refresh this page and tap again.",
+ "刚才离开过这一页，或者页面自己更新了，这次没有发出去。请再点一次。": "You left this page or it refreshed itself, so nothing was sent. Please tap again.",
+ "没有读到能取的押金。存过的话，换成当时存的那个钱包，或者过几分钟再点一次。": "No deposit to withdraw was found for this wallet. If you made one, switch to the wallet you used then, or tap again in a few minutes.",
+ "钱包换过了，或者断开了，这次没有发出去。请再点一次。": "The wallet was changed or disconnected, so nothing was sent. Please tap again.",
+ "这个钱包有一笔交易还没上链，后面的都要排在它后面。等它上链了再点一次。": "This wallet has a transaction that is not confirmed yet, and later ones must wait behind it. Tap again once it is confirmed.",
+ "请在钱包里点确认，把押金取回来。": "Please confirm in your wallet to take your deposit back.",
+ "已经发出去了，等链上确认，一般几秒钟。关掉或者刷新这一页都没关系。": "Sent. Waiting for confirmation on chain, usually a few seconds. It is fine to close or refresh this page.",
+ "这一笔在链上没有成功，没有动到押金。过一会儿再点一次。": "This transaction failed on chain and did not touch your deposit. Please tap again in a moment.",
+ "钱包没有给出交易号，不知道发出去没有。先到钱包记录里看一眼，再决定要不要重来。": "The wallet did not return a transaction ID, so it is unclear whether it was sent. Check your wallet history first, then decide whether to try again.",
+ "一分钟了还没等到结果。在钱包里点过「加速」或「取消」的，以钱包记录为准。要重来的话再点一次按钮。": "No result after one minute. If you tapped “Speed up” or “Cancel” in your wallet, go by your wallet history. To try again, tap the button once more."
+}

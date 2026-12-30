@@ -30,6 +30,12 @@
 
   var S = {
     cases: [],
+    leads: [],
+    leadsPage: { totalPending: 0, pendingVictims: 0, totalAll: 0, hasMore: false, nextOffset: null, sort: "est" },
+    leadsSort: "est",
+    leadsOffset: 0,
+    leadBusy: {},
+    rescueWallets: null,
     prices: null,
     owner: OWNER_DEFAULT,
     filter: "all",
@@ -58,7 +64,9 @@
     aiDiagBusy: {},
     aiDiagErr: {},
     aiDiagSeq: {},
-    evOpen: {}
+    evOpen: {},
+    evFilter: {},
+    evShowAll: {}
   };
 
   // Scope quiet admin chrome strictly while on #/rescue* routes
@@ -98,6 +106,12 @@
     S.authGen++;
     S.loaded = false;
     S.cases = [];
+    S.leads = [];
+    S.leadsPage = { totalPending: 0, pendingVictims: 0, totalAll: 0, hasMore: false, nextOffset: null, sort: "est" };
+    S.leadsSort = "est";
+    S.leadsOffset = 0;
+    S.leadBusy = {};
+    S.rescueWallets = null;
     S.prices = null;
     S.form = { victim: "", client: "", ticket: "", splitClientBps: 7000 };
     S.inputs = {};
@@ -114,6 +128,8 @@
     S.aiDiagErr = {};
     S.aiDiagSeq = {};
     S.evOpen = {};
+    S.evFilter = {};
+    S.evShowAll = {};
     if (A.app && A.isCurrent(S.renderId)) {
       var note = msg || "管理会话已失效，";
       A.app.innerHTML = '<main class="tea-rescue" data-nolang="1"><section class="card"><h1>被盗资产抢回控制台</h1><p class="note down">' + esc(note) + ' 请重新前往 <a href="#/feedback/admin">工单后台</a> 验证管理口令。</p></section></main>';
@@ -288,7 +304,7 @@
 
   function ensureAnubis(p) {
     return p.request({ method: "eth_chainId" }).then(function (cid) {
-      if (String(cid || "").toLowerCase() === CHAIN_ID_HEX) return;
+      if (String(cid || "").toLowerCase() === CHAIN_ID_HEX) { var w = window.AIL && window.AIL.wallets; return w && w.sayNet ? w.sayNet(p) : undefined; } // 欧易：先说明用的是 Anubis，免得弹「网络是否正确」
       return p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_ID_HEX }] }).catch(function (e) {
         var msg = String((e && e.message) || "");
         if ((e && e.code === 4902) || msg.indexOf("4902") >= 0 || msg.indexOf("Unrecognized") >= 0) {
@@ -586,6 +602,18 @@
     if (!found) S.cases.push(item);
   }
 
+  function applyRescueWallets(rw, isFull) {
+    if (rw && typeof rw === "object" && Array.isArray(rw.wallets) && rw.wallets.length) {
+      var curAt = (S.rescueWallets && Number(S.rescueWallets.fetchedAt || 0)) || 0;
+      var newAt = Number(rw.fetchedAt || 0);
+      if (!S.rescueWallets || !newAt || newAt >= curAt) {
+        S.rescueWallets = rw;
+      }
+      return;
+    }
+    if (isFull) S.rescueWallets = null;
+  }
+
   function loadData(id, silent) {
     var k = key();
     if (!k) { clearSensitiveState("本页面仅限站长后台使用，"); return; }
@@ -597,7 +625,7 @@
       var st = document.getElementById("rsq-sync-state");
       if (st) st.textContent = "同步中…";
     }
-    fetch("/api/rescue?live=1", { headers: { "x-key": k } })
+    fetch("/api/rescue?live=1&leadsSort=" + encodeURIComponent(S.leadsSort || "est") + "&leadsOffset=" + Number(S.leadsOffset || 0), { headers: { "x-key": k } })
       .then(function (r) {
         if (r.status === 401 || r.status === 403) {
           clearSensitiveState("管理口令不对或已失效，");
@@ -617,6 +645,9 @@
         S.cases.forEach(function (x) { if (x && x.id) oldMap[x.id] = x; });
         var incoming = Array.isArray(j.cases) ? j.cases : [];
         S.cases = incoming.map(function (c) { return mergeOne(oldMap[c.id], c); });
+        S.leads = Array.isArray(j.leads) ? j.leads : [];
+        if (j.leadsPage && typeof j.leadsPage === "object") S.leadsPage = j.leadsPage;
+        applyRescueWallets(j.rescueWallets, true);
         S.prices = j.prices || null;
         S.owner = j.owner || OWNER_DEFAULT;
         S.authed = true;
@@ -648,6 +679,7 @@
       .then(function (j) {
         if (!j || !A.isCurrent(id) || S.loadSeq !== myLoadSeq || S.caseSeq[cid] !== cSeq) return;
         if (!j.ok || !j.item || !S.authed || key() !== S.authKey) return;
+        applyRescueWallets(j.rescueWallets, false);
         mergeCaseItem(j.item);
         paint();
       }).catch(function () {});
@@ -706,6 +738,135 @@
       '<div class="rsq-kpi"><div class="rsq-kpi-k">进行中案件</div><div class="rsq-kpi-v">' + running.length + " <small>/ " + S.cases.length + '</small></div><div class="rsq-kpi-s">多案独立自动化</div></div>' +
       '<div class="rsq-kpi"><div class="rsq-kpi-k">今日自动额度</div><div class="rsq-kpi-v">' + (lv ? fmtN(lv.dailyActDai, 1) : "—") + ' <small>/ 600</small></div><div class="rsq-kpi-s">OTC ' + (lv ? fmtN(lv.dailyOtcDai, 1) : "—") + " / 800 DAI</div></div>" +
       '<div class="rsq-kpi"><div class="rsq-kpi-k">服务与预言机</div><div class="rsq-kpi-v ' + svcCls + '">' + svcTxt + '</div><div class="rsq-kpi-s">TWAP ' + (lv && lv.twapReady !== null ? lv.twapReady : "—") + "/3 · Gas " + (lv ? fmtN(lv.sponsorDai, 2) : "—") + " DAI</div></div>" +
+      "</section>";
+  }
+
+  function renderGasWalletsHtml() {
+    var rw = S.rescueWallets;
+    var list = rw && Array.isArray(rw.wallets) ? rw.wallets : [];
+    if (!list.length) return "";
+    var critList = list.filter(function (w) { return w && w.level === "critical"; });
+    var warnList = list.filter(function (w) { return w && w.level === "warn"; });
+    var okList = list.filter(function (w) { return w && w.level === "ok"; });
+    var unkList = list.filter(function (w) { return !w || (w.level !== "critical" && w.level !== "warn" && w.level !== "ok"); });
+    var needList = critList.concat(warnList);
+    var fetchedAt = Number(rw && rw.fetchedAt || 0);
+    var ageMs = fetchedAt > 0 ? Math.max(0, Date.now() - fetchedAt) : 0;
+    var isStale = fetchedAt > 0 && ageMs > 300000;
+    var ageTag = fetchedAt > 0 ? (" · " + fmtAgo(fetchedAt)) : "";
+    var allFreshOk = okList.length === list.length && !unkList.length && !isStale;
+    var sumCls = critList.length ? "bad" : (warnList.length ? "warn" : (allFreshOk ? "ok" : "neutral"));
+    var sumTxt = critList.length
+      ? ("🔴 " + critList.length + " 个急需充值" + (warnList.length ? (" · " + warnList.length + " 个建议补气") : "") + ageTag)
+      : (warnList.length
+        ? ("🟡 " + warnList.length + " 个建议补气" + ageTag)
+        : (unkList.length
+          ? ("⚪ " + unkList.length + "/" + list.length + " 余额待刷新" + ageTag)
+          : (isStale
+            ? ("⚪ 快照偏旧（" + fmtStaleDur(fetchedAt) + "前），请刷新")
+            : ("🟢 " + okList.length + "/" + list.length + " 小号弹药充足" + ageTag))));
+
+    var alertBanner = needList.length
+      ? '<div class="rsq-gas-alert ' + (critList.length ? "is-bad" : "is-warn") + '">' +
+        '<div class="rsq-gas-alert-hd">' + (critList.length ? "🚨 需要您立即充值" : "⚠️ 建议尽快补气") + "（共 " + needList.length + " 个防抢小号低于警戒线）</div>" +
+        '<div class="rsq-gas-alert-list">' + needList.map(function (w) {
+          var hasD = w.dai !== null && w.dai !== undefined && isFinite(Number(w.dai));
+          return '<div class="rsq-gas-alert-row">' +
+            '<div class="rsq-gas-alert-txt"><b>' + esc(w.label) + "</b>（" + esc(w.role) + "）当前仅余 <b>" + (hasD ? fmtN(w.dai, 2) + " DAI" : "—") + "</b> → " + esc(w.actionText) +
+            ' <a class="rsq-mono-link" href="#/scan/address/' + esc(w.address) + '" title="' + esc(w.address) + '">' + esc(w.address) + "</a></div>" +
+            '<button type="button" class="rsq-copy" data-copy="' + esc(w.address) + '">复制地址</button>' +
+            "</div>";
+        }).join("") + "</div></div>"
+      : "";
+
+    var cardsHtml = list.map(function (w) {
+      var stCls = w.level === "critical" ? "bad" : (w.level === "warn" ? "warn" : (w.level === "ok" ? "ok" : "neutral"));
+      var stLbl = w.level === "critical" ? "🔴 请立即充值" : (w.level === "warn" ? "🟡 建议补气" : (w.level === "ok" ? "🟢 充足" : "⚪ 待刷新"));
+      var hasDai = w.dai !== null && w.dai !== undefined && isFinite(Number(w.dai));
+      var daiNum = hasDai ? Number(w.dai) : null;
+      var tgtNum = Number(w.targetDai || 0);
+      var pct = (daiNum !== null && isFinite(tgtNum) && tgtNum > 0) ? Math.min(100, Math.max(0, Math.round((daiNum / tgtNum) * 100))) : 0;
+      return '<div class="rsq-gas-item is-' + stCls + '">' +
+        '<div class="rsq-gas-top">' +
+        '<div class="rsq-gas-name"><span class="rsq-gas-grp">' + esc(w.group) + "</span><b>" + esc(w.label) + '</b><span class="rsq-gas-role">' + esc(w.role) + "</span></div>" +
+        '<span class="rsq-status-txt ' + stCls + '">' + stLbl + "</span>" +
+        "</div>" +
+        '<div class="rsq-gas-bal-row">' +
+        '<b class="rsq-gas-bal">' + (daiNum !== null ? fmtN(daiNum, 2) + " <small>DAI</small>" : "—") + "</b>" +
+        '<span class="rsq-gas-thr">红线 &lt;' + fmtN(w.critDai, 0) + " · 建议 " + esc(w.targetText) + "</span>" +
+        "</div>" +
+        '<div class="rsq-gas-track"><div class="rsq-gas-fill is-' + stCls + '" style="width:' + pct + '%"></div></div>' +
+        '<div class="rsq-gas-addr-row">' +
+        '<a class="rsq-mono-link rsq-gas-addr" href="#/scan/address/' + esc(w.address) + '" title="' + esc(w.address) + '">' + esc(w.address) + "</a>" +
+        '<button type="button" class="rsq-copy" data-copy="' + esc(w.address) + '" aria-label="复制' + esc(w.label) + '地址">复制</button>' +
+        "</div>" +
+        '<div class="rsq-gas-foot">' + esc(w.roleNote) + (w.level !== "ok" ? " · <b>" + esc(w.actionText) + "</b>" : "") + "</div>" +
+        "</div>";
+    }).join("");
+
+    return '<section class="card rsq-gas-card">' +
+      '<div class="rsq-sec-hd"><h2>⛽ 防抢 ' + list.length + ' 小号实时弹药与充值面板</h2><span class="rsq-status-txt ' + sumCls + '">' + esc(sumTxt) + "</span></div>" +
+      alertBanner +
+      '<div class="rsq-gas-grid">' + cardsHtml + "</div>" +
+      "</section>";
+  }
+
+  function renderLeadsHtml() {
+    var all = Array.isArray(S.leads) ? S.leads : [];
+    var pending = all.filter(function (x) { return x && x.status === "pending"; });
+    var lp = S.leadsPage || { totalPending: pending.length, pendingVictims: 0, hasMore: false, nextOffset: null };
+    var previewLink = "https://ailgns.dev/rescue-check";
+    var sortBar = '<button type="button" class="ghost rsq-btn-sm' + (S.leadsSort === "est" ? " is-on" : "") + '" data-leads-sort="est">按估值</button>' +
+      '<button type="button" class="ghost rsq-btn-sm' + (S.leadsSort === "newest" ? " is-on" : "") + '" data-leads-sort="newest">按最新</button>';
+
+    if (!pending.length && !lp.totalPending) {
+      return '<section class="card rsq-leads-card is-empty">' +
+        '<div class="rsq-sec-hd"><h2>📥 群体救援待审申请（0 条待审）</h2>' +
+        '<div class="rsq-leads-hd-acts"><span class="rsq-muted">隐藏预览页：<code>/rescue-check</code></span>' +
+        '<button type="button" class="rsq-copy" data-copy="' + esc(previewLink) + '">复制预览链接</button></div></div>' +
+        "</section>";
+    }
+    var rows = pending.map(function (ld) {
+      var busy = !!S.leadBusy[ld.id];
+      var contested = !!ld.contested;
+      var estTxt = ld.estDai !== null && ld.estDai !== undefined && isFinite(Number(ld.estDai))
+        ? ("约 " + fmtN(ld.estDai, 2) + " DAI" + (ld.valuationPartial ? "（部分报价）" : ""))
+        : "估值待复核";
+      var ck = ld.codeKind === "MALICIOUS_7702" ? "☠️ 恶意 7702" : (ld.codeKind === "UNKNOWN_7702" ? "⚠️ 未知 7702" : (ld.codeKind === "EOA" ? "普通 EOA" : esc(ld.codeKind || "—")));
+      var ckCls = ld.codeKind === "MALICIOUS_7702" ? "bad" : (ld.codeKind === "UNKNOWN_7702" ? "warn" : "neutral");
+      return '<div class="rsq-lead-item' + (contested ? " is-contested" : "") + '">' +
+        (contested
+          ? '<div class="rsq-lead-warn">🚨 多方竞争认领：同一受害地址存在 ' + Number(ld.distinctSafeForVictim || 2) + ' 个不同收款地址申请！已锁定一键建档，请先人工核实原主并将冒领记录「忽略归档」。</div>'
+          : "") +
+        '<div class="rsq-lead-top">' +
+          '<div class="rsq-lead-meta"><b>' + esc(ld.id) + '</b><span class="rsq-status-txt ' + ckCls + '">' + ck + '</span><span class="rsq-lead-est">' + esc(estTxt) + '</span><span class="rsq-muted">' + esc(fmtAgo(ld.createdAt)) + '</span></div>' +
+          '<div class="rsq-lead-acts">' +
+            '<button type="button" class="nm-go rsq-btn-sm" data-lead-fill="' + esc(ld.id) + '"' + (busy || contested ? " disabled" : "") + ' title="' + (contested ? "存在竞争申请，请先核实并忽略冒领记录" : "") + '">' + (contested ? "竞争锁定" : "一键填入建档") + '</button>' +
+            '<button type="button" class="ghost rsq-btn-sm" data-lead-rej="' + esc(ld.id) + '"' + (busy ? " disabled" : "") + '>忽略归档</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="rsq-lead-grid">' +
+          '<div><span class="rsq-muted">被盗地址：</span><a class="rsq-mono-link" href="#/scan/address/' + esc(ld.victim) + '" title="' + esc(ld.victim) + '">' + esc(shortAddr(ld.victim)) + '</a></div>' +
+          '<div><span class="rsq-muted">安全新地址：</span><a class="rsq-mono-link" href="#/scan/address/' + esc(ld.safeClient) + '" title="' + esc(ld.safeClient) + '">' + esc(shortAddr(ld.safeClient)) + '</a></div>' +
+          '<div><span class="rsq-muted">联系方式：</span><b>' + esc(ld.contact) + '</b></div>' +
+        '</div>' +
+        (ld.note ? '<div class="rsq-lead-note">说明：' + esc(ld.note) + '</div>' : "") +
+      '</div>';
+    }).join("");
+
+    var pagerHtml = (S.leadsOffset > 0 || lp.hasMore)
+      ? '<div class="rsq-leads-pager">' +
+          (S.leadsOffset > 0 ? '<button type="button" class="ghost rsq-btn-sm" data-leads-page="prev">← 上一页</button>' : "") +
+          '<span class="rsq-muted">第 ' + (Math.floor(S.leadsOffset / 50) + 1) + ' 页 · 共 ' + Number(lp.totalPending || pending.length) + ' 条待审</span>' +
+          (lp.hasMore ? '<button type="button" class="ghost rsq-btn-sm" data-leads-page="next">下一页 →</button>' : "") +
+        '</div>'
+      : "";
+
+    return '<section class="card rsq-leads-card">' +
+      '<div class="rsq-sec-hd"><h2>📥 群体救援待审申请（共 ' + Number(lp.totalPending || pending.length) + ' 条 · ' + Number(lp.pendingVictims || pending.length) + ' 户）</h2>' +
+      '<div class="rsq-leads-hd-acts">' + sortBar + '<button type="button" class="rsq-copy" data-copy="' + esc(previewLink) + '">复制隐藏预览链接</button></div></div>' +
+      '<div class="rsq-leads-list">' + (rows || '<p class="rsq-muted">本页暂无待审记录。</p>') + '</div>' +
+      pagerHtml +
       "</section>";
   }
 
@@ -825,35 +986,136 @@
       "</div>" +
       "</div>";
 
-    var evs = (!unavailable && Array.isArray(oc.recentEvents)) ? oc.recentEvents : [];
+    var stObj = (!unavailable && oc.stats) ? oc.stats : null;
+    var s24 = stObj && stObj.recent24h ? stObj.recent24h : null;
+    var s7 = stObj && stObj.recent7d ? stObj.recent7d : null;
+    var sAll = stObj && stObj.allTime ? stObj.allTime : null;
+
+    var lastLossHtml = (!unavailable && oc.lastLossAt)
+      ? (oc.lastLossTx ? '<a class="rsq-mono-link" href="#/scan/tx/' + esc(oc.lastLossTx) + '">' + esc(fmtAgo(oc.lastLossAt)) + "</a>" : esc(fmtAgo(oc.lastLossAt)))
+      : "暂无";
+
+    var s24Win = s24 ? (Number(s24.winCount) || 0) : (Number(oc && oc.recentWin24hCount) || 0);
+    var s24Loss = s24 ? (Number(s24.lossCount) || 0) : (Number(oc && oc.recentLoss24hCount) || 0);
+    var s24Rate = s24 && s24.winRatePct != null && isFinite(Number(s24.winRatePct)) ? (Number(s24.winRatePct) + "%") : "—";
+    var s24LossVal = s24 && s24.lossDaiVal != null && isFinite(Number(s24.lossDaiVal)) ? Number(s24.lossDaiVal) : null;
+    var s24WinVal = s24 && s24.winDaiVal != null && isFinite(Number(s24.winDaiVal)) ? Number(s24.winDaiVal) : null;
+    var s24Note = s24Loss > 0
+      ? (s24LossVal !== null && s24LossVal > 0 ? " · 漏抢约 " + fmtN(s24LossVal, 2) + " DAI" : " · 漏抢 " + s24Loss + " 笔（估值未知）")
+      : (s24WinVal !== null && s24WinVal > 0 ? " · 抢回约 " + fmtN(s24WinVal, 2) + " DAI · 0 漏抢" : " · 0 漏抢");
+
+    var s7Loss = s7 ? (Number(s7.lossCount) || 0) : 0;
+    var s7Rate = s7 && s7.winRatePct != null && isFinite(Number(s7.winRatePct)) ? (Number(s7.winRatePct) + "%") : "—";
+    var s7LossVal = s7 && s7.lossDaiVal != null && isFinite(Number(s7.lossDaiVal)) ? Number(s7.lossDaiVal) : null;
+    var s7WinVal = s7 && s7.winDaiVal != null && isFinite(Number(s7.winDaiVal)) ? Number(s7.winDaiVal) : null;
+    var s7Note = s7Loss > 0
+      ? (s7LossVal !== null && s7LossVal > 0 ? " · 7天损失约 " + fmtN(s7LossVal, 2) + " DAI" : " · 7天失败 " + s7Loss + " 笔（估值未知）")
+      : (s7WinVal !== null && s7WinVal > 0 ? " · 抢回约 " + fmtN(s7WinVal, 2) + " DAI" : "");
+
+    var maxLossNum = sAll && sAll.maxLossDai != null && isFinite(Number(sAll.maxLossDai)) ? Number(sAll.maxLossDai) : null;
+    var maxWinNum = sAll && sAll.maxWinDai != null && isFinite(Number(sAll.maxWinDai)) ? Number(sAll.maxWinDai) : null;
+
+    var periodHtml = !unavailable
+      ? '<div class="rsq-period-grid">' +
+        '<div class="rsq-period-item' + (s24Loss > 0 ? " is-bad" : "") + '">' +
+        '<span class="rsq-period-k">近 24 小时</span>' +
+        '<b class="rsq-period-v">抢回 ' + s24Win + ' · 失败 <span class="' + (s24Loss > 0 ? "rsq-bad" : "") + '">' + s24Loss + "</span></b>" +
+        '<span class="rsq-period-s">胜率 ' + s24Rate + s24Note + "</span>" +
+        "</div>" +
+        '<div class="rsq-period-item' + (s7Loss > 0 ? " is-warn" : "") + '">' +
+        '<span class="rsq-period-k">近 7 天统计</span>' +
+        '<b class="rsq-period-v">抢回 ' + (s7 ? s7.winCount : "—") + ' · 失败 <span class="' + (s7Loss > 0 ? "rsq-bad" : "") + '">' + (s7 ? s7.lossCount : "—") + "</span></b>" +
+        '<span class="rsq-period-s">胜率 ' + s7Rate + s7Note + "</span>" +
+        "</div>" +
+        '<div class="rsq-period-item' + (hasLoss ? " is-bad" : "") + '">' +
+        '<span class="rsq-period-k">失败与最大单笔损失</span>' +
+        '<b class="rsq-period-v">' + (maxLossNum !== null ? "最大失 " + fmtN(maxLossNum, 2) + " DAI" : (hasLoss ? "累计 " + losses + " 笔" : "0 笔失败")) + "</b>" +
+        '<span class="rsq-period-s">最近漏抢：' + lastLossHtml + (sAll && sAll.mixedLeakCount > 0 ? " · 含混杂外流 " + sAll.mixedLeakCount + " 笔" : "") + "</span>" +
+        "</div>" +
+        '<div class="rsq-period-item">' +
+        '<span class="rsq-period-k">链上扫描覆盖</span>' +
+        '<b class="rsq-period-v">' + (sAll ? sAll.scannedTxCount : total) + " 笔对抗</b>" +
+        '<span class="rsq-period-s">' + (maxWinNum !== null ? "最大抢回 " + fmtN(maxWinNum, 2) + " DAI · " : "") + "共扫 " + (Number(oc.scannedTransfers) || 0) + " 条转账</span>" +
+        "</div>" +
+        "</div>"
+      : "";
+
+    var rawRecent = (!unavailable && Array.isArray(oc.recentEvents)) ? oc.recentEvents : [];
+    var rawLosses = (!unavailable && Array.isArray(oc.lossEvents)) ? oc.lossEvents : [];
+    var byTxEv = {}, mergedAll = [];
+    rawLosses.concat(rawRecent).forEach(function (ev) {
+      if (!ev) return;
+      var k = ev.tx || (String(ev.at || 0) + ":" + String(ev.outcome || ""));
+      if (byTxEv[k]) return;
+      byTxEv[k] = true;
+      mergedAll.push(ev);
+    });
+    mergedAll.sort(function (a, b) { return (Number(b.at) || 0) - (Number(a.at) || 0); });
+    var lossOnly = mergedAll.filter(function (ev) { return ev.outcome !== "win" || !!ev.mixedLeak; });
+    var winOnly = mergedAll.filter(function (ev) { return ev.outcome === "win" && !ev.mixedLeak; });
+    var lossFirst = lossOnly.concat(winOnly);
+
+    var curEvFlt = S.evFilter[c.id] || "loss_first";
+    var displayList = curEvFlt === "loss" ? lossOnly
+      : (curEvFlt === "win" ? winOnly
+      : (curEvFlt === "time" ? mergedAll : lossFirst));
+    var showAll = !!S.evShowAll[c.id];
+    var visLimit = showAll ? displayList.length : 30;
+    var visList = displayList.slice(0, visLimit);
+
     var evFoldHtml = "";
-    if (evs.length) {
-      var rowsHtml = evs.map(function (ev) {
+    if (mergedAll.length) {
+      var fltBtns = [
+        ["loss_first", "🔴 失败优先 (" + lossOnly.length + "/" + mergedAll.length + ")"],
+        ["loss", "✗ 仅看失败 (" + lossOnly.length + ")"],
+        ["win", "✓ 仅看抢回 (" + winOnly.length + ")"],
+        ["time", "🕒 纯按时间 (" + mergedAll.length + ")"]
+      ].map(function (f) {
+        return '<button type="button" class="rsq-ev-fbtn' + (curEvFlt === f[0] ? " on" : "") + (f[0] === "loss" && lossOnly.length > 0 ? " has-loss" : "") + '" data-ev-flt="' + f[0] + '" data-ev-cid="' + esc(c.id) + '">' + f[1] + "</button>";
+      }).join("");
+
+      var rowsHtml = visList.length ? visList.map(function (ev) {
         var isW = ev.outcome === "win";
-        var sideTxt = isW ? (ev.mixedLeak ? "我方抢回（含混杂外流）" : "✓ 我方抢回") : "✗ 黑客抢走";
-        var sideCls = isW ? (ev.mixedLeak ? "warn" : "ok") : "bad";
+        var isLeak = isW && !!ev.mixedLeak;
+        var rowCls = !isW ? "is-loss-row" : (isLeak ? "is-leak-row" : "");
+        var sideTxt = isW ? (isLeak ? "⚠ 抢回含外流" : "✓ 我方抢回") : "✗ 黑客抢走";
+        var sideCls = isW ? (isLeak ? "warn" : "ok") : "bad";
         var tokTxt = fmtTokLine(ev.tokens) + (ev.estDai !== null && ev.estDai !== undefined ? "（约 " + fmtN(ev.estDai, 2) + " DAI）" : "");
-        var cpHtml = ev.counterparty ? '<a class="rsq-mono-link rsq-ev-lnk" href="#/scan/address/' + esc(ev.counterparty) + '">' + esc(shortAddr(ev.counterparty)) + "</a>" : "—";
+        if (isLeak && ev.leakedTokens) {
+          tokTxt += " · 外流 " + fmtTokLine(ev.leakedTokens) + (ev.leakedDai !== null && ev.leakedDai !== undefined ? "（约 " + fmtN(ev.leakedDai, 2) + " DAI）" : "");
+        }
+        var destAddr = (!isW ? ev.counterparty : (isLeak && ev.leakCounterparty ? ev.leakCounterparty : ev.counterparty));
+        var isLeakDest = isLeak && !!ev.leakCounterparty;
+        var cpPrefix = isLeakDest ? '<span class="rsq-warn">外流→ </span>' : "";
+        var cpHtml = destAddr ? (cpPrefix + '<a class="rsq-mono-link rsq-ev-lnk" href="#/scan/address/' + esc(destAddr) + '" title="' + esc(destAddr) + '">' + esc(shortAddr(destAddr)) + "</a>") : "—";
         var txHtml = ev.tx ? '<a class="rsq-mono-link rsq-ev-lnk" href="#/scan/tx/' + esc(ev.tx) + '"><span class="rsq-ev-tx-desk">' + esc(ev.tx.slice(0, 10)) + '…</span><span class="rsq-ev-tx-mob">交易详情 ↗</span></a>' : "—";
-        return "<tr>" +
+        return '<tr class="' + rowCls + '">' +
           '<td class="rsq-ev-t">' + esc(fmtClockShort(ev.at)) + "</td>" +
           '<td class="rsq-ev-s"><span class="rsq-status-txt ' + sideCls + '">' + esc(sideTxt) + "</span></td>" +
           '<td class="rsq-ev-amt">' + esc(tokTxt) + "</td>" +
-          '<td class="rsq-ev-to"><span class="rsq-ev-mob-k">去向</span>' + cpHtml + "</td>" +
+          '<td class="rsq-ev-to"><span class="rsq-ev-mob-k">' + (!isW ? "黑客收款" : (isLeakDest ? "外流去向" : "去向")) + "</span>" + cpHtml + "</td>" +
           '<td class="rsq-ev-tx">' + txHtml + "</td>" +
           "</tr>";
-      }).join("");
-      evFoldHtml = '<details class="rsq-ev-fold" data-ev-cid="' + esc(c.id) + '"' + (S.evOpen[c.id] ? " open" : "") + ">" +
-        "<summary>查看最近 " + evs.length + " 笔链上胜负明细（按时间倒序" + (oc.truncated ? " · 部分记录截断" : "") + "）</summary>" +
-        '<div class="rsq-ev-wrap"><table class="rsq-ev-tbl"><colgroup><col style="width:15%"><col style="width:14%"><col style="width:35%"><col style="width:18%"><col style="width:18%"></colgroup><thead><tr><th class="rsq-ev-t">时间</th><th class="rsq-ev-s">胜负</th><th class="rsq-ev-amt">币额与估值</th><th class="rsq-ev-to">去向</th><th class="rsq-ev-tx">链上哈希</th></tr></thead><tbody>' +
-        rowsHtml + "</tbody></table></div></details>";
+      }).join("") : '<tr><td colspan="5" class="rsq-muted" style="text-align:center;padding:16px">' + (curEvFlt === "loss" ? (lossOnly.length === 0 ? "扫描范围内 0 笔黑客得手 ✓" : "暂无符合条件的失败记录") : (curEvFlt === "win" ? "当前筛选下暂无抢回记录" : "当前筛选下暂无链上记录")) + "</td></tr>";
+
+      var moreBtnHtml = displayList.length > 30
+        ? '<div class="rsq-ev-more-wrap"><button type="button" class="ghost rsq-ev-more" data-ev-more="' + esc(c.id) + '">' + (showAll ? "收起至前 30 笔 ▴" : ("展开全部 " + displayList.length + " 笔明细（剩余 " + (displayList.length - 30) + " 笔）▾")) + "</button></div>"
+        : "";
+
+      evFoldHtml = '<div class="rsq-ev-box" data-ev-cid="' + esc(c.id) + '">' +
+        '<div class="rsq-ev-headbar">' +
+        '<div class="rsq-ev-hd">链上胜负明细（展示 ' + visList.length + " / " + displayList.length + " 笔" + (lossOnly.length > 0 ? " · 失败 " + lossOnly.length + " 笔已优先置顶" : " · 0 笔黑客得手") + (oc.truncated ? " · 部分早期记录截断" : "") + "）</div>" +
+        '<div class="rsq-ev-flts">' + fltBtns + "</div>" +
+        "</div>" +
+        '<div class="rsq-ev-wrap"><table class="rsq-ev-tbl"><colgroup><col style="width:15%"><col style="width:15%"><col style="width:36%"><col style="width:17%"><col style="width:17%"></colgroup><thead><tr><th class="rsq-ev-t">时间</th><th class="rsq-ev-s">胜负</th><th class="rsq-ev-amt">币额与估值</th><th class="rsq-ev-to">去向</th><th class="rsq-ev-tx">链上哈希</th></tr></thead><tbody>' +
+        rowsHtml + "</tbody></table></div>" + moreBtnHtml + "</div>";
     }
 
     return '<div class="rsq-oc-bar">' +
       '<div class="rsq-oc-head-l"><span class="rsq-sec-tag">01 · 是否抢成功</span><b class="rsq-oc-verdict ' + ob.cls + '">' + esc(ob.headline) + "</b></div>" +
       '<div class="rsq-oc-head-m">' + statMid + "</div>" +
       '<div class="rsq-oc-head-r">' + lastWinHtml + "</div>" +
-      "</div>" + rateTrackHtml + kpiHtml + evFoldHtml;
+      "</div>" + rateTrackHtml + kpiHtml + periodHtml + evFoldHtml;
   }
 
   function renderAiDiagInner(c) {
@@ -1072,6 +1334,8 @@
       "</section>" +
 
       renderHeroHtml() +
+      renderGasWalletsHtml() +
+      renderLeadsHtml() +
 
       '<section class="card tea-intake">' +
       '<div class="rsq-sec-hd"><h2>新案一键链上诊断与建档</h2><span class="rsq-muted">自动扫描 7702 委托、黑名单、涡轮锁仓、待激活成本与净估值</span></div>' +
@@ -1123,11 +1387,24 @@
   }
 
   function bindOutcomeFold(scope) {
+    scope = scope || A.app;
     if (!scope) return;
-    scope.querySelectorAll("[data-ev-cid]").forEach(function (det) {
-      det.addEventListener("toggle", function () {
-        var cid = det.getAttribute("data-ev-cid");
-        if (cid) S.evOpen[cid] = !!det.open;
+    scope.querySelectorAll("[data-ev-flt]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var cid = btn.getAttribute("data-ev-cid");
+        var flt = btn.getAttribute("data-ev-flt") || "loss_first";
+        if (!cid) return;
+        S.evFilter[cid] = flt;
+        S.evShowAll[cid] = false;
+        refreshCaseZonesInPlace(cid);
+      });
+    });
+    scope.querySelectorAll("[data-ev-more]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var cid = btn.getAttribute("data-ev-more");
+        if (!cid) return;
+        S.evShowAll[cid] = !S.evShowAll[cid];
+        refreshCaseZonesInPlace(cid);
       });
     });
   }
@@ -1166,6 +1443,7 @@
         aiDiag: (j && j.ok && j.aiDiag) ? j.aiDiag : null
       });
       mergeCaseItem(candidate);
+      if (j && j.rescueWallets) applyRescueWallets(j.rescueWallets, false);
       if (!j || !j.ok || !j.aiDiag) {
         S.aiDiagErr[cid] = (j && j.error) || "深度 AI 诊断暂不可用，请稍后重试";
       } else {
@@ -1304,6 +1582,66 @@
       }).catch(function () {
         if (!A.isCurrent(rid) || aGen !== S.authGen || dseq !== S.diagSeq) return;
         S.diagErr = "网络异常，建档未完成"; paint();
+      });
+    });
+
+    A.app.querySelectorAll("[data-leads-sort]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var ns = b.getAttribute("data-leads-sort") === "newest" ? "newest" : "est";
+        if (S.leadsSort === ns) return;
+        S.leadsSort = ns;
+        S.leadsOffset = 0;
+        loadData(S.renderId, false);
+      });
+    });
+
+    A.app.querySelectorAll("[data-leads-page]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var dir = b.getAttribute("data-leads-page");
+        if (dir === "next" && S.leadsPage && S.leadsPage.hasMore) S.leadsOffset += 50;
+        else if (dir === "prev") S.leadsOffset = Math.max(0, S.leadsOffset - 50);
+        loadData(S.renderId, false);
+      });
+    });
+
+    A.app.querySelectorAll("[data-lead-fill]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var lid = b.getAttribute("data-lead-fill");
+        var ld = S.leads.find(function (x) { return x && x.id === lid; });
+        if (!ld || ld.contested) return;
+        S.form.victim = ld.victim || "";
+        S.form.client = ld.safeClient || "";
+        S.form.ticket = ld.id || "";
+        S.diag = null; S.diagSnap = null; S.diagReqId = ""; S.diagErr = "";
+        paint();
+        var intake = A.app.querySelector(".tea-intake");
+        if (intake && intake.scrollIntoView) { try { intake.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+        var diagBtn = document.getElementById("rsq-btn-diag");
+        if (diagBtn) diagBtn.click();
+      });
+    });
+
+    A.app.querySelectorAll("[data-lead-rej]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var lid = b.getAttribute("data-lead-rej");
+        if (!lid || S.leadBusy[lid]) return;
+        if (!window.confirm("确认忽略并归档申请 " + lid + " 吗？归档后该地址可重新提交。")) return;
+        S.leadBusy[lid] = true;
+        paint();
+        apiPost({ action: "update_lead", leadId: lid, status: "rejected" }).then(function (j) {
+          delete S.leadBusy[lid];
+          if (j && j.ok) {
+            addLog("已忽略归档群体申请 " + lid);
+            loadData(S.renderId, true);
+          } else {
+            addLog("❌ 归档失败：" + ((j && j.error) || "未知错误"));
+            paint();
+          }
+        }).catch(function () {
+          delete S.leadBusy[lid];
+          addLog("❌ 网络异常，归档申请失败");
+          paint();
+        });
       });
     });
 

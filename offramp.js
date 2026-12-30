@@ -160,7 +160,7 @@
             '<div class="of-step-hd"><span class="of-step-n">第 1 步</span><b>先把币换成 Polygon / BSC 的 USDT（零差价准备）</b></div>' +
             '<div class="of-prep-links">' +
               '<a class="of-prep-btn" href="#/otc"><b>1. AiLGNS / LGNS → DAI</b><small>去 OTC 担保 0 滑点卖出 ›</small></a>' +
-              '<a class="of-prep-btn" href="#/usdt"><b>2. DAI → Polygon USDT</b><small>走跨链桥 0 手续费秒到 ›</small></a>' +
+              '<a class="of-prep-btn" href="#/gale"><b>2. DAI → Polygon USDT</b><small>走秒到通道，约 20 秒 ›</small></a>' +
               '<a class="of-prep-btn" href="#/stocks"><b>3. 一键闪兑 USDT</b><small>六链聚合一键备好 U ›</small></a>' +
             '</div>' +
           '</section>' +

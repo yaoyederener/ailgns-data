@@ -11,12 +11,17 @@ const RECEIVER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 // 2026-10-31 加了「单笔满 50 DAI 才送会员」：这之前（各链这个区块之前）成交过的老用户保留会员
 const OTC_VIP_CUTOFF = { anubis: 17967579, polygon: 96531101 };
+// 客户填 50 DAI，抹掉零头后成交 49.97～49.9999，也算满 50：以后的由 otc-watch 按 49.9 记进 otcq；以前没记上的，平均每笔都到 49.9 就说明至少有一笔到了
+const NEAR = 49.9;
+const traderOf = (q, t) => q || (t && (t.block < (OTC_VIP_CUTOFF[t.chain || "anubis"] || 0) || (t.vol || 0) / (t.n || 1) >= NEAR) ? t : null);
 const POLY_RPCS = ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"];
+// 站长 2026-12-28 定：只收 Anubis 链的 LGNS、DAI、AiLGNS。off = 不再生成新订单；已经下的单照样能查到账，以前付过的照样认
 const METHODS = {
   lgns: { chain: "anubis", token: "0x4d1d808a081fdac440703b3765fc61f8028c06b8", dec: 9, digits: 0 },
   ailgns: { chain: "anubis", token: "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb", dec: 18, digits: 4 },
-  lgns_poly: { chain: "polygon", token: "0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01", dec: 9, digits: 0 },
-  dai: { chain: "polygon", token: "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063", dec: 18, digits: 2 }
+  dai_anubis: { chain: "anubis", token: "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14", dec: 18, digits: 2 }, // Anubis 的 DAI 就是 Gas 币，但只能走这个合约转（直接转会被链拒绝），所以每笔都有转账记录可查
+  lgns_poly: { off: 1, chain: "polygon", token: "0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01", dec: 9, digits: 0 },
+  dai: { off: 1, chain: "polygon", token: "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063", dec: 18, digits: 2 }
 };
 // 订单按下单时的价格锁定美元价值：网页按现价算好要付多少币，后台再用现价核对一遍，够数就把这笔订单记成固定的美元数
 // （以前每次查询都按当时的现价重算，币价一跌，付够了高级的也可能被算成不够）
@@ -27,7 +32,7 @@ const PAIRS = { // [链, DEX 池子, DAI 是 token0 还是 token1, 币的小数�
   lgns_poly: ["polygon", "0x882df4b0fb50a229c3b4124eb18c759911485bfb", 0, 9, 1]
 };
 async function priceNow(method) {
-  if (method === "dai") return 1;
+  if (method === "dai" || method === "dai_anubis") return 1;
   const [chain, pair, daiAt, dec, k] = PAIRS[method];
   const h = (await rpc(chain, "eth_call", [{ to: pair, data: "0x0902f1ac" }, "latest"])).slice(2);
   const r = [0, 1].map((i) => Number(BigInt("0x" + h.slice(i * 64, i * 64 + 64))));
@@ -74,7 +79,7 @@ export async function onRequestGet(ctx) {
     const as = [...new Set((u.searchParams.get("vols") || "").toLowerCase().split(",").filter(isAddr))].slice(0, 80), vols = {};
     await Promise.all(as.map(async (a) => {
       const [q, t] = await Promise.all([kv.get("otcq:" + a, "json"), kv.get("otct:" + a, "json")]);
-      const tr = q || (t && t.block < (OTC_VIP_CUTOFF[t.chain || "anubis"] || 0) ? t : null);
+      const tr = traderOf(q, t);
       vols[a] = Math.round(((tr && tr.vol) || 0) * 100) / 100;
     }));
     return Response.json({ vols }, { headers: { "cache-control": "public, max-age=60" } });
@@ -85,8 +90,7 @@ export async function onRequestGet(ctx) {
   const [payments, giftPayer, giftedTo, otcq, otct, xferOut, xferIn, ...claims] = await Promise.all([
     kv.get("mem:" + addr, "json"), kv.get("giftto:" + addr), kv.get("gift:" + addr), kv.get("otcq:" + addr, "json"), kv.get("otct:" + addr, "json"), kv.get("vipx:out:" + addr, "json"), kv.get("vipx:in:" + addr, "json"), ...txs.map((t) => kv.get("memtx:" + t))
   ]);
-  const old = otct && otct.block < (OTC_VIP_CUTOFF[otct.chain || "anubis"] || 0);
-  const otcTrader = otcq || (old ? otct : null);
+  const otcTrader = traderOf(otcq, otct);
   // 这个地址自己转出去的付款，如果是给别的地址下的订单付的，就不算它自己的
   const claimed = txs.filter((t, i) => claims[i] && claims[i] !== addr);
   // otcAll：全部成交（含单笔不足 50 DAI 的），只用来给客户看累计；送会员只看 otcTrader
@@ -135,6 +139,7 @@ async function order(kv, b) {
   const target = String(b.target || "").toLowerCase(), m = METHODS[b.method];
   if (!isAddr(target)) return Response.json({ error: "会员地址格式不对" }, { status: 400 });
   if (!m) return Response.json({ error: "不支持这种付款方式" }, { status: 400 });
+  if (m.off) return Response.json({ error: "Polygon 链已经不收了，请刷新页面，用 Anubis 链的 LGNS、DAI 或 AiLGNS 付款" }, { status: 400 });
   const step = 10n ** BigInt(m.dec - m.digits), tag = 10n ** BigInt(m.dec - m.digits - TAG);
   const base = toUnits(b.amount, m.dec);
   if (!base || base <= 0n) return Response.json({ error: "金额不对" }, { status: 400 });
@@ -161,8 +166,10 @@ async function order(kv, b) {
 }
 
 // 在回执里找「转到收款地址、金额正好等于订单金额」的那笔；loose = 客户自己粘贴了交易哈希时，多付了也认（≥ 订单金额、≤ 110%，手滑多转零头的情况）
+// 多付也认的只限钱包自己直接转的 LGNS / AiLGNS：合约代转进来的（成交手续费、域名钱）不算；DAI 每天有上万笔别的钱转进同一个地址，必须一分不差——不然别人拿一笔不相干的交易哈希就能冒充会员费（2026-12-28 收紧）
 function matchLog(r, o, loose) {
   const u = BigInt(o.units);
+  if (loose && (o.method === "dai_anubis" || String(r.to || "").toLowerCase() !== o.token)) return undefined;
   return (r.logs || []).filter((l) => l.address.toLowerCase() === o.token && l.topics[0] === TRANSFER && l.topics[2] && "0x" + l.topics[2].slice(26) === RECEIVER && (BigInt(l.data) === u || (loose && BigInt(l.data) >= u && BigInt(l.data) <= u * 110n / 100n)))[0];
 }
 

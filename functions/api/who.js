@@ -11,7 +11,7 @@ import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 
 const NAMES = { ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", lgns: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3" };
-const ESC = { "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1 }; // 域名市场的托管合约
+const ESC = { "0x1d33577bcb069682968b080b235841daf58d7556": 1, "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1 }; // 域名市场的托管合约（V2 + V1）
 const T_XFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const T_REG = "0xa15b66031269f1c32be8db1e4353108dc76c84574a7c6697527e431ad921462a";
 const DEAD64 = "0x" + "000000000000000000000000000000000000dead".padStart(64, "0");

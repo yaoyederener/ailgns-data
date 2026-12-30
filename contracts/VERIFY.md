@@ -244,3 +244,28 @@ DAI 和手续费收款地址同上表。2026-11-02 核对：两份合约的链�
   - 保留 V1 全部零信任安全铁律：无管理员任意提款、不可升级、零留存（执行前后 `DAI` 余额守恒且对桥授权严格归零）、`returnToTreasury()` 仅退回 `TREASURY`、双通道（BSC `route=0` / Polygon `route=1`）目标 Bitget 充币地址永久写死不可改、留底 `10 DAI` Gas；
   - 切流顺序铁律：由于旧版 V1 合约早于 V2 部署，V1 无法反向读取 V2 状态，切换至 V2 前必须先在 `#/cnh/admin` 撤销 V1 的 DAI 授权（归 `0`）并暂停 V1，再向 V2 授予有限 DAI 额度；
   - 已通过红蓝 6 核 L2 盲审全票通过（签章 `d1a05de6ca9b`，Claude Fable 5.2 中立首席审计师 `APPROVE`，0 BLOCKER / 0 REJECT），并完成本地 `py-evm` 全量正反攻防测试及 Anubis 主网部署后 13 项只读常量核验 + 真实 `eth_simulateV1`（实测 V1 历史真单 `CNH-20261221-664G#p0` 被 V2 链上硬拒 `ALREADY_SWEPT_LEGACY`，BSC `188,258 gas` / Polygon `145,918 gas` 真实调用 GaleBridge 产出正确 `Deposit` memo 事件）。
+
+## 域名一键批量转移合约 AilgnsNameBatchTransfer（Anubis，2026-12-23）
+- 合约地址（Anubis 链，链 ID 6714）：`0x1352fdb8b810fb6945da0cd1daddb1ebbab159e5`，部署区块 `22406993`，部署交易 `0x3e368bc77ed280a2ccb5b3b44ca65c5f8de5ae4a24db7f9adc2bad9d8e64eb8e`，Gas 消耗 `1,208,905`（约 `0.0145 DAI`）
+- 编译：solc `0.8.26+commit.8a97fa7a`，优化开启 200 runs，EVM 版本 `paris`；无构造参数；Runtime 字节码 `5,247 bytes`（链上部署后逐字节一致）；源码 [`AilgnsNameBatchTransfer.sol`](AilgnsNameBatchTransfer.sol)，标准输入 [`AilgnsNameBatchTransfer.standard-input.json`](AilgnsNameBatchTransfer.standard-input.json)，编译产物 [`AilgnsNameBatchTransfer.json`](AilgnsNameBatchTransfer.json)
+- 安全属性与验收：
+  - 零托管、无管理员、不可升级、拒收原生币，合约本身永不持有任何代币或域名 NFT；
+  - NFT 白名单永久写死官方 `.ailgns`（`0xBc40…d988`）、`.lgns`（`0x93Af…f7F3`）与 `.anubis`（`0x34c0…357D`）；`from` 写死为 `msg.sender`，即便保持 `setApprovalForAll` 也绝无任何第三方可代转；
+  - 拦截零地址、预编译地址（`<= 0xff`）、黑洞 `0x000…dEaD`（`USE_BATCH_BURNER`）、调用者自身、本合约及官方 NFT 合约；全部转移通过 `safeTransferFrom` 执行（非 ERC-721 合约陷阱直接回滚），附带 `nonReentrant`、`DUPLICATE_ID` 去重、`deadline` 过期保护、默认主名字硬保护（`PRIMARY_PROTECTED`，可显式 `allowPrimary=true` 解锁搬家）与事后 `ownerOf(id) == to` 断言；
+  - 支持 1 对 1 批量转移（`batchTransfer`，单笔最多 50 枚）与 1 对多团队分发（`batchTransferMany`，单笔最多 50 枚）；已通过红蓝 6 核 + Claude Opus 5.6 最高档 L2 全票盲审（4/4 APPROVE，0 REJECT，0 BLOCKER，签章 `a85bd602942a`），并在 Anubis 主网实链无覆写通过 5 项只读常量与 23 项 `eth_simulateV1` 正反攻防实测。
+
+## .ailgns 域名市场 V2 与混合批量扫单路由 V2（Anubis，2026-12-29）
+
+| 合约 | 地址（Anubis 链，链 ID 6714） | 部署区块 | 部署交易 |
+|---|---|---|---|
+| .ailgns 域名市场 V2 [`AilgnsNameMarketV2.sol`](AilgnsNameMarketV2.sol) | `0x1d33577bcb069682968b080b235841daf58d7556` | `22942397` | `0xd32b05eaa17e48c1e66da828d5c5d0786a7af6719c3d098a56e4493cfc1a732c` |
+| 域名混合批量扫单路由 V2 [`AilgnsNameSweepRouterV2.sol`](AilgnsNameSweepRouterV2.sol) | `0x3ec3bc5683e3a3092264f543c98184832e015501` | `22942418` | `0xa65db1a8daccbf2af869fbd91d8cd71102d3df9a4310ebd3db77cfd06334a638` |
+
+- 编译：solc `0.8.26+commit.8a97fa7a`，优化开启 `200 runs`，EVM 版本 `paris`；标准输入与编译产物同目录（`AilgnsNameMarketV2.standard-input.json` / `AilgnsNameMarketV2.json`、`AilgnsNameSweepRouterV2.standard-input.json` / `AilgnsNameSweepRouterV2.json`）
+- 构造参数（全部 `immutable` 永久不可篡改，无管理员、不可升级、拒收原生币）：
+  - `AilgnsNameMarketV2`：`nft_ = 0xBc408e9D7350967e7247C917a086Cb4ECE0Ed988`（`.ailgns` 域名 NFT）、`dai_ = 0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14`（Anubis DAI）、`feeRecipient_ = 0xEdb9C6900A11d2dd37Da6B59f3604C35A39DB1e6`（平台开发运营收款钱包）
+  - `AilgnsNameSweepRouterV2`：`ailgnsMarketV2 = 0x1d33577bcb069682968b080b235841daf58d7556`（链上白名单锁定 `.ailgns` V1 `0xCb36…9A7E` + `.ailgns` V2 `0x1d33…7556` + `.lgns` V1 `0x2894…f64d`，单笔最多 20 单）
+- 费率规则与安全加固：
+  - 买方手续费 `BUYER_FEE_BPS = 200`（标价外另付 **2%**，较 V1 直降 1%）、卖方手续费 `SELLER_FEE_BPS = 400`（成交后从标价扣 **4%**，卖家实收 **96%**）、总费率 `TOTAL_FEE_BPS = 600`（**6%** 直达 `feeRecipient`），最低挂单价 `MIN_PRICE = 0.001 DAI`；
+  - 禁用开放买单（`BIDS_DISABLED`）、禁止收款钱包自买（`FEE_RECIPIENT_BUY`）、挂单期限严格不超过域名到期日（`NAME_EXPIRING`）、托管时自动清零指向地址且撤单/成交自动恢复指向、通过 `activeSellOrder` 槽位防过期重注误没收；
+  - 已通过六模型盲审门禁全票通过（GPT-6.3 Astra / Claude Fable 5.2 / Gemini 4 Carbon / Claude Sonnet 5.6 / Claude Opus 5.6 终审盖章 `f2aeb119be47`），并在 Anubis 主网完成 39 步 `eth_simulateV1` 正反攻防与 V1+V2 混合扫单验证及部署后链上常量只读核验。

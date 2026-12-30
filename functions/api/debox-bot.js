@@ -1,11 +1,14 @@
 // 给网页用：通知机器人的 UID 和名字（用 API Key 调 getMe 查出来，缓存 1 天），以及某个钱包是否已绑定
 import { deboxCall } from "../../lib/debox.js";
+import { adminKeyOk, readAdminKey } from "../../lib/sec.js";
 
 let botMem = null, botAt = 0;
 
 export async function onRequestGet(ctx) {
-  const kv = ctx.env.TEAM_KV, addr = (new URL(ctx.request.url).searchParams.get("addr") || "").toLowerCase();
-  const debug = new URL(ctx.request.url).searchParams.get("debug") === "1";
+  const kv = ctx.env.TEAM_KV, u = new URL(ctx.request.url), addr = (u.searchParams.get("addr") || "").toLowerCase();
+  const wantDebug = u.searchParams.get("debug") === "1";
+  const debug = wantDebug && (await adminKeyOk(ctx.env, readAdminKey(ctx.request)));
+  if (wantDebug && !debug) return Response.json({ error: "口令不对" }, { status: 403, headers: { "cache-control": "no-store" } });
   let bot = !debug && botMem && Date.now() - botAt < 1800e3 ? botMem : null, err = null;
   if (!bot && kv && !debug) {
     bot = await kv.get("dbx:bot2", "json");

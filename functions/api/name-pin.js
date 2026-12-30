@@ -7,7 +7,11 @@ import { rpc } from "../../lib/oracle.js";
 
 const DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14", BUYBACK = "0x99f47ca8e7ed873e01a337aefc5b75f5328d2da3";
 const T_TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
-const O = { ailgns: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", lgns: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d" };
+const O_DEF = { ailgns: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", lgns: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d" };
+const O_ALLOW = {
+  ailgns: ["0x1d33577bcb069682968b080b235841daf58d7556", "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e"],
+  lgns: ["0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d"],
+};
 const TIERS = [{ d: 3, min: 10 }, { d: 7, min: 20 }, { d: 30, min: 80 }, { d: 90, min: 200 }]; // 天数从短到长、起步价从低到高
 const PIN_MIN = TIERS[0].min, PIN_DAYS = TIERS[0].d;
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
@@ -21,22 +25,35 @@ async function active(kv) {
 export async function onRequestGet(ctx) {
   const kv = ctx.env.TEAM_KV;
   if (!kv) return new Response("no kv", { status: 503 });
-  const pins = (await active(kv)).sort((a, b) => b.amt - a.amt || a.at - b.at).map((p) => ({ t: p.t, id: p.id, amt: p.amt, exp: p.exp }));
+  const pins = (await active(kv)).sort((a, b) => b.amt - a.amt || a.at - b.at).map((p) => ({ t: p.t, o: p.o || O_DEF[p.t] || "", id: p.id, amt: p.amt, exp: p.exp }));
   return Response.json({ pins, min: PIN_MIN, days: PIN_DAYS, tiers: TIERS }, { headers: { "cache-control": "public, max-age=10" } });
 }
 
 export async function onRequestPost(ctx) {
   const kv = ctx.env.TEAM_KV;
   if (!kv) return new Response("no kv", { status: 503 });
-  let b = {};
+  let b = null;
   try { b = await ctx.request.json(); } catch (e) { return json({ error: "格式不对" }, 400); }
-  const tx = String(b.tx || "").toLowerCase(), t = String(b.t || ""), id = Number(b.id);
-  if (!/^0x[0-9a-f]{64}$/.test(tx) || !O[t] || !Number.isInteger(id) || id < 0) return json({ error: "参数不对" }, 400);
-  if (await kv.get("nm:pintx:" + tx)) return json({ error: "这笔付款已经用过了" }, 400);
+  if (!b || typeof b !== "object" || Array.isArray(b)) return json({ error: "格式不对" }, 400);
+  const tx = String(b.tx || "").toLowerCase(), t = String(b.t || "");
+  const rawId = b.id;
+  const id = typeof rawId === "number" ? rawId : (typeof rawId === "string" && /^\d+$/.test(rawId.trim()) ? Number(rawId.trim()) : NaN);
+  const allow = Object.prototype.hasOwnProperty.call(O_ALLOW, t) ? O_ALLOW[t] : null;
+  const mkt = String(b.o || "").toLowerCase() || (Object.prototype.hasOwnProperty.call(O_DEF, t) ? O_DEF[t] : "");
+  if (!/^0x[0-9a-f]{64}$/.test(tx) || !Array.isArray(allow) || !allow.includes(mkt) || !Number.isSafeInteger(id) || id < 0) return json({ error: "参数不对" }, 400);
+  const usedRaw = await kv.get("nm:pintx:" + tx);
+  if (usedRaw) {
+    let used = null;
+    try { used = JSON.parse(usedRaw); } catch (e) { used = null; }
+    if (used && typeof used === "object" && used.t === t && used.o === mkt && used.id === id) {
+      return json({ ok: true, amt: used.amt, exp: used.exp, days: used.days, rank: used.rank || 1, replay: true });
+    }
+    return json({ error: "这笔付款已经用过了" }, 400);
+  }
   let rc, ord;
   try {
     rc = await rpc("eth_getTransactionReceipt", [tx]);
-    ord = (await rpc("eth_call", [{ to: O[t], data: "0x8f72fc77" + u256(id) + u256(1) }, "latest"])).slice(2).match(/.{64}/g) || [];
+    ord = (await rpc("eth_call", [{ to: mkt, data: "0x8f72fc77" + u256(id) + u256(1) }, "latest"])).slice(2).match(/.{64}/g) || [];
   } catch (e) { return json({ error: "读链失败，请稍后再试（钱已付的不会丢，刷新后重新打开「我的挂单」会自动补登记）" }, 400); }
   if (!rc || rc.status !== "0x1") return json({ error: "这笔交易没有成功" }, 400);
   if (Number(BigInt("0x" + (ord[1] || "0"))) !== 1) return json({ error: "找不到这张挂单" }, 400);
@@ -49,12 +66,19 @@ export async function onRequestPost(ctx) {
   const amt = Number(wei / 10n ** 16n) / 100;
   if (amt < PIN_MIN) return json({ error: "置顶费至少 " + PIN_MIN + " DAI，并且要从挂单的卖家钱包付" }, 400);
   const want = Number(b.days) || PIN_DAYS, tier = TIERS.filter((x) => x.d <= want && x.min <= amt).pop() || TIERS[0];
-  await kv.put("nm:pintx:" + tx, "1"); // 永久记着，防止置顶到期后拿同一笔付款再登记一次
   const now = Date.now(), all = await active(kv);
-  let p = all.find((x) => x.t === t && x.id === id);
+  // 若该 tx 已在其它挂单上消费，坚决拒绝；若已在本挂单的 txs 里（上次写入 nm:pintx 前中断），幂等补齐标记不重复累加
+  const dupOther = all.find((x) => Array.isArray(x.txs) && x.txs.includes(tx) && !(x.t === t && (x.o || O_DEF[x.t]) === mkt && x.id === id));
+  if (dupOther) return json({ error: "这笔付款已经用过了" }, 400);
+  let p = all.find((x) => x.t === t && (x.o || O_DEF[x.t]) === mkt && x.id === id);
   const exp = now + tier.d * 86400e3;
-  if (p) { p.amt = Math.round((p.amt + amt) * 100) / 100; p.exp = Math.max(p.exp, exp); p.txs.push(tx); }
-  else all.push(p = { t, id, maker, amt, at: now, exp, txs: [tx] });
-  await kv.put("nm:pins", JSON.stringify(all));
-  return json({ ok: true, amt: p.amt, exp: p.exp, days: tier.d, rank: all.sort((a, b) => b.amt - a.amt || a.at - b.at).indexOf(p) + 1 });
+  const alreadyIn = Boolean(p && Array.isArray(p.txs) && p.txs.includes(tx));
+  if (!alreadyIn) {
+    if (p) { p.o = mkt; p.amt = Math.round((p.amt + amt) * 100) / 100; p.exp = Math.max(p.exp, exp); p.txs = Array.isArray(p.txs) ? [...p.txs, tx] : [tx]; }
+    else all.push(p = { t, o: mkt, id, maker, amt, at: now, exp, txs: [tx] });
+    await kv.put("nm:pins", JSON.stringify(all)); // 先把置顶权益带 tx 幂等落盘，再写永久防重标，避免中途失败吞掉客户付款
+  }
+  const rank = all.sort((a, b) => b.amt - a.amt || a.at - b.at).indexOf(p) + 1;
+  await kv.put("nm:pintx:" + tx, JSON.stringify({ done: 1, t, o: mkt, id, amt: p.amt, exp: p.exp, days: tier.d, rank }));
+  return json({ ok: true, amt: p.amt, exp: p.exp, days: tier.d, rank });
 }

@@ -17,6 +17,11 @@ const OO_ROUTERS = new Set([
   "0x6352a56caadc4f1e25cd6c75970fa768a3304e64",
   "0xde1111111166ba8608ead8f835284079722c05d7",
 ]); // OpenOcean ExchangeV2
+// 🚨 已知被盗/存在授权漏洞的第三方跨链路由硬黑名单（2026-12-24 Butter Network Router V3.0 / V3.1 漏洞硬拦截）
+const BLOCKED_ROUTERS = new Set([
+  "0xee030ec6f4307411607e55acd08e628ae6655b86",
+  "0xee0319cf0bca5d09333f9f6277743e8de31bd69a",
+]);
 const ANUBIS_UR = "0x8df61e2a082f8b0bce37c81577a86803495a0257"; // RocketSwap UniversalRouter (Anubis)
 const NATIVE = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
 const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
@@ -274,6 +279,7 @@ async function bnQuote(P, env) {
   const out = String(d.toTokenAmount || d.toAmount || d.amountOut || "");
   if (!numOk(out)) throw new Error("Binance bad outAmount");
   const spender = low(d.spender || d.dexContractAddress || d.approveAddress || "");
+  if (BLOCKED_ROUTERS.has(spender)) throw new Error("BLOCKED_ROUTER");
   const quoteId = String(d.quoteId || "");
   const dexes = bnExtractDexes(d);
   return {
@@ -368,6 +374,7 @@ async function okxQuote(P, env) {
   if (!rr || !numOk(rr.toTokenAmount)) throw new Error("OKX bad toTokenAmount");
   const out = String(rr.toTokenAmount);
   const router = low((d && d.dexContractAddress) || rr.routerAddress || "");
+  if (BLOCKED_ROUTERS.has(router)) throw new Error("BLOCKED_ROUTER");
   const dexes = okxExtractDexes(rr);
   const px = Number(rr.toToken && rr.toToken.tokenUnitPrice) || 0;
   const outUsd = px > 0 ? (Number(out) / Math.pow(10, P.dd)) * px : 0;
@@ -966,6 +973,14 @@ export async function onRequestPost(ctx) {
     : t.wantSet ? t.wantSet.has(t.to)
     : (t.dynamicRouter && isAddr(t.to) && t.to !== P.src && t.to !== P.dst && t.to !== sender && t.to !== FEE_TO);
   const approveTo = isAddr(t.approveTo) ? t.approveTo : t.to;
+  const dataLow = low(t.data);
+  let calldataBlocked = false;
+  for (const br of BLOCKED_ROUTERS) {
+    if (dataLow.indexOf(br.slice(2)) >= 0) { calldataBlocked = true; break; }
+  }
+  if (BLOCKED_ROUTERS.has(low(t.to)) || BLOCKED_ROUTERS.has(low(approveTo)) || calldataBlocked) {
+    return json({ error: "🚨 安全熔断：检测到已曝光风险合约路由，已自动拦截，你的币没有动。" }, 403);
+  }
   const senderRequired = !t.dynamicRouter; // OKX/Binance 部分路由用 msg.sender 省 calldata，不强行要求 calldata 明文含 sender
   if (
     !routerOk ||

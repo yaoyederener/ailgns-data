@@ -42,7 +42,7 @@ GUARD = [
     ('Anubis 网络怎么加？', ['Chain ID 6714', 'https://rpc.anubispace.org']),
     ('怎么注册域名？', ['英文 5 位以上 5 DAI、4 位 160、3 位 640', '中文 3 字以上 5 DAI、2 字 50', '1–100 年', '用 DAI 或 AiLGNS 付']),
     ('域名怎么续费、到期怎么办？', ['90 天宽限期', '1/2/3/5/10 年']),
-    ('域名怎么转给别人？', ['买家另付 3% 手续费']),
+    ('域名怎么转给别人？', ['买家付 2% + 卖家扣 4%']),
     ('域名能注销 / 退费吗？', ['没有「注销退款」的功能']),
     ('什么是创世域名？', ['前 1 万个']),
     ('网站打不开 / 备用网址？', ['主站 ailgns.dev']),
@@ -258,7 +258,7 @@ def copy(lang, topic, c):
                     ])]),
                     ('transfer', '转赠、出售和退费', [('ul', [
                         '转赠：在域名页「🔍 查询域名」查到自己的名字，点「🎁 转赠」填对方地址。免费，只付一点 Gas。',
-                        '出售：挂到域名市场，自己定价，买家另付 3% 手续费。',
+                        '出售：挂到 .ailgns 域名市场（V2），自己定价，成交合计 6% 手续费（买家另付 2%，卖家成交扣 4%、实收 96%；.lgns 市场及历史 V1 旧单仍按买家 3%、卖家 0 费结算）。',
                         '没有注销退款：注册是链上交易，成功后页面和合约里都没有「注销退款」的功能。不想要了可以转赠、卖掉，或者到期不续费。',
                     ])]),
                     ('genesis', '什么是创世域名', [
@@ -301,7 +301,7 @@ def copy(lang, topic, c):
                 ])]),
                 ('transfer', 'Transfers, sales and refunds', [('ul', [
                     'To give it away: on the Names page, find your own name in “🔍 Search names”, tap “🎁 Transfer” and enter the other person\'s address. It is free apart from a little gas.',
-                    'To sell it: list it on the name market at your own price; the buyer pays a separate 3% fee.',
+                    'To sell it: list it on the .ailgns name market (V2) at your own price; total fee is 6% (buyer pays 2% on top, seller deducts 4% on fill and receives 96% net; .lgns and legacy V1 listings remain 3% buyer / 0% seller).',
                     'There is no cancel-and-refund: registration is an on-chain transaction, and once it succeeds neither the page nor the contract has a “cancel and refund” function. If you no longer want the name you can give it away, sell it, or simply not renew it.',
                 ])]),
                 ('genesis', 'What is a Genesis name?', [

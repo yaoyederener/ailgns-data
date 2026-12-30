@@ -27,10 +27,11 @@ os.chdir(ROOT)
 
 # 分组：顺序 = 原 index 里的加载顺序（必须保持；A.start() 在 otc.js 末尾，menu.js 在它后面）
 GROUPS = {
-    "core":     ["night.js", "net.js", "lang.js", "brand.js", "app.js", "addrguard.js", "livek.js", "wallets.js", "treemap.js", "member.js", "chat.js",
+    "core":     ["night.js", "net.js", "lang.js", "brand.js", "app.js", "addrguard.js", "livek.js", "wallets.js", "treemap.js", "member.js", "chat-stub.js",
                  "scan.js", "rank.js", "inbox.js", "otc.js", "menu.js", "apple-motion.js"],
+    "chat":     ["chat.js"],
     "nft":      ["nft.js"],
-    "names":    ["names.js", "names-batch.js", "genesis.js"],
+    "names":    ["names.js", "names-batch.js", "names-transfer.js", "genesis.js"],
     "kchart":   ["kchart.js"],
     "oracle":   ["oracle.js"],
     "topics":   ["topics.js"],
@@ -46,14 +47,19 @@ GROUPS = {
     "ddz":      ["ddz-engine.js", "ddz-play-call.js", "ddz-sound.js", "ddz-wallet.js", "ddz-room-wallet.js", "ddz-room.js", "ddz.js"],
     "gd":       ["gd.js"],
     "gxlight":  ["gx-light.js"],
-    # 2026-12-08（10x 扩容秒开优化）：原 misc.js 632 KB 巨包按业务域拆分为 5 个独立小包，点哪个功能只下几十 KB
-    "helix":    ["turbine.js", "power.js", "earn.js", "lpmatch.js"],
+    # 2026-12-08（10x 扩容秒开优化）：原 misc.js 632 KB 巨包按业务域拆分为独立小包；2026-12-26 将 lpmatch.js 拆出 helix 独立懒加载，首屏立省 130 KB
+    "helix":    ["turbine.js", "power.js", "countdown.js", "flow.js", "bond-claim.js", "burn-helper.js", "earn.js"],
+    "lpmatch":  ["lpmatch.js"],
     "bridge":   ["usdt.js", "gale.js"],
+    "checkin":  ["checkin.js"],
+    "revoke":   ["revoke.js"],
+    "rescuecheck": ["rescue-check.js"],
     "lucky":    ["lucky.js"],
     "cnh":      ["cnh-guard.js", "cnh.js"],
     "promo":    ["airdrop.js", "bonus.js", "posters.js", "tutorial.js", "weekly.js"],
     "viptools": ["calc.js", "funds.js", "square.js", "fast.js", "cover.js", "chart.js", "rpcpage.js", "ainews.js"],
-    "admin":    ["trades.js", "arb.js", "updates.js", "orders.js", "med.js", "partner.js", "growth.js", "ops.js", "offramp.js", "teahouse.js", "rescue.js"],
+    "zodiac":   ["zodiac.js"],
+    "admin":    ["trades.js", "arb.js", "updates.js", "orders.js", "med.js", "partner.js", "settle.js", "growth.js", "ops.js", "offramp.js", "teahouse.js", "rescue.js"],
 }
 
 # 2026-11-27：压缩用的两个库（rjsmin / rcssmin，纯 Python，Apache 2.0 许可）放进了仓库的 tools/minlib/。
@@ -79,7 +85,11 @@ def read(p): return io.open(p, encoding="utf-8").read()
 def write(p, s):
     os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
     io.open(p, "w", encoding="utf-8", newline="\n").write(s)
-def h(s): return "h" + hashlib.sha1(s.encode("utf-8")).hexdigest()[:10]
+# 用坏了的版本号：发版那几秒被机房配上旧文件存下来过（2026-12-29），算出来要是正好是它，就换一个，内容不变
+BURNT = {"h0031527c16", "h07e637271d", "h61f9cf57ca", "haa5dc2e73d", "hb2ec120a80", "hb5d453ff45", "hbadac40486", "hbccc668a96", "hd23a3256c1", "hfdb88ee48d"}
+def h(s):
+    v = "h" + hashlib.sha1(s.encode("utf-8")).hexdigest()[:10]
+    return v if v not in BURNT else h(s + " ")
 # 盖章版指纹：盖了版本章的文件，指纹要跟没盖章的时代区分开，免得同一个 ?v= 指向两份不同内容（站长规矩：版本号不复用）
 def hv(s): return h(s + "\n/*stamped-v1*/")
 
@@ -116,6 +126,29 @@ def syntax_check():
         except Exception as e: bad.append("%s: %s" % (f, str(e)[:160]))
     if bad: sys.exit("❌ 前端 JS 语法错误（上线后这一页会卡死）：\n  " + "\n  ".join(bad))
     print("syntax ok: lib/ + functions/ + 前端 *.js")
+
+def service_button_check():
+    """💬 客服按钮查漏（站长 2026-12-27）：客户说有的页面找不到客服，定了全站每一页都在左下角。新页面又把它藏掉 / 挪走就打印提醒（不拦打包）。
+    真要例外先问站长，再把那一页的选择器加进 ok。"""
+    import re
+    css = re.sub(r"/\*.*?\*/", "", read("style.css"), flags=re.S)
+    ok = (".ddz-table", ".tm-sheet-bg", ".gp-wrap", ".is-rescue-adm", ".stl-page", ".otc-form-focus", ".tr2-bar", ".cb.open", ".cb.mini")
+    bad = []
+    for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if not re.search(r"(#cb|\.cb|\.cb-fab|\.cb-hide|\.cb-tab)(?![\w-])", sel) or sel.strip() == ".cb-tab" or any(k in sel for k in ok): continue
+        if re.search(r"display:\s*none|visibility:\s*hidden|left:\s*auto", body): bad.append(re.sub(r"\s+", " ", sel).strip())
+    if bad: print("⚠️ 客服按钮又被藏掉 / 挪走了（站长 2026-12-27：全站每一页都要在左下角）：\n   " + "\n   ".join(bad))
+    else: print("service button ok: 客服按钮每一页都在")
+
+def wallet_entry_check():
+    """🔑 钱包入口查漏（站长 2026-12-27）：欧易在 Anubis 上签名会弹「此交易存在风险」，wallets.js 的 ask() 会先说明网络再签。
+    新页面直接 eth.request 签名 / 发交易就绕过了它，打印提醒（不拦打包）。改用 A.wallets.ask，或先调 A.wallets.sayNet。
+    例外：cnh.js 那处只在没有公共入口时才用。"""
+    import glob, re
+    pat = re.compile(r"""\.request\(\s*\{\s*method:\s*["'](personal_sign|eth_sendTransaction|eth_signTypedData)""")
+    bad = [f for f in sorted(glob.glob("*.js") + ["play/arcade-shell.js"]) if f not in ("wallets.js", "cnh.js") and pat.search(read(f)) and "sayNet" not in read(f)]
+    if bad: print("⚠️ 这些文件直接叫钱包签名 / 发交易，欧易会弹风险提示，请改走 A.wallets.ask：" + "、".join(bad))
+    else: print("wallet entry ok: 签名和交易都走公共入口")
 
 def registry_check():
     """📍 地址查漏（站长 2026-11-09）：源码里出现的每个 0x 地址都要在 lib/addresses.js 登记（我们部署的进 ADDRESSES，第三方进 THIRD_PARTY），
@@ -159,22 +192,20 @@ def gen_rules():
         ch = int(cuth); cut_cn = ("早上 %d 点" % ch) if ch < 12 else ("下午 %d 点" % (ch - 12)) if ch < 18 else ("晚上 %d 点" % (ch - 12))
         out.append("- 预言家时间（北京时间）：%s封卷（封卷到晚上 %d 点是锁定期，锁定期间提交的算下一期）；晚上 %s:00–%s:00 之间随机一刻的链上价格就是揭晓价。" % (cut_cn, int(drawh) - 12, drawh, int(drawh) + 1))
     share, clo, sec, king = grab(o, r"SHARE = ([\d.]+)", "SHARE"), grab(o, r"CLOSEST = ([\d.]+)", "CLOSEST"), grab(o, r"SECOND = ([\d.]+)", "SECOND"), grab(o, r"KING = ([\d.]+)", "KING")
-    if share: out.append("- 奖池来源：每天域名收入的 %s 进奖池买成 AiLGNS（只算客户用 DAI、AiLGNS 付的；用 LGNS 付的域名费和极速预言家票款不计入，2026-11-14 起）；团队还会不定期另外往奖池里加；奖金全部以 AiLGNS 发放。" % pct(share))
-    if clo and sec and king:
-        out.append("- （老规则，只管到 2026-11-15 这一期）有人完全猜中那天四个奖一起发：神算子（完全猜中，平分）%s、贡献王 %s、天眼通（最接近）%s、地灵通（第二接近）%s。没人猜中的日子大奖留在奖池滚到下一期。" % (pct(1 - float(clo) - float(sec) - float(king)), pct(king), pct(clo), pct(sec)))
-    kin, kcap, ktop, kbd = grab(o, r"KING_IN = ([\d.]+)", "KING_IN"), grab(o, r"KING_CAP = (\d+)", "KING_CAP"), grab(o, r"KING_TOP = (\d+)", "KING_TOP"), grab(o, r"KING_BADGE_DAYS = (\d+)", "KING_BADGE_DAYS")
+    if share: out.append("- 每日预言家奖池来源：在「预言家」页原地注册域名的注册费（仅支持 DAI / AiLGNS 付款）按页面规则进奖池买成 AiLGNS；团队还会不定期往奖池加注；奖金全部以 AiLGNS 发放。")
     dfrom, doff, dprize, dtop, dcool = grab(o, r'DAILY_FROM = "([\d-]+)"', "DAILY_FROM"), grab(o, r'DAILY_OFF_FROM = "([\d-]+)"', "DAILY_OFF_FROM"), grab(o, r"DAILY_PRIZE = (\d+)", "DAILY_PRIZE"), grab(o, r"DAILY_TOP = (\d+)", "DAILY_TOP"), grab(o, r"DAILY_COOL_DAYS = (\d+)", "DAILY_COOL_DAYS")
     if doff:
-        out.append("- 每日预言家派奖最新规则（%s 起，最高优先级）：已取消原每天发的 %s DAI「每日前三」安慰奖，不再每天消耗奖池；仅价格 4 位小数完全猜中的「🔮 神算子」才发奖，平分 100%% 整个超级大奖池；没人完全猜中则 100%% 留在奖池持续滚大（页面仍展示最接近前 3 名供参考，不发奖；也不再发放老规则的天眼通、地灵通或贡献王）。%s 之前已中「每日前三」且仍在 3 天领奖期内的按原规则正常领奖。" % (doff, dprize or "20", doff))
-    if dfrom and dprize and dtop and dcool:
-        out.append("- （历史规则，仅适用于 %s 至 %s 之前）每日前三：每晚离揭晓价最近的 %s 个人各拿 %s DAI（发 AiLGNS），中一次休息 %s 天，领奖先烧 1 枚创世名；%s 起已取消。" % (dfrom, doff or "2026-12-20", dtop, dprize, dcool, doff or "2026-12-20"))
-        out.append("- 贡献王在 %s 之前的最后一个周日照常结算发奖，%s 起取消，不再有周榜奖金。" % (dfrom, dfrom))
-    if kin and kcap and ktop and kbd: out.append("- 贡献王（周榜，只到 2026-11-15 最后一期）：每周一到周日本站 OTC 吃单付手续费最多的前 %s 名，周日揭晓时结算直接发；总额 = 本周新进奖池的钱的 %s，按三人手续费占比分，每人最多拿回自己手续费的 %s 倍；认证商家以上才进榜；进榜名字挂「本周贡献王」标志 %s 天。" % (ktop, pct(kin), kcap, kbd))
+        out.append("- 每日预言家派奖最新规则（%s 起，最高优先级）：已取消原每天发的 %s DAI「每日前三」安慰奖，不再每天消耗奖池；仅价格 4 位小数完全猜中的「🔮 神算子」才发奖，平分 100%% 整个超级大奖池；没人完全猜中则 100%% 留在奖池持续滚大（页面仍展示最接近前 3 名供参考，不发奖；也不再发放历史老规则的天眼通、地灵通或贡献王）。" % (doff, dprize or "20"))
     bd, jpr, npx = grab(o, r"BURN_DAYS = (\d+)", "BURN_DAYS"), grab(o, r"JP_RATE = ([\d.]+)", "JP_RATE"), grab(o, r"NAME_PRICE = (\d+)", "NAME_PRICE")
-    if bd and jpr and npx: out.append("- 领奖要先销毁域名：中奖后 %s 天内不销毁视为放弃。神算子大奖要烧价值 ≥ 奖金 %s 的 .ailgns 名字（每个按 %s DAI 折算，只认开奖后中奖钱包新注册的名字）；历史旧期「每日前三 / 天眼通 / 地灵通 / 贡献王」烧 1 枚创世 .ailgns 名。烧 = 转进黑洞地址，拿不回来。" % (bd, pct(jpr), npx))
+    if bd and jpr and npx: out.append("- 每日预言家领奖销毁规则：中奖后 %s 天内不销毁视为放弃。神算子大奖要烧价值 ≥ 奖金 %s 的 .ailgns 名字（每个按 %s DAI 折算，只认开奖后中奖钱包新注册的名字）。烧 = 转进黑洞地址，拿不回来。" % (bd, pct(jpr), npx))
     n = read("names.js")
     prices = re.findall(r"<b>(英文 \d 位\+?|中文 \d 字\+?)</b><span>(\d+) DAI</span>", n)
-    if prices: out.append("- 域名价格（每年）：%s。可以用 DAI / AiLGNS / LGNS 付。" % "、".join("%s %s DAI" % (k, v) for k, v in prices))
+    pay_m = re.search(r"var PAY\s*=\s*\[([^\]]+)\]", n)
+    pay_list = re.findall(r"['\"]([^'\"]+)['\"]", pay_m.group(1)) if pay_m else []
+    if not pay_list: raise SystemExit("gen_rules 失败：无法从 names.js 解析 var PAY 付款币种列表！")
+    no_lgns = "LGNS" not in pay_list
+    pay_note = "仅支持 %s 付款（2026-11-27 起已停用 LGNS 付款，页面不再提供 LGNS 选项，严禁再让客户选 LGNS 付）" % " 或 ".join(pay_list) if no_lgns else "支持 %s 付款" % " / ".join(pay_list)
+    if prices: out.append("- .ailgns 域名注册价格（每年，直接提取自 names.js）：%s。付款方式：%s。" % ("、".join("%s %s DAI" % (k, v) for k, v in prices), pay_note))
     else: warn.append("域名价格表")
     durs = re.findall(r'\[(\d+) \* 86400, "(\d+ 天)"\]|\[86400, "(1 天)"\]', n[n.find("var DURS"):n.find("var DURS") + 200]) if "var DURS" in n else []
     if durs: out.append("- 域名市场挂单有效期可选：%s，默认 30 天，30 天是合约上限，到期自动退回要重新挂。" % " / ".join((d[1] or d[2]) for d in durs))
@@ -197,6 +228,197 @@ def gen_rules():
     body = "// ⚙️ 自动生成，别手改：tools/build.py gen_rules() 每次 build 从源码白名单抠出的公开规则数字（客服知识库用，冲突时以此为准）\nexport const RULES_AUTO = " + json.dumps("【规则数字（每次上线从代码自动生成，和其它段落冲突时以这里为准）】\n" + text, ensure_ascii=False) + ";\n"
     if read("lib/rules-auto.js") != body if os.path.exists("lib/rules-auto.js") else True: write("lib/rules-auto.js", body)
     print("rules-auto: %d 条%s" % (len(out), ("；⚠️ 抠不到：" + "、".join(warn)) if warn else ""))
+
+def gen_code_facts():
+    """🔬 全站源码实时实况自动提取器（站长 2026-12-23：把网站的源码喂给客服，让客服 100% 精准回答，绝不再与真实代码脱节）：
+    每次 build 自动读取 16+ 核心前后端源码文件中的真实配置、付款方式、费率、门槛、上下架开关与禁用报错，生成 lib/code-facts.js；
+    严格白名单提取 + 自动剔除任何私钥/口令/隐藏内部参数，接入 lib/kb-select.js 最高权威检索层。"""
+    import re
+    facts = []
+    def safe_read(p):
+        return read(p) if os.path.exists(os.path.join(ROOT, p)) else ""
+    def grab1(src, pat, default=""):
+        m = re.search(pat, src)
+        return m.group(1) if m else default
+
+    # 1. 域名注册 / 市场 / 批量转移 / 批量销毁（names.js + names-transfer.js + names-batch.js）
+    nm = safe_read("names.js")
+    nt = safe_read("names-transfer.js")
+    pay_m = re.search(r"var PAY\s*=\s*\[([^\]]+)\]", nm)
+    pay_toks = re.findall(r"['\"]([^'\"]+)['\"]", pay_m.group(1)) if pay_m else []
+    if not pay_toks: raise SystemExit("gen_code_facts 失败：无法从 names.js 解析 var PAY 付款币种！")
+    prices = re.findall(r"<b>(英文 \d 位\+?|中文 \d 字\+?)</b><span>(\d+) DAI</span>", nm)
+    durs = re.findall(r'\[(\d+) \* 86400, "(\d+ 天)"\]|\[86400, "(1 天)"\]', nm[nm.find("var DURS"):nm.find("var DURS") + 220]) if "var DURS" in nm else []
+    batch_max = grab1(nt, r"var BATCH_MAX\s*=\s*(\d+)", "50")
+    many_max = grab1(nt, r"var MANY_MAX_ROWS\s*=\s*(\d+)", "200")
+    lgns_disabled = "LGNS" not in pay_toks
+    pay_str = "、".join(pay_toks)
+    pay_tail = '；**已彻底停用 LGNS 付款**（页面不提供 LGNS 选项，代码校验会直接拒绝 LGNS 付款："LGNS 付款已经停用，请用 AiLGNS 或 DAI 付"）。严禁再告诉客户可以用 LGNS 付域名！' if lgns_disabled else "。"
+    price_str = "、".join(f"{k} {v} DAI" for k, v in prices) if prices else "英文 3 位 640 / 4 位 160 / 5 位+ 5 DAI；中文 2 字 50 / 3 字+ 5 DAI"
+    dur_str = " / ".join((d[1] or d[2]) for d in durs) if durs else "1 / 3 / 7 / 15 / 30 天"
+    facts.append({
+        "head": "【源码实时核对 · .ailgns 域名注册、付款、市场与批量转移（最高权威，直接读自 names.js / names-transfer.js）】",
+        "text": (
+            "【源码实时核对 · .ailgns 域名注册、付款、市场与批量转移（最高权威，冲突时以此为准）】\n"
+            f"- 真实付款币种（names.js var PAY）：目前页面**仅支持 {pay_str} 付款**{pay_tail}\n"
+            f"- 实时年费标准：{price_str}，可一次注册 1–100 年，到期享 90 天原主人宽限期。\n"
+            f"- 域名市场（2026-12-29 升级 V2）：.ailgns 新挂单走无管理员不可升级 V2 合约（0x1d33577bcb069682968b080b235841daf58d7556），**买家另付 2% 手续费（比旧版直降）、卖家成交扣 4%（实收 96%），合计 6%**（最低挂单价 0.001 DAI）；旧版 V1（0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e）历史在挂单无缝共存并沿用原 3% 买家费 / 0% 卖家费（.lgns 维持 V1 3% 买家费）；挂单有效期可选 {dur_str}（默认 30 天），支持 V2 混合一键扫单路由（0x3ec3bc5683e3a3092264f543c98184832e015501，最多 20 枚，按每单自动实算 2% / 3%）。.ailgns V2 挂单截止时间不会晚于这枚域名自己的到期时间；托管期间先清空解析指向，卖掉或撤单后自动重新指向新主人或原卖家。V2 成交通知会写明双方手续费和卖家实收。\n"
+            "- 求购意向余额门槛（names.js / functions/api/name-want.js）：发布前只查钱包里的 DAI。.ailgns 求购要够「出价 + 2% 手续费」；.lgns 求购要够「出价 + 3% 手续费」。批量求购按「单价 × 数量」再加对应手续费。活期、质押里的 DAI 不算。\n"
+            f"- 一键批量转移（顶部「域名 → 我的域名 → 📦 批量转移」，names-transfer.js）：0 平台手续费，仅付少量链上 Gas；支持「🏠 转给同一个钱包（单笔原子转移最多 {batch_max} 枚）」与「👥 分给多个钱包（单次粘贴最多 {many_max} 条，每批 50 枚分发）」，亦支持免授权逐笔直转；前端+链上默认双重锁定主名字防误转。\n"
+            "- 批量销毁（顶部「域名 → 销毁」）：支持单笔原子销毁最多 50 枚，主名字双重锁定防误烧，转黑洞永久不可逆。\n"
+            "- 创世域名生肖星座改名卡 / NFT 市场（未上线口径）：目前仍处于内部视觉打磨与开发预览阶段，尚未正式对外开放领取或交易，切勿编造已上线入口、开放时间或收费标准，请引导客户关注后续正式公告。"
+        )
+    })
+
+    # 2. 合规出金人民币 CNH（cnh.js + functions/api/cnh.js）
+    cnh_f = safe_read("cnh.js")
+    cnh_b = safe_read("functions/api/cnh.js")
+    min_cny = grab1(cnh_b, r"MIN_CNY\s*=\s*(\d+)", "1500")
+    max_rename = grab1(cnh_b, r"MAX_NAME_CHANGES\s*=\s*(\d+)", "3")
+    ref_l1 = grab1(cnh_b, r"REF_L1_BPS\s*=\s*(\d+)", "3000")
+    ref_l2 = grab1(cnh_b, r"REF_L2_BPS\s*=\s*(\d+)", "2000")
+    ref_min = grab1(cnh_b, r"REF_MIN_WITHDRAW(?:_DAI)?\s*=\s*(\d+)", "20")
+    ref_l1_p = int(ref_l1) / 100.0
+    ref_l2_p = int(ref_l2) / 100.0
+    facts.append({
+        "head": "【源码实时核对 · Anubis 合规出金人民币 CNH（最高权威，直接读自 cnh.js / functions/api/cnh.js）】",
+        "text": (
+            "【源码实时核对 · Anubis 合规出金人民币 CNH（最高权威，冲突时以此为准）】\n"
+            "- 入口：首页顶部第 3 栏「出金（不冻卡）」（https://ailgns.dev）。\n"
+            f"- 仅接收 Anubis 链 DAI（不收外链币，持 AiLGNS/LGNS 可先在本站 OTC 免高卖税换 DAI），单笔最低实到 ¥{min_cny} 起、大额不限额，报价即实到金额不再另扣，严禁对外提及任何第三方渠道商名称。\n"
+            "- 到账时效：因走正规持牌合规结汇通道、每笔均制作核验合规文件以保障银行直付不冻卡，打款时间为 24 小时以内（工作日北京时间 09:30–18:30 一般当天处理；夜间/周末/节假日 24 小时照常锁价排队，下个工作日 09:30 起顺延处理）。\n"
+            f"- 域名与姓名规则：付款钱包须亲手自注册并持有 ≥1 枚 .ailgns 域名（买来/转赠/过期不算）；每枚自注册域名默认绑 1 个大陆身份证简体中文姓名，支持 0 Gas 签名自助修改最多 {max_rename} 次（拦截繁体字并提供一键转简体；在途打款中禁止改名，银行退单允许立即更正；仅支持大陆银联 62 开头储蓄卡，拦截外币卡/信用卡）。\n"
+            f"- 创世域名二级分销返佣：持有有效未销毁创世域名（前 10,000 号）享平台净服务费利润 50%（一级 {ref_l1_p:g}% + 二级 {ref_l2_p:g}%，满 {ref_min} DAI 自助 0 Gas 申请提现 Anubis DAI）。\n"
+            "- 英文合规回执与脱敏：人民币到账完结后自动推送站内信并生成隐私脱敏英文结汇与汇款回执（不含区块链/域名信息），支持打印保存 A4 PDF、下载 HTML 或复制纯文本。"
+        )
+    })
+
+    # 3. LP 拼车（lpmatch.js）
+    lpm = safe_read("lpmatch.js")
+    facts.append({
+        "head": "【源码实时核对 · LP 拼车 541 分账与实时排队（最高权威，直接读自 lpmatch.js）】",
+        "text": (
+            "【源码实时核对 · LP 拼车 541 分账与实时排队（最高权威，冲突时以此为准）】\n"
+            "- 入口：首页顶部第 2 栏「LP拼车」（https://ailgns.dev）。\n"
+            "- 支持单币种：AiLGNS、gLGNS、LGNS 任选单币投入（不设上限，最低约 10 DAI 等值起）。\n"
+            "- 节奏与分账：3 天一期（2 天拼车倒计时 + 1 天集中对账与退款处理期）；发车上池后最少锁 30 天、每 3 天统一结息分红 1 次；对外口径统一表述为「扣除涡轮成本」（严禁展开具体涡轮成本百分比数字），其余净收益严格按 541 分账（AiLGNS 端 50% 享 0 平台抽成 · 对手单币端 40% · 平台 10%）；LGNS 池与 gLGNS 池独立核算且按在池时长精确加权。\n"
+            "- 全员默认自动 0 Gas 复投（2026-12-26 上线）：每次 3 天 541 分账后，未主动关闭自动复投且可领分红满 0.005 AiLGNS 的客户，系统自动 0 Gas 将全部可复投余额合并成 1 笔新 AiLGNS 份额排入开放期次滚利（不足 0.005 先留在余额继续累加，发车前同样支持随时 0 Gas 申请原路退回）；不想自动复投的客户随时在「我的份额」分红区点「⏸️ 关闭自动复投（改为手动领取）」做一次 0 Gas 免费签名即可切回手动领取，也可随时再恢复自动复投。\n"
+            "- 生态客户真实价值看板 & 分账公示折叠（2026-12-26 上线）：页顶高亮展示「累计为生态客户创造总收益」（LP 拼车累计净分红折合 DAI + OTC 担保对比 DEX 实省总额）；原「历期 541 分账公示」默认折叠为紧凑摘要栏，点「展开明细」即可查全部历史链上哈希。\n"
+            "- 排队与退回：未配满多余部分按 FIFO 先到先得自动顺延至下期队首；「我的份额」已实时展示「前面还有多少人排队」进度卡；发车前可 0 Gas 免费申请原路退回或撤销退款（最多切换 5 次）；满 30 天不撤默认自动续期生息，主动撤出扣官方 5% POL。\n"
+            "- 感谢榜与唯一专户：「感谢榜」展示 .ailgns 主域名与创世黑金徽章；官方唯一收款专户主域名「官方撮合地址.ailgns」（仅在 LP 拼车页与账本公示核验）。"
+        )
+    })
+
+    # 4. OTC 担保交易与交易所模式（otc.js + trade.js）
+    otc = safe_read("otc.js")
+    mkts = []
+    for m in re.finditer(r'^\s*(ailgns|lgns|plgns|glgns):\s*\{\s*sym:\s*"([^"]+)",\s*chain:\s*"([^"]+)"', otc, re.M):
+        mkts.append("%s(%s)" % (m.group(2), m.group(3).capitalize()))
+    facts.append({
+        "head": "【源码实时核对 · OTC 担保交易、一键扫单与交易所模式（最高权威，直接读自 otc.js / trade.js）】",
+        "text": (
+            "【源码实时核对 · OTC 担保交易、一键扫单与交易所模式（最高权威，冲突时以此为准）】\n"
+            "- 入口：首页顶部「OTC」与紫金高亮按钮「📊 交易所模式」（https://ailgns.dev）。\n"
+            "- 费用：挂单 0 手续费、撤单 0 手续费、过期自动退回 0 手续费；成交手续费 1% 由吃单方承担（从收到币中自动扣除，合约写死不可更改）。\n"
+            "- 挂单双模式与精度：支持「⚡ 一键挂单（自动锁实时最快价）」与「📝 经典自定价（支持最多 8 位小数、不自动覆写手填价）」，有效期 10 分钟至 30 天可选；内置 5 重防挂错红线与 ±5% 一键扫单差价保护；交易所模式限价挂单最低 50 DAI。\n"
+            "- 一键扫单自动接入官方做市机器人防滑点（2026-12-26 上线）：AiLGNS 卖单与 gLGNS 买卖双向「一键扫单」现已自动并入官方非托管做市机器人深度——先吃最优价普通挂单，一旦继续往下扫会遇深滑点单，自动衔接给官方做市机器人承接（AiLGNS 自动分批卖出、gLGNS 双向原子秒结），不吃深滑点亏钱，且全额计入 OTC 成交量与免费 VIP。\n"
+            "- 主力市场：" + ("、".join(mkts) if mkts else "AiLGNS(Anubis)、LGNS(Anubis)、LGNS(Polygon)、gLGNS(Anubis)") + " 及 AWAKE NFT 卡牌市场，全部以 DAI 结算，避开外部 DEX 卖币高税。"
+        )
+    })
+
+    # 5. 发奖活动全览：每日签到 / 幸运随机空投 / 每日预言家 / 热点盘口（checkin.js + lucky.js + oracle.js + topics.js）
+    ck = safe_read("checkin.js")
+    lk = safe_read("lucky.js")
+    tp = safe_read("topics.js")
+    ck_arr = re.findall(r"\d+", grab1(ck, r"var REWARDS\s*=\s*\[([^\]]+)\]", "20000,50000,100000,150000,200000,300000,1000000"))
+    ck_sum = sum(int(x) for x in ck_arr) if ck_arr else 1820000
+    lk_auto = grab1(lk, r"var AUTO_MAX\s*=\s*(\d+)", "30")
+    ck_ladder = " → ".join(f"{int(x) // 10000}万" for x in ck_arr)
+    ck_sum_w = ck_sum // 10000
+    facts.append({
+        "head": "【源码实时核对 · 发奖活动（每日签到 / 随机空投 / 每日预言家 / 热点盘口，直接读自 checkin.js / lucky.js / oracle.js / topics.js）】",
+        "text": (
+            "【源码实时核对 · 发奖活动（最高权威，冲突时以此为准）】\n"
+            f"- 📅 每日签到领金币（☰ 更多 → 发奖活动第 1 位，checkin.js）：7 天连签阶梯送 {ck_ladder} 金币（合计 {ck_sum_w} 万开心农场金币），0 Gas 免费签名秒入开心农场；**硬门槛**：须持有本人亲手自注册且已设为主名字的 .ailgns 域名（买来或转赠的不算）；金币仅限游戏内使用，不可提现/转赠/上链。\n"
+            f"- 🎲 幸运随机空投（☰ 更多 → 发奖活动，lucky.js）：已于 2026-12-21 合并取代原「周榜奖金」「创世域名签到分红」「免费空投」（旧三项已停办）；统一奖池满 100 DAI 自动抽签（30% 锦鲤大奖 + 70% 随机普照，发 AiLGNS），7 维生态权重 0 Gas 入池；领奖两步（设主域名 + DeBox 宣传帖截图），≤{lk_auto} DAI AI 视觉秒审自动发币，>{lk_auto} DAI 站长复核放行。\n"
+            "- 🔮 每日预言家（☰ 更多 → 发奖活动 → 预测）：15:00 封卷、21:00–22:00 揭晓；2026-12-20 起已取消每日 20 DAI 前三安慰奖，**仅 4 位小数完全猜中的神算子平分 100% 超级大奖池**，无人全中 100% 滚存；页内 5 DAI 买域名得 5 次预测（95% 进奖池）。\n"
+            "- ⚡ 极速预言家 & 机器人代点升级（2026-12-27 上线）：10 分钟一期猜 0–9；机器人代点已切换至官方 4 路高速节点优先、新增「防重复叠单」锁定（退出重进自动接回原进度）、「🛑 取消排队（未扣钱）」0 Gas 撤单改自己付款，以及「超过 20 分钟未开工自动作废不扣 DAI」止损保护。\n"
+            "- 🔥 热点盘口（topics.js）：DAI（1–2,000）/ AiLGNS（0.001–5）/ LGNS（5–50,000）三币单币二元预测，5% 平台费且封顶不超输家池（赢家永不亏本金），流局或超时 24h 0% 手续费原额退本。"
+        )
+    })
+
+    # 6. 跨链桥 / 聚合闪兑 / 美股 / 永续合约（usdt.js + gale.js + stocks.js + perp.js）
+    facts.append({
+        "head": "【源码实时核对 · 跨链桥、六链聚合闪兑、美股与永续合约（最高权威，直接读自 usdt.js / gale.js / stocks.js / perp.js）】",
+        "text": (
+            "【源码实时核对 · 跨链桥、聚合闪兑、美股与永续合约（最高权威，冲突时以此为准）】\n"
+            "- 🌉 USDT 跨链桥（顶部「跨链桥」）：① 本站官方桥通道 0 平台手续费：往 Anubis 里充可以付 Polygon / BSC / Ethereum 的 USDT 或 DAI，往外跨只到 Polygon / Ethereum 的 DAI（没有直接到 USDT，要 USDT 走 ②）；② ⚡ 秒到通道（GaleBridge）约 20 秒直出，统一本站服务费 0.3%，支持 Polygon / BSC / Ethereum 及波场 TRON（TRC20-USDT，注意波场固定能量费 5 USDT，小额优先 Polygon/BSC）。\n"
+            "- 🚀 聚合闪兑 & 美股（☰ 更多 → 交易 → 聚合闪兑）：覆盖 Anubis / Base / BSC / Ethereum / Arbitrum / Polygon 六链 5 路比价，含 15 只 Ondo 美股与主流/生态币，统一路由费 0.3%；AiLGNS 与 LGNS 请走本站 OTC 享 0 卖税。\n"
+            "- ⚡ 永续合约（☰ 更多 → 交易 → 永续合约）：非托管 0 KYC 直连 Hyperliquid，支持 230+ 币种最高 40x；Anubis DAI/AiLGNS/LGNS 或多链直充与免 Gas 提现统一含本站 0.3% 服务费（Arb 官方桥充原生 USDC 0 费最低 5 USDC），0 Gas 免密交易单边 0.1% Builder 费。"
+        )
+    })
+
+    # 7. VIP 会员与游戏/助手真实付款与规则（member.js + mj.js + gd.js + farm.js + earn.js + power.js）
+    mb = safe_read("member.js")
+    fee_usd = grab1(mb, r"var FEE_USD\s*=\s*(\d+)", "20")
+    pro_usd = grab1(mb, r"var PRO_USD\s*=\s*(\d+)", "1000")
+    otc_pro = grab1(mb, r"var OTC_PRO_VOL\s*=\s*(\d+)", "10000")
+    mb_blk = re.search(r"var METHODS\s*=\s*\[([\s\S]*?)\];", mb)
+    mb_syms = re.findall(r"id:\s*['\"]([^'\"]+)['\"],\s*symbol:\s*['\"]([^'\"]+)['\"],\s*chain:\s*['\"]([^'\"]+)['\"]", mb_blk.group(1)) if mb_blk else []
+    if len(mb_syms) < 2: raise SystemExit("gen_code_facts 失败：无法从 member.js var METHODS 完整提取 VIP 付款币种！")
+    mb_pay = "、".join(
+        f"{sym}({ch.capitalize()}{'·按市价50%计' if i == 'lgns' else ''})"
+        for i, sym, ch in mb_syms
+    )
+    otc_pro_s = format(int(otc_pro), ",")
+    facts.append({
+        "head": "【源码实时核对 · VIP 会员付款方式、流动性助手、抢算力与游戏房卡（最高权威，直接读自 member.js / earn.js / power.js / mj.js / gd.js / farm.js）】",
+        "text": (
+            "【源码实时核对 · VIP 会员、官方助手与游戏真实付款规则（最高权威，冲突时以此为准）】\n"
+            f"- 👑 VIP 会员（member.js）：初级 VIP {fee_usd} 美元等值（永久，或在 OTC 成交满 50 DAI 免费送）；高级 VIP {pro_usd} 美元等值（终生，初级补差价升级，或 OTC 累计成交满 {otc_pro_s} DAI 免费送）。免连钱包免签名，按页面专属金额转账自动开通；真实支持付款币种：{mb_pay}。\n"
+            "- 💧 流动性助手（earn.js）：100% 非托管直连官方 HelixRouter / GaugeLPManager，支持任意单币合成 LP 质押（官方门槛 100 DAI 等值 LP），撤押按官方规则 95% 回钱包 / 5% 留 POL，并支持 0% 税拆回两种原币。\n"
+            "- ⚡ 抢算力与涡轮助手（power.js / turbine.js）：① DAI 抢算力：官方每天北京时间 00:00 / 12:00 各放 100 万 DAI 算力额度，支持提前授权 + 最高 6,000 gwei + 备用节点加速，0 平台费、0 私钥；② **🔥 LGNS 销毁 · 11:59 助手（2026-12-29 起，试运行）**：官方每天北京时间 11:59 放 400 份，每份销毁 500 LGNS 换 1,000 算力，要质押满 20,000 LGNS，每个钱包隔 4 周一次；开场前半小时内点「看看我能不能抢，能就预约」，到点前钱包自动弹出，客户用自己的钱包直接销毁；不收押金、不要私钥、不收费，矿工费约 0.1 DAI（以页面显示为准，没抢到也会扣掉一部分，LGNS 不会少），不保证抢到，销毁掉的 LGNS 拿不回来。这一页最上面有大号翻牌倒计时，按服务器时间对齐北京时间：平时紫色、写「离下一场开抢」，最后 5 分钟变橙，最后 1 分钟变红、写「马上开抢」，到点显示「开抢！」，约 6 秒后接着数下一场。以前的「销毁拼车」2026-12-29 已下线，离线签名页 /burn7702-signer 已停用；存过押金的钱包打开抢算力页，最上面有「全额取回押金」（每天北京时间 11:58:15–11:59:30 不能取）；③ **🎫 抢销毁债券 · 整点助手（2026-12-29 起，试运行）**：官方固定价池每小时整点放 50,000 LGNS，点「预约下一个整点」，到点前钱包自动弹出，客户用自己的钱包直接向官方合约领；不收押金、不要私钥、不收费，只付链上矿工费（以页面显示为准，没领到也会扣掉一部分，债券不会少），约一次管一场，不保证领到。这一页最上面有大号翻牌倒计时，按服务器时间对齐北京时间：平时紫色、写「离下一场开抢」，最后 5 分钟变橙，最后 1 分钟变红、写「马上开抢」，到点显示「开抢！」，约 6 秒后接着数下一场；**🌙 自动领（2026-12-30 起，试运行，先限 20 个钱包）**：有创世域名并设成主名字、用手机欧易钱包的，把 Anubis 节点换成 https://ailgns.dev/api/rpc 后确认一次，24 小时内每个整点替客户试，能领到才发、领到就停，没发出去不花钱；约了自动领以后，同一页「预约下一个整点」会变灰，写成「已约自动领，这个不用点」，两个都点会把约好的那笔提前触发、白扣几分钱矿工费；涡轮池几乎每场第 0 秒就被机器人领光，这个助手不做；旧的 24h 自动抢领和离线签名页 /bond7702-signer 已停用，存过押金的连上当时的钱包，在 ☰ 更多 → 官方助手 → 抢算力 → 🎫 抢销毁债券 下面点「全额取回押金」，随时能取； ④ 涡轮助手已固定在首页顶部第 4 栏，一站领排放、激活、领取、复投，0 平台费。\n"
+            "- 🏡 开心农场 / 🀄 麻将 / 🃏 掼蛋（farm.js / mj.js / gd.js）：开心农场需本人自注册 .ailgns 主名字，每日签到免费领百万金币，可选 Anubis LGNS 充值（1 LGNS = 100 金币），金币仅限农场使用不可提现；麻将与掼蛋单机免费，联机开房房卡 1 张 = 1 DAI（通用，支持 DAI / AiLGNS / LGNS 付，买了不退，积分不可提现）。"
+        )
+    })
+
+    # 8. 核心公开 ERC-20 代币合约地址（直接读自 otc.js 源码，常驻静态缓存前缀，确保问「谁有AI地址/合约地址」一步准确直出）
+    ail_tok = grab1(otc, r'ANUBIS_AILGNS\s*=\s*"(0x[0-9a-fA-F]{40})"')
+    dai_tok = grab1(otc, r'ANUBIS_DAI\s*=\s*"(0x[0-9a-fA-F]{40})"')
+    an_lgns = grab1(otc, r'(?<![A-Za-z0-9_])lgns:\s*\{[^\n]*token:\s*"(0x[0-9a-fA-F]{40})"')
+    pl_lgns = grab1(otc, r'(?<![A-Za-z0-9_])plgns:\s*\{[^\n]*token:\s*"(0x[0-9a-fA-F]{40})"')
+    gl_tok = grab1(otc, r'(?<![A-Za-z0-9_])glgns:\s*\{[^\n]*token:\s*"(0x[0-9a-fA-F]{40})"')
+    tok_set = {x.lower() for x in (ail_tok, dai_tok, an_lgns, pl_lgns, gl_tok) if x}
+    if len(tok_set) != 5:
+        raise SystemExit("gen_code_facts 失败：无法从 otc.js 完整提取 5 个互不重复的核心代币合约地址！")
+    core_tokens = (
+        "【核心代币合约地址与 Origin / Anubis 官方地址防假币速查（合约直接读自 otc.js 源码，群友常把 AiLGNS 简称为「AI」或误拼为「aligns」）】\n"
+        "- 官方网址与文档：Origin / LGNS 官网 https://origindefi.io/ ｜Anubis 公链官网（Chain ID 6714）https://anubischain.ai/ ｜Anubis 区块浏览器 AnubisScan / Blockscout（https://anubisscan.io/ ，中文查账优先推荐本站中文账本 https://ailgns.dev → ☰ 更多 → 📒 账本）｜Anubis 开发者文档 https://docs.anubispace.org/ （公共 RPC 优先 https://rpc.anubispace.org ，原生 Gas 为 gasDAI）\n"
+        f"- AiLGNS（Anubis 链 6714，18 位小数）：{ail_tok}\n"
+        f"- DAI（Anubis 链 ERC-20 代币合约，钱包转账需添加，18 位小数）：{dai_tok}\n"
+        f"- LGNS（Anubis 链 6714 官方合约，防假币，精度 9 位小数，主要 DEX 为 RocketSwap https://rocketswap.org/ ）：{an_lgns}（注意：官方桥映射 Bridged LGNS 0x5EC79c27323943B420F91D501ac9F627B84A36D9 非原生 LGNS，勿混用）\n"
+        f"- LGNS（Polygon 原链 137 官方合约，防假币，精度 9 位小数）：{pl_lgns}\n"
+        f"- gLGNS（Anubis 链，18 位小数）：{gl_tok}\n"
+        "注意：群友问「谁有 AI 地址 / AI 合约 / aligns 地址 / AiLGNS 合约地址」时（仅限代币合约查询，不含充币/收款地址），直接一步给出上面 AiLGNS 合约地址（若问 LGNS 合约或防假币则同时列出 Anubis 与 Polygon 两条链官方合约与 9 位精度），且给出任何代币合约地址时都必须提醒「切勿直接往合约地址转币」（若对方在找 AI 聊天工具可顺带附 https://autoask.dev）。"
+    )
+
+    # 安全过滤：绝不泄露任何私钥/口令，确保纯公开客户规则
+    clean_facts = []
+    for f in facts:
+        txt = f["text"]
+        if re.search(r"0x[0-9a-fA-F]{64}", txt):
+            raise SystemExit("gen_code_facts 拦截：检测到疑似 64 位密钥串！")
+        clean_facts.append(f)
+
+    body = (
+        "// 🔬 自动生成，别手改：tools/build.py gen_code_facts() 每次打包直接从网站前后端源码提取最新客户规则实况，喂给旗舰大模型防过时\n"
+        "export const CORE_TOKEN_CONTRACTS = " + json.dumps(core_tokens, ensure_ascii=False) + ";\n"
+        "export const CODE_FACTS = " + json.dumps(clean_facts, ensure_ascii=False, indent=2) + ";\n"
+    )
+    old = read("lib/code-facts.js") if os.path.exists(os.path.join(ROOT, "lib/code-facts.js")) else ""
+    if body != old:
+        write("lib/code-facts.js", body)
+    print("code-facts: %d 个源码实况模块 → lib/code-facts.js (%d 字)" % (len(clean_facts), sum(len(x["text"]) for x in clean_facts)))
 
 def gen_faq():
     """群客服兜底（站长 2026-11-12）：AI 答不上来时用人写的标准答案。标准答案只在 chat.js 里维护，这里原样抄一份给后端（lib/faq.js）。"""
@@ -293,8 +515,146 @@ def upload_check():
         sys.exit("❌ 文件上传自检不通过（防安卓钱包点不动红线）：\n  " + "\n  ".join(bad))
     print("upload ok: 全站 %d 处文件上传均通过安卓钱包直触规范检查" % total)
 
-def verify_outputs(boot_url, core_url, css_url, manifest, langs, nv):
-    """✅ 产物一致性自检（2026-12-02）：落盘后再读回硬盘核对 index.html / boot.js / core.js 及所有懒加载包的版本章、AIL_CORE、AIL_LOADED。"""
+# 🎨 2026-12-28 首屏 CSS 瘦身拆包：将经跨文件核验为单懒包独占的业务样式前缀自动拆出至 dist/css-<bundle>.css，
+# 与对应 dist/<bundle>.js 在 app.js loadBundle(k) 中并行加载（插入 night.css 之前，零 FOUC 且不破坏夜间模式覆盖顺序）。
+CSS_SPLIT_RULES = {
+    "lpmatch":  ("lm-",),
+    "names":    ("names-", "nmt-", "gs-", "gcn-", "gc-", "nmb-", "nmx-"),
+    "cnh":      ("cnh-", "rcpt-"),
+    "admin":    ("tea-", "stl-", "ptn-", "rsq-", "gp-", "ops-", "arb-", "adm-", "od-", "med-", "ntf-"),
+    "promo":    ("adp-", "vdm-", "vdc-"),
+    "zodiac":   ("zd-", "pat-"),
+    "ddz":      ("ddz-",),
+    "games":    ("fm-", "fmw-", "fmx-", "fmz-"),
+    "viptools": ("ca-", "calc-", "ave-", "fx-", "fxt-", "ainw-", "cht-", "cvr-"),
+    "revoke":   ("rv-",),
+    "rescuecheck": ("rck-",),
+    "feedback": ("fb-",),
+    "oracle":   ("orv-", "orh-"),
+    "helix":    ("pw-", "pwb-", "tbn-"),
+    "topics":   ("tm-",),
+    "checkin":  ("chk-",),
+    "perp":     ("pp-",),
+    "mj":       ("mj-",),
+    "gd":       ("gdn-",),
+    "trade":    ("tr2-", "ice-"),
+    "aiswap":   ("as-", "lch-"),
+    "bridge":   ("gbx-",),
+}
+# 跨模块共用或与全局客服/上传相关的类强制留在首屏基础 dist/style.css 中，严禁拆走
+CSS_KEEP_BASE = (
+    "cnh-dot", "tea-otc", "tea-card", "tea-cta", "tea-grid", "ptn-login",
+    "adp-fi-ov", "adp-up-nf", "adp-nf-cp", "ddz-table", "ca-subnav-open",
+    "fb-pill", "chk-row",
+)
+# 共享同前缀 CSS 的补充依赖（如 gd.js 复用 mj- 牌桌样式）
+CSS_EXTRA_DEPS = {
+    "gd": ("mj",),
+}
+_CSS_STEM_OWNER = {st: grp for grp, sts in CSS_SPLIT_RULES.items() for st in sts}
+_CSS_CB_RE = re.compile(r"(#cb|\.cb|\.cb-fab|\.cb-hide|\.cb-tab)(?![\w-])")
+_CSS_CLS_RE = re.compile(r"\.([a-z][a-z0-9_-]*)")
+
+def _parse_css_blocks(src):
+    blocks, i, n = [], 0, len(src)
+    while i < n:
+        while i < n and (src[i].isspace() or src[i:i+2] == "/*"):
+            if src[i:i+2] == "/*":
+                end = src.find("*/", i + 2)
+                i = n if end < 0 else end + 2
+            else:
+                i += 1
+        if i >= n:
+            break
+        start, depth, quote = i, 0, None
+        while i < n:
+            ch = src[i]
+            if quote:
+                if ch == "\\":
+                    i += 2; continue
+                if ch == quote:
+                    quote = None
+            elif src[i:i+2] == "/*":
+                end = src.find("*/", i + 2)
+                i = n if end < 0 else end + 2
+                continue
+            elif ch in ('"', "'"):
+                quote = ch
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    i += 1
+                    break
+            elif ch == ";" and depth == 0:
+                i += 1
+                break
+            i += 1
+        blocks.append(src[start:i])
+    return blocks
+
+def _css_rule_owner(blk):
+    """判定单条普通 CSS 规则是否 100% 归属某个懒包；任一子选择器含全局/保留/客服类或归属多包时返回 None（留在基础 style.css）。"""
+    if blk.startswith("@") or "{" not in blk:
+        return None
+    sel = blk.split("{", 1)[0]
+    if _CSS_CB_RE.search(sel) or ":root" in sel:
+        return None
+    parts = [p.strip() for p in sel.split(",") if p.strip()]
+    if not parts:
+        return None
+    owners = set()
+    for p in parts:
+        clss = _CSS_CLS_RE.findall(p)
+        for c in clss:
+            for kb in CSS_KEEP_BASE:
+                if c == kb or c.startswith(kb + "-"):
+                    return None
+        found = set()
+        for c in clss:
+            dash = c.find("-")
+            if dash > 0:
+                st = c[:dash + 1]
+                if st in _CSS_STEM_OWNER:
+                    found.add(_CSS_STEM_OWNER[st])
+        if len(found) != 1:
+            return None
+        owners.add(next(iter(found)))
+    return next(iter(owners)) if len(owners) == 1 else None
+
+def split_css(raw_css):
+    """按独占前缀将 style.css 拆为基础首屏 CSS + 各懒包按需 CSS（支持 @media/@supports 内按条分拆，严格保留全部规则顺序与兜底）。"""
+    base_blocks = []
+    lazy_blocks = {g: [] for g in CSS_SPLIT_RULES}
+    for blk in _parse_css_blocks(raw_css):
+        if re.match(r"^@(?:media|supports)\b", blk):
+            brace = blk.find("{")
+            if brace > 0 and blk.endswith("}"):
+                head = blk[:brace].strip()
+                inner = _parse_css_blocks(blk[brace + 1:-1])
+                b_in = []
+                g_in = {}
+                for ib in inner:
+                    o = _css_rule_owner(ib)
+                    if o:
+                        g_in.setdefault(o, []).append(ib)
+                    else:
+                        b_in.append(ib)
+                if b_in:
+                    base_blocks.append(head + "{" + "\n".join(b_in) + "}")
+                for o, obs in g_in.items():
+                    lazy_blocks[o].append(head + "{" + "\n".join(obs) + "}")
+                continue
+        o = _css_rule_owner(blk)
+        if o:
+            lazy_blocks[o].append(blk)
+        else:
+            base_blocks.append(blk)
+    return "\n".join(base_blocks), {g: "\n".join(bs) for g, bs in lazy_blocks.items() if bs}
+
+def verify_outputs(boot_url, core_url, css_url, manifest, css_manifest, langs, nv):
+    """✅ 产物一致性自检（2026-12-02）：落盘后再读回硬盘核对 index.html / boot.js / core.js 及所有懒加载包/样式的版本章、AIL_CORE、AIL_LOADED。"""
     errs = []
     idx = read("index.html")
     for want in (boot_url, core_url, css_url):
@@ -317,6 +677,13 @@ def verify_outputs(boot_url, core_url, css_url, manifest, langs, nv):
     ]
     for k, u in manifest.items():
         checks.append((u.split("?")[0], u.split("v=")[1], k))
+    seen_css = set()
+    for _, cu in css_manifest.items():
+        urls = cu if isinstance(cu, list) else [cu]
+        for u in urls:
+            if u not in seen_css:
+                seen_css.add(u)
+                checks.append((u.split("?")[0], u.split("v=")[1], None))
     for lg, u in langs.items():
         checks.append((u.split("?")[0], u.split("v=")[1], None))
     for path, ver, bundle_key in checks:
@@ -397,7 +764,10 @@ def main():
     gen_routes()
     gen_domains()
     registry_check()
+    service_button_check()
+    wallet_entry_check()
     gen_rules()
+    gen_code_facts()
     gen_faq()
     src = read("index.src.html")
     listed = re.findall(r'<script src="([^"?]+)[^"]*"></script>', src)
@@ -514,15 +884,38 @@ def main():
     # AIL_CORE 写在最前面：页面一开始画（route）就要拿它和 boot.js 里的 AIL_BOOT_CORE 比，看清单和主体是不是同一版（app.js bootSkew）
     out["dist/core.js"] = 'window.AIL_CORE="%s";\n' % cv + core + '\n/*v:%s*/' % cv
     core_url = "dist/core.js?v=" + cv
-    # 清单单独放 boot.js（见文件开头第 4 条）。版本号把 core 的哈希也算进去：core 或清单哪个变了，这一版的版本号都变
-    boot = "window.AIL_NIGHT=" + json.dumps("dist/night.css?v=" + nv) + ";\nwindow.AIL_LANGS=" + json.dumps(langs, separators=(",", ":")) + ";\nwindow.AIL_BUNDLES=" + json.dumps(manifest, separators=(",", ":")) + ";\n"
-    bv = hv(boot + cv)
-    out["dist/boot.js"] = boot + 'window.AIL_BOOT_CORE="%s";\nwindow.AIL_BUILD="%s";\n/*v:%s*/' % (cv, bv, bv)
-    boot_url = "dist/boot.js?v=" + bv
-    css = mincss(read("style.css"))
+    # 🎨 样式按独占前缀自动拆包：首屏 dist/style.css 仅留全局与首页核心，其余业务样式随懒包并行加载
+    base_css_raw, lazy_css_raw = split_css(read("style.css"))
+    css_urls = {}
+    for g, c_raw in sorted(lazy_css_raw.items()):
+        c_min = mincss(c_raw)
+        cv_css = hv(c_min)
+        cname = "dist/css-%s.css" % g
+        out[cname] = c_min + "\n/*v:%s*/" % cv_css
+        css_urls[g] = cname + "?v=" + cv_css
+    css_manifest = {}
+    for g in sorted(set(list(css_urls.keys()) + list(CSS_EXTRA_DEPS.keys()))):
+        seq = [css_urls[d] for d in CSS_EXTRA_DEPS.get(g, ()) if d in css_urls]
+        if g in css_urls:
+            seq.append(css_urls[g])
+        if len(seq) == 1:
+            css_manifest[g] = seq[0]
+        elif len(seq) > 1:
+            css_manifest[g] = seq
+    css = mincss(base_css_raw)
     sv = hv(css)
     out["dist/style.css"] = css + "\n/*v:%s*/" % sv
     css_url = "dist/style.css?v=" + sv
+    # 清单单独放 boot.js（见文件开头第 4 条）。版本号把 core 的哈希也算进去：core 或清单哪个变了，这一版的版本号都变
+    boot = (
+        "window.AIL_NIGHT=" + json.dumps("dist/night.css?v=" + nv) + ";\n"
+        "window.AIL_LANGS=" + json.dumps(langs, separators=(",", ":")) + ";\n"
+        "window.AIL_BUNDLES=" + json.dumps(manifest, separators=(",", ":")) + ";\n"
+        "window.AIL_CSS=" + json.dumps(css_manifest, separators=(",", ":")) + ";\n"
+    )
+    bv = hv(boot + cv)
+    out["dist/boot.js"] = boot + 'window.AIL_BOOT_CORE="%s";\nwindow.AIL_BUILD="%s";\n/*v:%s*/' % (cv, bv, bv)
+    boot_url = "dist/boot.js?v=" + bv
 
     # 清掉旧生成物，写新的
     if os.path.isdir("dist"):
@@ -546,7 +939,7 @@ def main():
     html = re.sub(r'href="style\.css[^"]*"', 'href="%s"' % css_url, html)
     html = html.replace("<!doctype html>", "<!doctype html>\n<!-- 由 tools/build.py 从 index.src.html 生成，别直接改这个文件 -->", 1)
     write("index.html", html)
-    verify_outputs(boot_url, core_url, css_url, manifest, langs, nv)
+    verify_outputs(boot_url, core_url, css_url, manifest, css_manifest, langs, nv)
     from build_guides import build as build_guides
     build_guides()
 

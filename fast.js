@@ -4,6 +4,7 @@
 (function () {
   var A = window.AIL, W = A.wallet, DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
   var SHOW_RES = true; /* 「资金池余额」那一行：站长 2026-11-14 说「显示资金池金额」，正式站也显示（本期没人下注时「本期奖池」是 0，容易被当成没钱） */
+  try { window.AIL.wallets.onAccounts(function (a) { var x = a && a[0] ? String(a[0]).toLowerCase() : ""; if (x === acct) return; acct = x; eth = null; if (el("fx-main")) load(); }); } catch (e) { /* 老版本钱包模块没有这个入口 */ } // 钱包里换了账户：票数、记录换成新账户的
   var data = null, acct = "", eth = null, picks = [], qty = 1, busy = false, tick = 0, poll = 0, lastR = 0, mineOpen = false, doneOpen = {};
   /* 工单 #583（2026-11-30，老玩家）：「看中一个数字，点下注发现票不够 → 退出去买票 → 买完回来数字没了」「下注弹窗内一键补票」「预设票数模板」。
      ① 没票时点下注：不再跳去域名页，就在这一页弹出买票窗口（和「去买票」链接同一个窗口）；

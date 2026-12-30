@@ -1,6 +1,6 @@
 // 🌀 新生态涡轮（Helix 涡轮 0xe884…9bad）每日紧凑二进制业绩索引：
-// 从香港主机增量索引取文件并在 Cloudflare 边缘缓存（已结束的日子缓存 24 小时，当天缓存 2 分钟），所有域名与手机端秒开
-const SOURCE = "https://ailgns.dev/hk/turbine/";
+// 从新加坡核心服（经 Cloudflare 橙云 svc.ailgns.dev）增量索引取文件并在 Cloudflare 边缘缓存（已结束的日子缓存 24 小时，当天缓存 2 分钟），所有域名与手机端秒开
+const SOURCE = "https://svc.ailgns.dev/hk/turbine/";
 const MAGIC = 0x41495442; // "AITB"
 
 export async function onRequestGet(ctx) {

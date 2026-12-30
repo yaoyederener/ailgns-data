@@ -1,0 +1,10 @@
+{
+ "正在链上核验主域名并发放农场金币…": "Checking your domain on-chain and crediting coins…",
+ "已签过名，点一下就领，不用再签": "Already signed. One tap to claim, no new signature",
+ "免费签名，签一次管 30 天 · 秒入「🏡 开心农场」账户": "Free signature, valid for 30 days · Instant credit to Happy Farm",
+ "欧易钱包弹「此交易存在风险，请确认 AiLGNS 使用的网络是否正确」是什么意思？": "OKX Wallet says \"This transaction is risky, please confirm the network used by AiLGNS is correct\". What does it mean?",
+ "这是欧易钱包自己弹的提醒，问的是网络对不对。Anubis 是你自己加进钱包的网络，欧易拿不准网站用的是不是它，就会多问一句。\n1️⃣ 先核对两样：网址是 ailgns.dev，网络是 Anubis（链 ID 6714）。\n2️⃣ 两样都对，点「网络正确，继续交易」；有一样对不上，点「取消交易」。\n3️⃣ 每日签到、看站内信、进农场只是签名确认身份，不转账、不花 Gas。\n12 月 27 日起网站会先跟欧易说明用的是 Anubis，每日签到也改成签一次管 30 天。请先刷新页面再试；还弹的话，截图提工单，写上你的欧易版本号。": "This reminder comes from OKX Wallet itself. It is asking whether the network is right. Anubis is a network you added to the wallet yourself, so OKX asks once more when it is not sure the site uses it.\n1️⃣ Check two things: the address is ailgns.dev, and the network is Anubis (Chain ID 6714).\n2️⃣ If both match, tap \"Network is correct, continue\". If either one does not match, tap \"Cancel\".\n3️⃣ Daily check-in, reading your inbox and entering the farm only ask for a signature to confirm it is you. No transfer, no Gas.\nSince December 27 the site tells OKX first that it uses Anubis, and one check-in signature now lasts 30 days. Please refresh the page and try again. If the reminder still appears, open a ticket with a screenshot and your OKX version.",
+ "✅ 一键签到（+{0}万 金币）": "✅ Check In (+{0}0K Coins)",
+ "✍️ {0} Gas 签名签到（+{1}万 金币）": "✍️ {0} Gas Sign & Check In (+{1}0K Coins)",
+ "✓ 今日已签到（+{0}万 金币已入账）": "✓ Checked In Today (+{0}0K Coins Credited)"
+}

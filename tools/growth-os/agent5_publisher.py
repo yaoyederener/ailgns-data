@@ -481,7 +481,7 @@ Generate 4 original, non-spammy, high-value off-site syndication drafts that bui
 1. 知乎问答 (zh, targetUrl: https://ailgns.dev/?from=zhihu)
 2. 今日头条 (zh, targetUrl: https://ailgns.dev/?from=toutiao)
 3. Medium / Web3 Blog (en, targetUrl: https://ailgns.dev/?from=medium)
-4. X / Twitter Thread Opener (en, targetUrl: https://ailgns.dev/?from=x_en)
+4. X / Twitter 图文短帖 (zh, 必须聚焦 AiLGNS / Anubis 生态信息，结尾自然引导客户前往 AiLGNS OTC 交易，带唯一官网链接 https://ailgns.dev/?from=x)
 
 Return strict JSON:
 {{
@@ -489,7 +489,7 @@ Return strict JSON:
     {{"platform": "知乎问答", "lang": "zh", "title": "...", "body": "180-300字实用干货", "targetUrl": "https://ailgns.dev/?from=zhihu", "kw": "{top['targetKw']}"}},
     {{"platform": "今日头条", "lang": "zh", "title": "...", "body": "180-300字通俗科普", "targetUrl": "https://ailgns.dev/?from=toutiao", "kw": "{top['targetKw']}"}},
     {{"platform": "Medium", "lang": "en", "title": "...", "body": "150-220 words analytical summary (0 Chinese chars)", "targetUrl": "https://ailgns.dev/?from=medium", "kw": "{top['targetKw']}"}},
-    {{"platform": "X / Twitter", "lang": "en", "title": "...", "body": "Concise 240-char punchy post (0 Chinese chars)", "targetUrl": "https://ailgns.dev/?from=x_en", "kw": "{top['targetKw']}"}}
+    {{"platform": "X / Twitter", "lang": "zh", "title": "AiLGNS 生态图文", "body": "80-110字中文干货，聚焦 AiLGNS 与 Anubis 生态，结尾必须引导客户去 AiLGNS OTC 交易并附 https://ailgns.dev/?from=x", "targetUrl": "https://ailgns.dev/?from=x", "kw": "{top['targetKw']}"}}
   ]
 }}
 """

@@ -25,7 +25,8 @@ const MARKETS = [
   { key: "flgns", name: "fLGNS（Fun Longinus）", chain: "anubis", otc: "0x5449ad74dd30360ee2f77e0a82a69053e3c48993", deploy: 20064973 },
   { key: "rm", name: "RM（Rome）", chain: "anubis", otc: "0x0fddaa1a312699b2ae43e2b43d8f7595087e21d0", deploy: 19990935 },
   { key: "nft", name: "AWAKE NFT 卡牌", chain: "anubis", nft: true, otc: "0x8c67912b3ed44f4512c2f22b7b2263f6659396ed", deploy: 18008025 }, // AwakeNftEscrow：事件结构不同（见下面 NFT_*）
-  { key: "nm_ailgns", name: "域名市场 .ailgns", chain: "anubis", nft: true, otc: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", deploy: 18161704 }, // 域名市场也是 AwakeNftEscrow
+  { key: "nm_ailgns", name: "域名市场 .ailgns (V1)", chain: "anubis", nft: true, otc: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", deploy: 18161704 }, // 域名市场 V1
+  { key: "nm_ailgns_v2", name: "域名市场 .ailgns (V2)", chain: "anubis", nft: true, otc: "0x1d33577bcb069682968b080b235841daf58d7556", deploy: 22942397 }, // 域名市场 V2（6% 手续费直达谷歌钱包，自动进 NOT_MEMBER 防误判会员付款）
   { key: "nm_lgns", name: "域名市场 .lgns", chain: "anubis", nft: true, otc: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d", deploy: 18161717 }
 ].filter((m) => m.otc);
 const RECEIVER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 原收款钱包：会员费都转到这里
