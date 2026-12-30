@@ -63,7 +63,7 @@
  "睡前": "Bedtime",
  "你在自己钱包里点一次确认，签好「领取」这一笔": "You confirm once in your own wallet, which signs the claim",
  "等着": "Waiting",
- "这一笔先存在我们的私人节点里，不发出去": "The claim is kept on our private node and is not sent yet",
+ "这一笔先存在我们的私人节点里，不发出去": "This transaction is kept on our private node and is not sent yet",
  "整点": "On the hour",
  "额度一刷新，节点马上替你发上链": "As soon as the quota resets, the node sends it on-chain for you",
  "平时一点确认，交易马上就发出去：没到整点会失败，还白扣矿工费；到了整点再点，等弹窗、等确认，又慢了几秒。先存在节点里，才能掐着点发。比的是谁先到，不用出高矿工费。": "Normally a transaction goes out the moment you confirm. Before the hour it fails and still costs a fee; after the hour, waiting for the popup and confirming loses a few seconds. Keeping it on the node first is what lets it go out right on time. What matters is who arrives first, so no high network fee is needed.",

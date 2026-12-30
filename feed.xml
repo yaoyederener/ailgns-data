@@ -5,9 +5,16 @@
   <link href="https://ailgns.dev/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://ailgns.dev/" rel="alternate" type="text/html"/>
   <id>https://ailgns.dev/feed.xml</id>
-  <updated>2026-12-29T00:00:00Z</updated>
+  <updated>2026-12-30T00:00:00Z</updated>
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
+  <entry>
+    <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
+    <id>https://ailgns.dev/reference/zh/faq/</id>
+    <updated>2026-12-30T00:00:00Z</updated>
+    <summary type="text">AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。</summary>
+  </entry>
   <entry>
     <title type="text">AiLGNS 抢算力与 24h 销毁债券自动抢领（#/power）完整指南 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/"/>
@@ -105,13 +112,6 @@
     <id>https://ailgns.dev/reference/en/ailgns-names/</id>
     <updated>2026-12-29T00:00:00Z</updated>
     <summary type="text">.ailgns are on-chain identity names (NFTs) on the Anubis chain: prices from 5 DAI a year, registration, renewal and the 90-day grace period, transfers and Genesis names.</summary>
-  </entry>
-  <entry>
-    <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
-    <id>https://ailgns.dev/reference/zh/faq/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。</summary>
   </entry>
   <entry>
     <title type="text">Common questions: trading AiLGNS and LGNS OTC, fees, wallets and names | AiLGNS OTC</title>

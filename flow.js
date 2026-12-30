@@ -102,7 +102,7 @@
 
   // ---------- 创世域名专属（站长 2026-12-30：「我需要持有创世域名才可以用这两个功能，我要给创世域名赋能」）----------
   // 和「自动领」同一条规矩：创世域名在这个钱包里，而且设成了主名字。后台查（/api/bond-auto?who=1），这里只记最近一次的回答。取回押金不归它管，谁存的谁都能取
-  var vip = { a: "", g: null, q: null }, good = {}, panes = [];   // a 哪个钱包；g 后台的回答 { name 主名字, no 创世编号 }，没查到是 { err }；q 正在查的那一次。good = 查到有的那几个钱包，换来换去不用重查
+  var vip = { a: "", g: null, q: null }, good = {}, panes = [], all = [];   // a 哪个钱包；g 后台的回答 { name 主名字, no 创世编号 }，没查到是 { err }；q 正在查的那一次。good = 查到有的那几个钱包，换来换去不用重查
   function has(a) { return good[a] || (vip.a === a ? vip.g : null); }
   function draw() { panes.forEach(function (f) { f(); }); }
   function who(a) {
@@ -124,7 +124,7 @@
   // job 做什么，on 还没有结果，a 哪个钱包，msg / kind / tx 说给客户的话，ask 已经请过钱包，t 约的是哪一刻，stop 客户点了取消
   A.flow = function (pane, paint) {
     var F = { run: null, page: 0, T: T, one: one, read: read }, no = 0;
-    panes.push(paint);
+    panes.push(paint); all.push(F);
 
     // 往下做以前：没有创世域名的到此为止。已经查到有的直接放行，别的当场再查一次
     F.vip = function (me) {
@@ -288,4 +288,6 @@
     };
     return F;
   };
+  // 这个钱包是不是正等着哪个手点的助手到点弹钱包（不管在哪一栏约的）
+  A.flow.waiting = function (a) { return all.some(function (f) { var r = f.run; return !!(r && r.on && r.t && !r.ask && r.a === a); }); };
 })();

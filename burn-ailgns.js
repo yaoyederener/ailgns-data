@@ -74,7 +74,7 @@
     if (amt < MIN) throw { say: T("官方规定一次最少销毁 0.5 个 AiLGNS。") };
     sure = sure && deal && deal.me.a === me.a && deal.amt === amt ? deal : null;
     F.say(me, T("正在看这个钱包够不够条件…"));
-    return F.vip(me).then(function () { return F.ready(me); }).then(F.clock).then(function (n) {   // 创世域名才能用
+    return F.vip(me).then(function () { return A.auto.free(F, me); }).then(function () { return F.ready(me); }).then(F.clock).then(function (n) {   // 创世域名才能用
       F.same(me);
       ms = n; t = (Math.floor((ms + BJ) / DAY) + 1) * DAY - BJ;   // 下一个北京时间 0 点
       function next() { now = false; return plan(me.a, t, amt, t - ms > NEAR).catch(function (e) { throw e && e.sold ? { say: put(T("官方一天一共只放 {a} 个 AiLGNS 的额度，填小一点。"), { a: e.cap ? cut(e.cap, 2) : "300" }) } : e; }); }

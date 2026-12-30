@@ -1778,6 +1778,7 @@
       if (!A.isCurrent(pageId)) { clearInterval(bondPollT); return; }
       if (document.hidden) return;
       if (A.bondClaimUI) A.bondClaimUI.refreshSilent();
+      if (A.burnHelperUI) A.burnHelperUI.refreshSilent();
       if (account && rfErr) fetchRefund();   // 押金没读到就接着读
     }, 15000);
     pingPrivateRpc();

@@ -1,6 +1,6 @@
-// 钱包连的 Anubis 节点：https://ailgns.dev/api/rpc（债券「自动领」用，站长 2026-12-30）
+// 钱包连的 Anubis 节点：https://ailgns.dev/api/rpc（债券「自动领」、LGNS 销毁「自动抢」用，站长 2026-12-30）
 //   · 平常的请求原样转给官方节点，钱包照常用；平常的交易马上转发，绝不压
-//   · 只有本站「自动领」发的那一种（替自己领债券、末尾带记号）先压着，到整点再发。规矩都在 lib/bondauto.js
+//   · 只有本站发的那两种（替自己领债券、销毁自己的 500 LGNS，末尾带记号）先压着，到点再发。规矩都在 lib/bondauto.js
 // 不记客户的 IP，也不记查过什么。删掉或改名以前，先确认没有客户的钱包还连着它，否则他们钱包里的 Anubis 会连不上。
 import { RPCS } from "../../lib/teamlib.js";
 import { ask, forward, heldRaw, hold, isHash, low, marked, open, parse } from "../../lib/bondauto.js";
@@ -8,7 +8,7 @@ import { ask, forward, heldRaw, hold, isHash, low, marked, open, parse } from ".
 const PROBE_TO = "0x000000000000000000000000000000000000a119", PROBE_DATA = "0x61696c67", PROBE_RES = "0x61696c676e732d6175746f"; // 页面问这一句，答 "ailgns-auto" 就知道钱包连的是这里
 const PAGE = `<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>AiLGNS 节点网址</title>
 <body style="margin:0;padding:32px 20px;font:17px/1.7 -apple-system,system-ui,sans-serif;color:#2e2654;background:#faf8ff"><h1 style="font-size:21px">这是给钱包用的节点网址，不是网页</h1>
-<p>把它复制到欧易钱包里 Anubis 的「RPC URL」那一格，就能用「债券自动领」。</p><p><a style="color:#5b2fb0;font-weight:700" href="https://ailgns.dev/#/power?tab=bond">看一步一图的教程</a></p>
+<p>把它复制到欧易钱包里 Anubis 的「RPC URL」那一格，就能用「债券自动领」和「LGNS 销毁自动抢」。</p><p><a style="color:#5b2fb0;font-weight:700" href="https://ailgns.dev/#/power?tab=bond">看一步一图的教程</a></p>
 <p style="color:#6b6480;font-size:14px">AiLGNS Anubis RPC, chain ID 6714. Paste this address into your wallet as the RPC URL.</p></body></html>`; // 有人会把节点网址当网页打开
 const HEAD = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,OPTIONS", "cache-control": "no-store" };
 const J = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { "content-type": "application/json; charset=utf-8", ...HEAD } });
@@ -32,11 +32,12 @@ function pass(call) {
 }
 
 // 一批里有没有要自己处理的；没有就整批原样转
-const special = (c) => { const m = c && c.method, p = (c && c.params) || []; return m === "eth_sendRawTransaction" || m === "eth_getTransactionByHash" || (m === "eth_call" && !!p[0] && low(p[0].to) === PROBE_TO); };
+const special = (c) => { const m = c && c.method, p = (c && c.params) || []; return /^eth_send/.test(m) || m === "eth_getTransactionByHash" || (m === "eth_call" && !!p[0] && low(p[0].to) === PROBE_TO); };
 async function one(ctx, dbP, c) {
   const id = c && c.id !== undefined ? c.id : null, m = String((c && c.method) || ""), p = (c && Array.isArray(c.params) && c.params) || [];
   const ok = (result) => ({ jsonrpc: "2.0", id, result }), no = (error) => ({ jsonrpc: "2.0", id, error });
   if (!/^(eth|net|web3)_[A-Za-z0-9]{1,60}$/.test(m)) return no({ code: -32601, message: "method not available" });
+  if (/^eth_send/.test(m) && m !== "eth_sendRawTransaction") return no({ code: -32601, message: "method not available" }); // 发交易只走下面那一条路，带记号的不会从旁边漏出去
   if (m === "eth_chainId") return ok("0x1a3a");
   if (m === "net_version") return ok("6714");
   if (m === "eth_call" && p[0] && low(p[0].to) === PROBE_TO && low(p[0].data || p[0].input) === PROBE_DATA) return ok(PROBE_RES);
