@@ -1003,7 +1003,7 @@
     });
   }
 
-  // 只有存着押金的钱包看得到这张卡（#/power?tab=burn 现在是「11:59 助手」，那边的说明里写了怎么找到它）
+  // 只有存着押金的钱包看得到这张卡（#/power?tab=burn 现在是「自动抢」，那边「要满足什么条件」里写了怎么找到它）
   function paintRefund() {
     var box = document.getElementById("pw-refund");
     if (!box) return;

@@ -18,6 +18,7 @@
   // F = 这一栏的 A.flow；paint = 重画这一栏；id = 卡片、按钮和本机存东西的前缀；kind = 问后台哪一样；get() = 这一样东西自己的那部分（每次现取：切换语言以后，字才跟着变）：
   //   title / go / off / lead / cost 这些是写给客户的字；held(m, st, d) 约着的时候写什么，result(m, st) 有结果了写什么；
   //   make(me, ms) 按到点那一刻试跑，返回请钱包签的那一笔 { to, call, gas, price, until, say }
+  //   下面几样可以没有：today(me) 约以前先看今天能不能直接办，能就写 me.now = true 再抛原因，按钮变成 nowGo，点了走 now(me)；stop 闹钟停着的时候说什么（写了它，这张卡就一直在）；need 要满足什么条件
   A.auto = function (F, paint, id, kind, get) {
     var T = F.T, U = {}, ls = "ail_" + id + "_", Q = null, asking = false, nth = 0, newest = 0;   // Q：最近一次问后台的结果 { a 哪个钱包（没连是空的）, d 回答 }；nth / newest：先问的后到，不许盖掉新的
 
@@ -69,9 +70,11 @@
         if (live(d.mine)) throw { say: "" };   // 已经约着了：上面那张卡会写清楚
         if (d.other) throw { say: o.other };
         if (!d.gate.no) throw { say: d.gate.name ? T("你的主名字「{n}」不是创世域名。把创世域名设成主名字，再点一次。").replace("{n}", d.gate.name) : T("这个钱包还没有设主名字。把创世域名设成主名字，再点一次。") };
-        if (!okx()) throw { say: o.okx };
-        if (!d.on || d.n >= d.max) throw { say: o.full };
-        return F.ready(me);
+        return Promise.resolve(o.today && o.today(me)).then(function () {
+          if (!okx()) throw { say: o.okx };
+          if (!d.on || d.n >= d.max) throw { say: !d.on && o.stop || o.full };
+          return F.ready(me);
+        });
       }).then(function () { return here(me); }).then(F.clock).then(function (ms) { F.same(me); return o.make(me, ms); }).then(function (x) {
         F.same(me); p = x;
         // 取消要用的口令先存好，存不下的不让约：约了却取消不了，更糟
@@ -145,9 +148,9 @@
 
     // 这张卡：闹钟在响才出现；约着的、有结果的写在最上面
     U.card = function (r, on) {
-      var o = get(), d = Q && Q.a === acct() ? Q.d : { on: seen() }, m = d.mine, me = r && r.job === "auto" ? r : null, st = m && m.st !== "drop" && (Date.now() - m.t2 < 86400000 || live(m)) ? m.st : "", body, btn;
-      if (!(d.on || st)) return "";
-      var held = live(m), node = me && me.node;
+      var o = get(), d = Q && Q.a === acct() ? Q.d : { on: !!o.stop || seen() }, m = d.mine, me = r && r.job === "auto" ? r : null, st = m && m.st !== "drop" && (Date.now() - m.t2 < 86400000 || live(m)) ? m.st : "", body, btn;
+      if (!(d.on || st || o.stop)) return "";
+      var held = live(m), node = me && me.node, now = me && me.now;
       if (held) {
         body = o.held(m, st, d);
         btn = st === "held" ? '<button type="button" class="pwb-cta sec" id="' + id + '-off"' + (on ? ' disabled' : '') + '>' + o.off + '</button>' : '';
@@ -157,12 +160,13 @@
         body = res + (node ? '<p class="pwb-sd"><b>' + T("第一次要换成我们的私人节点，只换这一次") + '</b></p>' +
             '<p class="pwb-sd">' + o.path + '</p>' + guide(1) +
             '<p class="pwb-subnote">' + T("换了以后，平常转账、交易照样用。哪天不想用了，或者 Anubis 连不上了，把网址改回 {u} 就行，币不会少。").replace("{u}", OFFICIAL) + '</p>' :
-          o.lead + how() +
+          (d.on ? '' : '<div class="pw-say">' + (o.stop || '') + '</div>') + o.lead + how() +
           '<p class="pwb-sd">' + T("要有创世域名，而且设成主名字；现在只支持手机上的欧易钱包。") + ' <a class="pw-txa" href="#/names/mine">' + T("去设主名字") + ' →</a></p>' +
           '<p class="pwb-sd">' + o.cost + '</p>');
-        btn = !d.on ? '' : '<button type="button" class="pwb-cta" id="' + id + '-go"' + (on || F.locked() ? ' disabled' : '') + '>' + (F.locked() ? T("有创世域名才能用") : node ? T("我换好了") : st ? T("再约一次") : o.go) + '</button>';
+        btn = !d.on && !o.stop ? '' : '<button type="button" class="pwb-cta" id="' + id + (now ? '-now"' : '-go"') + (on || F.locked() ? ' disabled' : '') + '>' + (F.locked() ? T("有创世域名才能用") : now ? o.nowGo : node ? T("我换好了") : st ? T("再约一次") : o.go) + '</button>';
       }
       return '<section class="u2d-card pw-card bh" id="' + id + '-card"><div class="pw-sec-h"><b>' + o.title + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' + body + (btn ? '<div class="pwb-acts">' + btn + '</div>' : '') + (me && me.h && !held ? '' : F.note("auto")) +   // 有结果了，「约好了」这句就收起来
+        (o.need ? '<details class="bh-why" id="' + id + '-dn"><summary>' + T("要满足什么条件？") + '</summary>' + o.need.map(function (x) { return '<p>' + x + '</p>'; }).join("") + '</details>' : '') +
         (held || node ? '' : '<details class="bh-why" id="' + id + '-dg"><summary>' + T("看图：怎么换成我们的私人节点") + '</summary>' + guide() + '</details>') +
         '<details class="bh-why" id="' + id + '-ds"><summary>' + o.ask + '</summary>' + o.safe.map(function (x) { return '<p>' + x + '</p>'; }).join("") + '</details></section>';
     };
@@ -182,6 +186,7 @@
     U.click = function (e) {
       function hit(x) { return e.target.closest("#" + id + "-" + x); }
       if (hit("go")) { var was = !!(F.run && F.run.node); F.start("auto", function (me) { me.was = me.node = was; return go(me); }); }
+      if (hit("now")) F.start("auto", get().now);
       if (hit("off")) F.start("auto", cancel);
       if (hit("copy")) copy(hit("copy"));
     };
