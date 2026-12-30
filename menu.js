@@ -42,12 +42,12 @@
     ["官方助手", "OFFICIAL", [["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/power", "⚡ 抢算力（0点 · 12点加速）", "bolt"], ["#/revoke", "🛡️ 授权安全检测（多链一键撤销）", "shield"], ["#/rescue-check", "🛡️ 资产抢回（抢不到不收费）", "shield"], ["#/scan", "📒 AiLGNS 账本", "wallet"]]],
     ["发奖活动", "REWARDS", [["#/checkin", "📅 每日签到（领农场金币 · 7天连签）", "promo"], ["#/lucky", "🎲 幸运随机空投（统一奖池 · 抽锦鲤）", "promo"], ["#/oracle", "🔮 预测（猜价赢大奖池）", "promo"], ["#/topics", "🔥 热点盘口（三币轻预测）", "fire"]]],
     ["交易", "TRADE", [["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/trade", "📊 交易所模式（专业版）", "candle"], ["#/lend", "🏦 抵押借贷", "otc"], ["#/chart", "看盘", "candle"]]],
-    // 2026-12-30 站长拍板：仅隐藏原 /play/ 爆款小游戏厅（19 款旧小游戏源码与数据完整保留重构中），开心农场、斗地主、掼蛋、血流成河麻将照常开放
-    ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"]]],
+    // 2026-12-30 站长拍板：全新「⚔️ 域名战斗竞技场（4大3A模式）」正式上线销毁乐园；原 /play/ 19 款旧小游戏继续隐藏重构；开心农场、斗地主、掼蛋、血流成河麻将照常开放
+    ["销毁乐园（游戏）", "PLAY", [["/arena-lab/", "⚔️ 域名战斗竞技场（4大3A模式）", "fire"], ["#/farm", "🏡 开心农场", "fire"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"]]],
     ["会员与服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["https://autoask.dev", "✦ 聚合 AI（Auto 自动选模）", "promo", 1], ["#/rank", "🏆 荣耀榜", "promo"], ["#/videos", "🎬 视频教程", "promo"], ["#/rpc", "🛰 备用节点", "promo"]]],
   ];
   // 🎮 游戏按真实周活 + 未来最火固定整排展示（不折行不折叠）
-  var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "#/farm": 5, "https://ddz.ailgnsotc.cc/": 3, "#/gd": 2, "#/mj": 1 }, moreOpen = false;
+  var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "/arena-lab/": 6, "#/farm": 5, "https://ddz.ailgnsotc.cc/": 3, "#/gd": 2, "#/mj": 1 }, moreOpen = false;
   function sortGames(counts) {
     if (!GAME_GROUP || !counts) return;
     gameHot = counts;
@@ -155,6 +155,7 @@
     "calendar-check": '<path d="M11.5 21h-5.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v6"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M15 19l2 2l4 -4"/>',
     "award": '<path d="M12 9m-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0"/><path d="M12 15l3.4 5.89l1.598 -3.233l3.598 .232l-3.4 -5.889"/><path d="M6.802 12l-3.4 5.89l3.598 -.233l1.598 3.232l3.4 -5.889"/>',
     "crystal-ball": '<circle cx="12" cy="10" r="6.5"/><path d="M8 20h8M9.5 16.5l-1 3.5M14.5 16.5l1 3.5"/><path d="M10 8.5a2.5 2.5 0 0 1 2.5-2"/>',
+    "swords": '<path d="M21 3v5l-11 9l-4 4l-3 -3l4 -4l9 -11z"/><path d="M5 13l6 6"/><path d="M14.32 17.32l3.68 3.68l3 -3l-3.365 -3.365"/><path d="M10 5.5l-2 -2.5h-5v5l3 2.5"/>',
     "cash": '<path d="M7 9m0 2a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z"/><path d="M14 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 9v-2a2 2 0 0 0 -2 -2h-10a2 2 0 0 0 -2 2v6a2 2 0 0 0 2 2h2"/>'
   };
   // 菜单里的完整名字 → [格子里的短名, 图标, 图标色, 精选短角标（可选，2~3 字）, 角标色（可选：g 翠绿 / p 紫 / o 金橙，默认红）]
@@ -190,6 +191,7 @@
     "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）": ["链上广场", "building-community", "p"],
     "⚡ 抢算力（0点 · 12点加速）": ["抢算力", "bolt", "o", "加速", "o"],
     "🏡 开心农场": ["开心农场", "plant-2", "g"],
+    "⚔️ 域名战斗竞技场（4大3A模式）": ["域名竞技场", "swords", "p", "新", "o"],
     "🎮 爆款游戏（小游戏厅）": ["爆款游戏", "device-gamepad-2", "p", "热"],
     "🃏 斗地主（联机）": ["斗地主", "play-card", "b"],
     "🀄 血流成河麻将（试玩）": ["麻将", "layout-grid", "r"],

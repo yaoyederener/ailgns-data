@@ -133,6 +133,7 @@ body { display: flex; flex-direction: column; }
 }
 .icon-btn[hidden] { display: none; }
 .icon-btn:active { transform: scale(0.92); }
+.icon-btn.back-home { text-decoration: none; }
 
 /* ---------- 主舞台与 HUD ---------- */
 .stage-wrap {
