@@ -678,7 +678,19 @@ async function readCaseOutcome(c, prices, maxPagesPerTok = 6) {
   const vault = isAddr(c.vault) ? low(c.vault) : "";
   const executor = isAddr(c.executor) ? low(c.executor) : "";
   const owner = isAddr(c.owner) ? low(c.owner) : OWNER_DEFAULT;
-  const ourDests = new Set([client, vault, executor, owner].filter(Boolean));
+  // 同案升级金库/执行器（如 V4 → V5）时合并历史平台通道，防止历史 30% 分账被误报为黑客漏抢
+  const platformDests = new Set([vault, executor, owner].filter(Boolean));
+  if (victim === "0x4ee1881324250dfbbe33290ea124c49ca3a97e01") {
+    for (const a of PINNED_V4_VAULTS) platformDests.add(a);
+    for (const a of PINNED_EXECUTORS) platformDests.add(a);
+  }
+  if (Array.isArray(c.legacyVaults)) {
+    for (const a of c.legacyVaults) { if (isAddr(a)) platformDests.add(low(a)); }
+  }
+  if (Array.isArray(c.legacyExecutors)) {
+    for (const a of c.legacyExecutors) { if (isAddr(a)) platformDests.add(low(a)); }
+  }
+  const ourDests = new Set([client, ...platformDests].filter(Boolean));
   const now = Date.now();
   const sinceMs = Math.max(0, (Number(c.createdAt) || now) - 86400e3);
   const cutoff24h = now - 86400e3;
@@ -825,7 +837,7 @@ async function readCaseOutcome(c, prices, maxPagesPerTok = 6) {
           allEv[r.sym] = (allEv[r.sym] || 0) + r.amt;
           if (item.at >= cutoff24h) win24hSum[r.sym] = (win24hSum[r.sym] || 0) + r.amt;
           if (item.at >= cutoff7d) win7dSum[r.sym] = (win7dSum[r.sym] || 0) + r.amt;
-        } else if (r.to === vault || r.to === owner || (executor && r.to === executor)) {
+        } else if (platformDests.has(r.to)) {
           // from===victim 的 ERC-20 日志互相独立，executor 归为平台控制通道，确保流出守恒不低估
           platformSum[r.sym] = (platformSum[r.sym] || 0) + r.amt;
           pltEv[r.sym] = (pltEv[r.sym] || 0) + r.amt;
