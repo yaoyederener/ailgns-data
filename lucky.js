@@ -248,7 +248,7 @@
     var pri = data && data.me && data.me.primary ? "（主域名 " + data.me.primary + "）" : "";
     return (
       "🎉 我在 AiLGNS 局长 OTC「🎲 幸运随机空投」第 " + w.r + " 期抽中了 " + n2(w.dai) + " DAI（自动折发 AiLGNS）" + pri + "！\n" +
-      "持有创世域名、参与 OTC 交易、开通 VIP、下载 App 或参与 LP 拼车就能免费领幸运签，统一大额奖池打多少发多少、区块哈希公开抽签🔥\n" +
+      "绑定 .ailgns 主域名即可免费入池抽奖，叠加创世域名、OTC 交易、VIP、App 打卡与 LP 拼车翻倍幸运签，统一大额奖池打多少发多少、区块哈希公开抽签🔥\n" +
       "👉 立即查资格 & 免费一键入池：https://ailgns.dev/" + refPart + "#/lucky"
     );
   }
@@ -421,27 +421,36 @@
     if (wt && wt.items) wt.items.forEach(function (it) { itemsByK[it.k] = it; });
 
     var tasks = [
+      { k: "domain", ico: "🏷", name: "绑定 .ailgns 主域名（必选门槛）", rule: "必选 · +1 签", href: "#/names", cta: "去绑定" },
       { k: "genesis", ico: "🌟", name: "持有创世域名", rule: "+3~4 签", href: "#/names/otc", cta: "去市场" },
       { k: "otc", ico: "💱", name: "近 30 天参与 OTC", rule: "+2~3 签", href: "#/otc", cta: "去交易" },
       { k: "vip", ico: "👑", name: "持有 VIP 会员", rule: "+2~4 签", href: "#/member", cta: "开通" },
       { k: "app", ico: "📲", name: "下载安装 App 打卡", rule: "+2 签", act: "app", cta: "打卡" },
       { k: "lp", ico: "🤝", name: "参与 LP 拼车", rule: "+2 签", href: "#/lpmatch", cta: "去拼车" },
-      { k: "domain", ico: "🏷", name: "绑定 .ailgns 主域名", rule: "+1 签", href: "#/names", cta: "去绑定" },
       { k: "ref", ico: "🚀", name: "邀请生态好友入池", rule: "+2/人(限6)", act: "ref", cta: "邀好友" },
     ];
 
     var mineHead = !account
-      ? '<div class="lk-mhd"><div><h2>我的幸运签</h2><small>连接钱包查看 7 维生态权重</small></div><span class="lk-tkt-big">?<em>签</em></span></div>'
+      ? '<div class="lk-mhd"><div><h2>我的幸运签</h2><small>须先绑定名下 .ailgns 主域名，再叠加 6 维生态权重</small></div><span class="lk-tkt-big">?<em>签</em></span></div>'
       : '<div class="lk-mhd"><div><h2>我的幸运签 <span class="lk-mono lk-mw">' + short(account) + '</span></h2>' +
-          '<small>' + (me && me.registered ? '<b class="lk-ok-txt">✓ 已登记入池</b> · 链上活跃钱包亦自动收录' : (wt && wt.eligible ? '已具备生态资格，点下方按钮立即登记' : '完成任意 1 项生态足迹即可入池')) + '</small></div>' +
+          '<small>' + (me && me.primary === null
+            ? '链上 .ailgns 主域名核验中，请稍候刷新'
+            : !(wt && wt.eligible)
+              ? '须先绑定名下有效的 .ailgns 主域名才可参与抽奖与领奖'
+              : me && me.registered
+                ? '<b class="lk-ok-txt">✓ 已登记入池</b> · 已绑定 ' + esc(me.primary)
+                : '已绑定 ' + esc(me && me.primary ? me.primary : '.ailgns 主域名') + '，点下方按钮立即免费入池') + '</small></div>' +
           '<span class="lk-tkt-big">' + (wt ? n0(wt.total) : "…") + '<em>签</em></span></div>';
 
     var ctaHtml = !account
       ? '<button type="button" class="lk-go" id="lk-join-btn">🔗 连接钱包 · 查资格并入池</button>'
-      : (me && me.registered
-          ? '<div class="lk-macts"><button type="button" class="lk-go lk-go-ok" id="lk-join-btn"' + (busy ? " disabled" : "") + '>' + (busy ? "⏳ 同步权重中…" : "🔄 刷新我的最新权重") + '</button>' +
-              '<button type="button" class="lk-btn-soft" id="lk-cp-ref">🔗 复制邀请链</button></div>'
-          : '<button type="button" class="lk-go" id="lk-join-btn"' + (busy ? " disabled" : "") + '>' + (busy ? "⏳ 签名登记中…" : "✨ 免费一键登记入池（0 Gas）") + '</button>');
+      : (me && me.primary !== null && wt && !wt.eligible
+          ? '<div class="lk-macts"><a class="lk-go" href="#/names">🏷 去注册 / 绑定 .ailgns 主域名 ›</a>' +
+              '<button type="button" class="lk-btn-soft" id="lk-join-btn"' + (busy ? " disabled" : "") + '>' + (busy ? "⏳ 核验中…" : "🔄 已绑定？点此复查") + '</button></div>'
+          : me && me.registered
+            ? '<div class="lk-macts"><button type="button" class="lk-go lk-go-ok" id="lk-join-btn"' + (busy ? " disabled" : "") + '>' + (busy ? "⏳ 同步权重中…" : "🔄 刷新我的最新权重") + '</button>' +
+                '<button type="button" class="lk-btn-soft" id="lk-cp-ref">🔗 复制邀请链</button></div>'
+            : '<button type="button" class="lk-go" id="lk-join-btn"' + (busy ? " disabled" : "") + '>' + (busy ? "⏳ 签名登记中…" : "✨ 免费一键登记入池（0 Gas）") + '</button>');
 
     var taskRows = tasks.map(function (t) {
       var st = itemsByK[t.k];
@@ -450,7 +459,7 @@
       var wBadge = done
         ? '<span class="lk-tw is-on">+' + st.w + ' 签</span>'
         : locked
-          ? '<span class="lk-tw is-lk">已打卡(待激活)</span>'
+          ? '<span class="lk-tw is-lk">待绑主域名解锁</span>'
           : '<span class="lk-tw">' + t.rule + '</span>';
       var rightBtn = t.act === "app"
         ? (done || (me && me.hasApp)
@@ -470,7 +479,7 @@
         ctaHtml +
         '<p class="lk-msg" id="lk-join-msg" hidden></p>' +
         '<ul class="lk-tasks">' + taskRows + '</ul>' +
-        '<p class="lk-mnote">🛡 防女巫机制：须至少有 1 项真实链上足迹（创世/OTC/VIP/LP/主域名）方可入池并叠加 App 与邀请签；单钱包每期最多中 1 次。</p>' +
+        '<p class="lk-mnote">🛡 参与与领奖硬门槛：钱包必须持有并绑定有效的 .ailgns 主域名（设为我的主名字），才具备参与抽奖、中奖与领奖资格；绑定后自动解锁并叠加其余 6 维生态加签，单钱包每期最多中 1 次。</p>' +
       '</section>';
 
     top.innerHTML = leftHtml + rightHtml;
@@ -629,7 +638,7 @@
         return fetchLucky().then(function () {
           busy = false;
           paintAll();
-          sayJoin("✅ App 打卡成功！已永久点亮 📲 App +2 幸运签（具备任意生态足迹后自动计入总签数）。", false);
+          sayJoin("✅ App 打卡成功！已永久点亮 📲 App +2 幸运签（绑定有效 .ailgns 主域名后自动计入总签数）。", false);
         });
       })
       .catch(function (e) {

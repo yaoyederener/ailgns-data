@@ -3,11 +3,11 @@
 import { recoverAddress } from "../../lib/evmsig.js";
 import { pushInbox, OWNER } from "../../lib/inbox.js";
 import { clientIp, fromHK } from "../../lib/clientip.js";
-import { claimPrimaryOf, NEED_PRIMARY_ERR } from "../../lib/invitereview.js";
 import { eqSecret, adminKeyOk, readAdminKey, safeJsonBody, validateImageDataUrl, normRateIp } from "../../lib/sec.js";
 import {
   AUTO_APPROVE_MAX_DAI, AI_MAX_TRIES, IMG_MIN, IMG_MAX, IMG_RE, GRACE_MS, CLAIM_LEASE_MS, DRAW_MUTEX_MS, STUCK_MS,
   K_CFG, K_ROUND, K_DRAW, K_REG, K_APP, K_WIN, K_WIMG,
+  NEED_AILGNS_JOIN_ERR, NEED_AILGNS_CLAIM_ERR, ailgnsPrimaryOf,
   isAddr, lc, sh, pidOf, sha256ImageDataUrl, ensureLuckySchema, acquireMutex, renewMutex, releaseMutex,
   joinSignText, appSignText, claimSignText, checkRecipientSafe, checkAilCoversDai, verifyLuckyPayoutTx, hasOnchainPayoutLog,
   wPut, mergeWinRow, pubW, readConservativePool, getCfg, roundOf, aiReviewDeboxPost,
@@ -117,17 +117,19 @@ export async function onRequestPost(ctx) {
       const safe = await checkRecipientSafe(kv, a);
       if (!safe.ok) return json({ error: safe.reason }, 403);
       const ev = await evalWallet(db, kv, a, now);
-      if (!ev || !ev.weight.eligible) {
-        return json({ error: "当前钱包暂未检测到生态足迹（需至少满足：主域名 / 创世域名 / 近 30 天 OTC / VIP / LP 拼车），完成任一项后即可免费入池！", me: ev }, 400);
+      if (!ev || ev.primary === null) {
+        return json({ error: (ev && ev.primaryErr) || "暂时未能核对链上 .ailgns 主域名，请稍后再试" }, 503);
+      }
+      if (!ev.weight.eligible) {
+        const msg = ev.primaryReason === "stolen_domain" ? "当前绑定的主域名处于被盗名单中，无法参与幸运随机空投" : NEED_AILGNS_JOIN_ERR;
+        return json({ error: msg, me: ev }, 400);
       }
 
       const prev = await kv.get(K_REG(a), "json");
       const findW = (k) => ev.weight.items.find((x) => x.k === k) || {};
       const genItem = findW("genesis"), otcItem = findW("otc"), vipItem = findW("vip"), lpItem = findW("lp");
-      const rec = { a, at: (prev && prev.at) || now, upAt: now, t: ev.weight.total, tags: ev.weight.tags, gen: genItem.count || 0 };
-      await kv.put(K_REG(a), JSON.stringify(rec), { metadata: { t: ev.weight.total, ov: otcItem.vol || 0, vt: vipItem.tier || 0, app: ev.hasApp ? 1 : 0 } });
 
-      // 仅首次登记允许绑定邀请人（防已注册老号事后互绑），且仅凭主域名时按主域名去重
+      // 先落 D1 邀请关系再写 KV 登记，防止 D1 瞬时异常导致重试时因 prev 已存在永久丢失邀请权重
       if (ref && !prev) {
         const refSafe = await checkRecipientSafe(kv, ref);
         if (refSafe.ok) {
@@ -143,6 +145,9 @@ export async function onRequestPost(ctx) {
           }
         }
       }
+
+      const rec = { a, at: (prev && prev.at) || now, upAt: now, t: ev.weight.total, tags: ev.weight.tags, gen: genItem.count || 0 };
+      await kv.put(K_REG(a), JSON.stringify(rec), { metadata: { t: ev.weight.total, ov: otcItem.vol || 0, vt: vipItem.tier || 0, app: ev.hasApp ? 1 : 0 } });
 
       ctx.waitUntil(bustCache(await roundOf(kv)));
       return json({ ok: true, already: !!prev, me: { ...ev, registered: true, regAt: rec.at } });
@@ -161,8 +166,12 @@ export async function onRequestPost(ctx) {
       const safe = await checkRecipientSafe(kv, a);
       if (!safe.ok) return json({ error: safe.reason }, 403);
       const preEv = await evalWallet(db, kv, a, now);
-      if (!preEv || (!preEv.weight.eligible && !preEv.registered)) {
-        return json({ error: "请先完成任意 1 项基础生态足迹（主域名/创世/OTC/VIP/LP）后再进行 App 打卡激活 +2 签", me: preEv }, 400);
+      if (!preEv || preEv.primary === null) {
+        return json({ error: (preEv && preEv.primaryErr) || "暂时未能核对链上 .ailgns 主域名，请稍后再试" }, 503);
+      }
+      if (!preEv.weight.eligible) {
+        const msg = preEv.primaryReason === "stolen_domain" ? "当前绑定的主域名处于被盗名单中，无法打卡加签" : "请先注册并绑定有效的 .ailgns 主域名（设为我的主名字），再进行 App 打卡激活 +2 幸运签";
+        return json({ error: msg, me: preEv }, 400);
       }
 
       const prev = await kv.get(K_APP(a), "json");
@@ -213,20 +222,23 @@ export async function onRequestPost(ctx) {
       if (d1Pre.st === "gone" || now > Number(d1Pre.due) + GRACE_MS) return json({ error: "已超过领奖截止时间，该笔奖金已滚回奖池" }, 400);
       if (ts <= Number(d1Pre.last_sig_at || 0)) return json({ error: "该领奖签名已使用过，请重新签名提交" }, 400);
 
-      const pri = await claimPrimaryOf(a);
-      if (pri.ok === false) return json({ error: NEED_PRIMARY_ERR }, 400);
-      if (pri.ok === null) return json({ error: "暂时未能核对链上主域名，请稍后再试" }, 503);
+      const pri = await ailgnsPrimaryOf(a);
+      if (pri.ok === false) {
+        return json({ error: pri.reason === "stolen_domain" ? "当前绑定的主域名在被盗名单中，无法领奖" : NEED_AILGNS_CLAIM_ERR }, 400);
+      }
+      if (pri.ok === null) return json({ error: pri.err || "暂时未能核对链上 .ailgns 主域名，请稍后再试" }, 503);
       const safe = await checkRecipientSafe(kv, a);
       if (!safe.ok) return json({ error: safe.reason }, 403);
 
       const prevSt = d1Pre.st === "bad" ? "bad" : "up";
       const claimNonce = crypto.randomUUID();
+      const leaseNow = Date.now();
       const acq = await db
         .prepare(
           "UPDATE lucky_wins SET st = 'checking', claim_nonce = ?, claim_exp = ?, last_sig_at = ?, updated_at = ? " +
           "WHERE pid = ? AND (st IN ('up', 'bad') OR (st = 'checking' AND claim_exp <= ?)) AND ? <= due + ? AND ? > last_sig_at"
         )
-        .bind(claimNonce, now + CLAIM_LEASE_MS, ts, now, myPid, now, now, GRACE_MS, ts)
+        .bind(claimNonce, leaseNow + CLAIM_LEASE_MS, ts, leaseNow, myPid, leaseNow, now, GRACE_MS, ts)
         .run();
       if (!acq || !acq.meta || Number(acq.meta.changes) !== 1) return json({ error: "领奖状态刚已变动或正在审图中，请刷新重试" }, 409);
 
@@ -445,8 +457,8 @@ export async function onRequestPost(ctx) {
 
         if (A === "reject") {
           const why = String(b.why || "截图未满足 DeBox 宣传帖要求，请发帖后重新截图上传").trim().slice(0, 140);
-          // 临近或超过截止后被人工退回的 rv 单，给 24 小时补传窗口防误杀真实锦鲤
-          const nextDue = d1Row.st === "rv" ? Math.max(Number(d1Row.due), now + 24 * 3600e3) : Number(d1Row.due);
+          // 临近或超过截止后被人工退回的 rv / ok 单，统一给 24 小时补传窗口防误杀
+          const nextDue = (d1Row.st === "rv" || d1Row.st === "ok") ? Math.max(Number(d1Row.due), now + 24 * 3600e3) : Number(d1Row.due);
           const upd = await db
             .prepare("UPDATE lucky_wins SET st = 'bad', due = ?, claim_nonce = '', claim_exp = 0, updated_at = ? WHERE pid = ? AND (st IN ('up', 'bad', 'rv', 'ok') OR (st = 'checking' AND claim_exp <= ?))")
             .bind(nextDue, now, myPid, now)
@@ -467,8 +479,8 @@ export async function onRequestPost(ctx) {
           if (d1Row.st !== "rv" && now > Number(d1Row.due) + GRACE_MS) return json({ error: "该笔已超领奖截止时间，不可放行" }, 400);
           const safe = await checkRecipientSafe(kv, w.a);
           if (!safe.ok) return json({ error: "风控拦截，不可放行：" + safe.reason }, 403);
-          const pri = await claimPrimaryOf(w.a);
-          if (!pri.ok) return json({ error: pri.ok === false ? "该钱包未设置链上主域名，暂不可放行" : "链上主域名暂未核实，请稍后重试" }, pri.ok === false ? 400 : 503);
+          const pri = await ailgnsPrimaryOf(w.a);
+          if (!pri.ok) return json({ error: pri.ok === false ? (pri.reason === "stolen_domain" ? "该钱包主域名在被盗名单中，禁止放行" : "该钱包未绑定名下有效的 .ailgns 主域名，暂不可放行") : (pri.err || "链上 .ailgns 主域名暂未核实，请稍后重试") }, pri.ok === false ? 400 : 503);
           const upd = await db
             .prepare("UPDATE lucky_wins SET st = 'ok', claim_nonce = '', claim_exp = 0, updated_at = ? WHERE pid = ? AND (st = 'rv' OR ((st IN ('up', 'bad') OR (st = 'checking' AND claim_exp <= ?)) AND ? <= due + ?))")
             .bind(now, myPid, now, now, GRACE_MS)
@@ -496,7 +508,8 @@ export async function onRequestPost(ctx) {
 
       if (A === "lock") {
         if (d1Row.st !== "ok" || d1Row.tx_hash) return json({ ok: false, st: d1Row.st });
-        const pri = await claimPrimaryOf(p.a);
+        const pri = await ailgnsPrimaryOf(p.a);
+        if (pri.ok === null) return json({ ok: false, st: "rpc_retry" });
         if (!pri.ok) return json({ ok: false, st: "no_primary" });
         const safe = await checkRecipientSafe(kv, p.a);
         if (!safe.ok) return json({ ok: false, st: "blocked", reason: safe.reason });

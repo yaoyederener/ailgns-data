@@ -21,17 +21,36 @@ import {
   sha256ImageDataUrl,
   deduplicatePrimaryMap,
   verifyLuckyPayoutTx,
+  hasOnchainPayoutLog,
   buildPoolSnapshot,
+  drawTickLocked,
+  ailgnsPrimaryOf,
+  verifyAilgnsOwnersBatch,
+  strictAilgnsPrimaryBatch,
 } from "../lib/lucky.js";
 
 async function main() {
-  // 1. 7 维生态权重与防女巫测试（含 30 天 OTC 一致性）
+  // 1. 7 维生态权重与 .ailgns 主域名硬门槛防女巫测试
   const empty = computeWeight({ hasApp: true, refValid: 3 });
   assert.equal(empty.eligible, false, "空钱包即便打了 App 卡和邀请也不能入池");
   assert.equal(empty.total, 0, "空钱包总签数必须为 0");
 
   const staleOtc = computeWeight({ otcRecent: false, otcVol: 5000 });
-  assert.equal(staleOtc.eligible, false, "非近 30 天 OTC 活跃用户不可仅凭历史成交额入池");
+  assert.equal(staleOtc.eligible, false, "非近 30 天 OTC 活跃用户不可入池");
+
+  const noPrimaryFull = computeWeight({
+    genesisCount: 5,
+    otcRecent: true,
+    otcVol: 5000,
+    vipTier: 2,
+    hasApp: true,
+    hasLp: true,
+    hasPrimary: false,
+    refValid: 3,
+  });
+  assert.equal(noPrimaryFull.eligible, false, "未绑定有效 .ailgns 主域名的钱包无论 OTC/VIP/LP/创世多高一律不可入池中奖");
+  assert.equal(noPrimaryFull.total, 0, "未绑定主域名时总签数必须为 0");
+  assert.equal(noPrimaryFull.items.find((x) => x.k === "otc").locked, true, "未绑定主域名时已达成的 OTC 足迹应标为 locked 待解锁");
 
   const domOnly = computeWeight({ hasPrimary: true });
   assert.equal(domOnly.eligible, true);
@@ -141,6 +160,9 @@ async function main() {
 
   const wReal = "0x" + "1".repeat(40);
   const wSybil = "0x" + "2".repeat(40);
+  const wOtcNoDom = "0x" + "3".repeat(40);
+  const wLgnsOnly = "0x" + "4".repeat(40);
+  const wDelegated = "0x" + "5".repeat(40);
   const mockKv = {
     async list({ prefix }) {
       if (prefix === "lk:reg:") {
@@ -148,9 +170,14 @@ async function main() {
           keys: [
             { name: "lk:reg:" + wReal, metadata: { pri: 1, t: 9 } },
             { name: "lk:reg:" + wSybil, metadata: { pri: 1, t: 9 } },
+            { name: "lk:reg:" + wLgnsOnly, metadata: { pri: 1, t: 4 } },
+            { name: "lk:reg:" + wDelegated, metadata: { pri: 1, t: 4 } },
           ],
           list_complete: true,
         };
+      }
+      if (prefix === "mem:") {
+        return { keys: [{ name: "mem:" + wOtcNoDom }], list_complete: true };
       }
       if (prefix === "lk:app:") {
         return { keys: [{ name: "lk:app:" + wSybil }], list_complete: true };
@@ -176,13 +203,65 @@ async function main() {
     },
   };
   const snap = await buildPoolSnapshot(mockDb, mockKv, now, {
-    loadGenesis: async () => ({}),
-    // 实时链上仅 wReal 持有主域名，wSybil 已把域名转走 -> 绝不回退 rm.pri，wSybil 0 签且不给 wReal 加邀请签！
-    primaryBatch: async () => ({ [wReal]: "one.ailgns", [wSybil]: "" }),
+    loadAilgns: async () => ({
+      genMap: { [wOtcNoDom]: 2 },
+      ownedLabelsByAddr: new Map([[wReal, new Set(["one"])]]),
+    }),
+    primaryBatch: async (addrs) => {
+      assert.ok(!addrs.includes(wOtcNoDom), "未登记且未持有 .ailgns 的 VIP 地址应被前置过滤，0 RPC 消耗");
+      return {
+        [wReal]: "one.ailgns",
+        [wSybil]: "",
+        [wLgnsOnly]: "only.lgns",
+        [wDelegated]: "borrowed.ailgns",
+      };
+    },
+    verifyOwnersBatch: async (pairs) => {
+      assert.equal(pairs.length, 1);
+      assert.equal(pairs[0][0], wDelegated, "索引未命中的 setAddr 借用主域名必须走实时链上 ownerOf 复核");
+      return { [wDelegated]: false };
+    },
   });
-  assert.equal(snap.length, 1, "已转走域名的空钱包女巫不得进入快照");
+  assert.equal(snap.length, 1, "仅真正持有并绑定唯一有效 .ailgns 主域名的钱包可进入抽签快照");
   assert.equal(snap[0][0], wReal);
   assert.equal(snap[0][1], 1, "失效女巫被邀请人不得为邀请人加签");
+
+  // 8b. ailgnsPrimaryOf 严格核验：ownerOf 匹配通过、ownerOf 不匹配拒绝、RPC 报错 fail-closed
+  const encStr = (s) => {
+    const b = Buffer.from(s, "utf8");
+    return "0x" + "0".repeat(62) + "20" + b.length.toString(16).padStart(64, "0") + b.toString("hex").padEnd(64, "0");
+  };
+  const fakeTid = "0x" + "9".repeat(64);
+  const okPri = await ailgnsPrimaryOf(wReal, async (calls) => {
+    const d = calls[0].data;
+    if (d.startsWith("0xf5c57382")) return { ok: true, results: [{ status: "ok", result: encStr("hero") }] };
+    if (d.startsWith("0x5fd846f2")) return { ok: true, results: [{ status: "ok", result: fakeTid }] };
+    if (d.startsWith("0x6352211e")) return { ok: true, results: [{ status: "ok", result: "0x" + "0".repeat(24) + wReal.slice(2) }] };
+    return { ok: false, results: [] };
+  });
+  assert.equal(okPri.ok, true);
+  assert.equal(okPri.name, "hero.ailgns");
+
+  const fakeOwnerPri = await ailgnsPrimaryOf(wDelegated, async (calls) => {
+    const d = calls[0].data;
+    if (d.startsWith("0xf5c57382")) return { ok: true, results: [{ status: "ok", result: encStr("hero") }] };
+    if (d.startsWith("0x5fd846f2")) return { ok: true, results: [{ status: "ok", result: fakeTid }] };
+    if (d.startsWith("0x6352211e")) return { ok: true, results: [{ status: "ok", result: "0x" + "0".repeat(24) + wReal.slice(2) }] };
+    return { ok: false, results: [] };
+  });
+  assert.equal(fakeOwnerPri.ok, false, "setAddr 指向他人但 ownerOf 不归本钱包时必须拒绝");
+
+  const rpcErrPri = await ailgnsPrimaryOf(wReal, async () => ({ ok: false, error: "timeout", results: [] }));
+  assert.equal(rpcErrPri.ok, null, "RPC 异常必须 fail-closed 返回 ok=null");
+
+  const batchOwnerCheck = await verifyAilgnsOwnersBatch([[wReal, "hero"], [wDelegated, "hero"]], async (calls) => {
+    if (calls[0].data.startsWith("0x5fd846f2")) {
+      return { ok: true, results: calls.map(() => ({ status: "ok", result: fakeTid })) };
+    }
+    return { ok: true, results: calls.map(() => ({ status: "ok", result: "0x" + "0".repeat(24) + wReal.slice(2) })) };
+  });
+  assert.equal(batchOwnerCheck[wReal], true);
+  assert.equal(batchOwnerCheck[wDelegated], false);
 
   // 9. 链上回执与估值足额实核 verifyLuckyPayoutTx（匹配 POOL->winner + luckyTag + 覆盖应付 DAI，防部分成交销账）
   const winPid = "lk:1:" + wReal;
@@ -215,12 +294,89 @@ async function main() {
   ]));
   assert.equal(badTagVer.ok, false, "暗号不匹配的转账必须拒绝记账");
 
-  // 10. 签名文案一致性校验
+  // 10. 签名文案一致性校验 + 步骤④非空 st='ok' 队列回归测试 + hasOnchainPayoutLog 滞后节点 fail-closed 回归测试
   assert.ok(joinSignText("0xAbC", 123, "").includes("0xabc"));
   assert.ok(appSignText("0xAbC", 123).includes("+2 幸运签"));
   assert.ok(claimSignText(3, "0xAbC", 123).includes("第 3 期"));
 
-  console.log("✅ test_lucky.mjs 全部 10 组安全与算法断言通过！(sample tag=" + tagVal + ")");
+  // 10a. strictAilgnsPrimaryBatch 三态语义（有效 .ailgns / 借用或无主名 '' / RPC 缺失不写入）
+  const strictRes = await strictAilgnsPrimaryBatch([wReal, wDelegated, wSybil], async (calls) => {
+    const first = calls[0].data;
+    if (first.startsWith("0xf5c57382")) {
+      return {
+        ok: true,
+        results: [
+          { status: "ok", result: encStr("hero") },
+          { status: "ok", result: encStr("hero") },
+          { status: "ok", result: encStr("") },
+        ],
+      };
+    }
+    if (first.startsWith("0x5fd846f2")) return { ok: true, results: calls.map(() => ({ status: "ok", result: fakeTid })) };
+    if (first.startsWith("0x6352211e")) return { ok: true, results: calls.map(() => ({ status: "ok", result: "0x" + "0".repeat(24) + wReal.slice(2) })) };
+    return { ok: false, results: [] };
+  });
+  assert.equal(strictRes[wReal], "hero.ailgns");
+  assert.equal(strictRes[wDelegated], "", "setAddr 借用他人域名的钱包在 strictAilgnsPrimaryBatch 中必须判为无效 ''");
+  assert.equal(strictRes[wSybil], "", "无主域名的钱包必须判为 ''");
+
+  // 10b. drawTickLocked 步骤④：非空 st='ok' 队列（1 笔有效 + 1 笔无有效 .ailgns 主域名 + 1 笔 RPC 抖动缺失），绝不抛 ReferenceError
+  const demotedPids = [];
+  const okRows = [
+    { pid: "lk:2:" + wReal, r: 2, a: wReal, dai: 15 },
+    { pid: "lk:2:" + wSybil, r: 2, a: wSybil, dai: 10 },
+    { pid: "lk:2:" + wDelegated, r: 2, a: wDelegated, dai: 12 },
+  ];
+  const tickDb = {
+    async batch() { return []; },
+    prepare(sql) {
+      let args = [];
+      return {
+        bind(...a) { args = a; return this; },
+        async all() {
+          if (sql.includes("WHERE st = 'ok'")) {
+            const curR = Number(args[0] || 0), curA = String(args[2] || "");
+            return { results: okRows.filter((x) => x.r > curR || (x.r === curR && x.a > curA)) };
+          }
+          return { results: [] };
+        },
+        async first() {
+          if (sql.includes("SELECT seed_block")) return { seed_block: 100000 };
+          return { owed: 37, cnt: 0, dai: 0, n: 0 };
+        },
+        async run() {
+          if (sql.includes("SET st = 'rv'")) demotedPids.push(args[1]);
+          return { meta: { changes: 1 } };
+        },
+      };
+    },
+  };
+  const tickKv = {
+    async get(k) {
+      if (k === "lk:cfg") return { autoDraw: false };
+      if (k === "lk:round") return { no: 3 };
+      return null;
+    },
+    async put() {},
+    async list() { return { keys: [], list_complete: true }; },
+  };
+  const tickOut = await drawTickLocked({}, tickDb, tickKv, now, "", {
+    strictPrimaryBatch: async () => ({ [wReal]: "hero.ailgns", [wSybil]: "" }), // wDelegated 故意缺失模拟 RPC 抖动
+    primaryOf: async (a) => (a === wSybil ? { ok: false, name: "", reason: "no_primary" } : { ok: true, name: "hero.ailgns" }),
+  });
+  assert.equal(tickOut.pay.length, 1, "有效 .ailgns 的 ok 单必须进入 pay");
+  assert.equal(tickOut.pay[0].id, "lk:2:" + wReal);
+  assert.deepEqual(demotedPids, ["lk:2:" + wSybil], "确定无 .ailgns 主域名的历史 ok 单必须退回 rv，RPC 缺失单保持原状跳过");
+
+  // 10c. hasOnchainPayoutLog：节点区块高度落后于 seedBlock 时必须 fail-closed 返回 found:null
+  const lagScan = await hasOnchainPayoutLog(wReal, winPid, 5000000, async (method) => {
+    if (method === "eth_blockNumber") return "0x" + (4999000).toString(16);
+    if (method === "eth_getTransactionCount") return "0x5";
+    return [];
+  });
+  assert.equal(lagScan.found, null, "节点落后于 seedBlock 时严禁返回 found:false，必须 fail-closed 返回 found:null");
+
+  console.log("✅ test_lucky.mjs 全部 10 组安全、步骤④与链上防滞后断言通过！(sample tag=" + tagVal + ")");
 }
 
 main().catch((e) => {
