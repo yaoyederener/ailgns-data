@@ -18,7 +18,7 @@
   // F = 这一栏的 A.flow；paint = 重画这一栏；id = 卡片、按钮和本机存东西的前缀；kind = 问后台哪一样；get() = 这一样东西自己的那部分（每次现取：切换语言以后，字才跟着变）：
   //   title / go / off / lead / cost 这些是写给客户的字；held(m, st, d) 约着的时候写什么，result(m, st) 有结果了写什么；
   //   make(me, ms) 按到点那一刻试跑，返回请钱包签的那一笔 { to, call, gas, price, until, say }
-  //   下面几样可以没有：today(me) 约以前先看今天能不能直接办，能就写 me.now = true 再抛原因，按钮变成 nowGo，点了走 now(me)；stop 闹钟停着的时候说什么（写了它，这张卡就一直在）；need 要满足什么条件
+  //   下面几样可以没有：today(me) 约以前先看今天能不能直接办，能就写 me.now = true 再抛原因，按钮变成 nowGo，点了走 now(me)；jam 取消以后钱包还卡着的，教他怎么解开 [标题, 为什么, [一步步], 小字]；stop 闹钟停着的时候说什么（写了它，这张卡就一直在）；need 要满足什么条件
   A.auto = function (F, paint, id, kind, get) {
     var T = F.T, U = {}, ls = "ail_" + id + "_", Q = null, asking = false, nth = 0, newest = 0;   // Q：最近一次问后台的结果 { a 哪个钱包（没连是空的）, d 回答 }；nth / newest：先问的后到，不许盖掉新的
 
@@ -30,10 +30,22 @@
         return d;
       }, function () { return null; });
     }
+    // 取消了、没发成的那一笔，我们这边擦掉了，钱包却还当它没完成：它占着一个序号，后面发的每一笔都排在它后头、上不了链（2026-12-31 查到：取消过的 10 个钱包，6 个还卡着）
+    // 链上的序号走过它，才算完：在钱包里取消掉，或者那个序号被别的交易用掉
+    var J = null;   // { a 哪个钱包, h 哪一笔, on 还卡着, told 点按钮的时候提醒过了 }
+    function old(a) { var m = Q && Q.a === a && Q.d.mine; return get().jam && m && m.n >= 0 && (m.st === "drop" || m.st === "late") ? m : null; }
+    function snag(a) {
+      var m = old(a);
+      if (!m) return Promise.resolve(J = null);
+      return F.read(function (n) { return [["eth_getTransactionCount", [a, n]]]; }, function (r) { return /^0x/.test(r[0]); }).then(function (x) {
+        if (x && acct() === a) J = { a: a, h: m.h, on: Number(x.r[0]) <= m.n, told: !!(J && J.h === m.h && J.told) };
+      });
+    }
+    function stuck() { var m = old(acct()); return !!(m && J && J.a === acct() && J.h === m.h && J.on); }
     function peek() {   // 打开这一栏、换钱包、约着的时候，悄悄问一下后台
       var a = acct();
       if (asking) return;
-      asking = true; ask(a).then(function () { asking = false; paint(); if (acct() !== a) peek(); });
+      asking = true; ask(a).then(function () { asking = false; paint(); if (acct() !== a) return peek(); if (old(a)) snag(a).then(paint); });
     }
     function copy(b) {
       function done() { b.textContent = T("已复制"); }
@@ -45,7 +57,7 @@
     // 节点为什么没收。钱包报的错、后台记的那一笔，都是同一句英文（lib/bondauto.js 的 take）
     function denied(m, o) {
       m = String(m || "");
-      return /not on chain yet|nonce too low/.test(m) ? T("没约上：这个钱包里有一笔更早的交易没上链（刚取消的那一笔也算）。先在钱包的交易记录里点它的「取消」，再回来约。没花钱。") :
+      return /not on chain yet|nonce too low/.test(m) ? T("没约上：这个钱包里有一笔更早的交易没上链（刚取消的那一笔也算）。回到欧易钱包首页，点「交易历史」，找到它，点「取消交易」，等它完成再回来约。没花钱。") :
         /queue is full/.test(m) ? o.full : /has expired/.test(m) ? T("没约上：在钱包里确认得太晚，这一场赶不上了。没花钱，再点一次就是约下一场。") :
         /within 24 hours/.test(m) ? T("没约上：这个创世域名 24 小时内刚在别的钱包上领过。没花钱。") : /Genesis/.test(m) ? T("没约上：这个钱包的主名字不是创世域名了。没花钱。") : /nothing was sent/.test(m) ? T("没约上，没花钱。请再点一次。") : "";
     }
@@ -71,7 +83,11 @@
         if (d.other) throw { say: o.other };
         if (!d.gate.no) throw { say: d.gate.name ? T("你的主名字「{n}」不是创世域名。把创世域名设成主名字，再点一次。").replace("{n}", d.gate.name) : T("这个钱包还没有设主名字。把创世域名设成主名字，再点一次。") };
         if (d.gate.wait) throw { say: T("创世域名「{n}」刚在别的钱包上领过。一个创世域名 24 小时只给一个钱包自动领，这个钱包要等到 {t}（北京时间）。").replace("{n}", d.gate.name).replace("{t}", new Date(d.gate.wait + 28800000).toISOString().slice(5, 16).replace("T", " ")) };
-        return Promise.resolve(o.today && o.today(me)).then(function () {
+        return snag(me.a).then(function () {
+          F.same(me);
+          if (stuck() && !J.told) { J.told = true; throw { say: T("先照上面的三步，在欧易里把那一笔也取消掉，再点。交易历史里找不到没完成的，就再点一次。") }; }
+          return o.today && o.today(me);
+        }).then(function () {
           if (!okx()) throw { say: o.okx };
           if (!d.on || d.n >= d.max) throw { say: !d.on && o.stop || o.full };
           return F.ready(me);
@@ -117,7 +133,7 @@
         if (j.busy) throw { say: o.busy };
         if (j.key) throw { say: o.lost };   // 口令对不上：不是这台手机约的
         if (!j.ok && !("st" in j)) throw { say: T("没取消成，请再点一次。"), kind: "bad" };
-        return ask(me.a).then(function () {
+        return ask(me.a).then(function () { return Promise.race([snag(me.a), wait(4000)]); }).then(function () {
           if (!j.ok) throw { say: "" };   // 已经有结果了，上面那张卡会写
           return o.gone;
         });
@@ -158,6 +174,7 @@
       } else {
         var res = o.result(m, st);
         if (res) res = '<div class="pw-say' + (st === "done" ? ' ok' : '') + '">' + res + '</div>';
+        if (stuck()) res += '<div class="pw-say"><b>' + o.jam[0] + '</b><p class="pwb-sd">' + o.jam[1] + '</p><ol class="bhn">' + o.jam[2].map(function (x) { return '<li><p>' + x + '</p></li>'; }).join("") + '</ol><p class="pwb-subnote">' + o.jam[3] + '</p></div>';
         body = res + (node ? '<p class="pwb-sd"><b>' + T("第一次要换成我们的私人节点，只换这一次") + '</b></p>' +
             '<p class="pwb-sd">' + o.path + '</p>' + guide(1) +
             '<p class="pwb-subnote">' + T("换了以后，平常转账、交易照样用。哪天不想用了，或者 Anubis 连不上了，把网址改回 {u} 就行，币不会少。").replace("{u}", OFFICIAL) + '</p>' :
@@ -174,7 +191,7 @@
 
     U.peek = peek;
     U.taken = function () { return !!(Q && Q.a === acct() && live(Q.d.mine)); };   // 正约着：旁边那个手点的助手先灰着，两个都点会把约好的那笔挤掉
-    U.busy = function () { return !Q || Q.a !== acct() || U.taken() || !!Q.d.other; };   // 还没问过、换过钱包、正约着的（不管哪一样）：隔一阵再问一次后台
+    U.busy = function () { return !Q || Q.a !== acct() || U.taken() || !!Q.d.other || !!old(Q.a) && !(J && J.h === Q.d.mine.h && !J.on); };   // 还没问过、换过钱包、正约着的（不管哪一样）、取消完钱包还卡着的：隔一阵再问一次后台
     // 手点的助手开始以前、弹钱包以前：当场问一次后台他约没约自动的，约着的到此为止。等满 ms 还没问到的照样往下走，不耽误他抢
     U.free = function (me, ms) {
       return Promise.race([ask(me.a), wait(ms || 8000)]).then(function () {
