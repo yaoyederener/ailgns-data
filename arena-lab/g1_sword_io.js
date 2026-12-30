@@ -41,23 +41,30 @@
     var fighters = [], gems = [], chests = [], bolts = [], waves = [];
     var shrine = null;
     var player = null, playing = false, ended = false, time = 0;
+    var online = false, mpRoom = null, myPid = "", mpPhase = "waiting", mpSpecs = false;
+    var remotes = Object.create(null);
     var zoneR = 730, minZoneR = 150, shrineCd = 8;
     var cam = { x: WORLD * 0.5, y: WORLD * 0.5 };
     var hudTick = 0, totalKills = 0, maxLevel = 1, killStreak = 0;
+    var chestSeq = 0;
 
-    function makeFighter(prof, isPlayer, x, y, wId) {
-      var hp = isPlayer ? 240 : 140;
+    function makeFighter(prof, isPlayer, x, y, wId, extra) {
+      var hp = (online || isPlayer) ? 240 : 140;
       var ART = window.ARENA_ART;
+      var ex = extra || {};
       return {
-        id: Math.random().toString(36).slice(2, 8),
+        id: ex.pid || Math.random().toString(36).slice(2, 8),
+        pid: ex.pid || "",
+        isRemote: !!ex.isRemote,
+        isHuman: !!(isPlayer || ex.isRemote),
         name: prof.name, tier: prof.tier, num: prof.num, color: prof.color, cape: prof.cape,
         isPlayer: !!isPlayer,
-        x: x, y: y, vx: 0, vy: 0, face: Math.random() * Math.PI * 2,
-        r: isPlayer ? 22 : 20, hp: hp, maxHp: hp, trailHp: hp,
-        xp: 0, nextXp: 24, lv: 1, kills: 0,
+        x: x, y: y, tx: x, ty: y, vx: 0, vy: 0, face: Math.random() * Math.PI * 2,
+        r: (online || isPlayer) ? 22 : 20, hp: hp, maxHp: hp, trailHp: hp,
+        xp: 0, nextXp: 48, lv: 1, kills: 0,
         weapon: wId || (prof.tier === "vip" ? "greatsword" : (prof.tier === "genesis" ? "katana" : "dual")),
-        swordLen: isPlayer ? 62 : 52, atkDmg: isPlayer ? 36 : 20,
-        crit: isPlayer ? 0.22 : 0.1, vamp: isPlayer ? 0.08 : 0.02, killHeal: 0.26, thorns: 0,
+        swordLen: (online || isPlayer) ? 62 : 52, atkDmg: (online || isPlayer) ? 34 : 20,
+        crit: (online || isPlayer) ? 0.18 : 0.1, vamp: isPlayer ? 0.08 : 0.02, killHeal: 0.26, thorns: 0,
         spdMult: 1, cdMult: 1, ultGain: 1, ultMult: 1, execBonus: 0,
         orbs: 0, lightning: false, whirl: false, killDash: false, dashBolt: false,
         berserkPassive: false, swordWave: false,
@@ -65,8 +72,8 @@
         synActive: { thunder: false, shura: false, blade: false },
         thunderTick: 0, frenzyT: 0, comboStep: 0, comboResetT: 0,
         atkCd: 0, heavyCd: 0, heavyMaxCd: 2.0, swing: 0, swingKind: "light", swingHit: {},
-        dashCd: 0, dashMaxCd: 1.45, dashT: 0, ult: isPlayer ? 35 : 0,
-        hurt: 0, invul: isPlayer ? 2.4 : 0.4, speedBoost: 0,
+        dashCd: 0, dashMaxCd: 1.45, dashT: 0, ult: isPlayer ? 25 : 0,
+        hurt: 0, invul: isPlayer ? 1.8 : 0.4, speedBoost: 0,
         trail: ART && ART.createRibbonTrail ? ART.createRibbonTrail(14) : null,
         alive: true, aiTimer: 0, aiTarget: null, aiStrafe: Math.random() < 0.5 ? 1 : -1
       };
@@ -87,68 +94,167 @@
       }
     }
 
-    function spawnChest() {
+    function spawnChest(forced) {
       var a = Math.random() * Math.PI * 2;
       var d = 110 + Math.random() * Math.max(120, zoneR - 180);
-      var wId = W_KEYS[Math.floor(Math.random() * W_KEYS.length)];
-      chests.push({
-        x: WORLD * 0.5 + Math.cos(a) * d,
-        y: WORLD * 0.5 + Math.sin(a) * d,
+      var wId = (forced && forced.w) || W_KEYS[Math.floor(Math.random() * W_KEYS.length)];
+      var ch = {
+        cid: (forced && forced.cid) || ("c" + (++chestSeq)),
+        x: forced ? forced.x : WORLD * 0.5 + Math.cos(a) * d,
+        y: forced ? forced.y : WORLD * 0.5 + Math.sin(a) * d,
         hp: 70, maxHp: 70, hurt: 0, weapon: wId, r: 22
-      });
+      };
+      chests.push(ch);
+      if (online && !forced && AR.MP && AR.MP.isHost()) {
+        AR.MP.sendEvent("chest_spawn", { cid: ch.cid, x: Math.round(ch.x), y: Math.round(ch.y), w: ch.weapon });
+      }
     }
 
-    function spawnShrine() {
+    function spawnShrine(forced) {
       var a = Math.random() * Math.PI * 2;
       var d = Math.random() * Math.max(80, zoneR * 0.52);
       shrine = {
-        x: WORLD * 0.5 + Math.cos(a) * d,
-        y: WORLD * 0.5 + Math.sin(a) * d,
+        x: forced ? forced.x : WORLD * 0.5 + Math.cos(a) * d,
+        y: forced ? forced.y : WORLD * 0.5 + Math.sin(a) * d,
         r: 62, prog: 0, owner: null, life: 22
       };
+      if (online && !forced && AR.MP && AR.MP.isHost()) {
+        AR.MP.sendEvent("shrine_spawn", { x: Math.round(shrine.x), y: Math.round(shrine.y) });
+      }
       fx.banner("🔮 狂暴祭坛降临安全区！", "占领 1.8 秒获得 8 秒紫金狂暴 + 回血", "#c084fc");
     }
 
+    function spawnSlotPos(slot, total) {
+      var n = Math.max(2, total || 2);
+      var ang = (slot / n) * Math.PI * 2;
+      var dist = n <= 2 ? 190 : 280;
+      return { x: WORLD * 0.5 + Math.cos(ang) * dist, y: WORLD * 0.5 + Math.sin(ang) * dist, face: ang + Math.PI };
+    }
+
     function initArena(asPlay) {
-      playing = !!asPlay; ended = false; time = 0; zoneR = 730; shrineCd = 8; shrine = null;
+      online = false; mpRoom = null; myPid = ""; mpPhase = "waiting"; mpSpecs = false;
+      remotes = Object.create(null);
+      playing = !!asPlay; ended = false; time = 0; zoneR = 730; shrineCd = 12; shrine = null;
       totalKills = 0; maxLevel = 1; killStreak = 0;
       fighters.length = 0; gems.length = 0; chests.length = 0; bolts.length = 0; waves.length = 0;
       fx.reset();
       host.setWeaponBar(null);
+      if (host.hideQuickPerk) host.hideQuickPerk();
 
       var prof = host.getProfile();
+      if (!playing) {
+        // 大厅预览：两尊顶级域名武士静雅对峙展示，绝不一通乱打！
+        player = makeFighter(prof, true, WORLD * 0.5 - 120, WORLD * 0.5, prof.tier === "vip" ? "greatsword" : "katana");
+        player.face = 0;
+        var rivalP = AR.pickBotProfile(2, "vip");
+        if (rivalP.name === prof.name) rivalP = AR.pickBotProfile(4, "genesis");
+        var rv = makeFighter(rivalP, false, WORLD * 0.5 + 120, WORLD * 0.5, "katana");
+        rv.face = Math.PI;
+        fighters.push(player, rv);
+        cam.x = WORLD * 0.5; cam.y = WORLD * 0.5;
+        syncHud();
+        return;
+      }
+
       var pAng = Math.random() * Math.PI * 2;
       player = makeFighter(prof, true, WORLD * 0.5 + Math.cos(pAng) * 200, WORLD * 0.5 + Math.sin(pAng) * 200, prof.tier === "vip" ? "greatsword" : "katana");
       fighters.push(player);
 
-      for (var i = 0; i < 11; i++) {
-        var prefer = i < 2 ? "vip" : (i < 6 ? "genesis" : "normal");
+      for (var i = 0; i < 7; i++) {
+        var prefer = i < 2 ? "vip" : (i < 5 ? "genesis" : "normal");
         var bp = AR.pickBotProfile(i + 1, prefer);
         if (bp.name === prof.name) bp = AR.pickBotProfile(i + 5, prefer);
-        var ang = (i / 11) * Math.PI * 2 + 0.25;
-        var dist = 240 + (i % 3) * 145;
+        var ang = (i / 7) * Math.PI * 2 + 0.25;
+        var dist = 260 + (i % 2) * 140;
         var b = makeFighter(bp, false, WORLD * 0.5 + Math.cos(ang) * dist, WORLD * 0.5 + Math.sin(ang) * dist, W_KEYS[i % W_KEYS.length]);
-        if (i === 0) { b.lv = 2; b.r = 23; b.swordLen = 62; b.maxHp = 185; b.hp = 185; b.trailHp = 185; }
         fighters.push(b);
       }
-      spawnGems(66);
-      for (var c = 0; c < 4; c++) spawnChest();
+      spawnGems(48);
+      for (var c = 0; c < 3; c++) spawnChest();
       cam.x = player.x; cam.y = player.y;
 
-      if (playing && prof.tier === "vip") {
+      if (prof.tier === "vip") {
         fx.banner("👑 专属创世降临斗兽场！", AR.formatBadge(prof), "#fde047");
         fx.ring(player.x, player.y, 14, 128, "#fde047", 0.45);
       }
       syncHud();
     }
 
+    function syncOnlineRoom(room, pid, startNow) {
+      online = true; mpRoom = room; myPid = pid || myPid;
+      mpPhase = room ? room.phase : "waiting";
+      var activeList = (room && room.players ? room.players : []).filter(function (p) { return !p.spectator; });
+      mpSpecs = !activeList.some(function (p) { return p.pid === myPid; });
+
+      if (startNow || fighters.length === 0) {
+        playing = (mpPhase === "playing");
+        ended = (mpPhase === "ended");
+        time = 0; zoneR = 730; shrineCd = 14; shrine = null;
+        totalKills = 0; maxLevel = 1; killStreak = 0;
+        fighters.length = 0; gems.length = 0; chests.length = 0; bolts.length = 0; waves.length = 0;
+        remotes = Object.create(null);
+        fx.reset();
+        host.setWeaponBar(null);
+        if (host.hideQuickPerk) host.hideQuickPerk();
+
+        var total = Math.max(2, activeList.length);
+        for (var i = 0; i < activeList.length; i++) {
+          var rp = activeList[i];
+          var sp = spawnSlotPos(rp.slot >= 0 ? rp.slot : i, total);
+          var isMe = rp.pid === myPid;
+          var ft = makeFighter(rp, isMe, sp.x, sp.y, rp.weapon || (rp.tier === "vip" ? "greatsword" : "katana"), { pid: rp.pid, isRemote: !isMe });
+          ft.face = sp.face;
+          fighters.push(ft);
+          if (isMe) player = ft;
+          else remotes[rp.pid] = ft;
+        }
+        if (!player && fighters[0]) player = fighters[0];
+        if (player) { cam.x = player.x; cam.y = player.y; }
+        spawnGems(36);
+        if (playing && AR.MP && AR.MP.isHost()) {
+          for (var c = 0; c < 3; c++) spawnChest();
+        }
+        if (playing) fx.banner("⚔️ 真人联机大乱斗开战！", activeList.length + " 位真实玩家同台竞技 · 纯手动零弹窗", "#fde047");
+        syncHud();
+        return;
+      }
+
+      // 增量同步人员变动
+      var seen = Object.create(null);
+      for (var j = 0; j < activeList.length; j++) {
+        var rp2 = activeList[j];
+        seen[rp2.pid] = true;
+        if (rp2.pid === myPid) {
+          if (player) { player.name = rp2.name; player.tier = rp2.tier; player.num = rp2.num; player.color = rp2.color; player.cape = rp2.cape; }
+          continue;
+        }
+        if (!remotes[rp2.pid]) {
+          var sp2 = spawnSlotPos(rp2.slot >= 0 ? rp2.slot : j, Math.max(2, activeList.length));
+          var nft = makeFighter(rp2, false, sp2.x, sp2.y, rp2.weapon || "katana", { pid: rp2.pid, isRemote: true });
+          fighters.push(nft);
+          remotes[rp2.pid] = nft;
+        } else {
+          var rf = remotes[rp2.pid];
+          rf.name = rp2.name; rf.tier = rp2.tier; rf.num = rp2.num; rf.color = rp2.color; rf.cape = rp2.cape;
+        }
+      }
+      for (var k = fighters.length - 1; k >= 0; k--) {
+        if (fighters[k].isRemote && !seen[fighters[k].pid]) {
+          delete remotes[fighters[k].pid];
+          fighters.splice(k, 1);
+        }
+      }
+      playing = (mpPhase === "playing");
+      syncHud();
+    }
+
     function getWSpec(f) { return WEAPON_SPECS[f.weapon] || WEAPON_SPECS.katana; }
 
-    function doSwing(f, kind) {
+    function doSwing(f, kind, fromNet) {
       var ws = getWSpec(f);
       var spdK = f.cdMult * (f.frenzyT > 0 ? 0.72 : 1);
       if (kind === "heavy") {
-        if (f.heavyCd > 0) return;
+        if (!fromNet && f.heavyCd > 0) return;
         f.heavyCd = f.heavyMaxCd * spdK;
         f.atkCd = 0.32 * spdK;
         f.swing = 1; f.swingKind = "heavy"; f.swingHit = {};
@@ -157,8 +263,9 @@
         fx.slashArc(f.x, f.y, hr, f.face, (f.whirl || f.synActive.shura) ? Math.PI * 2 : 2.35, f.synActive.shura ? "#f43f5e" : ws.trail, 18);
         fx.addDecal(f.x + Math.cos(f.face) * (hr * 0.65), f.y + Math.sin(f.face) * (hr * 0.65), 42, "crack", f.face, ws.trail, 0);
         if (f.swordWave) spawnWave(f, ws.trail, 1.15);
+        if (online && f.isPlayer && !fromNet && AR.MP) AR.MP.sendEvent("atk", { kind: "heavy", f: Number(f.face.toFixed(2)), w: f.weapon });
       } else if (kind === "ult") {
-        if (f.ult < 100) return;
+        if (!fromNet && f.ult < 100) return;
         f.ult = 0; f.atkCd = 0.35; f.swing = 1; f.swingKind = "ult"; f.swingHit = {};
         AR.SFX.ko();
         fx.shake(13); fx.flash("#fde047", 0.25); fx.hitStop(0.06); fx.zoomPunch(0.065); fx.speedLines(0.75, "#fde047");
@@ -166,8 +273,9 @@
         fx.slashArc(f.x, f.y, f.swordLen * 1.72, f.face, Math.PI * 2, "#fde047", 28);
         fx.addDecal(f.x, f.y, 76, "scorch", f.face, "#a855f7", 0);
         fx.popText(f.x, f.y - f.r * 2.1 - 48, "🌪 裂空剑阵!!", "#fde047", 1.32);
+        if (online && f.isPlayer && !fromNet && AR.MP) AR.MP.sendEvent("atk", { kind: "ult", f: Number(f.face.toFixed(2)), w: f.weapon });
       } else {
-        if (f.atkCd > 0) return;
+        if (!fromNet && f.atkCd > 0) return;
         f.comboStep = f.comboResetT > 0 ? ((f.comboStep % 3) + 1) : 1;
         f.comboResetT = 0.68;
         f.atkCd = ws.cd * spdK;
@@ -176,6 +284,7 @@
         var lr = f.swordLen * ws.reach + f.r * 0.25;
         fx.slashArc(f.x, f.y, lr, f.face, f.comboStep === 3 ? 2.2 : 1.7, f.tier === "vip" ? "#fde047" : ws.trail, f.comboStep === 3 ? 16 : 12);
         if (f.comboStep === 3 && f.swordWave) spawnWave(f, ws.trail, 0.9);
+        if (online && f.isPlayer && !fromNet && AR.MP) AR.MP.sendEvent("atk", { kind: "light", f: Number(f.face.toFixed(2)), w: f.weapon });
       }
     }
 
@@ -207,6 +316,25 @@
 
     function dealDamage(atk, vic, rawDmg, kb, isUlt) {
       if (!vic.alive || vic.dashT > 0.04 || vic.invul > 0) return;
+      // 真人联机：本地攻击命中远端真人时，发给对方实时确认并回传伤害，避免幽灵扣血
+      if (online && atk.isPlayer && vic.isRemote && AR.MP) {
+        var wsN = getWSpec(atk);
+        var isCritN = isUlt || Math.random() < (atk.crit + wsN.crit);
+        var dmgN = Math.round(rawDmg * (isCritN ? 1.55 : 1));
+        var angN = Math.atan2(vic.y - atk.y, vic.x - atk.x);
+        atk.ult = Math.min(100, atk.ult + (isUlt ? 0 : Math.round(16 * atk.ultGain)));
+        fx.addCombo(1);
+        AR.SFX[isCritN ? "crit" : "hit"]();
+        fx.shake(isCritN ? 8 : 4);
+        fx.spark(vic.x, vic.y, isCritN ? "#fde047" : "#fb7185", isCritN ? 14 : 8, 260, 3.8);
+        fx.popText(vic.x, vic.y - vic.r - 14, (isCritN ? "💥" : "") + dmgN, isCritN ? "#fde047" : "#ffffff", isCritN ? 1.2 : 0.95);
+        AR.MP.sendEvent("hit", {
+          target: vic.pid, dmg: dmgN, crit: isCritN ? 1 : 0, ult: isUlt ? 1 : 0,
+          kbx: Math.round(Math.cos(angN) * kb), kby: Math.round(Math.sin(angN) * kb)
+        });
+        return;
+      }
+      if (online && atk.isRemote) return;
       var ws = getWSpec(atk);
       var lowBonus = (vic.hp / vic.maxHp < 0.4 && atk.execBonus > 0) ? (1 + atk.execBonus) : 1;
       var rageBonus = atk.berserkPassive ? (1 + (1 - atk.hp / atk.maxHp) * 0.6) : 1;
@@ -264,29 +392,31 @@
     }
 
     function openPerkPick() {
+      // 彻底移除全屏阻塞弹窗！联机模式静默自动成长，单人模式使用极轻量非阻塞底边快选胶囊
       var pool = PERKS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 3);
-      var synStr = Object.keys(SYN_META).map(function (k) {
-        var c = player.synCounts[k];
-        return SYN_META[k].name.split(" ")[0] + (player.synActive[k] ? " 已觉醒" : " " + c + "/2");
-      }).join(" · ");
-      host.showPick({
-        title: "⚡ 升至 Lv." + player.lv + " · 肉鸽神技三选一",
-        sub: "同流派凑齐 2 件触发觉醒羁绊（当前：" + synStr + "）",
+      if (online || !host.showQuickPerk) {
+        var autoPk = pool[0];
+        applyPerk(player, autoPk);
+        fx.popText(player.x, player.y - player.r - 28, "Lv." + player.lv + " · " + autoPk.icon + " " + autoPk.name, "#fde047", 1.08);
+        syncHud();
+        return;
+      }
+      host.showQuickPerk({
+        title: "Lv." + player.lv + " 强化",
+        timeout: 6500,
         items: pool.map(function (pk) {
           var willAwake = !player.synActive[pk.syn] && player.synCounts[pk.syn] === 1;
           return {
             icon: pk.icon,
-            tag: willAwake ? "✨ 选此觉醒!" : pk.tag,
-            rarity: willAwake ? "synergy" : pk.rarity,
             name: pk.name,
-            desc: pk.desc + (willAwake ? " 【激活：" + SYN_META[pk.syn].name + "】" : ""),
+            tag: willAwake ? "✨觉醒" : pk.tag,
             _pk: pk
           };
         }),
         onPick: function (it) {
+          if (!player || !player.alive || ended) return;
           applyPerk(player, it._pk);
-          host.hidePick();
-          fx.popText(player.x, player.y - player.r - 22, "✨ " + it._pk.name, "#fde047", 1.2);
+          fx.popText(player.x, player.y - player.r - 22, "✨ " + it._pk.name, "#fde047", 1.15);
           syncHud();
         }
       });
@@ -296,15 +426,15 @@
       if (ended) return;
       f.xp += amount;
       while (f.xp >= f.nextXp) {
-        f.xp -= f.nextXp; f.lv++; f.nextXp = Math.round(f.nextXp * 1.44);
-        f.r = Math.min(34, f.r + 1.5);
-        f.swordLen = Math.min(126, f.swordLen + 5.5);
-        f.maxHp += 26; f.hp = Math.min(f.maxHp, f.hp + 48);
-        f.atkDmg += 4.5;
+        f.xp -= f.nextXp; f.lv++; f.nextXp = Math.round(f.nextXp * 1.52);
+        f.r = Math.min(34, f.r + 1.2);
+        f.swordLen = Math.min(126, f.swordLen + 4.5);
+        f.maxHp += 24; f.hp = Math.min(f.maxHp, f.hp + 42);
+        f.atkDmg += 4;
         if (f.isPlayer && playing && !ended) {
           maxLevel = Math.max(maxLevel, f.lv);
           AR.SFX.levelup();
-          fx.ring(f.x, f.y, f.r, f.r * 3.6, "#38bdf8", 0.36);
+          fx.ring(f.x, f.y, f.r, f.r * 3.4, "#38bdf8", 0.34);
           openPerkPick();
           break;
         } else {
@@ -327,6 +457,20 @@
         atk.ult = Math.min(100, atk.ult + 28);
         if (atk.killDash) { atk.dashCd = 0; atk.speedBoost = 2.0; }
         fx.killFeed(atk.name, vic.name, getWSpec(atk).icon);
+      }
+
+      if (online) {
+        var aliveRem = fighters.filter(function (x) { return x.alive; });
+        if (vic.isPlayer && AR.MP) {
+          var onlyOne = aliveRem.length <= 1;
+          AR.MP.sendEvent("ko", {
+            victim: myPid,
+            killer: atk ? atk.pid : "",
+            matchOver: onlyOne,
+            reason: "sword_ko"
+          });
+        }
+        return;
       }
 
       if (!playing) {
@@ -439,33 +583,54 @@
     function syncHud() {
       var aliveList = fighters.filter(function (f) { return f.alive; }).sort(function (a, b) { return b.kills - a.kills || b.lv - a.lv; });
       var myRank = aliveList.indexOf(player) + 1;
-      var ws = getWSpec(player);
-      var syns = Object.keys(SYN_META).filter(function (k) { return player.synActive[k]; }).map(function (k) {
+      var ws = getWSpec(player || { weapon: "katana" });
+      var syns = player ? Object.keys(SYN_META).filter(function (k) { return player.synActive[k]; }).map(function (k) {
         return '<span class="syn-tag">' + SYN_META[k].name + '</span>';
-      }).join("");
-      var left = '<div class="hud-pill">👥 <b>' + aliveList.length + '/12</b>' + (myRank ? ' · 🏆 <b>#' + myRank + '</b>' : '') + ' · ' + ws.icon + ' <b>' + ws.name + '</b> · ⚔️ <b>' + totalKills + '</b> · Lv.<b>' + player.lv + '</b>' + syns + '</div>';
-      var rows = aliveList.slice(0, 4).map(function (f, i) {
+      }).join("") : "";
+      var totalCap = online ? fighters.length : fighters.length;
+      var tag = online ? '🟢 真人 <b>' + aliveList.length + '/' + totalCap + '</b>' : (playing ? '👥 <b>' + aliveList.length + '/' + totalCap + '</b>' : '🗡️ 巨刃无双 · 实时真人联机');
+      var left = '<div class="hud-pill">' + tag + (playing && myRank ? ' · 🏆 <b>#' + myRank + '</b>' : '') + ' · ' + ws.icon + ' <b>' + ws.name + '</b>' + (playing ? ' · ⚔️ <b>' + totalKills + '</b> · Lv.<b>' + (player ? player.lv : 1) + '</b>' : '') + syns + '</div>';
+      var rows = playing ? aliveList.slice(0, 4).map(function (f, i) {
         return '<div class="hud-lb-row' + (f.isPlayer ? " me" : "") + '"><span>' + (i + 1) + ". " + f.name + '</span><span>Lv' + f.lv + ' · ' + f.kills + '杀</span></div>';
-      }).join("");
-      host.setHud(left + '<div class="hud-lb">' + rows + '</div>');
-      host.setUltReady(player.ult >= 100);
-      host.setCooldowns({
-        alt: player.heavyMaxCd > 0 ? player.heavyCd / player.heavyMaxCd : 0,
-        dash: player.dashMaxCd > 0 ? player.dashCd / player.dashMaxCd : 0,
-        ult: 1 - player.ult / 100
-      });
+      }).join("") : "";
+      host.setHud(left + (rows ? '<div class="hud-lb">' + rows + '</div>' : ''));
+      if (player) {
+        host.setUltReady(player.ult >= 100);
+        host.setCooldowns({
+          alt: player.heavyMaxCd > 0 ? player.heavyCd / player.heavyMaxCd : 0,
+          dash: player.dashMaxCd > 0 ? player.dashCd / player.dashMaxCd : 0,
+          ult: 1 - player.ult / 100
+        });
+      }
     }
 
     function update(dt) {
       fx.update(dt);
       if (fx.consumeHitStop(dt)) return;
       time += dt;
-      if (playing && !ended) zoneR = Math.max(minZoneR, zoneR - dt * 7.8);
 
-      // 狂暴祭坛周期刷新
+      // 大厅或真人候战阶段：安静展示双方对峙，绝不一通乱打！
+      if (!playing) {
+        for (var wi = 0; wi < fighters.length; wi++) {
+          var wf = fighters[wi];
+          wf.trailHp += (wf.hp - wf.trailHp) * Math.min(1, dt * 6);
+        }
+        cam.x += (WORLD * 0.5 - cam.x) * Math.min(1, dt * 5);
+        cam.y += (WORLD * 0.5 - cam.y) * Math.min(1, dt * 5);
+        hudTick += dt;
+        if (hudTick >= 0.25) { hudTick = 0; syncHud(); }
+        return;
+      }
+
+      if (playing && !ended) zoneR = Math.max(minZoneR, zoneR - dt * 6.4);
+
+      // 狂暴祭坛周期刷新（联机模式由房主权威刷）
+      var canSpawnEnv = !online || (AR.MP && AR.MP.isHost());
       if (!shrine) {
-        shrineCd -= dt;
-        if (shrineCd <= 0 && !ended) { spawnShrine(); shrineCd = 20; }
+        if (canSpawnEnv) {
+          shrineCd -= dt;
+          if (shrineCd <= 0 && !ended) { spawnShrine(); shrineCd = 22; }
+        }
       } else {
         shrine.life -= dt;
         if (shrine.life <= 0) { shrine = null; }
@@ -493,8 +658,8 @@
         }
       }
 
-      if (chests.length < 3 && Math.random() < dt * 0.25) spawnChest();
-      if (gems.length < 44 && Math.random() < dt * 1.4) spawnGems(1, WORLD * 0.5, WORLD * 0.5, zoneR * 0.88, false);
+      if (canSpawnEnv && chests.length < 3 && Math.random() < dt * 0.22) spawnChest();
+      if (gems.length < 36 && Math.random() < dt * 1.1) spawnGems(1, WORLD * 0.5, WORLD * 0.5, zoneR * 0.88, false);
 
       var i, j, f, ART = window.ARENA_ART;
       for (i = 0; i < fighters.length; i++) {
@@ -576,7 +741,15 @@
         }
         if (f.trail && ART && ART.updateRibbonTrail) ART.updateRibbonTrail(f.trail, dt);
 
-        if (f.isPlayer && playing) {
+        if (f.isRemote) {
+          // 远端真人平滑插值同步
+          var kLerp = Math.min(1, dt * 16);
+          f.x += (f.tx - f.x) * kLerp;
+          f.y += (f.ty - f.y) * kLerp;
+          continue;
+        }
+
+        if (f.isPlayer && playing && !mpSpecs) {
           var mv = host.input.getMove();
           var spd = (240 + (f.speedBoost > 0 ? 90 : 0)) * f.spdMult * (f.frenzyT > 0 ? 1.25 : 1);
           if (f.dashT <= 0) {
@@ -593,7 +766,18 @@
           if (host.input.consume("dash")) doDash(f);
           if (host.input.consume("alt")) doSwing(f, "heavy");
           if (host.input.consume("atk") || host.input.isDown("atk")) doSwing(f, "light");
-        } else {
+          if (online && AR.MP && AR.MP.isConnected()) {
+            AR.MP.sendState({
+              x: Math.round(f.x), y: Math.round(f.y),
+              vx: Math.round(f.vx), vy: Math.round(f.vy),
+              f: Number(f.face.toFixed(2)), w: f.weapon,
+              hp: Math.round(f.hp), mhp: f.maxHp,
+              lv: f.lv, k: f.kills, sw: Number(f.swing.toFixed(2)),
+              sk: f.swingKind, dt: Number(f.dashT.toFixed(2)),
+              ft: Number(f.frenzyT.toFixed(1)), al: f.alive ? 1 : 0, zr: Math.round(zoneR)
+            });
+          }
+        } else if (!online) {
           updateAI(f, dt);
         }
 
@@ -866,9 +1050,10 @@
           ctx.beginPath(); ctx.moveTo(lf.x, pl.origY + 6); ctx.lineTo(pl.x, pl.y + 16); ctx.stroke();
           ctx.restore();
         }
-        var compact = !lf.isPlayer && (pl.crowded || dense || w < 640);
+        var compact = !lf.isPlayer && !lf.isHuman && (pl.crowded || dense || w < 640);
         AR.drawNameplate(ctx, pl.x, pl.y, {
           tier: lf.tier, name: lf.name, num: compact ? 0 : lf.num, isPlayer: lf.isPlayer,
+          isHuman: online && lf.isHuman,
           hpPct: lf.hp / lf.maxHp, trailHpPct: lf.trailHp / lf.maxHp, time: time, lv: compact ? 0 : lf.lv
         });
       }
@@ -912,12 +1097,97 @@
       fx.drawScreen(ctx, w, h);
     }
 
+    function onNetState(msg) {
+      if (!online || !msg || !msg.pid || msg.pid === myPid) return;
+      var rf = remotes[msg.pid];
+      if (!rf) return;
+      if (typeof msg.x === "number") rf.tx = msg.x;
+      if (typeof msg.y === "number") rf.ty = msg.y;
+      if (typeof msg.vx === "number") rf.vx = msg.vx;
+      if (typeof msg.vy === "number") rf.vy = msg.vy;
+      if (typeof msg.f === "number") rf.face = msg.f;
+      if (msg.w && WEAPON_SPECS[msg.w]) rf.weapon = msg.w;
+      if (typeof msg.hp === "number") rf.hp = msg.hp;
+      if (typeof msg.mhp === "number") rf.maxHp = Math.max(1, msg.mhp);
+      if (typeof msg.lv === "number") rf.lv = msg.lv;
+      if (typeof msg.k === "number") rf.kills = msg.k;
+      if (typeof msg.dt === "number") rf.dashT = msg.dt;
+      if (typeof msg.ft === "number") rf.frenzyT = msg.ft;
+      if (typeof msg.al === "number") rf.alive = msg.al > 0;
+      if (typeof msg.zr === "number" && mpRoom && msg.pid === mpRoom.hostPid) zoneR = msg.zr;
+    }
+
+    function onNetEvent(msg) {
+      if (!online || !msg) return;
+      var rf = remotes[msg.pid];
+      if (msg.ev === "atk" && rf) {
+        if (typeof msg.f === "number") rf.face = msg.f;
+        if (msg.w && WEAPON_SPECS[msg.w]) rf.weapon = msg.w;
+        doSwing(rf, msg.kind || "light", true);
+      } else if (msg.ev === "hit" && msg.target === myPid && player && player.alive && playing) {
+        if (player.dashT > 0.04 || player.invul > 0) {
+          fx.popText(player.x, player.y - 34, "闪避", "#67e8f9", 1.1);
+          return;
+        }
+        var dmg = Math.max(1, Math.min(200, Number(msg.dmg) || 20));
+        player.hp = Math.max(0, player.hp - dmg);
+        player.hurt = 0.18;
+        player.vx += Number(msg.kbx) || 0;
+        player.vy += Number(msg.kby) || 0;
+        AR.SFX[msg.crit ? "crit" : "hit"]();
+        fx.shake(msg.crit ? 9 : 5);
+        fx.flash("#ef4444", 0.14);
+        fx.spark(player.x, player.y, "#fb7185", 12, 240, 3.6);
+        fx.popText(player.x, player.y - 36, "-" + dmg, "#fca5a5", msg.crit ? 1.25 : 1);
+        if (player.hp <= 0) onKill(rf || null, player);
+      } else if (msg.ev === "ko" && rf && msg.victim === rf.pid) {
+        if (rf.alive) {
+          rf.alive = false;
+          fx.spark(rf.x, rf.y, rf.color || "#fde047", 24, 340, 4.8);
+          fx.ring(rf.x, rf.y, rf.r, rf.r * 4.2, "#fb7185", 0.38);
+          if (msg.killer === myPid && player && player.alive) {
+            totalKills++; player.kills++; killStreak++;
+            player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.3));
+            AR.SFX.streak(killStreak);
+            fx.killFeed(player.name, rf.name, getWSpec(player).icon);
+            fx.banner("🔥 斩杀真人 " + rf.name + "!", "回复生命 · 经验飙升", "#fde047");
+          }
+        }
+      } else if (msg.ev === "chest_spawn") {
+        spawnChest({ cid: msg.cid, x: msg.x, y: msg.y, w: msg.w });
+      } else if (msg.ev === "shrine_spawn") {
+        spawnShrine({ x: msg.x, y: msg.y });
+      }
+    }
+
+    function onNetMatchEnd(msg) {
+      if (!online || ended) return;
+      ended = true; playing = false;
+      var iWon = msg && msg.winnerPid === myPid;
+      if (iWon) { AR.SFX.win(); fx.flash("#fde047", 0.32); } else AR.SFX.ko();
+      var winObj = (msg && msg.room && msg.room.players || []).filter(function (p) { return p.pid === msg.winnerPid; })[0];
+      AR.STATS.recordRun("sword", { win: iWon, kills: totalKills, combo: fx.getCombo().maxCombo, lv: maxLevel });
+      host.showResult({
+        online: true,
+        win: iWon,
+        badge: iWon ? "👑 真人吃鸡冠军" : "⚔️ 激战落幕",
+        title: iWon ? "横扫真人斗兽场！" : ((winObj ? winObj.name : "对手") + " 笑到最后！"),
+        note: msg && msg.reason === "opponent_left" ? "对手已离场，直接判胜" : ("最高连击 " + fx.getCombo().maxCombo),
+        stats: [["真人击杀", totalKills], ["最终等级", "Lv." + (player ? player.lv : 1)], ["对局时长", Math.round(time) + "s"]]
+      });
+    }
+
     return {
-      title: "巨刃无双 · 大乱斗吃鸡",
-      desc: "12 位暗黑机甲域名武士混战 · 砍宝箱换神兵 · 凑双件套觉醒 · 缩圈决战登顶",
+      title: "巨刃无双 · 真人大乱斗",
+      desc: "2~8 位真人同台乱斗 · 零打断无弹窗 · 砍宝箱换神兵缩圈吃鸡",
       keysHint: "WASD 移动 · 左键/J 三连斩 · 右键/K 裂地重斩 · Space 冲刺 · Q 裂空剑阵",
       touchLabels: { atk: "斩击", alt: "重斩", dash: "冲刺", ult: "剑阵" },
       start: initArena,
+      onNetRoom: syncOnlineRoom,
+      onNetMatchStart: function (msg) { syncOnlineRoom(msg.room, myPid, true); },
+      onNetState: onNetState,
+      onNetEvent: onNetEvent,
+      onNetMatchEnd: onNetMatchEnd,
       resize: function () {},
       onProfile: function (prof) {
         if (player) {
@@ -930,7 +1200,7 @@
       getState: function () {
         var aliveN = fighters.filter(function (x) { return x.alive; }).length;
         return {
-          mode: "sword", alive: aliveN, kills: totalKills, lv: player ? player.lv : 1,
+          mode: "sword", online: online, playing: playing, alive: aliveN, kills: totalKills, lv: player ? player.lv : 1,
           hp: player ? Math.round(player.hp) : 0, maxHp: player ? player.maxHp : 0,
           weapon: player ? player.weapon : "katana",
           synergies: player ? Object.keys(player.synActive).filter(function (k) { return player.synActive[k]; }) : [],

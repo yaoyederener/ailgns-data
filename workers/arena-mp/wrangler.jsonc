@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ailgns-arena-mp",
+  "main": "src/index.js",
+  "compatibility_date": "2025-12-01",
+  "durable_objects": {
+    "bindings": [
+      { "name": "ARENA_LOBBY", "class_name": "ArenaLobby" },
+      { "name": "ARENA_ROOM", "class_name": "ArenaRoom" }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["ArenaLobby", "ArenaRoom"]
+    }
+  ]
+}

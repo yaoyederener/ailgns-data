@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="description" content="AiLGNS 域名战斗竞技场：头顶专属创世 / 创世 / 普通 .ailgns 域名，4 大 3A 动作乱斗模式免费即开即打（巨刃无双、浮空神殿、孤影死斗、六兵无双）。">
+  <meta name="description" content="AiLGNS 域名战斗竞技场：头顶专属创世 / 创世 / 普通 .ailgns 域名，4 大 3A 动作乱斗模式支持实时真人在线匹配、好友房 1v1 约战与零打断纯手操对决。">
   <meta name="theme-color" content="#0b0817">
-  <title>AiLGNS 域名战斗竞技场 · 4 大 3A 动作乱斗</title>
-  <link rel="stylesheet" href="./lab.css?v=4">
+  <title>AiLGNS 域名战斗竞技场 · 实时真人在线 3A 对决</title>
+  <link rel="stylesheet" href="./lab.css?v=6">
 </head>
 <body>
   <header class="lab-top" id="lab-top">
@@ -14,18 +14,19 @@
       <span class="lab-logo" aria-hidden="true">⚔️</span>
       <div class="lab-titles">
         <b>AiLGNS 域名战斗竞技场</b>
-        <span>头顶创世域名 · 4 大 3A 动作乱斗</span>
+        <span>实时真人在线 · 头顶创世域名对决</span>
       </div>
     </div>
 
     <nav class="lab-tabs" id="lab-tabs" aria-label="切换战斗模式">
-      <button type="button" class="lab-tab on" data-game="sword"><i>🗡️</i><span>巨刃无双</span><em>吃鸡觉醒</em></button>
-      <button type="button" class="lab-tab" data-game="smash"><i>💥</i><span>浮空神殿</span><em>物理击飞</em></button>
-      <button type="button" class="lab-tab" data-game="duel"><i>⚡</i><span>孤影死斗</span><em>1v1弹反</em></button>
-      <button type="button" class="lab-tab" data-game="survivor"><i>🔥</i><span>六兵无双</span><em>割草合成</em></button>
+      <button type="button" class="lab-tab on" data-game="duel"><i>⚡</i><span>孤影死斗</span><em>1v1真人</em></button>
+      <button type="button" class="lab-tab" data-game="smash"><i>💥</i><span>浮空神殿</span><em>2-4人</em></button>
+      <button type="button" class="lab-tab" data-game="sword"><i>🗡️</i><span>巨刃无双</span><em>多人混战</em></button>
+      <button type="button" class="lab-tab" data-game="survivor"><i>🔥</i><span>六兵无双</span><em>联机割草</em></button>
     </nav>
 
     <div class="lab-tools">
+      <button type="button" class="mp-pill" id="mp-pill" title="实时联机状态"><i></i><span>联机就绪</span></button>
       <div class="tier-seg" id="tier-seg" role="group" aria-label="切换域名身份档位">
         <button type="button" class="tier-btn on" data-tier="vip">👑专属创世</button>
         <button type="button" class="tier-btn" data-tier="genesis">🏅创世</button>
@@ -33,7 +34,7 @@
       </div>
       <input id="name-inp" class="name-inp" type="text" maxlength="16" value="发财.ailgns" placeholder="输入你的.ailgns" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="自定义头顶域名">
       <span class="rank-pill" id="rank-pill" title="生涯段位">⚔️ 青铜侠客</span>
-      <button type="button" class="icon-btn" id="spectate-btn" title="返回观战" aria-label="返回观战" hidden>↺</button>
+      <button type="button" class="icon-btn" id="spectate-btn" title="返回大厅" aria-label="返回大厅" hidden>↺</button>
       <button type="button" class="icon-btn" id="sfx-btn" title="开关音效" aria-label="开关音效">🔊</button>
       <a class="icon-btn back-home" href="/" title="返回 AiLGNS 主站" aria-label="返回主站">🏠</a>
     </div>
@@ -45,27 +46,78 @@
     <!-- 顶部实时战局 HUD -->
     <div class="hud-top" id="hud-top"></div>
 
-    <!-- 武器快切药丸条（模式 3 专属，其他模式自动隐藏） -->
+    <!-- 武器快切药丸条（模式 1 孤影死斗专属） -->
     <div class="weapon-bar" id="weapon-bar" hidden></div>
 
-    <!-- 观战吸引浮层（毛玻璃通透不挡背后 3A 激战） -->
-    <div class="attract-bar" id="attract-bar">
-      <div class="attract-meta">
-        <span class="live-dot"><i class="dot-pulse"></i>LIVE 3A 实时激战中</span>
-        <b id="attract-title">巨刃无双 · 大乱斗吃鸡</b>
-        <span id="attract-desc">砍宝箱换神兵 · 凑双件套觉醒 · 缩圈决战榜一</span>
+    <!-- 非阻塞轻量快选强化条（绝不暂停战斗、不盖全屏、不打断操作） -->
+    <div class="quick-perk-bar" id="quick-perk-bar" hidden>
+      <div class="qp-hd">
+        <b id="qp-title">Lv.2 强化</b>
+        <span class="qp-tip">按 1/2/3 或轻点 · 不选将自动生效</span>
+        <div class="qp-prog"><i id="qp-bar-fill"></i></div>
       </div>
-      <div class="attract-actions">
-        <button type="button" class="play-cta" id="play-cta">⚔️ 立刻上场开打</button>
+      <div class="qp-list" id="qp-list"></div>
+    </div>
+
+    <!-- 真人联机大厅入口（告别一通就打，明确区分真人联机与单人练习） -->
+    <div class="attract-bar" id="attract-bar">
+      <div class="attract-head">
+        <div class="attract-meta">
+          <div class="attract-badges">
+            <span class="live-dot online-dot"><i class="dot-pulse"></i><em id="online-count-txt">实时真人联机 · 在线检测中</em></span>
+            <span class="pure-tag">纯手操 · 零战斗弹窗</span>
+          </div>
+          <b id="attract-title">孤影死斗 · 1v1 真人实时弹反</b>
+          <span id="attract-desc">两尊头顶 .ailgns 域名的武士实时真人对打 · BO3 弹反破势绝杀</span>
+        </div>
+        <button type="button" class="solo-cta" id="play-cta" title="单人与AI练习">🤖 单人练习</button>
+      </div>
+
+      <div class="open-rooms-row" id="open-rooms-row" hidden></div>
+
+      <div class="mp-actions">
+        <button type="button" class="play-cta" id="match-cta">⚔️ 实时匹配真人</button>
+        <button type="button" class="sub-cta" id="create-room-cta">🏠 开好友房</button>
+        <div class="join-group">
+          <input id="room-code-inp" class="room-inp" type="text" inputmode="numeric" maxlength="6" placeholder="4位房号" autocomplete="off" aria-label="输入4位房号">
+          <button type="button" class="sub-cta join-btn" id="join-room-cta">加入</button>
+        </div>
         <button type="button" class="sub-cta" id="mode-cta" hidden>切 4 人混战</button>
+      </div>
+      <div class="mp-err" id="mp-err" hidden></div>
+    </div>
+
+    <!-- 真人联机候战室浮层 -->
+    <div class="mp-wait-bar" id="mp-wait-bar" hidden>
+      <div class="mw-top">
+        <div class="mw-code-box">
+          <span>房间号</span>
+          <b id="mw-code">----</b>
+          <em id="mw-mode-tag">1v1 孤影死斗</em>
+        </div>
+        <div class="mw-top-btns">
+          <button type="button" class="sub-cta mw-copy-btn" id="mw-copy-btn">📋 复制约战链接</button>
+          <button type="button" class="sub-cta mw-leave-btn" id="mw-leave-btn">退出</button>
+        </div>
+      </div>
+      <div class="mw-seats" id="mw-seats"></div>
+      <div class="mw-foot">
+        <span class="mw-status" id="mw-status">等待真人对手加入… 发链接给朋友即可秒开 1v1</span>
+        <button type="button" class="play-cta mw-start-btn" id="mw-start-btn" hidden>⚔️ 立即开战</button>
       </div>
     </div>
 
-    <!-- 肉鸽三选一 / 铁匠铺商店弹窗 -->
+    <!-- 3-2-1 震撼开战倒计时（纯指针穿透，不挡视野） -->
+    <div class="mp-countdown" id="mp-countdown" hidden>
+      <b id="mp-cd-num">3</b>
+      <span id="mp-cd-sub">真人对手已就位 · 准备开打</span>
+    </div>
+
+    <!-- 局间强化 / 铁匠铺弹窗（仅单人非战斗局间使用，绝不打断战斗） -->
     <div class="pick-overlay" id="pick-overlay" hidden>
       <div class="pick-card">
         <div class="pick-hd">
-          <b id="pick-title">⚡ 升级！三选一强化神技</b>
+          <b id="pick-title">⚡ 选择强化</b>
           <span id="pick-sub">点击卡片立即生效</span>
         </div>
         <div class="pick-grid" id="pick-grid"></div>
@@ -88,7 +140,7 @@
       </div>
     </div>
 
-    <!-- 手机端双拇指原生触控层（带实时冷却遮罩与大招脉冲光环） -->
+    <!-- 手机端双拇指原生触控层 -->
     <div class="touch-layer" id="touch-layer">
       <div class="joy-zone" id="joy-zone">
         <div class="joy-base" id="joy-base"><div class="joy-knob" id="joy-knob"></div></div>
@@ -96,23 +148,24 @@
       <div class="btn-cluster" id="btn-cluster">
         <button type="button" class="t-btn t-ult" data-act="ult" id="btn-ult"><div class="cd-mask"></div><span>奥义</span><small>Q</small></button>
         <button type="button" class="t-btn t-dash" data-act="dash" id="btn-dash"><div class="cd-mask"></div><span>闪避</span><small>Space</small></button>
-        <button type="button" class="t-btn t-alt" data-act="alt" id="btn-alt"><div class="cd-mask"></div><span>重击</span><small>K</small></button>
-        <button type="button" class="t-btn t-atk" data-act="atk" id="btn-atk"><div class="cd-mask"></div><span>攻击</span><small>J</small></button>
+        <button type="button" class="t-btn t-alt" data-act="alt" id="btn-alt"><div class="cd-mask"></div><span>弹反</span><small>K</small></button>
+        <button type="button" class="t-btn t-atk" data-act="atk" id="btn-atk"><div class="cd-mask"></div><span>斩</span><small>J</small></button>
       </div>
     </div>
 
     <!-- 桌面端操作指引 -->
-    <div class="keys-hint" id="keys-hint">WASD 移动 · 左键/J 攻击 · 右键/K 重击/弹反 · Space 冲刺/跳 · Q 奥义</div>
+    <div class="keys-hint" id="keys-hint">A/D 移动 · J/左键 斩击 · K/右键 弹反/格挡 · Space 闪避 · Q 奥义</div>
   </main>
 
-  <script src="./art_vfx.js?v=3"></script>
-  <script src="./art_weapons.js?v=3"></script>
-  <script src="./art_character.js?v=3"></script>
-  <script src="./shared.js?v=3"></script>
-  <script src="./g1_sword_io.js?v=3"></script>
-  <script src="./g2_smash_island.js?v=3"></script>
-  <script src="./g3_duel_parry.js?v=3"></script>
-  <script src="./g4_brawl_survivor.js?v=3"></script>
-  <script src="./lab.js?v=3"></script>
+  <script src="./art_vfx.js?v=5"></script>
+  <script src="./art_weapons.js?v=5"></script>
+  <script src="./art_character.js?v=5"></script>
+  <script src="./shared.js?v=5"></script>
+  <script src="./net_mp.js?v=5"></script>
+  <script src="./g1_sword_io.js?v=5"></script>
+  <script src="./g2_smash_island.js?v=5"></script>
+  <script src="./g3_duel_parry.js?v=5"></script>
+  <script src="./g4_brawl_survivor.js?v=5"></script>
+  <script src="./lab.js?v=5"></script>
 </body>
 </html>

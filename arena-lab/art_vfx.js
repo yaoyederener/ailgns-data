@@ -370,9 +370,11 @@
     var hasNum = (tier === "vip" || tier === "genesis") && rawNum !== undefined && rawNum !== null && rawNum !== "" && Number(rawNum) > 0;
     var numStr = hasNum ? "#" + String(rawNum).replace(/^#/, "").padStart(4, "0") : "";
     var side = numStr + (opts.lv ? (numStr ? "  " : "") + "Lv" + opts.lv : "");
+    var humanTag = opts.isHuman ? "真人" : "";
     var f1 = "800 " + P.fs + "px " + FONT, f2 = "700 9.5px " + FONT;
     var w1 = textW(ctx, f1, name), w2 = side ? textW(ctx, f2, side) + 6 : 0;
-    var h = P.h, w = w1 + w2 + 34, L = -w / 2, T = -h / 2;
+    var w3 = humanTag ? 30 : 0;
+    var h = P.h, w = w1 + w2 + w3 + 34, L = -w / 2, T = -h / 2;
     ctx.save();
     ctx.translate(x, y);
     if (P.glow) glow(ctx, 0, 0, w * 0.62, h * 1.25, P.glow, 0.34 + 0.08 * Math.sin(t * 2.4));
@@ -402,6 +404,17 @@
     ctx.strokeText(name, L + 24, 0.5);
     ctx.fillStyle = ink; ctx.fillText(name, L + 24, 0.5);
     if (side) { ctx.font = f2; ctx.globalAlpha = 0.8; ctx.fillText(side, L + 30 + w1, 0.8); ctx.globalAlpha = 1; }
+    if (humanTag) {
+      var tx = L + w - 31;
+      rrect(ctx, tx, -6.5, 25, 13, 6.5);
+      ctx.fillStyle = "rgba(16, 185, 129, 0.92)";
+      ctx.fill();
+      ctx.font = "900 8.5px " + FONT;
+      ctx.fillStyle = "#042f2e";
+      ctx.textAlign = "center";
+      ctx.fillText(humanTag, tx + 12.5, 0.5);
+      ctx.textAlign = "left";
+    }
 
     var by = h / 2 + 4, bw = clamp(w * 0.86, 64, 130), bx = -bw / 2 - 2;
     if (typeof opts.hpPct === "number") {

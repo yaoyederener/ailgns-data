@@ -76,6 +76,8 @@
 
     let size = host.getSize(), prof = host.getProfile();
     let phase = 'idle', auto = true, time = 0, wave = 1, timeLeft = 0, spawnT = 0, bossDone = false, boss = null;
+    let online = false, mpRoom = null, myPid = '', mpSpecs = false;
+    const remotes = Object.create(null);
     let P, weapons, rivals, foes, coins, chests, shots, waves, beams, bolts, relic, shop;
     let orbit = 0, ult = 0, ultT = 0, boltT = 0, clearT = 0, overT = 0, resultWin = false, resultShown = false;
     let streak = 0, streakT = 0, bestStreak = 0, bestCombo = 0, merges = 0, refreshN = 0, popBudget = 0;
@@ -125,12 +127,14 @@
         gold: 0, kills: 0, face: 0, move: 0, swing: 0, hurt: 0, cd: 0, down: 0, think: 0, stealCd: 0, tg: null, weapon: i ? 'axe' : 'katana' };
     }
     function start(asPlay) {
+      online = false; mpRoom = null; myPid = ''; mpSpecs = false;
+      Object.keys(remotes).forEach((k) => { delete remotes[k]; });
       auto = !asPlay; prof = host.getProfile(); size = host.getSize();
       host.hidePick();
       if (asPlay) host.hideOverlays();
       fx.reset();
       relic = {}; RELICS.forEach((r) => { relic[r.id] = 0; });
-      P = { x: 0, y: 0, hp: 100, trail: 100, face: 0, move: 0, swing: 0, atkCd: 0, altCd: 0, dashCd: 0, dashT: 0, dx: 1, dy: 0, inv: 0, hurt: 0, magT: 0, gold: 0, earned: 0, kills: 0 };
+      P = { x: auto ? -95 : 0, y: 0, hp: 100, trail: 100, face: 0, move: 0, swing: 0, atkCd: 0, altCd: 0, dashCd: 0, dashT: 0, dx: 1, dy: 0, inv: 0, hurt: 0, magT: 0, gold: 0, earned: 0, kills: 0 };
       recalc();
       weapons = []; foes = []; coins = []; chests = []; shots = []; waves = []; beams = []; bolts = []; shop = [];
       rivals = [makeRival(0)];
@@ -139,12 +143,88 @@
       addWeapon('blade', 1); addWeapon('katana', 1);
       host.setWeaponBar(null);
       input.clearPressed();
+      if (auto) {
+        // 大厅预览：安静展示六兵悬浮环绕与对手对峙，绝不一通乱打
+        phase = 'preview';
+        rivals[0].x = 95; rivals[0].y = 0; rivals[0].face = Math.PI;
+        syncUi(1);
+        return;
+      }
       startWave(1);
     }
+
+    function syncOnlineRoom(room, pid, startNow) {
+      online = true; auto = false; mpRoom = room; myPid = pid || myPid;
+      prof = host.getProfile(); size = host.getSize();
+      const activeList = (room && room.players ? room.players : []).filter((p) => !p.spectator);
+      mpSpecs = !activeList.some((p) => p.pid === myPid);
+
+      if (startNow || !P) {
+        host.hidePick();
+        if (startNow) host.hideOverlays();
+        fx.reset();
+        relic = {}; RELICS.forEach((r) => { relic[r.id] = 0; });
+        const slot = (activeList.find((p) => p.pid === myPid) || { slot: 0 }).slot || 0;
+        const a0 = (slot / Math.max(2, activeList.length)) * TAU;
+        P = { x: Math.cos(a0) * 120, y: Math.sin(a0) * 120, hp: 120, trail: 120, face: a0 + Math.PI, move: 0, swing: 0, atkCd: 0, altCd: 0, dashCd: 0, dashT: 0, dx: 1, dy: 0, inv: 0, hurt: 0, magT: 0, gold: 0, earned: 0, kills: 0 };
+        recalc();
+        weapons = []; foes = []; coins = []; chests = []; shots = []; waves = []; beams = []; bolts = []; shop = [];
+        rivals = [];
+        Object.keys(remotes).forEach((k) => { delete remotes[k]; });
+        activeList.forEach((rp, idx) => {
+          if (rp.pid === myPid) return;
+          const aa = ((rp.slot >= 0 ? rp.slot : idx) / Math.max(2, activeList.length)) * TAU;
+          const rv = {
+            rival: true, isRemote: true, isHuman: true, pid: rp.pid,
+            prof: rp, x: Math.cos(aa) * 120, y: Math.sin(aa) * 120, tx: Math.cos(aa) * 120, ty: Math.sin(aa) * 120,
+            hp: 120, maxHp: 120, trail: 120, gold: 0, kills: 0, face: aa + Math.PI, move: 0,
+            swing: 0, hurt: 0, cd: 0, down: 0, think: 0, stealCd: 0, tg: null, weapon: rp.weapon || 'katana'
+          };
+          rivals.push(rv); remotes[rp.pid] = rv;
+        });
+        ult = 0; ultT = 0; streak = 0; streakT = 0; bestStreak = 0; bestCombo = 0; merges = 0; boss = null; resultShown = false;
+        cam.x = P.x; cam.y = P.y; lastHud = ''; lastUlt = null;
+        addWeapon('blade', 1); addWeapon('katana', 1);
+        host.setWeaponBar(null);
+        input.clearPressed();
+        if (room && room.phase === 'playing') {
+          startWave(1);
+          fx.banner('🔥 真人同场六兵无双！', '3 波竞速抢金 · 冲刺可撞飞抢真人金币 · 零打断弹窗', '#fde047');
+        } else {
+          phase = 'preview';
+          syncUi(1);
+        }
+        return;
+      }
+
+      const seen = Object.create(null);
+      activeList.forEach((rp, idx) => {
+        seen[rp.pid] = true;
+        if (rp.pid === myPid) return;
+        if (!remotes[rp.pid]) {
+          const rv = {
+            rival: true, isRemote: true, isHuman: true, pid: rp.pid,
+            prof: rp, x: 120, y: 0, tx: 120, ty: 0,
+            hp: 120, maxHp: 120, trail: 120, gold: 0, kills: 0, face: Math.PI, move: 0,
+            swing: 0, hurt: 0, cd: 0, down: 0, think: 0, stealCd: 0, tg: null, weapon: rp.weapon || 'katana'
+          };
+          rivals.push(rv); remotes[rp.pid] = rv;
+        } else {
+          remotes[rp.pid].prof = rp;
+        }
+      });
+      for (let i = rivals.length - 1; i >= 0; i--) {
+        if (rivals[i].isRemote && !seen[rivals[i].pid]) {
+          delete remotes[rivals[i].pid];
+          rivals.splice(i, 1);
+        }
+      }
+      syncUi(1);
+    }
     function startWave(n) {
-      wave = n; phase = 'play'; timeLeft = WAVE_SEC; spawnT = 0.35; bossDone = false; boss = null;
+      wave = n; phase = 'play'; timeLeft = online ? 25 : WAVE_SEC; spawnT = 0.35; bossDone = false; boss = null;
       host.hidePick(); input.clearPressed();
-      if (n === 3 && rivals.length < 2) {
+      if (!online && n === 3 && rivals.length < 2) {
         rivals.push(makeRival(1));
         fx.killFeed(rivals[1].prof.name, '战场', '🔥');
       }
@@ -461,7 +541,13 @@
     }
     function openShop() {
       phase = 'shop';
-      if (auto) { for (let i = 0; i < 4; i++) buy(i); startWave(wave + 1); return; }
+      if (auto || online) {
+        // 联机模式不弹出阻塞铁匠铺，自动把金币买成最强神兵并立即进下一波！
+        for (let i = 0; i < 4; i++) buy(i);
+        if (online) fx.popText(P.x, P.y - 52, '⚒️ 战备自动强化完毕！', '#fde047', 1.2);
+        startWave(wave + 1);
+        return;
+      }
       const fee = 3 + refreshN * 2;
       let used = false; /* 每次渲染只响应一次有效操作，防止重复扣金币 */
       const once = (fn) => { if (used || phase !== 'shop') return; used = true; if (fn() === false) used = false; };
@@ -517,7 +603,14 @@
       if (P.dashT > 0) {
         P.x += P.dx * 780 * dt; P.y += P.dy * 780 * dt; fx.spark(P.x, P.y, '#b679ff', 2, 70, 3);
         rivals.forEach((r) => {
-          if (r.down > 0 || r.stealCd > 0 || r.gold <= 0 || dist(r, P) > 48) return;
+          if (r.down > 0 || r.stealCd > 0 || dist(r, P) > 52) return;
+          if (online && r.isRemote && AR.MP) {
+            r.stealCd = 3;
+            AR.MP.sendEvent('steal', { target: r.pid, amt: 8 });
+            fx.popText(r.x, r.y - 66, '⚡ 冲撞抢金！', '#ffd66b', 1.2); sfx('parry');
+            return;
+          }
+          if (r.gold <= 0) return;
           const g = Math.min(8, r.gold); r.gold -= g; r.stealCd = 3; r.hurt = 0.4; dropCoins(r.x, r.y, g, 220);
           fx.popText(r.x, r.y - 66, '撞出 ' + g + ' 金！', '#ffd66b', 1.2); sfx('parry');
         });
@@ -541,7 +634,13 @@
       }
     }
     function updateRival(r, dt) {
-      r.stealCd -= dt; r.hurt = Math.max(0, r.hurt - dt); r.swing = Math.max(0, r.swing - dt * 4); r.cd -= dt; r.think -= dt; r.trail = lerp(r.trail, r.hp, 1 - Math.exp(-dt * 4)); r.move = 0;
+      r.stealCd -= dt; r.hurt = Math.max(0, r.hurt - dt); r.swing = Math.max(0, r.swing - dt * 4); r.cd -= dt; r.think -= dt; r.trail = lerp(r.trail, r.hp, 1 - Math.exp(-dt * 4));
+      if (r.isRemote) {
+        const k = 1 - Math.exp(-dt * 16);
+        r.x = lerp(r.x, r.tx, k); r.y = lerp(r.y, r.ty, k);
+        return;
+      }
+      r.move = 0;
       if (r.down > 0) { r.down -= dt; if (r.down <= 0) { r.hp = r.maxHp; fx.ring(r.x, r.y, 8, 80, '#7fd4ff', 0.5); } return; }
       if (r.think <= 0 || !r.tg || r.tg.dead || r.tg.got) { r.think = 0.45; const c = nearest(r.x, r.y, 200, coins); r.tg = c && Math.random() < 0.6 ? c : nearest(r.x, r.y, 900, foes) || c; }
       if (!r.tg) return;
@@ -610,12 +709,34 @@
       fx.update(dt); syncUi(dt);
       if (frozen || phase === 'idle') return;
       orbit += dt * (ultT > 0 ? 4 : 1.1); popBudget = 5;
+      if (phase === 'preview') {
+        weapons.forEach((w, i) => updateWeapon(w, i, dt));
+        cam.x = lerp(cam.x, 0, 1 - Math.exp(-dt * 5));
+        cam.y = lerp(cam.y, 0, 1 - Math.exp(-dt * 5));
+        return;
+      }
       if (phase === 'over') {
         overT -= dt;
-        if (overT <= 0) { if (auto) start(false); else if (!resultShown) showEnd(); }
+        if (overT <= 0) {
+          if (auto) start(false);
+          else if (online) {
+            if (!resultShown) {
+              resultShown = true;
+              const topPlayer = [{ pid: myPid, score: P.kills * 10 + P.earned }].concat(rivals.map((r) => ({ pid: r.pid, score: r.kills * 10 + r.gold }))).sort((a, b) => b.score - a.score)[0];
+              if (AR.MP) AR.MP.sendEvent('ko', { victim: myPid, killer: topPlayer ? topPlayer.pid : myPid, matchOver: true, reason: 'survivor_done' });
+            }
+          } else if (!resultShown) showEnd();
+        }
         return;
       }
       if (phase !== 'shop') updatePlayer(dt);
+      if (online && !mpSpecs && AR.MP && AR.MP.isConnected() && phase === 'play') {
+        AR.MP.sendState({
+          x: Math.round(P.x), y: Math.round(P.y), f: Number(P.face.toFixed(2)),
+          mv: Number(P.move.toFixed(2)), sw: Number(P.swing.toFixed(2)),
+          hp: Math.round(P.hp), mhp: P.maxHp, k: P.kills, g: P.earned
+        });
+      }
       weapons.forEach((w, i) => updateWeapon(w, i, dt));
       if (phase === 'play') {
         streakT -= dt; if (streakT <= 0) streak = 0;
@@ -638,7 +759,8 @@
         clearT -= dt;
         if (clearT <= 0) {
           chests.forEach(openChest); chests.length = 0; coins.forEach((c) => gain(c.v)); coins.length = 0;
-          if (wave >= MAX_WAVE) finish(true); else { refreshN = 0; rollShop(); openShop(); }
+          const maxW = online ? 3 : MAX_WAVE;
+          if (wave >= maxW) finish(true); else { refreshN = 0; rollShop(); openShop(); }
         }
       }
       const f = 1 - Math.exp(-dt * 7); cam.x = lerp(cam.x, P.x, f); cam.y = lerp(cam.y, P.y, f);
@@ -838,6 +960,7 @@
         }
         AR.drawNameplate(ctx, pl.x, pl.y, {
           tier: pr.tier, name: pr.name, num: pl.me ? pr.num : 0, isPlayer: pl.me,
+          isHuman: online && (pl.me || !!a.isHuman),
           hpPct: a.hp / a.maxHp, trailHpPct: a.trail / a.maxHp, time: time, lv: pl.me ? wave : 0
         });
       }
@@ -845,25 +968,74 @@
       fx.drawScreen(ctx, w, h); drawBossBar(ctx, w, h, z);
     }
 
+    function onNetState(msg) {
+      if (!online || !msg || msg.pid === myPid) return;
+      const r = remotes[msg.pid];
+      if (!r) return;
+      if (typeof msg.x === 'number') r.tx = msg.x;
+      if (typeof msg.y === 'number') r.ty = msg.y;
+      if (typeof msg.f === 'number') r.face = msg.f;
+      if (typeof msg.mv === 'number') r.move = msg.mv;
+      if (typeof msg.sw === 'number') r.swing = msg.sw;
+      if (typeof msg.hp === 'number') r.hp = msg.hp;
+      if (typeof msg.mhp === 'number') r.maxHp = Math.max(1, msg.mhp);
+      if (typeof msg.k === 'number') r.kills = msg.k;
+      if (typeof msg.g === 'number') r.gold = msg.g;
+    }
+
+    function onNetEvent(msg) {
+      if (!online || !msg) return;
+      if (msg.ev === 'steal' && msg.target === myPid && P && phase === 'play') {
+        const lost = Math.min(P.gold, Number(msg.amt) || 8);
+        if (lost > 0) {
+          P.gold -= lost; P.hurt = 0.35;
+          dropCoins(P.x, P.y, lost, 220);
+          fx.popText(P.x, P.y - 60, '被真人撞掉 ' + lost + ' 金！', '#fb7185', 1.25);
+          sfx('parry');
+        }
+      }
+    }
+
+    function onNetMatchEnd(msg) {
+      if (!online) return;
+      phase = 'over'; resultShown = true;
+      const iWon = msg && msg.winnerPid === myPid;
+      sfx(iWon ? 'win' : 'ko');
+      const winObj = (msg && msg.room && msg.room.players || []).find((p) => p.pid === msg.winnerPid);
+      const stat = (label, value) => ({ label: label, value: value });
+      AR.STATS.recordRun('survivor', { win: iWon, kills: P ? P.kills : 0, streak: bestStreak, combo: bestCombo, wave: wave, lv: wave });
+      host.showResult({
+        online: true, win: iWon, badge: iWon ? '👑 真人割草冠军' : '🔥 同场激战结束',
+        title: iWon ? '六兵无双 · 真人榜首！' : ((winObj ? winObj.name : '对手') + ' 夺得榜首！'),
+        note: msg && msg.reason === 'opponent_left' ? '对手已离开房间' : ('累计击杀 ' + (P ? P.kills : 0) + ' · 金币 ' + (P ? P.earned : 0)),
+        stats: [stat('真人击杀', P ? P.kills : 0), stat('累计金币', P ? P.earned : 0), stat('最高连斩', bestStreak), stat('升星次数', merges)]
+      });
+    }
+
     return {
-      title: '六兵无双斗 · 割草合成',
-      desc: '六把浮空神兵自动出击，抢金币进铁匠铺，同款同星二合一，一路升到★5 红神话！',
-      keysHint: 'WASD / 方向键移动 · 攻击键斩击 · 副技能震退 · Space 无敌冲刺吸金 · Q 剑雨天罚',
+      title: '六兵无双 · 真人联机割草',
+      desc: '2~4 位真人同场割草抢金 · 冲刺可撞飞抢对方金币 · 零打断自动升星',
+      keysHint: 'WASD / 方向键移动 · 攻击键斩击 · 副技能震退 · Space 冲刺抢金 · Q 剑雨天罚',
       touchLabels: { atk: '斩击', alt: '震退', dash: '冲刺', ult: '剑雨' },
       start: start,
+      onNetRoom: syncOnlineRoom,
+      onNetMatchStart: (msg) => { syncOnlineRoom(msg.room, myPid, true); },
+      onNetState: onNetState,
+      onNetEvent: onNetEvent,
+      onNetMatchEnd: onNetMatchEnd,
       resize: (w, h) => { size = { w: w, h: h }; },
       onProfile: (p) => { prof = p; },
       update: update,
       draw: draw,
       getState: () => ({
-        mode: 'survivor', phase: phase, auto: auto, over: phase === 'over', win: phase === 'over' && resultWin, time: time,
-        wave: wave, maxWave: MAX_WAVE, timeLeft: Math.max(0, timeLeft),
+        mode: 'survivor', online: online, phase: phase, auto: auto, over: phase === 'over', win: phase === 'over' && resultWin, time: time,
+        wave: wave, maxWave: online ? 3 : MAX_WAVE, timeLeft: Math.max(0, timeLeft),
         hp: P ? P.hp : 0, maxHp: P ? P.maxHp : 0, gold: P ? P.gold : 0, kills: P ? P.kills : 0, x: P ? P.x : 0, y: P ? P.y : 0,
         streak: streak, bestStreak: bestStreak, bestCombo: Math.max(bestCombo, fx.getCombo().maxCombo || 0), merges: merges,
         ult: ult, ultActive: ultT > 0, enemies: P ? foes.length : 0, coins: P ? coins.length : 0,
         boss: boss ? { hp: boss.hp, maxHp: boss.maxHp } : null, relics: Object.assign({}, relic),
         weapons: P ? weapons.map((w) => ({ id: w.spec.id, star: w.star, tier: tierOf(w.star) })) : [],
-        rivals: P ? rivals.map((r) => ({ name: r.prof.name, kills: r.kills, gold: r.gold, hp: r.hp, down: r.down > 0 })) : [],
+        rivals: P ? rivals.map((r) => ({ name: r.prof.name, kills: r.kills, gold: r.gold, hp: r.hp, down: r.down > 0, human: !!r.isHuman })) : [],
         shop: P ? shop.map((s) => ({ id: s.spec ? s.spec.id : s.relic.id, star: s.star || 0, cost: s.cost, locked: s.locked, sold: s.sold })) : []
       })
     };
