@@ -3,7 +3,7 @@
   "use strict";
   var A = window.AIL;
   var CHAIN_ID_HEX = "0x1a3a";
-  var RPC_LIST = ["https://rpc2.anubispace.org", "https://rpc3.anubispace.org", "https://rpc4.anubispace.org", "https://rpc.anubispace.org"];
+  var RPC_LIST = ["https://rpc.anubispace.org", "https://rpc4.anubispace.org", "https://rpc2.anubispace.org", "https://rpc3.anubispace.org", "https://rpc.ailgns.dev"];
   var OWNER_DEFAULT = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
   var DAI_ADDR = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
   // Pinned audited V4/V5 Vault addresses (prevents spoofed OWNER() contract redirect)
@@ -21,7 +21,7 @@
     SET_OTC_P: "0x96389471",
     ACT_PAUSED: "0x827a3dd4",
     OTC_PAUSED: "0xe03b8bea",
-    V4_OWNER: "0xb4a99a4e"
+    V4_OWNER: "0x117803e3"
   };
   var STATUS_META = {
     running: { label: "进行中", cls: "ok" },
@@ -42,7 +42,7 @@
     prices: null,
     owner: OWNER_DEFAULT,
     filter: "all",
-    expanded: { "RSQ-001": true },
+    expanded: { "RSQ-001": true, "RSQ-001-V4": true },
     form: { victim: "", client: "", ticket: "", splitClientBps: 7000 },
     inputs: {},
     diag: null,
@@ -289,9 +289,11 @@
   }
 
   function rpcCall(method, params) {
-    var idx = 0;
+    var idx = 0, lastRpcErr = "";
     function next() {
-      if (idx >= RPC_LIST.length) return Promise.reject(new Error("Anubis RPC 节点均不可用"));
+      if (idx >= RPC_LIST.length) {
+        return Promise.reject(new Error(lastRpcErr ? ("链上预检失败：" + lastRpcErr) : "Anubis RPC 节点均不可用"));
+      }
       var url = RPC_LIST[idx++];
       return fetch(url, {
         method: "POST",
@@ -299,6 +301,7 @@
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: method, params: params })
       }).then(function (r) { return r.json(); }).then(function (j) {
         if (j && !j.error && j.result !== undefined) return j.result;
+        if (j && j.error && j.error.message) lastRpcErr = String(j.error.message);
         return next();
       }).catch(next);
     }
@@ -395,7 +398,7 @@
   }
 
   // Re-fetch fresh case record right before signing so stale/rebound/completed vault can NEVER receive funds!
-  function verifyCaseFresh(cid, expectVault, expectVer) {
+  function verifyCaseFresh(cid, expectVault, expectVer, allowCompletedWithdraw) {
     var k = key();
     if (!k || k !== S.authKey) {
       clearSensitiveState("管理会话已失效，");
@@ -411,8 +414,8 @@
       })
       .then(function (j) {
         if (!j || !j.ok || !j.item) throw new Error("无法复核案件最新状态，已中止");
-        if (j.item.status === "completed") {
-          throw new Error("该案件已结案，禁止发起链上操作！");
+        if (j.item.status === "completed" && !allowCompletedWithdraw) {
+          throw new Error("该案件已结案，禁止发起链上操作（仅允许老板提回金库残留资产）！");
         }
         if (String(j.item.vault || "").toLowerCase() !== String(expectVault || "").toLowerCase()) {
           throw new Error("案件绑定的金库地址已变更，请刷新后核对！");
@@ -446,7 +449,8 @@
         throw new Error("目标金库不在前端已审计白名单内，已强制拦截！新金库部署后请先登记白名单");
       }
 
-      var freshP = opts.caseId ? verifyCaseFresh(opts.caseId, opts.vaultAddr, opts.caseVersion) : Promise.resolve(null);
+      var allowDoneW = Boolean(opts.allowCompletedWithdraw && data === SEL.WITHDRAW_ALL && opts.vaultAddr && String(to || "").toLowerCase() === String(opts.vaultAddr).toLowerCase());
+      var freshP = opts.caseId ? verifyCaseFresh(opts.caseId, opts.vaultAddr, opts.caseVersion, allowDoneW) : Promise.resolve(null);
       return freshP.then(function () {
         if (!opts.vaultAddr) return;
         return rpcCall("eth_call", [{ to: opts.vaultAddr, data: SEL.V4_OWNER }, "latest"]).then(function (hex) {
@@ -485,7 +489,7 @@
         return Promise.all([
           p.request({ method: "eth_chainId" }),
           p.request({ method: "eth_accounts" }),
-          opts.caseId ? verifyCaseFresh(opts.caseId, opts.vaultAddr, opts.caseVersion) : Promise.resolve(null)
+          opts.caseId ? verifyCaseFresh(opts.caseId, opts.vaultAddr, opts.caseVersion, allowDoneW) : Promise.resolve(null)
         ]).then(function (chk) {
           if (gen !== S.walletGen || aGen !== S.authGen || !S.authed) throw new Error("会话或钱包状态已变更，已取消发送");
           if (String(chk[0] || "").toLowerCase() !== CHAIN_ID_HEX) throw new Error("当前网络不是 Anubis 主网 (6714)");
@@ -1266,7 +1270,7 @@
         "</div>" +
         '<div class="rsq-danger-zone">' +
         '<div class="rsq-danger-txt"><b>紧急资产撤离区（高危操作）</b><span>将金库 ' + esc(shortAddr(c.vault)) + " 内全部 DAI 与待卖代币全额退回老板钱包 " + esc(shortAddr(c.owner || S.owner)) + "，仅用于止损或结案清算。</span></div>" +
-        '<button type="button" class="rsq-btn-danger" data-v4-act="withdraw_all" data-cid="' + esc(c.id) + '">紧急提回 V4 全部资产</button>' +
+        '<button type="button" class="rsq-btn-danger" data-v4-act="withdraw_all" data-cid="' + esc(c.id) + '">紧急提回金库全部资产</button>' +
         "</div></div>";
     } else {
       bodyHtml += '<div class="rsq-ctrl-row rsq-ctrl-toggles">' +
@@ -1713,9 +1717,9 @@
             if (!PINNED_V4_VAULTS[String(c.vault).toLowerCase()]) {
               throw new Error("目标金库不在前端已审计白名单内，已拒绝存入！新金库部署后请先登记 PINNED_V4_VAULTS");
             }
-            if (!window.confirm("转账核对：向 " + cid + " V4 金库转入 " + valStr + " DAI？\n完整金库地址（已通过白名单核验）：\n" + c.vault + "\n（系统将在签名前复核案件版本、金库绑定及链上 OWNER）")) return;
+            if (!window.confirm("转账核对：向 " + cid + " 金库转入 " + valStr + " DAI？\n完整金库地址（已通过白名单核验）：\n" + c.vault + "\n（系统将在签名前复核案件版本、金库绑定及链上 OWNER）")) return;
             sendOwnerTx({
-              label: "向 " + cid + " V4 金库存入 " + valStr + " DAI",
+              label: "向 " + cid + " 金库存入 " + valStr + " DAI",
               to: DAI_ADDR,
               data: SEL.TRANSFER + padAddr(c.vault) + padU256(wei),
               expectedOwner: c.owner,
@@ -1755,13 +1759,14 @@
           } else if (act === "withdraw_all") {
             if (!window.confirm("高危确认：确定紧急提回 " + cid + " 金库内的全部 DAI 与待卖代币至老板钱包 " + (c.owner || S.owner) + " 吗？\n目标金库：" + c.vault)) return;
             sendOwnerTx({
-              label: "紧急提回 " + cid + " V4 全部资产",
+              label: "紧急提回 " + cid + " 金库全部资产",
               to: c.vault,
               data: SEL.WITHDRAW_ALL,
               expectedOwner: c.owner,
               vaultAddr: c.vault,
               caseId: cid,
-              caseVersion: c.version || 1
+              caseVersion: c.version || 1,
+              allowCompletedWithdraw: true
             });
           }
         } catch (e) {
