@@ -1,4 +1,4 @@
-// 「点一下 → 一步步做完 → 说结果」的公用部分（2026-12-29）。用它的：取押金、整点助手、11:59 助手。后面还有「创世域名专属」那道门（2026-12-30）。
+// 「点一下 → 一步步做完 → 说结果」的公用部分（2026-12-29）。用它的：取押金、整点助手、11:59 助手、AiLGNS 的 0 点助手。后面还有「创世域名专属」那道门（2026-12-30）。
 // 规矩：① 一次只做一件，没出结果以前不接第二件（交易发出去一分钟还没结果的，放开）；② 从头到尾只认点按钮时的那个钱包、那一页，离开过、换了钱包就停下，不发交易；
 //      ③ 数字都是点了以后现读的，读到就用，页面上平时不挂；④ 每次问节点都有时限，只要还有一个好节点就能往下走。
 //      ⑤ 约着场的，中间离开过、又回来了的接着等；到点那一刻人在这一页、页面在前台、还是那个钱包，才弹一次钱包。不自动重试、不自动续约。
@@ -240,7 +240,7 @@
           var here = !document.hidden, ms;
           if (me.ask) return;   // 钱包已经弹了，不用再看着
           try { F.same(me); } catch (e) { if (!e.gone) { no(e); return; } here = false; }
-          if (now() > me.t + 1000) { no({ say: here ? T("这一场没赶上，没有弹钱包，没花钱。请再约一场。") : T("到点的时候页面没在前台（锁屏或切走了），没有弹钱包，没花钱。请再约一场。") }); return; }
+          if (now() > me.t + 1000) { no({ late: true, say: here ? T("这一场没赶上，没有弹钱包，没花钱。请再约一场。") : T("到点的时候页面没在前台（锁屏或切走了），没有弹钱包，没花钱。请再约一场。") }); return; }
           if (window.AIL_WALLET) window.AIL_WALLET.t = Date.now();   // 约着的时候，别让「自动换新版」把页面刷掉
           ms = t - now();
           if (jumped()) resync(); else if (ms <= 0 && here) { ok(); return; }
@@ -253,7 +253,8 @@
 
     // 约一场：t = 开场那一刻；p = 点按钮的时候按那一刻试跑好的 {tx, …}；plan(a, t) = 再试跑一次，过不了就抛原因。
     // 开场前 25 秒起，人在就从头再核一遍（切链、对时、试跑），核对成了才在开场前 1.5 秒弹钱包；只弹这一次
-    F.book = function (me, t, p, plan) {
+    // slow = 钱包弹出来以后迟迟没点的，开场几毫秒后提醒什么话；不写就按「几秒钟抢完」的说
+    F.book = function (me, t, p, plan, slow) {
       F.same(me);
       var lock = null, clock = setInterval(function () {
         if (F.run !== me || !me.on) {   // 这一场有结果了，或者一分钟没结果放开了：倒计时收掉，不再管屏幕亮不亮
@@ -271,7 +272,8 @@
       try { lock = navigator.wakeLock.request("screen"); lock.catch(function () {}); } catch (e) {}   // 能让屏幕别熄就别熄；手机不支持就算了
       me.t = t; me.plan = p; F.say(me, "");
       return Promise.race([until(me, Infinity), (now() < t - 25000 ? again() : Promise.resolve()).then(function () { return until(me, t - 1500); }).then(function () {   // 离开场不到 25 秒才约的，刚核对过，不用再核一遍
-        setTimeout(function () { if (me.on && !me.tx) F.say(me, T("已经过了好几秒，这一场多半来不及了。钱包要是还开着，点「拒绝」就行，不花钱。")); }, t + 7000 - now());
+        slow = slow || { ms: 7000, say: T("已经过了好几秒，这一场多半来不及了。钱包要是还开着，点「拒绝」就行，不花钱。") };
+        setTimeout(function () { if (me.on && !me.tx) F.say(me, slow.say); }, t + slow.ms - now());
         return F.send(me, me.plan.tx, T("钱包弹出来了，马上点「确认」！"));
       })]);   // 前面那个 until 一直看着：点了取消、换了钱包、错过了开场的，哪怕正卡在等客户同意切链，也马上停
     };

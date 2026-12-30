@@ -1,6 +1,6 @@
 // ⏳ 高亮倒计时（站长 2026-12-30：「我喜欢用高亮的倒计时，制造紧迫感…你以后设计先用这个设计，滴答滴答倒计时多好」）
 // 翻牌式：每秒翻一下；平时紫色，最后 5 分钟橙色，最后 1 分钟红色、每秒跳一下；到点写「开抢！」，几秒后接着数下一场。
-// 只给真的到点的事用。哪一页要用，就在那一块最前面放 AIL.countdown("hour" 或 "burn")，数字自己会走；加新的一种，只要在 NEXT 里写下一次是几点。
+// 只给真的到点的事用。哪一页要用，就在那一块最前面放 AIL.countdown("hour"、"burn" 或 "zero")，数字自己会走；加新的一种，只要在 NEXT 里写下一次是几点。
 (function () {
   "use strict";
   var A = window.AIL; if (!A) return;
@@ -8,7 +8,8 @@
   var HOUR = 3600000, DAY = 24 * HOUR, BJ = 8 * HOUR, off = 0, got = 0, timer = null, busy = false;
   var NEXT = {
     hour: function (n) { return (Math.floor(n / HOUR) + 1) * HOUR; },                                                        // 每个整点
-    burn: function (n) { var t = Math.floor((n + BJ) / DAY) * DAY - BJ + 11 * HOUR + 59 * 60000; return t > n ? t : t + DAY; }   // 每天北京时间 11:59
+    burn: function (n) { var t = Math.floor((n + BJ) / DAY) * DAY - BJ + 11 * HOUR + 59 * 60000; return t > n ? t : t + DAY; },  // 每天北京时间 11:59
+    zero: function (n) { return (Math.floor((n + BJ) / DAY) + 1) * DAY - BJ; }                                                // 每天北京时间 0 点
   };
   function two(n) { return (n < 10 ? "0" : "") + n; }
   // 按服务器的钟走，不信手机的钟：手机快慢几十秒的不少
