@@ -103,7 +103,7 @@
       }, { ms: 20000, say: T("开场 20 秒了，钱包要是还开着，快点确认。额度要是没了，这一笔会失败，只扣矿工费，AiLGNS 不会少。") }).catch(function (e) {
         throw e && e.late ? { say: T("0 点到了，但是没赶上弹钱包，没花钱。额度可能还有，马上再点一次。") } : e;
       })).then(function (r) {
-        if (r.status !== "0x1") throw { say: T("没抢到，AiLGNS 没少，只扣了矿工费。再点一次，可以看看今天的额度还有没有。"), kind: "bad" };
+        if (r.status !== "0x1") throw { say: T("没抢到，AiLGNS 没少，只扣了矿工费。技术人员会继续升级优化。再点一次，可以看看今天的额度还有没有。"), kind: "bad" };
         var g = got(r.logs, me.a);
         return g.pow > 0n ? put(T("成了：销毁 {n} AiLGNS，拿到 {a} 算力，已经排上队，轮到了才开始产出。"), { n: cut(g.amt, 18), a: cut(g.pow, 2) }) : T("成了：AiLGNS 已经销毁，算力以官方页面为准。");
       });

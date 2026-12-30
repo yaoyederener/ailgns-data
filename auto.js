@@ -47,7 +47,7 @@
       m = String(m || "");
       return /not on chain yet|nonce too low/.test(m) ? T("没约上：这个钱包里有一笔更早的交易没上链（刚取消的那一笔也算）。先在钱包的交易记录里点它的「取消」，再回来约。没花钱。") :
         /queue is full/.test(m) ? o.full : /has expired/.test(m) ? T("没约上：在钱包里确认得太晚，这一场赶不上了。没花钱，再点一次就是约下一场。") :
-        /Genesis/.test(m) ? T("没约上：这个钱包的主名字不是创世域名了。没花钱。") : /nothing was sent/.test(m) ? T("没约上，没花钱。请再点一次。") : "";
+        /within 24 hours/.test(m) ? T("没约上：这个创世域名 24 小时内刚在别的钱包上领过。没花钱。") : /Genesis/.test(m) ? T("没约上：这个钱包的主名字不是创世域名了。没花钱。") : /nothing was sent/.test(m) ? T("没约上，没花钱。请再点一次。") : "";
     }
 
     // 钱包现在连的是不是我们的节点。开头问一次，弹钱包以前再问一次：中间改回去了的，一确认就会直接发出去，白扣矿工费
@@ -70,6 +70,7 @@
         if (live(d.mine)) throw { say: "" };   // 已经约着了：上面那张卡会写清楚
         if (d.other) throw { say: o.other };
         if (!d.gate.no) throw { say: d.gate.name ? T("你的主名字「{n}」不是创世域名。把创世域名设成主名字，再点一次。").replace("{n}", d.gate.name) : T("这个钱包还没有设主名字。把创世域名设成主名字，再点一次。") };
+        if (d.gate.wait) throw { say: T("创世域名「{n}」刚在别的钱包上领过。一个创世域名 24 小时只给一个钱包自动领，这个钱包要等到 {t}（北京时间）。").replace("{n}", d.gate.name).replace("{t}", new Date(d.gate.wait + 28800000).toISOString().slice(5, 16).replace("T", " ")) };
         return Promise.resolve(o.today && o.today(me)).then(function () {
           if (!okx()) throw { say: o.okx };
           if (!d.on || d.n >= d.max) throw { say: !d.on && o.stop || o.full };
@@ -148,7 +149,7 @@
 
     // 这张卡：闹钟在响才出现；约着的、有结果的写在最上面
     U.card = function (r, on) {
-      var o = get(), d = Q && Q.a === acct() ? Q.d : { on: !!o.stop || seen() }, m = d.mine, me = r && r.job === "auto" ? r : null, st = m && m.st !== "drop" && (Date.now() - m.t2 < 86400000 || live(m)) ? m.st : "", body, btn;
+      var o = get(), d = Q && Q.a === acct() ? Q.d : { on: !!o.stop || seen() }, m = d.mine, me = r && r.job === "auto" ? r : null, st = m && (m.st !== "drop" || m.why === "moved") && (Date.now() - m.t2 < 86400000 || live(m)) ? m.st : "", body, btn;
       if (!(d.on || st || o.stop)) return "";
       var held = live(m), node = me && me.node, now = me && me.now;
       if (held) {
@@ -161,7 +162,7 @@
             '<p class="pwb-sd">' + o.path + '</p>' + guide(1) +
             '<p class="pwb-subnote">' + T("换了以后，平常转账、交易照样用。哪天不想用了，或者 Anubis 连不上了，把网址改回 {u} 就行，币不会少。").replace("{u}", OFFICIAL) + '</p>' :
           (d.on ? '' : '<div class="pw-say">' + (o.stop || '') + '</div>') + o.lead + how() +
-          '<p class="pwb-sd">' + T("要有创世域名，而且设成主名字；现在只支持手机上的欧易钱包。") + ' <a class="pw-txa" href="#/names/mine">' + T("去设主名字") + ' →</a></p>' +
+          '<p class="pwb-sd">' + T("要有创世域名，而且设成主名字；一个创世域名同时只能约一个钱包。现在只支持手机上的欧易钱包。") + ' <a class="pw-txa" href="#/names/mine">' + T("去设主名字") + ' →</a></p>' +
           '<p class="pwb-sd">' + o.cost + '</p>');
         btn = !d.on && !o.stop ? '' : '<button type="button" class="pwb-cta" id="' + id + (now ? '-now"' : '-go"') + (on || F.locked() ? ' disabled' : '') + '>' + (F.locked() ? T("有创世域名才能用") : now ? o.nowGo : node ? T("我换好了") : st ? T("再约一次") : o.go) + '</button>';
       }

@@ -233,6 +233,14 @@
     }, gap);
   }
 
+  // 这一笔拿到多少算力：看官方合约留下的那条「投入成功」记录（投了多少、拿到多少），读不出来就是 0，不乱写
+  function gained(r) {
+    try {
+      var l = ((r && r.logs) || []).filter(function (x) { return x.address.toLowerCase() === LEDGER.toLowerCase() && x.topics[0] === "0x41fd86243836b698405554ae311d223dec7e355200f05fd658fb3adffe567668"; })[0];
+      return l ? BigInt("0x" + l.data.slice(66, 130)) : 0n;
+    } catch (e) { return 0n; }
+  }
+
   function say(msg, kind, tx) {
     sayMsg = msg || ""; sayKind = kind || ""; sayTx = tx || "";
     var el = document.getElementById("pw-say");
@@ -257,6 +265,7 @@
       if (A.bondClaimUI) A.bondClaimUI.setAccount(account);
       if (A.burnHelperUI) A.burnHelperUI.setAccount(account);
       if (A.ailgnsBurnUI) A.ailgnsBurnUI.setAccount(account);
+      if (A.wins) A.wins(activeTab, account);
     }
   }
 
@@ -626,7 +635,7 @@
         var tx = {
           from: account,
           to: LEDGER,
-          data: SEL.participate + u(amt),
+          data: SEL.participate + u(amt) + "61696c67",   // 末尾的 "ailg"：官方合约不看它（12-30 按今晚 0 点试跑过，拿到的算力一样），只为了在链上数得出本站帮客户抢到了几笔
           gas: GAS_LIMIT_HEX,
           gasPrice: "0x" + (BigInt(gwei) * 1000000000n).toString(16)
         };
@@ -644,20 +653,20 @@
       });
     }).then(function (res) {
       say("🚀 " + T("已广播上链（") + res.gwei + " gwei" + T("），正在等待区块确认…"), "", res.hash);
-      return A.wallet.waitOn("anubis", res.hash).then(function () { return res.hash; });
-    }).then(function (hash) {
+      return A.wallet.waitOn("anubis", res.hash).then(function (r) { return { hash: res.hash, pow: gained(r) }; });
+    }).then(function (o) {
       busy = false;
       amtStr = "";
-      say("🎉 " + T("抢算力成功！") + " " + f(amt, 2) + " DAI " + T("已投入官方算力合约。"), "ok", hash);
+      say("🎉 " + (o.pow > 0n ? T("抢到了！投入 {n} DAI，拿到 {a} 算力。").replace("{n}", f(amt, 2)).replace("{a}", f(o.pow, 2)) : T("抢算力成功！") + " " + f(amt, 2) + " DAI " + T("已投入官方算力合约。")), "ok", o.hash);
       fetchCap(true);
       fetchUser();
     }).catch(function (e) {
       busy = false;
       var raw = String((e && e.message) || e || "");
       if (/daily DAI deposit cap|cap reached/i.test(raw)) {
-        say("⚠️ " + T("本场额度刚好被抢完，这笔没成交，你的 DAI 没有动。下一场北京时间 00:00 / 12:00 再来！"), "bad");
+        say("⚠️ " + T("这一场没抢到，你的 DAI 没有动。技术人员会继续升级优化，下一场北京时间 00:00 / 12:00 接着来！"), "bad");
       } else if (/交易被链上拒绝|reverted/i.test(raw)) {
-        say("⚠️ " + T("链上未成交（多半是抢跑瞬间本场额度刚好被抢空），你的 DAI 没有动；可点刷新看剩余额度或等下一场 00:00 / 12:00。"), "bad");
+        say("⚠️ " + T("这一场没抢到，你的 DAI 没有动，只扣了矿工费。技术人员会继续升级优化，下一场北京时间 00:00 / 12:00 接着来！"), "bad");
       } else {
         say(K().niceError(e), "bad");
       }
@@ -1083,6 +1092,7 @@
     }
     if (activeTab === "burn" && A.burnHelperUI) A.burnHelperUI.onActivate();
     if (activeTab === "ailgns" && A.ailgnsBurnUI) A.ailgnsBurnUI.onActivate();
+    if (A.wins) A.wins(activeTab, account);
   }
 
   function bindEvents() {
@@ -1647,6 +1657,7 @@
     A.app.innerHTML = '<div class="u2d pw" id="pw-root">' +
       '<section class="u2d-card pw-card" id="pw-refund" hidden></section>' +
       tabsHtml +
+      '<section class="pwn" id="pw-wins" hidden></section>' +   // 战绩条：wins.js
 
       '<div id="pw-pane-dai"' + (activeTab !== "dai" ? ' hidden' : '') + '>' +
       '<header class="pw-hero" id="pw-hero">' +
@@ -1772,6 +1783,7 @@
     if (A.bondClaimUI) A.bondClaimUI.init(pageId, account);
     if (A.burnHelperUI) A.burnHelperUI.init(pageId, account);
     if (A.ailgnsBurnUI) A.ailgnsBurnUI.init(pageId, account);
+    if (A.wins) A.wins(activeTab, account);
     paintRefund();
     fetchRefund();
     bondPollT = setInterval(function () {
@@ -1779,6 +1791,7 @@
       if (document.hidden) return;
       if (A.bondClaimUI) A.bondClaimUI.refreshSilent();
       if (A.burnHelperUI) A.burnHelperUI.refreshSilent();
+      if (A.wins) A.wins(activeTab, account);
       if (account && rfErr) fetchRefund();   // 押金没读到就接着读
     }, 15000);
     pingPrivateRpc();

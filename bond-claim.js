@@ -124,7 +124,7 @@
     var t;
     F.say(me, T("正在准备…"));
     return F.vip(me).then(function () { return U.free(me); }).then(function () { return F.ready(me); }).then(F.clock).then(function (ms) { F.same(me); t = nextHour(ms); return plan(me.a, t); }).then(function (p) { return F.book(me, t, p, function (a, at) { return U.free(me, 3000).then(function () { return plan(a, at); }); }); }).then(function (r) {
-      if (r.status !== "0x1") throw { say: T("这一场没领到，债券没少，只扣了矿工费。可以接着约下一场。"), kind: "bad" };
+      if (r.status !== "0x1") throw { say: T("这一场没领到，债券没少，只扣了矿工费。技术人员会继续升级优化，下一场接着来！"), kind: "bad" };
       var n = got(r.logs, me.a);
       return n > 0n ? T("领到了 {a} LGNS，已经在你的钱包里。").replace("{a}", lg(n)) : T("链上成功了，领到多少以钱包里的为准。");
     });
@@ -149,6 +149,7 @@
     ask: T("安全吗？一定能领到吗？"),
     safe: [T("你在钱包里确认的，是「替自己领债券」这一笔：收款人是你自己，改一个字就作废。我们只是先替你拿着，拿到的人谁也转不走你的币。"),
       T("节点看得到你的钱包地址和发出去的交易，这些链上本来就是公开的；看不到助记词和私钥，动不了你的币。"),
+      T("一个创世域名同时只能约一个钱包：域名转到别的钱包再约，原来那边的预约就作废，没花钱。自动领替一个钱包领到以后，24 小时内别的钱包不能用这个域名来约，自己接着约不受影响。"),
       T("官方每小时只放 5 万枚，先到先得，所以不保证哪一场能领到。快到整点时先在链上试一遍，能领到才发；没排上就接着等下一场，不花钱。发出去了还是可能被别人抢先：按最近一周的链上记录估算，大约 100 次里有 1 次，那一次会扣几分钱矿工费，债券不少，重新约一次就行。")],
     make: function (me, ms) {
       return plan(me.a, nextHour(ms), BIG).then(function (p) {
@@ -166,8 +167,8 @@
         '<p class="pwb-subnote">' + T("可以关掉页面、锁屏。这个钱包先别做别的交易：做了，预约会作废，或者提前发出去（可能扣几分钱矿工费），要重新约。") + '</p>';
     },
     result: function (m, st) {
-      var res = st === "done" ? T("✅ {t} 那一场领到 {a} LGNS，矿工费 {b} DAI。") : st === "fail" && m.why === "gap" ? T("你发了别的交易，排在它前面的预约只能先发出去，没领到。矿工费扣了 {b} DAI，债券没少。") : st === "fail" ? T("{t} 那一场没领到，被别人先领光了。矿工费扣了 {b} DAI，债券没少。") : st === "void" ? T("上次的预约作废了：约好以后这个钱包又发了别的交易。没花钱。") : st === "late" ? T("上次的预约到期了，24 小时里没排上。没花钱。") : "";
-      return res && res.replace("{t}", hm(m.hr || m.t2)).replace("{a}", lg(BigInt(m.got))).replace("{b}", up(BigInt(m.paid)));
+      var res = st === "done" ? T("✅ {t} 那一场领到 {a} LGNS，矿工费 {b} DAI。") : st === "fail" && m.why === "gap" ? T("你发了别的交易，排在它前面的预约只能先发出去，没领到。矿工费扣了 {b} DAI，债券没少。") : st === "fail" ? T("{t} 那一场没领到，债券没少，扣了 {b} DAI 矿工费。技术人员会继续升级优化，下一场接着来！") : st === "void" ? T("上次的预约作废了：约好以后这个钱包又发了别的交易。没花钱。") : st === "late" ? T("上次的预约到期了，24 小时里没排上。没花钱。") : st === "drop" ? T("上次的预约作废了：你的创世域名换到别的钱包里约了。没花钱，债券没动。") : "";
+      return res && res.replace("{t}", hm(m.hr || m.t2)).replace("{a}", '<b class="pw-big">' + lg(BigInt(m.got)) + '</b>').replace("{b}", up(BigInt(m.paid)));
     }
   }; });
 

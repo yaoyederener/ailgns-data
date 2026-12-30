@@ -28637,6 +28637,20 @@ html.night .rck-grp-qr-btn { background: #ffffff; border-color: rgba(181, 155, 2
   .rck-grp-steps { font-size: 13.5px; }
   .rck-btn-row > a, .rck-btn-row > button { flex: 1 1 100%; }
 }
+/* 战绩条（wins.js）：帮客户抢到几笔、一共多少 */
+.pwn { padding: 13px 16px 12px; border-radius: 20px; background: linear-gradient(120deg, #f6f1ff, #e9defe); box-shadow: 0 0 0 1px #d6c4fa; color: #4d3f7a; }
+.pwn[hidden] { display: none; }
+.pwn > b { display: block; font-size: 15px; color: #33246b; }
+.pwn-n { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin-top: 1px; }
+.pwn-n strong { font-size: 31px; font-weight: 800; line-height: 1.25; letter-spacing: -.4px; color: #5a2db2; font-variant-numeric: tabular-nums; }
+.pwn-n span { margin-right: 12px; font-size: 15px; font-weight: 700; }
+.pwn p { margin: 3px 0 0; font-size: 14px; line-height: 1.55; }
+.pwn .me { font-weight: 700; color: #08734a; }
+html.night .pwn { background: linear-gradient(120deg, #2a2145, #352a5c); box-shadow: 0 0 0 1px #50427f; color: #cfc4ec; }
+html.night .pwn > b { color: #efe9ff; }
+html.night .pwn-n strong { color: #cdb8ff; }
+html.night .pwn .me { color: #7be0b0; }
+.pw-say .pw-big { font-size: 20px; font-weight: 800; }
 /* ⏳ 高亮倒计时（countdown.js）：翻牌。平时紫，最后 5 分钟橙，最后 1 分钟红 */
 .tkc { --w: min(62px, 15.8vw); --u: #6a3cc6; --d: #5a2db2; padding: 14px 16px 13px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px #e7e4ef; }
 .tkc-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; font-size: 14.5px; color: #584a82; }

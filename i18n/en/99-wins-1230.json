@@ -1,0 +1,22 @@
+{
+ "已帮客户领到": "Claimed for our users",
+ "已帮客户抢到": "Won for our users",
+ "共 {n} 笔": "{n} successful",
+ "最近一场 {t}：{n} 笔，{v}": "Latest round {t}: {n} successful, {v}",
+ "你自己 {n} 笔，{v}": "You: {n} successful, {v}",
+ "抢到了！投入 {n} DAI，拿到 {a} 算力。": "You got it! {n} DAI in, {a} Power received.",
+ "这一场没抢到，你的 DAI 没有动。技术人员会继续升级优化，下一场北京时间 00:00 / 12:00 接着来！": "You missed this round. Your DAI was not touched. Our team keeps improving it. Try again next round at 00:00 / 12:00 Beijing time!",
+ "这一场没抢到，你的 DAI 没有动，只扣了矿工费。技术人员会继续升级优化，下一场北京时间 00:00 / 12:00 接着来！": "You missed this round. Your DAI was not touched and only gas was spent. Our team keeps improving it. Try again next round at 00:00 / 12:00 Beijing time!",
+ "没约上：这个创世域名 24 小时内刚在别的钱包上领过。没花钱。": "Not booked: this Genesis name was used to claim on another wallet within the last 24 hours. Nothing was spent.",
+ "创世域名「{n}」刚在别的钱包上领过。一个创世域名 24 小时只给一个钱包自动领，这个钱包要等到 {t}（北京时间）。": "The Genesis name “{n}” was just used to claim on another wallet. One Genesis name can auto-claim for only one wallet every 24 hours. This wallet can book from {t} (Beijing time).",
+ "要有创世域名，而且设成主名字；一个创世域名同时只能约一个钱包。现在只支持手机上的欧易钱包。": "You need a Genesis name set as your primary name. One Genesis name can book only one wallet at a time. For now it works only in the OKX Wallet app on your phone.",
+ "这一场没领到，债券没少，只扣了矿工费。技术人员会继续升级优化，下一场接着来！": "You missed this round. Your bond is unchanged and only gas was spent. Our team keeps improving it. Try again next round!",
+ "一个创世域名同时只能约一个钱包：域名转到别的钱包再约，原来那边的预约就作废，没花钱。自动领替一个钱包领到以后，24 小时内别的钱包不能用这个域名来约，自己接着约不受影响。": "One Genesis name can book only one wallet at a time: if the name moves to another wallet and that wallet books, the earlier booking is voided at no cost. After auto-claim succeeds for one wallet, other wallets cannot book with this name for 24 hours. Booking again from the same wallet is not affected.",
+ "{t} 那一场没领到，债券没少，扣了 {b} DAI 矿工费。技术人员会继续升级优化，下一场接着来！": "Nothing claimed at the {t} opening. Your bond is intact; the network fee was {b} DAI. Our team keeps improving it. Try again next round!",
+ "上次的预约作废了：你的创世域名换到别的钱包里约了。没花钱，债券没动。": "Your last booking was voided because your Genesis name moved to another wallet and was booked there. Nothing was spent and your bond did not move.",
+ "没抢到，LGNS 没少，只扣了矿工费。技术人员会继续升级优化。再点一次，可以看看今天的名额还有没有。": "You missed it. Your LGNS is unchanged and only gas was spent. Our team keeps improving it. Tap again to see whether any slots are left today.",
+ "一个创世域名同时只能约一个钱包：域名转到别的钱包再约，原来那边的预约就作废，没花钱，LGNS 没动。": "One Genesis name can book only one wallet at a time: if the name moves to another wallet and that wallet books, the earlier booking is voided at no cost and your LGNS does not move.",
+ "{t} 那一场没抢到，LGNS 没少，扣了 {b} DAI 矿工费。技术人员会继续升级优化，下一场接着来！": "No slot at the {t} opening. Your LGNS are intact; the network fee was {b} DAI. Our team keeps improving it. Try again next round!",
+ "上次的预约作废了：你的创世域名换到别的钱包里约了。没花钱，LGNS 没动。": "Your last booking was voided because your Genesis name moved to another wallet and was booked there. Nothing was spent and your LGNS did not move.",
+ "没抢到，AiLGNS 没少，只扣了矿工费。技术人员会继续升级优化。再点一次，可以看看今天的额度还有没有。": "You missed it. Your AiLGNS is unchanged and only gas was spent. Our team keeps improving it. Tap again to see whether any of today's quota is left."
+}

@@ -90,7 +90,7 @@
       if (p.need) return approve(me);
       return F.send(me, p.tx, T("刚才读到今天还有名额。请在钱包里点确认：销毁 500 LGNS，拿不回来。名额要是先被别人抢完，这一笔会失败，只扣矿工费。")).then(function (r) {
         me.now = false;
-        if (r.status !== "0x1") throw { say: T("没抢到，LGNS 没少，只扣了矿工费。再点一次，可以看看今天的名额还有没有。"), kind: "bad" };
+        if (r.status !== "0x1") throw { say: T("没抢到，LGNS 没少，只扣了矿工费。技术人员会继续升级优化。再点一次，可以看看今天的名额还有没有。"), kind: "bad" };
         var w = power(r.logs, me.a);
         return w > 0n ? T("成了：销毁 500 LGNS，拿到 {a} 算力。").replace("{a}", (w / 10n ** 18n).toLocaleString("en-US")) : T("成了：500 LGNS 已经销毁，算力以官方页面为准。");
       });
@@ -104,6 +104,7 @@
     full: T("现在约的人满了，晚点再来。"), stop: T("自动抢暂时停了，技术人员在处理，晚点再来。"),
     today: today, now: burn, nowGo: T("现在就销毁"),
     need: [T("钱包里有 500 LGNS，官方算进去的质押满 20,000 LGNS，而且 4 周内没有销毁过。点按钮的时候会按官方合约当场核对，不够会告诉你差什么。"),
+      T("一个创世域名同时只能约一个钱包：域名转到别的钱包再约，原来那边的预约就作废，没花钱，LGNS 没动。"),
       T("以前在「销毁拼车」存过押金的，连上当时那个钱包，页面最上面会出现「全额取回押金」。")],
     other: T("这个钱包正约着「销毁债券 · 自动领」。一个钱包同时只能约一样，先去「销毁债券」那一栏取消，再来。"),
     ok: T("约好了。现在可以关掉页面、锁屏，到点我们替你发。"),
@@ -140,9 +141,9 @@
     },
     result: function (m, st) {
       var why = { stake: T("官方算进去的质押不够 20,000 LGNS"), weeks: T("4 周内销毁过，官方还不让再来"), lgns: T("钱包里不够 500 LGNS，或者授权被改小了"), gas: T("钱包里的 DAI 不够付矿工费"), gap: T("钱包里还有一笔更早的交易没上链"), rule: T("官方合约那时候不让这个钱包销毁") }[m && m.why] || T("我们这边没发出去，技术人员会查原因");
-      var res = st === "done" ? T("✅ {t} 那一场抢到了：销毁 500 LGNS，拿到 {a} 算力，矿工费 {b} DAI。") : st === "fail" && m.why === "gap" ? T("你发了别的交易，排在它前面的预约只能提前发出去，没到约好的那一场，没抢到。矿工费扣了 {b} DAI，LGNS 没少。") : st === "fail" ? T("{t} 那一场没抢到，名额先被别人抢完了。矿工费扣了 {b} DAI，LGNS 没少。") :
-        st === "void" ? T("上次的预约作废了：约好以后这个钱包又发了别的交易。没花钱，LGNS 没动。") : st === "late" && m.why === "lost" ? T("{t} 那一场发出去了，但一直没上链。LGNS 动没动，以钱包记录为准。") : st === "late" ? T("{t} 那一场没发：{w}。没花钱，LGNS 没动。").replace("{w}", why) : "";
-      return res && res.replace("{t}", day(m.until)).replace("{a}", (BigInt(m.got) / 10n ** 18n).toLocaleString("en-US")).replace("{b}", up(BigInt(m.paid)));
+      var res = st === "done" ? T("✅ {t} 那一场抢到了：销毁 500 LGNS，拿到 {a} 算力，矿工费 {b} DAI。") : st === "fail" && m.why === "gap" ? T("你发了别的交易，排在它前面的预约只能提前发出去，没到约好的那一场，没抢到。矿工费扣了 {b} DAI，LGNS 没少。") : st === "fail" ? T("{t} 那一场没抢到，LGNS 没少，扣了 {b} DAI 矿工费。技术人员会继续升级优化，下一场接着来！") :
+        st === "void" ? T("上次的预约作废了：约好以后这个钱包又发了别的交易。没花钱，LGNS 没动。") : st === "late" && m.why === "lost" ? T("{t} 那一场发出去了，但一直没上链。LGNS 动没动，以钱包记录为准。") : st === "late" ? T("{t} 那一场没发：{w}。没花钱，LGNS 没动。").replace("{w}", why) : st === "drop" ? T("上次的预约作废了：你的创世域名换到别的钱包里约了。没花钱，LGNS 没动。") : "";
+      return res && res.replace("{t}", day(m.until)).replace("{a}", '<b class="pw-big">' + (BigInt(m.got) / 10n ** 18n).toLocaleString("en-US") + '</b>').replace("{b}", up(BigInt(m.paid)));
     }
   }; });
 
