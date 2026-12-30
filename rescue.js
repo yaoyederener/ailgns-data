@@ -6,8 +6,11 @@
   var RPC_LIST = ["https://rpc2.anubispace.org", "https://rpc3.anubispace.org", "https://rpc4.anubispace.org", "https://rpc.anubispace.org"];
   var OWNER_DEFAULT = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
   var DAI_ADDR = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
-  // Pinned audited V4 Vault runtime code SHA-256 / known vault address (prevents spoofed OWNER() contract redirect)
-  var PINNED_V4_VAULTS = { "0xd7012593add930e395e61cc40b21c0e3496b045c": true };
+  // Pinned audited V4/V5 Vault addresses (prevents spoofed OWNER() contract redirect)
+  var PINNED_V4_VAULTS = {
+    "0xd6e4e6f7ef0a8e95ac20158f8cb3988e9b0b340a": true,
+    "0xd7012593add930e395e61cc40b21c0e3496b045c": true
+  };
   var MAX_GAS_PRICE_WEI = BigInt("200000000000"); // 200 gwei hard safety cap
   var MIN_GAS_PRICE_WEI = BigInt("18000000000");  // 18 gwei floor (> Anubis 12 gwei)
   var SEL = {

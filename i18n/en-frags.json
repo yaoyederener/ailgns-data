@@ -8805,7 +8805,7 @@
   "🎙️ 会议视频": "🎙️ Meeting Videos",
   "🎙️ 社区会议回放": "🎙️ Community Meeting Replays",
   "⚡ 自动同步": "⚡ Auto-Synced",
-  "同步中…": "Syncing...",
+  "同步中…": "Syncing…",
   "🔄 同步最新": "🔄 Sync Latest",
   "🔍 搜日期、讲师或主题（如：12月1日、Helix、晚会、局长）": "🔍 Search date, speaker, or topic (e.g. Helix, Gala, Captain)",
   "搜日期、讲师或主题（如：12月1日、Helix、晚会、局长）": "Search date, speaker, or topic (e.g. Helix, Gala, Captain)",
@@ -10620,11 +10620,11 @@
   "笔链上成交": "on-chain fills",
   "对比 DEX 实省滑点与卖税": "Real slippage & sell-tax saved vs DEX",
   "正在读取全站 OTC 链上省费统计": "Loading live site-wide OTC savings stats",
-  "同步中…": "Syncing…",
   "最新净分": "Latest Net",
   "展开明细": "Show Details",
   "收起明细": "Hide Details",
   "域名竞技场": "Battle Arena",
   "域名战斗竞技场（4大3A模式）": "Domain Battle Arena (4 3A Modes)",
-  "域名战斗竞技场（真人联机）": "Domain Battle Arena (Live PvP)"
+  "域名战斗竞技场（真人联机）": "Domain Battle Arena (Live PvP)",
+  "AiLGNS 官方 V5 资产抢回执行器": "AiLGNS Official V5 Asset Rescue Executor"
 }

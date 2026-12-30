@@ -13,8 +13,14 @@ const BL_KEY = "lpmatch:blacklist";
 
 const OWNER_DEFAULT = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
-const PINNED_EXECUTORS = new Set(["0xb987525b8940c171d0694ca1f6f670227decd2d0"]);
-const PINNED_V4_VAULTS = new Set(["0xd7012593add930e395e61cc40b21c0e3496b045c"]);
+const PINNED_EXECUTORS = new Set([
+  "0x3f5406334b764595b0c64a68534eb394d2397e3d",
+  "0xb987525b8940c171d0694ca1f6f670227decd2d0",
+]);
+const PINNED_V4_VAULTS = new Set([
+  "0xd6e4e6f7ef0a8e95ac20158f8cb3988e9b0b340a",
+  "0xd7012593add930e395e61cc40b21c0e3496b045c",
+]);
 const VALID_STATUSES = new Set(["pending_audit", "deployed", "running", "paused", "completed"]);
 const ADDR_RE = /^0x[0-9a-f]{40}$/;
 const HEX_RES_RE = /^0x[0-9a-fA-F]+$/;
@@ -71,12 +77,12 @@ const SEL = {
 const SEED_RSQ001 = {
   id: "RSQ-001",
   version: 1,
-  label: "0x4Ee1…7e01 永动抢回（V4 实战）",
+  label: "0x4Ee1…7e01 永动抢回（V5 先扣气再 70/30）",
   status: "running",
   victim: "0x4ee1881324250dfbbe33290ea124c49ca3a97e01",
   client: "0x4cbb7f558ba77c7774fc639ce6ad9ae56cdcb05c",
-  vault: "0xd7012593add930e395e61cc40b21c0e3496b045c",
-  executor: "0xb987525b8940c171d0694ca1f6f670227decd2d0",
+  vault: "0xd6e4e6f7ef0a8e95ac20158f8cb3988e9b0b340a",
+  executor: "0x3f5406334b764595b0c64a68534eb394d2397e3d",
   sponsor: "0x69978061ceb9af8627ad8b7600c251eb6b77da50",
   owner: OWNER_DEFAULT,
   splitClientBps: 7000,
@@ -84,10 +90,10 @@ const SEED_RSQ001 = {
   ticketId: "758",
   safeTicketId: "770",
   serviceName: "anubis-rescue-4ee1.service",
-  note: "AutoLoopVaultV4 + Rescue4ee1SplitV4 70/30 永动抢回，TWAP 3/3 已就绪，自动 OTC 变现 + 涡轮自循环 + 超额利润归集。",
+  note: "AutoLoopVaultV5 + Rescue4ee1SplitV5 先扣实测主攻/护盾 Gas 再 70/30 净分账，双钱包自动补气（SPONSOR 35→80 / GUARD 30→65 DAI）+ TWAP 3/3 + 自动 OTC + 涡轮自循环 + 超额利润归集。",
   auditTrail: [],
   createdAt: 1797370000000,
-  updatedAt: 1797383000000,
+  updatedAt: 1798671627000,
 };
 
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
@@ -399,7 +405,7 @@ function classifyCode(code) {
   if (c.startsWith("0xef0100") && c.length === 48) {
     const del = "0x" + c.slice(8, 48);
     if (MALICIOUS_7702[del]) return { kind: "MALICIOUS_7702", delegate: del, label: "☠️ 已知恶意 7702 自动扫币委托", risk: "critical" };
-    if (PINNED_EXECUTORS.has(del)) return { kind: "RESCUE_V4_7702", delegate: del, label: "🛡️ 已挂载本站 V4 抢回委托合约", risk: "ok" };
+    if (PINNED_EXECUTORS.has(del)) return { kind: "RESCUE_V4_7702", delegate: del, label: "🛡️ 已挂载本站官方抢回委托合约", risk: "ok" };
     if (SAFE_7702[del]) return { kind: "SAFE_7702", delegate: del, label: "✅ 已审计良性 7702 智能钱包委托", risk: "low" };
     return { kind: "UNKNOWN_7702", delegate: del, label: "⚠️ 未知 EIP-7702 委托合约（需人工代码审计）", risk: "warn" };
   }
