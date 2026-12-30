@@ -234,6 +234,7 @@ function mountWorkbench(rid, initData) {
     balLoading: false, balUpdatedAt: 0, mode: "book", to: "", toLabel: "", freeInput: "",
     tok: "AiLGNS", amt: "", note: "", sugAmt: "", sugTok: "", sugFrom: "", ver: null, checkingTo: false,
     verifySeq: 0, balSeq: 0, group: "all", q: "", bookDrawerOpen: false, splitMode: "transit",
+    foldGrp: { settlement: false, custom: false, own: true, pool: true }, singleFolded: false,
     customSplitAil: "", lockedSplitWei: null, lockedSplitMode: "", allocBusy: false, allocMsg: "",
     sending: false, txStatus: "", txErr: "", lastTxHash: "", toast: ""
   };
@@ -597,6 +598,8 @@ function mountWorkbench(rid, initData) {
           }
           if (!res.ok || !res.data || !res.data.ok) return showErr((res.data && res.data.error) || "保存失败，请重试");
           st.book = res.data.book; st.menuAccId = "";
+          if (st.foldGrp && grp) st.foldGrp[grp] = false;
+          st.singleFolded = false;
           var savedAcc = res.data.account || null, reVer = false;
           if (isEdit && savedAcc && st.to === lc(editAcc.addr)) {
             st.toLabel = savedAcc.name;
@@ -911,7 +914,7 @@ function mountWorkbench(rid, initData) {
     var filt = allAccs.filter(function (acc) {
       return (st.group === "all" || acc.group === st.group) && (!qLow || lc(acc.name).indexOf(qLow) >= 0 || acc.addr.indexOf(qLow) >= 0 || lc(domCache[acc.addr] || "").indexOf(qLow) >= 0 || lc(acc.note).indexOf(qLow) >= 0);
     });
-    var bkRows = filt.length ? filt.map(function (acc) {
+    var renderAccRow = function (acc) {
       var isSel = st.to === acc.addr, isFrom = st.from === acc.addr, mOpen = st.menuAccId === acc.id, dm = domCache[acc.addr] || "", b = st.bals[acc.addr];
       var pT = acc.defaultTok && TOKS[acc.defaultTok] ? acc.defaultTok : "AiLGNS", sT = pT === "DAI" ? "AiLGNS" : "DAI";
       var bdg = isFrom ? '<em class="stl-st-pill from">付款方</em>' : (isSel ? '<em class="stl-st-pill sel">已选收款</em>' : "");
@@ -920,12 +923,43 @@ function mountWorkbench(rid, initData) {
         dv("acc-r2", sp("acc-id", (dm ? ('<i class="stl-dm-txt">' + esc(dm) + "</i> · ") : "") + '<code class="mono">' + sa(acc.addr) + "</code>") + sp("acc-bal", "<b>" + esc(balTxt(b ? b[pT] : null, pT)) + "</b> <i>" + esc(pT) + "</i> · <b>" + esc(balTxt(b ? b[sT] : null, sT)) + "</b> <i>" + esc(sT) + "</i>")) +
         (mOpen ? dv("acc-menu", bt("", 'data-acc-pin="' + esc(acc.id) + '"', acc.pinned ? "取消置顶" : "置顶常用") + bt("", 'data-acc-edit="' + esc(acc.id) + '"', "编辑账户") + bt("del", 'data-acc-del="' + esc(acc.id) + '"', "删除")) : ""),
         ' data-acc-pick="' + esc(acc.id) + '"');
-    }).join("") : dv("empty-book", "没有匹配的账户，可清空搜索或点「＋ 添加账户」新建。");
+    };
+    var GRP_ORDER = ["settlement", "own", "pool", "custom"];
+    var isGrpView = (st.group === "all" && !qLow && filt.length > 0);
+    var anyFolded = false, hiddenCnt = 0, bkRows = "", expandBarHtml = "";
+    if (!filt.length) {
+      bkRows = dv("empty-book", "没有匹配的账户，可清空搜索或点「＋ 添加账户」新建。");
+    } else if (isGrpView) {
+      var byGrp = { settlement: [], own: [], pool: [], custom: [] };
+      filt.forEach(function (a) { (byGrp[a.group] || byGrp.custom).push(a); });
+      bkRows = GRP_ORDER.map(function (g) {
+        var items = byGrp[g];
+        if (!items || !items.length) return "";
+        var folded = !!(st.foldGrp && st.foldGrp[g]);
+        if (folded) { anyFolded = true; hiddenCnt += items.length; }
+        var grpBps = items.reduce(function (s, x) { return s + (x.ratioBps || 0); }, 0);
+        var pctTag = grpBps > 0 ? sp("grp-pct", "分账 " + (grpBps / 100) + "%") : "";
+        return '<div class="stl-grp-sec' + (folded ? " folded" : "") + '">' +
+          bt("stl-grp-hd", 'data-fold-g="' + g + '" aria-expanded="' + (!folded ? "true" : "false") + '"',
+            sp("grp-hl", '<i class="stl-grp-chev" aria-hidden="true">' + (folded ? "▸" : "▾") + "</i><b>" + GROUP_META[g] + "</b><em>" + items.length + "</em>" + pctTag) +
+            sp("grp-hr", folded ? "展开" : "收起")) +
+          (folded ? "" : dv("grp-body", items.map(renderAccRow).join(""))) + "</div>";
+      }).join("");
+      if (anyFolded) expandBarHtml = bt("stl-expand-bar", 'id="stl-expand-all-bar"', "展开全部名单（另有 " + hiddenCnt + " 个已折叠 · 共 " + filt.length + " 个）▾");
+    } else if (!qLow && st.singleFolded) {
+      anyFolded = true; hiddenCnt = filt.length;
+      bkRows = bt("stl-expand-bar single", 'id="stl-expand-all-bar"', "已折叠「" + (GROUP_META[st.group] || "当前分组") + "」全部 " + filt.length + " 个名单 · 点此展开 ▾");
+    } else {
+      bkRows = filt.map(renderAccRow).join("");
+    }
+    var foldAllBtn = (!qLow && filt.length > 0)
+      ? bt("ghost stl-xs-btn stl-fold-btn", 'id="stl-fold-all" aria-expanded="' + (!anyFolded ? "true" : "false") + '"', anyFolded ? ("展开全部 (" + filt.length + ") ▾") : (isGrpView ? "全部折叠 ▴" : "收起名单 ▴"))
+      : "";
 
     var bkHtml = (st.bookDrawerOpen ? dv("drawer-mask", "", ' id="stl-drawer-mask"') : "") +
-      '<section class="stl-card stl-book-card' + (st.bookDrawerOpen ? " drawer-open" : "") + '" id="stl-book-card">' + dv("sec-hd compact", "<h3>自定义账户簿 <small>(" + allAccs.length + ")</small></h3>" + dv("book-hd-acts", bt("ghost stl-xs-btn", 'id="stl-restore-def"', "恢复默认") + bt("ghost stl-drawer-close", 'id="stl-close-book-mob"', "关闭"))) +
+      '<section class="stl-card stl-book-card' + (st.bookDrawerOpen ? " drawer-open" : "") + '" id="stl-book-card">' + dv("sec-hd compact", "<h3>自定义账户簿 <small>(" + allAccs.length + ")</small></h3>" + dv("book-hd-acts", foldAllBtn + bt("ghost stl-xs-btn", 'id="stl-restore-def"', "恢复默认") + bt("ghost stl-drawer-close", 'id="stl-close-book-mob"', "关闭"))) +
       dv("grp-tabs", ["all", "settlement", "own", "pool", "custom"].map(function (g) { return bt(st.group === g ? "on" : "", 'data-g="' + g + '"', GROUP_META[g] + " <em>" + (gCnt[g] || 0) + "</em>"); }).join(""), ' id="stl-grp-tabs"') +
-      dv("search-row", '<input id="stl-book-q" type="text" value="' + esc(st.q) + '" placeholder="搜名称 / .ailgns / 地址尾号…" autocomplete="off" spellcheck="false">') + dv("book-wrap", dv("acc-list", bkRows, ' id="stl-acc-list"')) + "</section>";
+      dv("search-row", '<input id="stl-book-q" type="text" value="' + esc(st.q) + '" placeholder="搜名称 / .ailgns / 地址尾号…" autocomplete="off" spellcheck="false">') + dv("book-wrap", dv("acc-list" + (isGrpView ? " grouped" : ""), bkRows, ' id="stl-acc-list"') + expandBarHtml) + "</section>";
 
     var srcNetDai = (srcDai != null && cnhFresh) ? Math.max(0, (biToNum(srcDai, 18) || 0) - Number(cg.pendingDai || 0)) : null;
     var srcNetUsd = (srcNetDai != null && srcAil != null && ailPx > 0) ? (srcNetDai + Math.max(0, (biToNum(srcAil, 18) || 0) - Number(cg.pendingAil || 0)) * ailPx) : null;
@@ -996,9 +1030,27 @@ function mountWorkbench(rid, initData) {
       var t = TOKS[st.tok];
       st.amt = fmtU(pct >= 100 ? info.availWei : ((info.availWei * B(pct)) / B(100)), t.dec, t.showDec); st.txErr = ""; paint();
     });
-    delg("stl-grp-tabs", "button[data-g]", function (b) { st.group = ga(b, "data-g"); paint(); });
+    delg("stl-grp-tabs", "button[data-g]", function (b) { st.group = ga(b, "data-g"); st.singleFolded = false; paint(); });
+    on("stl-fold-all", function () {
+      if (st.group === "all" && !lc(st.q)) {
+        var accs = (st.book && st.book.accounts) || [], nonEmpty = {};
+        accs.forEach(function (a) { nonEmpty[a.group || "custom"] = 1; });
+        var grps = ["settlement", "own", "pool", "custom"].filter(function (g) { return nonEmpty[g]; });
+        var hasFolded = grps.some(function (g) { return !!(st.foldGrp && st.foldGrp[g]); });
+        ["settlement", "own", "pool", "custom"].forEach(function (g) { st.foldGrp[g] = !hasFolded; });
+      } else {
+        st.singleFolded = !st.singleFolded;
+      }
+      paint();
+    });
+    on("stl-expand-all-bar", function () {
+      ["settlement", "own", "pool", "custom"].forEach(function (g) { st.foldGrp[g] = false; });
+      st.singleFolded = false;
+      paint();
+    });
     on("stl-acc-list", function (e) {
       var x;
+      if ((x = hit(e, "[data-fold-g]"))) { e.stopPropagation(); var fg = ga(x, "data-fold-g"); if (fg) { st.foldGrp[fg] = !st.foldGrp[fg]; paint(); } return; }
       if ((x = hit(e, "[data-acc-menu]"))) { e.stopPropagation(); var mid = ga(x, "data-acc-menu"); st.menuAccId = st.menuAccId === mid ? "" : mid; paint(); return; }
       if ((x = hit(e, "[data-acc-pin]"))) { e.stopPropagation(); togglePin(byId(ga(x, "data-acc-pin"))); return; }
       if ((x = hit(e, "[data-acc-edit]"))) { e.stopPropagation(); accMod(byId(ga(x, "data-acc-edit"))); return; }
