@@ -1,10 +1,12 @@
-// AiLGNS 域名战斗实验室 · 主控壳（无缝切换 4 套战斗原型 + 观战秒切参战 + 身份试戴）
+// AiLGNS 域名战斗实验室 · 旗舰主控壳（4 套 3A 模式无缝切换 + 观战秒切参战 + 段位成长 + 双端自适应）
 (function () {
   "use strict";
+
   var AR = window.ARENA;
   var cv = document.getElementById("arena-canvas");
   var ctx = cv.getContext("2d");
   var hudTop = document.getElementById("hud-top");
+  var weaponBar = document.getElementById("weapon-bar");
   var attractBar = document.getElementById("attract-bar");
   var attractTitle = document.getElementById("attract-title");
   var attractDesc = document.getElementById("attract-desc");
@@ -19,12 +21,15 @@
   var resBadge = document.getElementById("res-badge");
   var resTitle = document.getElementById("res-title");
   var resWho = document.getElementById("res-who");
+  var resRank = document.getElementById("res-rank");
   var resStats = document.getElementById("res-stats");
   var resAgain = document.getElementById("res-again");
   var resNext = document.getElementById("res-next");
   var keysHint = document.getElementById("keys-hint");
   var touchLayer = document.getElementById("touch-layer");
   var sfxBtn = document.getElementById("sfx-btn");
+  var spectateBtn = document.getElementById("spectate-btn");
+  var rankPill = document.getElementById("rank-pill");
   var nameInp = document.getElementById("name-inp");
   var btnAtk = document.getElementById("btn-atk");
   var btnAlt = document.getElementById("btn-alt");
@@ -45,11 +50,23 @@
   var curGame = null;
   var playing = false;
   var paused = false;
-  var profile = { name: "发财.ailgns", tier: "vip", num: 1, color: "#f59e0b", cape: "#b91c1c" };
+  var profile = { name: "发财.ailgns", tier: "vip", num: 1, color: "#f59e0b", cape: "#581c87" };
+
+  function refreshRankUI() {
+    if (!AR.STATS) return;
+    var rk = AR.STATS.getRank();
+    if (rankPill) {
+      rankPill.textContent = rk.icon + " " + rk.title + " · " + rk.score;
+      rankPill.style.borderColor = rk.color;
+    }
+    return rk;
+  }
 
   function syncTouchVis() {
     var small = window.innerWidth <= 900 || ("ontouchstart" in window && navigator.maxTouchPoints > 0);
     touchLayer.classList.toggle("show", playing && small && !paused);
+    if (spectateBtn) spectateBtn.hidden = !playing;
+    if (keysHint) keysHint.hidden = !playing;
   }
 
   var W = 960, H = 600, DPR = 1;
@@ -72,14 +89,45 @@
     btnUlt.querySelector("span").textContent = (labels && labels.ult) || "奥义";
   }
 
+  function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
   var host = {
     getProfile: function () { return Object.assign({}, profile); },
     getSize: function () { return { w: W, h: H }; },
     input: input,
-    setHud: function (html) { hudTop.innerHTML = html; },
+    setHud: function (html) { hudTop.innerHTML = html || ""; },
     setUltReady: function (ready) { btnUlt.classList.toggle("ready", !!ready); },
+    setCooldowns: function (obj) {
+      if (!obj) return;
+      if (obj.alt !== undefined) btnAlt.style.setProperty("--cd", clamp01(obj.alt).toFixed(3));
+      if (obj.dash !== undefined) btnDash.style.setProperty("--cd", clamp01(obj.dash).toFixed(3));
+      if (obj.ult !== undefined) btnUlt.style.setProperty("--cd", clamp01(obj.ult).toFixed(3));
+    },
+    setWeaponBar: function (options, activeId, onSelect) {
+      if (!options || !options.length) {
+        weaponBar.hidden = true;
+        weaponBar.innerHTML = "";
+        return;
+      }
+      weaponBar.innerHTML = "";
+      options.forEach(function (op) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "wb-btn" + (op.id === activeId ? " on" : "");
+        b.textContent = (op.icon ? op.icon + " " : "") + op.label;
+        b.addEventListener("click", function () {
+          Array.prototype.forEach.call(weaponBar.querySelectorAll(".wb-btn"), function (x) {
+            x.classList.toggle("on", x === b);
+          });
+          if (onSelect) onSelect(op.id);
+        });
+        weaponBar.appendChild(b);
+      });
+      weaponBar.hidden = false;
+    },
     showPick: function (cfg) {
-      paused = true; syncTouchVis();
+      paused = true;
+      syncTouchVis();
       pickTitle.textContent = cfg.title || "⚡ 选择强化";
       pickSub.textContent = cfg.sub || "";
       pickGrid.innerHTML = "";
@@ -92,8 +140,20 @@
           '<div class="po-top"><span class="po-ic">' + (it.icon || "⚔️") + '</span><span class="po-tag">' + (it.tag || "神技") + '</span></div>' +
           '<div class="po-nm">' + it.name + '</div>' +
           '<div class="po-ds">' + it.desc + '</div>' +
-          (it.costText ? '<div class="po-cost">' + it.costText + '</div>' : "");
+          '<div class="po-foot"><span class="po-cost">' + (it.costText || "") + '</span></div>';
+        if (it.onLock) {
+          var lb = document.createElement("button");
+          lb.type = "button";
+          lb.className = "po-lock" + (it.locked ? " locked" : "");
+          lb.textContent = it.lockLabel || (it.locked ? "🔒 已锁" : "🔓 锁格");
+          lb.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            it.onLock(it, idx);
+          });
+          b.querySelector(".po-foot").appendChild(lb);
+        }
         b.addEventListener("click", function () {
+          if (b.disabled) return;
           if (cfg.onPick) cfg.onPick(it, idx);
         });
         pickGrid.appendChild(b);
@@ -118,12 +178,21 @@
     },
     showResult: function (res) {
       pickOverlay.hidden = true;
-      paused = true; playing = false; syncTouchVis();
+      paused = true;
+      playing = false;
+      syncTouchVis();
       resBadge.textContent = res.badge || (res.win ? "🏆 胜利" : "💀 败北");
-      resTitle.textContent = res.title || (res.win ? "制霸全场！" : "再来一局报仇！");
+      resTitle.textContent = res.title || (res.win ? "制霸竞技场！" : "再来一局报仇！");
       resWho.textContent = AR.formatBadge(profile) + (res.note ? " · " + res.note : "");
+      var rk = refreshRankUI();
+      if (resRank && rk) {
+        var prog = rk.nextScore > rk.score ? (" · 距下一段位差 " + (rk.nextScore - rk.score) + " 分") : " · 最高荣耀段位";
+        resRank.textContent = rk.icon + " " + rk.title + "（" + rk.score + " 分" + prog + "）";
+      }
       resStats.innerHTML = (res.stats || []).map(function (s) {
-        return '<div class="res-stat"><span>' + s[0] + '</span><b>' + s[1] + '</b></div>';
+        var k = Array.isArray(s) ? s[0] : (s.label || s.k || "");
+        var v = Array.isArray(s) ? s[1] : (s.value !== undefined ? s.value : (s.v !== undefined ? s.v : ""));
+        return '<div class="res-stat"><span>' + k + '</span><b>' + v + '</b></div>';
       }).join("");
       resultOverlay.hidden = false;
     },
@@ -139,8 +208,8 @@
     var raw = (nameInp.value || "").trim() || "发财.ailgns";
     if (raw.indexOf(".") < 0) raw += ".ailgns";
     profile.name = raw;
-    if (profile.tier === "vip") { profile.num = 1; profile.color = "#f59e0b"; profile.cape = "#b91c1c"; }
-    else if (profile.tier === "genesis") { profile.num = 520; profile.color = "#fbbf24"; profile.cape = "#1d4ed8"; }
+    if (profile.tier === "vip") { profile.num = 1; profile.color = "#f59e0b"; profile.cape = "#581c87"; }
+    else if (profile.tier === "genesis") { profile.num = 520; profile.color = "#fbbf24"; profile.cape = "#7f1d1d"; }
     else { profile.num = 0; profile.color = "#38bdf8"; profile.cape = "#1e3a8a"; }
     if (curGame && curGame.onProfile) curGame.onProfile(host.getProfile());
   }
@@ -149,15 +218,18 @@
     var factory = AR.GAMES[id];
     if (!factory) return;
     curId = id;
-    document.querySelectorAll(".lab-tab").forEach(function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll(".lab-tab"), function (b) {
       b.classList.toggle("on", b.getAttribute("data-game") === id);
     });
     host.hideOverlays();
+    host.setWeaponBar(null);
+    host.setCooldowns({ alt: 0, dash: 0, ult: 0 });
+    host.setUltReady(false);
     playing = !!autoStart;
     curGame = factory(host);
-    attractTitle.textContent = curGame.title;
-    attractDesc.textContent = curGame.desc;
-    keysHint.textContent = curGame.keysHint || "WASD 移动 · J 攻击 · K 重击 · Space 闪避 · Q 奥义";
+    attractTitle.textContent = curGame.title || "";
+    attractDesc.textContent = curGame.desc || "";
+    keysHint.textContent = curGame.keysHint || "WASD 移动 · 左键/J 攻击 · 右键/K 重击 · Space 冲刺 · Q 奥义";
     setButtonLabels(curGame.touchLabels);
     if (curGame.modeToggleLabel) {
       modeCta.hidden = false;
@@ -172,6 +244,14 @@
     try { history.replaceState(null, "", "#" + id); } catch (e) {}
   }
 
+  function returnAttract() {
+    playing = false;
+    host.hideOverlays();
+    attractBar.hidden = false;
+    if (curGame) curGame.start(false);
+    syncTouchVis();
+  }
+
   document.getElementById("lab-tabs").addEventListener("click", function (e) {
     var b = e.target.closest(".lab-tab");
     if (!b) return;
@@ -182,7 +262,9 @@
     var b = e.target.closest(".tier-btn");
     if (!b) return;
     profile.tier = b.getAttribute("data-tier");
-    document.querySelectorAll(".tier-btn").forEach(function (x) { x.classList.toggle("on", x === b); });
+    Array.prototype.forEach.call(document.querySelectorAll(".tier-btn"), function (x) {
+      x.classList.toggle("on", x === b);
+    });
     updateProfileStyle();
   });
   nameInp.addEventListener("input", updateProfileStyle);
@@ -191,6 +273,8 @@
     var m = AR.SFX.toggle();
     sfxBtn.textContent = m ? "🔇" : "🔊";
   });
+
+  spectateBtn.addEventListener("click", returnAttract);
 
   playCta.addEventListener("click", function () {
     playing = true;
@@ -214,6 +298,7 @@
     attractBar.hidden = true;
     if (curGame) curGame.start(true);
     syncTouchVis();
+    AR.SFX.levelup();
   });
 
   resNext.addEventListener("click", function () {
@@ -221,7 +306,6 @@
     loadGame(ORDER[idx], false);
   });
 
-  // 固定时间步长主循环（60Hz 逻辑，丝滑稳定不因刷新率漂移）
   var last = performance.now(), acc = 0, STEP = 1 / 60;
   function loop(now) {
     var dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
@@ -244,22 +328,19 @@
     requestAnimationFrame(loop);
   }
 
-  // 暴露只读检测钩子供真实浏览器深度实玩压测脚本读取实时局势
   window.__ARENA_LAB__ = {
     loadGame: loadGame,
     startPlay: function () { playCta.click(); },
-    input: input,
-    getState: function () {
-      return {
-        id: curId, playing: playing, paused: paused,
-        pickOpen: !pickOverlay.hidden,
-        resultOpen: !resultOverlay.hidden,
-        snapshot: curGame && curGame.debug ? curGame.debug() : null
-      };
-    }
+    returnAttract: returnAttract,
+    getGameId: function () { return curId; },
+    isPlaying: function () { return playing; },
+    isPaused: function () { return paused; },
+    getProfile: function () { return host.getProfile(); },
+    getState: function () { return curGame && curGame.getState ? curGame.getState() : null; }
   };
 
-  var hash = (location.hash || "").replace(/^#/, "");
-  loadGame(ORDER.indexOf(hash) >= 0 ? hash : "sword", false);
+  refreshRankUI();
+  var initHash = (location.hash || "").replace(/^#/, "");
+  loadGame(ORDER.indexOf(initHash) >= 0 ? initHash : "sword", false);
   requestAnimationFrame(loop);
 })();
