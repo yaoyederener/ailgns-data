@@ -1442,7 +1442,7 @@
           "</div>" +
           '<p class="gcn-own nmx-own">☝️ 农场、预言家、荣耀榜<b>只认你自己注册的名字</b>。从域名市场买来的、别人转来的普通域名不算（创世域名除外）。</p>' +
           '<div class="nmx-perks-ft"><button type="button" class="gcn-go nmx-btn-gold" id="gc-go">✍️ 现在注册一个 →</button><span class="muted">注册后点进名字，选「设为我的主名字」，上面这些就都能用了。</span></div>' +
-          '<p class="gcn-own nmx-own">🌟 <b>创世域名专属</b>：抢销毁债券（自动领、整点助手）、LGNS 销毁自动抢、AiLGNS 销毁 0 点助手，把创世域名设成主名字才能用。<a href="#/power?tab=bond">去看看 ›</a></p>' +
+          '<p class="gcn-own nmx-own">🌟 <b>创世域名专属</b>：抢销毁债券（自动领）、LGNS 销毁自动抢、AiLGNS 销毁 0 点助手，把创世域名设成主名字才能用。<a href="#/power?tab=bond">去看看 ›</a></p>' +
           '<a class="gcn-bonus nmx-bonus" href="#/lucky"><span>🎲 幸运随机空投统一奖池（创世 ×3 签）</span><b class="nmx-mono">' + pv.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' DAI</b><em>免费一键入池 →</em></a></section>';
         if (lb) {
           var rs = d.newest && d.newest.length ? d.newest : d.recent, isNew = rs === d.newest;

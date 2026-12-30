@@ -28239,7 +28239,7 @@ html.night .zd-login { background: #201D30; color: #F6F4FF; border-color: #38344
   .ck-copy-btn { min-height: 44px; min-width: 72px; }
   .ck-ret-bar { border-radius: 0; margin: 0 0 8px; padding: 8px 10px; }
 }
-/* 销毁债券 · 整点助手（bond-claim.js） */
+/* 销毁债券、销毁抢算力的卡片（bond-claim.js / burn-helper.js / burn-ailgns.js / auto.js） */
 .bh { display: grid; gap: 12px; }
 .bh:empty { display: none; }
 .bh .pw-sec-h, .bh .pwb-sd, .bh .pwb-subnote { margin: 0; }

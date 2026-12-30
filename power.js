@@ -681,6 +681,7 @@
     var ms = nowSync(), w = winOf(ms), open = isWindowOpen();
     paintClockDom(ms, w, open);
     if (A.bondClaimUI) A.bondClaimUI.tick();
+    if (autoFire && window.AIL_WALLET) window.AIL_WALLET.t = Date.now();   // 勾了「归零自动弹钱包」在等的，别让「自动换新版」把页面刷掉（刷掉就不会弹了）
     // 刚跨过 00:00:00 / 12:00:00（+500ms 确保最新区块时间戳已过整点，不会提前 1 块回滚）
     if (ms - w.startMs >= 500 && ms - w.startMs <= 3500 && firedSlot !== w.slot) {
       firedSlot = w.slot;

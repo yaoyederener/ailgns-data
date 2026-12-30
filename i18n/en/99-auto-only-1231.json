@@ -1,0 +1,9 @@
+{
+ "自动领现在只支持手机上的欧易钱包，请在欧易里打开本站再点。": "Auto-claim currently works only in the OKX Wallet app on your phone. Open this site inside OKX and tap again.",
+ "现在排队的满了，晚点再来。": "The queue is full right now. Please come back later.",
+ "自动领暂时停了，技术人员在处理，晚点再来。": "Auto-claim is paused for now. Our technicians are working on it, please come back later.",
+ "固定价池里有能领的 LGNS，钱包里留一点 DAI 付矿工费。点按钮的时候会当场在链上试一遍，不够会告诉你差什么。": "Have LGNS to claim in the fixed-price pool, and keep a little DAI in the wallet for the network fee. When you tap the button we test it against the chain and tell you what is missing.",
+ "只领固定价池的，涡轮池不做：94 场里有 92 场，第 0 秒就被机器人出高价领光，普通出价抢不到，你也先别花这个矿工费。": "Only the fixed-price pool is covered, not the turbo pool: in 92 of 94 rounds, bots paying high gas emptied it in second 0. A normal fee cannot get in, so we suggest you do not spend gas on it for now.",
+ "你的每一笔都超过 4 万枚，一场里很难装下，自动领帮不上，只能在官方页面自己领。": "Each of your bonds is over 40,000, which rarely fits in one opening, so auto-claim cannot help. You can only claim it yourself on the official page.",
+ "：抢销毁债券（自动领）、LGNS 销毁自动抢、AiLGNS 销毁 0 点助手，把创世域名设成主名字才能用。": ": bond auto-claim, LGNS burn auto-grab and the midnight AiLGNS burn helper need a Genesis name set as your primary name."
+}
