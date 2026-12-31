@@ -4110,6 +4110,9 @@ body.otc-page #hn-tick-wrap,body.otc-page #hn-tick{display:none}
 .foot-more > p { margin: 10px 0 12px; }
 .foot-more .foot-links { margin-bottom: 12px; }
 @media (max-width: 600px) { .foot-brand { grid-template-columns: 1fr; justify-items: start; } }
+/* 站长 2027-01-01：页脚整块隐藏（logo、加群顶部有，免责声明上面有）。只留一段空白，免得左下角「客服」压住最后一行字；想放回来，删掉这三行 */
+footer.foot { margin: 0 !important; padding-top: 0; border: 0 !important; background: none !important; }
+footer.foot > * { display: none; }
 /* 🔁 aiswap 页（2026-11-09）：浅紫配色，先按 390 宽手机做 */
 .as-seg { display: flex; gap: 6px; margin: 0 0 12px; } .as-seg button { flex: 1; padding: 10px 6px; border-radius: 14px; border: 1px solid #e3d8ff; background: #fff; color: #6b5aa6; font-size: 14px; font-weight: 600; box-shadow: none; } .as-seg button.on { background: #efe7ff; color: #5a35d6; border-color: #c9b8ff; }
 .as-box .as-row { margin: 8px 0; } .as-row label { display: flex; justify-content: space-between; font-size: 12.5px; color: #6b5aa6; margin-bottom: 4px; }
