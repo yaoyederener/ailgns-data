@@ -577,7 +577,7 @@
             '<div class="nmx-ptier nmx-ptier-cn"><b>中文 2 字</b><span>50 DAI</span><small class="nm-q nmx-mono" data-dai="50"></small></div>' +
             '<div class="nmx-ptier"><b>中文 3 字+</b><span>5 DAI</span><small class="nm-q nmx-mono" data-dai="5"></small></div>' +
           '</div>' +
-          '<details class="nm-pdet nmx-pdet"><summary>用什么付、注册规则</summary><p class="muted">可以用 <b>AiLGNS、DAI</b> 付。AiLGNS 按 DEX 实时价格换算，<b>没有滑点</b>。<span id="nm-px"></span></p><ul class="nm-rules"><li>可以用<b>中文</b>、小写字母、数字、连字符 -；英文最少 3 位，中文最少 2 个字</li><li>一次买 1–100 年（买 100 年相当于永久）；到期后有 <b>90 天宽限期</b>，只有原主人能续费</li><li>🌟 前 1 万个注册的名字是<b>创世域名</b>，按链上注册顺序永久编号</li><li>每个名字是一个 NFT，可以转让、买卖；转让后自动指向新主人</li><li>🔒 合约开源、无管理员、不能升级，平台也收不走你的名字</li></ul></details></div>' +
+          '<details class="nm-pdet nmx-pdet"><summary>用什么付、注册规则</summary><p class="muted">可以用 <b>AiLGNS、DAI</b> 付。AiLGNS 按 DEX 实时价格换算，<b>没有滑点</b>。<span id="nm-px"></span></p><ul class="nm-rules"><li>可以用<b>中文</b>、小写字母、数字、连字符 -；英文最少 3 位，中文最少 2 个字</li><li>一次买 1–100 年（买 100 年相当于永久）；到期后有 <b>90 天宽限期</b>，只有原主人能续费</li><li>🌟 前 1 万个注册的名字是<b>创世域名</b>（已全部注册完毕，现需从市场购买），按链上注册顺序永久编号</li><li>每个名字是一个 NFT，可以转让、买卖；转让后自动指向新主人</li><li>🔒 合约开源、无管理员、不能升级，平台也收不走你的名字</li></ul></details></div>' +
         '</section>' +
         '<div id="nm-genc"></div>' +
         '<div class="nmx-live2"><div id="nm-genc-live"></div><div id="nm-burnc"></div></div>' +
