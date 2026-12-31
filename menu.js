@@ -39,7 +39,7 @@
   //   5 组全部单排展开零折叠（官方助手 5 / 发奖活动 4 / 交易 5 / 销毁乐园 5 / 会员与服务 5），极简一屏直达
   // 站长 2026-12-27：LP 拼车、合规出金、涡轮助手首页顶部已经有了，菜单里拿掉（页面和顶部入口都还在）；账本加「查询」角标
   var GROUPS = [
-    ["官方助手", "OFFICIAL", [["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/power", "⚡ 抢算力（0点 · 12点加速）", "bolt"], ["#/revoke", "🛡️ 授权安全检测（多链一键撤销）", "shield"], ["#/rescue-check", "🛡️ 资产抢回（抢不到不收费）", "shield"], ["#/scan", "📒 AiLGNS 账本", "wallet"]]],
+    ["官方助手", "OFFICIAL", [["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/usdt", "🌉 跨链桥（0手续费 · 官方桥/秒到）", "bridge"], ["#/revoke", "🛡️ 授权安全检测（多链一键撤销）", "shield"], ["#/rescue-check", "🛡️ 资产抢回（抢不到不收费）", "shield"], ["#/scan", "📒 AiLGNS 账本", "wallet"]]],
     ["发奖活动", "REWARDS", [["#/checkin", "📅 每日签到（领农场金币 · 7天连签）", "promo"], ["#/lucky", "🎲 幸运随机空投（统一奖池 · 抽锦鲤）", "promo"], ["#/oracle", "🔮 预测（猜价赢大奖池）", "promo"], ["#/topics", "🔥 热点盘口（三币轻预测）", "fire"]]],
     ["交易", "TRADE", [["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/trade", "📊 交易所模式（专业版）", "candle"], ["#/lend", "🏦 抵押借贷", "otc"], ["#/chart", "看盘", "candle"]]],
     // 2026-12-30 站长拍板：全新「⚔️ 域名战斗竞技场（4大3A模式）」正式上线销毁乐园；原 /play/ 19 款旧小游戏继续隐藏重构；开心农场、斗地主、掼蛋、血流成河麻将照常开放
@@ -66,6 +66,7 @@
   // 当前页面对应哪一项：完整路由先匹配（#/otc/lgns），再按第一段匹配（#/member/0x… → 会员中心）
   function current() {
     var parts = location.hash.replace(/^#\/?/, "").split("/"), full = "#/" + parts.slice(0, 2).join("/"), first = "#/" + (parts[0] || "otc");
+    if (first === "#/gale") first = "#/usdt";
     var all = [];
     GROUPS.forEach(function (g) { g[2].forEach(function (it) { all.push(it[0]); }); });
     return all.indexOf(full) >= 0 ? full : first;
@@ -161,6 +162,7 @@
   // 菜单里的完整名字 → [格子里的短名, 图标, 图标色, 精选短角标（可选，2~3 字）, 角标色（可选：g 翠绿 / p 紫 / o 金橙，默认红）]
   var GMETA = {
     "USDT 跨链桥（试运行）": ["跨链桥", "building-bridge", "b", "0手续费"],
+    "🌉 跨链桥（0手续费 · 官方桥/秒到）": ["跨链桥", "building-bridge", "p", "0手续费", "o"],
     "👑 会员中心": ["会员", "crown", "p", "VIP", "o"], "✦ 聚合 AI（Auto 自动选模）": ["聚合 AI", "sparkles", "c", "免费", "g"], "🏆 荣耀榜": ["荣耀榜", "trophy", "y"],
     "极速预言家（试运行）": ["极速预言", "bolt", "o"],
     "aiswap 兑换池（试运行）": ["aiswap", "arrows-exchange", "c"],

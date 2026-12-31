@@ -9,8 +9,19 @@ import { signMachineHmac, randomNonceHex, jsonNoStore } from "../../../lib/cockp
 import { getMetaMap, setMeta, upsertSignalSnapshot, reconcileSignalSteps, ensureDailyPlanFrozen } from "../../../lib/cockpit-db.js";
 
 const FETCH_TIMEOUT_MS = 3500;
-const P0_EMAIL_ESCALATE_MS = 10 * 60 * 1000;
-const P0_EMAIL_BUCKET_MS = 30 * 60 * 1000;
+const P0_EMAIL_ESCALATE_MS = 15 * 60 * 1000;
+const P0_EMAIL_BUCKET_MS = 6 * 3600 * 1000; // 每 6 小时最多 1 封（原 30 分钟刷屏已废弃）
+const P0_EMAIL_MAX_PER_EPISODE = 2; // 同一异常事件封顶 2 封邮件，彻底杜绝无限轰炸
+const OWNER_TZ_OFFSET_MS = -7 * 3600 * 1000; // 站长本地时区（UTC-7）
+
+function isQuietHours(nowMs, meta) {
+  const mode = String((meta && meta.email_quiet_hours && meta.email_quiet_hours.v) || "23-09").trim().toLowerCase();
+  if (mode === "off" || mode === "0" || mode === "none") return false;
+  const m = /^(\d{1,2})-(\d{1,2})$/.exec(mode);
+  const startH = m ? Number(m[1]) : 23, endH = m ? Number(m[2]) : 9;
+  const localH = new Date(Number(nowMs) + OWNER_TZ_OFFSET_MS).getUTCHours();
+  return startH > endH ? (localH >= startH || localH < endH) : (localH >= startH && localH < endH);
+}
 
 async function fetchReadJson(url, readKey) {
   const ctrl = new AbortController();
@@ -160,18 +171,28 @@ async function runScheduledTick(env, nowMs = Date.now()) {
     );
   }
 
+  const emailPaused = String((meta.email_alerts_paused && meta.email_alerts_paused.v) || "0").trim() === "1";
+  const quietNow = isQuietHours(nowMs, meta);
+
   const activeP0s = await db.prepare("SELECT id, signal_id, episode, title, created_at FROM ck_step WHERE lane = 'p0' AND status NOT IN ('done','expired','superseded')").all();
   for (const p0 of (activeP0s && activeP0s.results) || []) {
-    const muted = isP0AckActive(signalsById[p0.signal_id], p0.episode, nowMs);
+    const liveSig = signalsById[p0.signal_id];
+    const muted = isP0AckActive(liveSig, p0.episode, nowMs);
     const inboxKey = `p0:inbox:${p0.signal_id}:${p0.episode}`;
     await deliverOnceWithOutbox(db, inboxKey, "inbox", p0.episode, nowMs, { stepId: p0.id }, () =>
       sendInboxNotify(env, { kind: "p0", title: `🚨 作战台 P0 止血：${p0.title}`, body: `触发信号：${p0.signal_id}（第 ${p0.episode} 次异常）\n请立即前往作战台核查：https://ailgns.dev/#/admin`, link: "#/admin", openTicket: true, dedupeKey: inboxKey })
     );
-    if (!muted && nowMs - Number(p0.created_at || nowMs) >= P0_EMAIL_ESCALATE_MS) {
-      const emailKey = `p0:email:${p0.signal_id}:${p0.episode}:${Math.floor(nowMs / P0_EMAIL_BUCKET_MS)}`;
-      await deliverOnceWithOutbox(db, emailKey, "email", p0.episode, nowMs, { stepId: p0.id }, () =>
-        sendFallbackEmail(env, `[AiLGNS P0 止血未确认] ${p0.title}`, `AiLGNS 作战台紧急提醒：\n事件：${p0.title}\n信号：${p0.signal_id} (#${p0.episode})\n已超 10 分钟未确认（或 15 分钟静音已到期）。\n请登录：https://ailgns.dev/cockpit/enter`)
-      );
+    // 已暂停邮件 / 夜间免打扰 / 实时信号已恢复 OK / 同一事件已达上限 => 一律不再发邮件
+    const sigStillBad = !liveSig || liveSig.status !== "OK";
+    if (!emailPaused && !quietNow && sigStillBad && !muted && nowMs - Number(p0.created_at || nowMs) >= P0_EMAIL_ESCALATE_MS) {
+      const prefix = `p0:email:${p0.signal_id}:${p0.episode}:%`;
+      const sentCntRow = await db.prepare("SELECT COUNT(*) AS cnt FROM ck_outbox WHERE channel = 'email' AND dedupe_key LIKE ? AND sent_at > 0").bind(prefix).first().catch(() => null);
+      if (Number((sentCntRow && sentCntRow.cnt) || 0) < P0_EMAIL_MAX_PER_EPISODE) {
+        const emailKey = `p0:email:${p0.signal_id}:${p0.episode}:${Math.floor(nowMs / P0_EMAIL_BUCKET_MS)}`;
+        await deliverOnceWithOutbox(db, emailKey, "email", p0.episode, nowMs, { stepId: p0.id }, () =>
+          sendFallbackEmail(env, `[AiLGNS P0 止血未确认] ${p0.title}`, `AiLGNS 作战台紧急提醒：\n事件：${p0.title}\n信号：${p0.signal_id} (#${p0.episode})\n已超 15 分钟未确认（6 小时冷却，单事件封顶 2 封，夜间 23:00-09:00 免打扰）。\n请登录：https://ailgns.dev/cockpit/enter`)
+        );
+      }
     }
   }
 
@@ -186,7 +207,7 @@ async function runScheduledTick(env, nowMs = Date.now()) {
     }
   }
 
-  if (bj.dow === 0 && bj.hhmm >= 900 && bj.hhmm <= 915) {
+  if (!emailPaused && bj.dow === 0 && bj.hhmm >= 900 && bj.hhmm <= 915) {
     const testKey = `weekly_email_test:${today}`;
     await deliverOnceWithOutbox(db, testKey, "email", 0, nowMs, {}, async () => {
       const bytes = new Uint8Array(4);
