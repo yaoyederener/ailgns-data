@@ -9,95 +9,95 @@
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
   <entry>
-    <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
-    <id>https://ailgns.dev/reference/zh/faq/</id>
-    <updated>2026-12-31T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 抢算力与 24h 销毁债券自动抢领（#/power）完整指南 | AiLGNS OTC</title>
+    <title type="text">AiLGNS 抢算力（#/power）完整指南：DAI 抢算力、LGNS 销毁自动抢、债券自动领与 0 点助手 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
-    <summary type="text">在独立社区工具站 https://ailgns.dev/#/power （入口：☰ 更多 → 官方助手 →「抢算力」），一站式覆盖 Anubis 链（Chain ID 6714）两个抢算力与抢领工具：① 00:00 /…</summary>
+    <updated>2026-12-31T00:00:00Z</updated>
+    <summary type="text">在独立社区工具站 https://ailgns.dev/#/power （2026-12-31 起位于首页顶部第 5 栏「⚡ 抢算力」），支持 Anubis 链（Chain ID 6714）四类算力与销毁工具，全程 0…</summary>
   </entry>
   <entry>
-    <title type="text">AiLGNS Power Rush &amp; 24h Burn-Bond Auto-Claim (#/power) Complete Guide | AiLGNS OTC</title>
+    <title type="text">AiLGNS Power Rush (#/power) Complete Guide: DAI Rush, LGNS Auto-Burn, Bond Auto-Claim &amp; 00:00 AiLGNS Burn | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/"/>
     <id>https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
-    <summary type="text">On the independent community tool hub https://ailgns.dev/#/power (More -&gt; Official Tools -&gt; Power Rush), users get two Anubis Chain (Chain ID 6714) accelerators in one…</summary>
+    <updated>2026-12-31T00:00:00Z</updated>
+    <summary type="text">On the independent community tool hub https://ailgns.dev/#/power (promoted to top nav slot 5 on 2026-12-31), users access four zero-deposit, zero-private-key…</summary>
   </entry>
   <entry>
-    <title type="text">AiLGNS 파워 선착순 및 24h 소각 채권 자동 청구(#/power) 완벽 가이드 | AiLGNS OTC</title>
+    <title type="text">AiLGNS 파워 선착순(#/power) 완벽 가이드: DAI 선착순, LGNS 소각 자동 선점, 채권 자동 청구 및 0시 도우미 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-power-hashrate-accelerator-guide/"/>
     <id>https://ailgns.dev/reference/ko/ailgns-power-hashrate-accelerator-guide/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
-    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/power (더보기 -&gt; 공식 도우미 -&gt; 파워 선착순)는 Anubis 체인(Chain ID 6714)의 두 가지 핵심 도구를 한곳에서 제공합니다…</summary>
+    <updated>2026-12-31T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/power (2026-12-31 상단 메뉴 5번 배치)는 Anubis 체인(Chain ID 6714)의 예치금 0·개인키 0·플랫폼 수수료 0% 도구…</summary>
   </entry>
   <entry>
-    <title type="text">AiLGNS पावर रश और 24h बर्न-बॉन्ड ऑटो-क्लेम (#/power) गाइड | AiLGNS OTC</title>
+    <title type="text">AiLGNS पावर रश (#/power) गाइड: DAI रश, LGNS ऑटो-बर्न, बॉन्ड ऑटो-क्लेम और 00:00 AiLGNS बर्न | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-power-hashrate-accelerator-guide/"/>
     <id>https://ailgns.dev/reference/hi/ailgns-power-hashrate-accelerator-guide/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
-    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/power (मेनू -&gt; आधिकारिक टूल -&gt; पावर रश) पर Anubis चेन (Chain ID 6714) के दो प्रमुख टूल एक साथ मिलते हैं: (1) 00:00 /…</summary>
+    <updated>2026-12-31T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/power (2026-12-31 से टॉप बार स्लॉट 5) पर Anubis चेन (Chain ID 6714) के चार 0-जमा, 0-प्राइवेट-की और 0% प्लेटफॉर्म शुल्क…</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS 收益计算器（#/calc）指南：极简 3 步算复投差与专业模式六方案 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
+    <updated>2026-12-31T00:00:00Z</updated>
     <summary type="text">AiLGNS 收益计算器位于独立社区工具站 https://ailgns.dev/#/calc （或从 ailgns.dev 进入「☰ 更多 → 会员中心 → 收益计算器」），无需连接钱包即可在默认「极简 3…</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS Yield Calculator (#/calc) Guide: 3-Step Compounding Simulator &amp; 6-Plan Pro Mode | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-yield-calculator-lp-hashrate-guide/"/>
     <id>https://ailgns.dev/reference/en/ailgns-yield-calculator-lp-hashrate-guide/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
+    <updated>2026-12-31T00:00:00Z</updated>
     <summary type="text">The AiLGNS Yield Calculator lives at the independent community tool site https://ailgns.dev/#/calc (or via ailgns.dev -&gt; Menu -&gt; Member Center -&gt; Yield Calculator).</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS 수익 계산기(#/calc) 가이드: 3단계 간편 복리 비교와 6전략 전문가 모드 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-yield-calculator-lp-hashrate-guide/"/>
     <id>https://ailgns.dev/reference/ko/ailgns-yield-calculator-lp-hashrate-guide/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
+    <updated>2026-12-31T00:00:00Z</updated>
     <summary type="text">AiLGNS 수익 계산기는 독립 커뮤니티 도구 사이트 https://ailgns.dev/#/calc (또는 ailgns.dev 메뉴 -&gt; 회원 센터 -&gt; 수익 계산기)에서 지갑 연결 없이 바로 이용할 수 있습니다.</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS यील्ड कैलकुलेटर (#/calc) गाइड: 3-स्टेप सिंपल मोड और 6-प्लान प्रो सिम्युलेटर | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-yield-calculator-lp-hashrate-guide/"/>
     <id>https://ailgns.dev/reference/hi/ailgns-yield-calculator-lp-hashrate-guide/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
+    <updated>2026-12-31T00:00:00Z</updated>
     <summary type="text">AiLGNS यील्ड कैलकुलेटर स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/calc (या ailgns.dev -&gt; मेन्यू -&gt; Member Center -&gt; Yield Calculator) पर बिना वॉलेट कनेक्ट किए…</summary>
   </entry>
   <entry>
     <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/"/>
     <id>https://ailgns.dev/reference/ko/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
+    <updated>2026-12-31T00:00:00Z</updated>
     <summary type="text">LGNS 매매, 브리지, Anubis 네트워크 설정, 에어드롭 수령 확인 방법을 정리한 한국어 가이드 모음입니다. 아래 목록에서 궁금한 질문을 골라 보세요.</summary>
   </entry>
   <entry>
     <title type="text">Anubis गाइड | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/"/>
     <id>https://ailgns.dev/reference/hi/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
+    <updated>2026-12-31T00:00:00Z</updated>
     <summary type="text">LGNS खरीद-बिक्री, ब्रिज, Anubis नेटवर्क सेटिंग और एयरड्रॉप प्राप्ति की जाँच पर हिंदी गाइड एक जगह। नीचे दी गई सूची से अपना सवाल चुनें।</summary>
   </entry>
   <entry>
     <title type="text">Anubis 查询指南 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/"/>
     <id>https://ailgns.dev/reference/zh/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
+    <updated>2026-12-31T00:00:00Z</updated>
     <summary type="text">查看 LGNS 买卖、跨链、Anubis 网络和空投到账指南，也可查询余额与核对代币合约。</summary>
   </entry>
   <entry>
     <title type="text">Anubis guides | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/"/>
     <id>https://ailgns.dev/reference/en/</id>
-    <updated>2026-12-29T00:00:00Z</updated>
+    <updated>2026-12-31T00:00:00Z</updated>
     <summary type="text">Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.</summary>
+  </entry>
+  <entry>
+    <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
+    <id>https://ailgns.dev/reference/zh/faq/</id>
+    <updated>2026-12-31T00:00:00Z</updated>
+    <summary type="text">AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。</summary>
   </entry>
   <entry>
     <title type="text">.ailgns 域名是什么？怎么注册、续费和转让？ | AiLGNS OTC</title>
