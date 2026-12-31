@@ -102,7 +102,6 @@
  "看我的业绩和奖励": "See my results and rewards",
  "只有你自己能看，要钱包签一下名。": "Only you can see this. It needs a wallet signature.",
  "我的奖励": "My rewards",
- "车上人数": "People on board",
  "和收益一起发到你钱包": "Paid to your wallet with your earnings",
  "社区业绩": "Community results",
  "在排队": "In line",
@@ -158,5 +157,10 @@
  "账刚更新过，请再点一次": "The ledger was just updated, please tap again",
  "离下一班发车": "Next departure in",
  "马上发车": "Departing soon",
- "发车！": "Departing!"
+ "发车！": "Departing!",
+ "参与人数": "People taking part",
+ "再看一次": "Check again",
+ "人多，还没数完。过一分钟再看一次。": "Many people, still counting. Check again in a minute.",
+ "收到了，要人工核对一下才能上车，请联系客服。": "Received. It needs a manual check before boarding, please contact support.",
+ "这个钱包的交易太多，系统分不清是不是交易所的。请换一个自己的钱包。": "This wallet has too many transactions, so we cannot tell it apart from an exchange wallet. Please use another wallet of your own."
 }

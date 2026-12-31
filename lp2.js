@@ -46,13 +46,13 @@
 
   // ---------- 收益 ----------
   function rate(s) { var t = 0; D.days.forEach(function (d) { t += d[s]; }); return D.days.length ? t / D.days.length : 0; }
-  // 复投不套公式，一天一天数：今天产的，后天到手；到手的攒着，等下一班车带上去，再下一天才开始生利
-  function grow(s, days) { var r = rate(s), ra = rate("a"), step = Math.max(1, Math.round(D.step / 86400)), on = 0, hand = 0, way = [0, 0], i; for (i = 1; i <= days; i++) { hand += way.shift(); way.push(r + on * ra); if (i % step === 0) { on += hand; hand = 0; } } return on + hand + way[0] + way[1]; }
+  // 复投不套公式，一天一天数：今天产的，后天到手；到手的攒着，满 0.001 才跟着下一班车上去，再下一天才开始生利
+  function grow(s, days, P) { var r = rate(s), ra = rate("a"), step = Math.max(1, Math.round(D.step / 86400)), on = 0, hand = 0, way = [0, 0], i; for (i = 1; i <= days; i++) { hand += way.shift(); way.push(r + on * ra); if (i % step === 0 && hand * P >= 1e6) { on += hand; hand = 0; } } return on + hand + way[0] + way[1]; }
   function yields() {
     var x = parseFloat(String(amt).replace(/[,，\s]/g, "")), n = x > 0 ? x * (side === "a" ? UA : UB) : side === "a" ? UA : 1e4 * UB, P = eq(side, n), r = rate(side); if (!r) return "";
     return '<section class="card lp2-yield"><h3>' + T("放 {n}，大约能拿到", { n: "<b>" + coin(side, n) + "</b>" }) + '</h3><div class="lp2-day"><span>' + T("每天") + "</span><b>" + coin("a", P * r) + "</b><em>" + dai(P * r) + "</em></div>" +
       '<div class="lp2-key"><span><i></i>' + T("每天领走") + '</span><span class="re"><i></i>' + T("自动复投") + "</span></div>" +
-      [[30, "30 天"], [90, "90 天"], [180, "半年"], [365, "一年"]].map(function (z) { var a = r * z[0], b = grow(side, z[0]); return '<div class="lp2-bar"><span>' + T(z[1]) + '</span><div><p style="width:' + Math.max(8, a / b * 100).toFixed(1) + '%"></p><p class="re"></p></div><div class="n"><b>' + coin("a", P * a).replace(" AiLGNS", "") + "<em>+" + pct(a) + '</em></b><b class="re">' + coin("a", P * b).replace(" AiLGNS", "") + "<em>+" + pct(b) + "</em></b></div></div>"; }).join("") +
+      [[30, "30 天"], [90, "90 天"], [180, "半年"], [365, "一年"]].map(function (z) { var a = r * z[0], b = grow(side, z[0], P); return '<div class="lp2-bar"><span>' + T(z[1]) + '</span><div><p style="width:' + Math.max(8, a / b * 100).toFixed(1) + '%"></p><p class="re"></p></div><div class="n"><b>' + coin("a", P * a).replace(" AiLGNS", "") + "<em>+" + pct(a) + '</em></b><b class="re">' + coin("a", P * b).replace(" AiLGNS", "") + "<em>+" + pct(b) + "</em></b></div></div>"; }).join("") +
       '<p class="lp2-fine">' + T("单位 AiLGNS，已经扣掉涡轮成本和平台服务费。按最近 {n} 天官方真发的数算，会变，不保证：放的人越多，每个人分到的越少。复投的是 AiLGNS，要有新的 LGNS 来配才上得了车，没配上的先排队、不生利。", { n: D.days.length }) + "</p></section>";
   }
 
@@ -63,7 +63,7 @@
     return '<section class="card lp2-in"><h3>' + T("你有哪种币？") + '</h3><div class="lp2-side">' + opt("a", "AiLGNS") + opt("b", "LGNS") + "</div>" +
       '<label for="lp2-amt">' + T("放多少") + (bal ? '<button type="button" class="lp2-all" data-do="all">' + T("钱包里有 {n}，全放", { n: esc(num(bal[s], s === "a" ? 4 : 2)) }) + "</button>" : "") + '</label><div class="lp2-amt"><input id="lp2-amt" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(amt) + '"><span>' + (s === "a" ? "AiLGNS" : "LGNS") + "</span></div>" +
       (full ? '<p class="lp2-warn">' + (s === "b" ? T("这一期 LGNS 已满：排队的 AiLGNS 不够配。等有人带 AiLGNS 来，会再开放。") : T("总额到上限了，先不收新的。")) + "</p>" : '<p class="lp2-fine">' + T("现在还收 {n}", { n: coin(s, room) }) + (s === "b" ? T("（要和 AiLGNS 配对，收太多会排很久）") : "") + "</p>") +
-      (D.on && !D.stop ? go("in", acct() ? T("上车") : T("连接钱包"), "", !full || !acct()) : '<p class="lp2-warn">' + T("现在暂停收新的，已经在车上的照常发收益。") + "</p>") + note0() +
+      (me && me.hold ? '<p class="lp2-warn">' + T("这个钱包暂时冻结了，请联系客服。") + "</p>" : D.on && !D.stop ? go("in", acct() ? T("上车") : T("连接钱包"), "", !full || !acct()) : '<p class="lp2-warn">' + T("现在暂停收新的，已经在车上的照常发收益。") + "</p>") + note0() +
       '<ul class="lp2-3"><li>' + T("发车前，随时能全额退") + "</li><li>" + T("上车以后锁 30 天，天天有收益") + "</li><li>" + T("只能从你自己的钱包转，别从交易所直接转") + "</li></ul></section>" + yields() + rules();
   }
   function note0() { return '<p id="lp2-say" class="lp2-say ' + (note ? note.c : "") + '"' + (note ? "" : " hidden") + ">" + (note ? esc(note.t) : "") + "</p>"; }
@@ -77,12 +77,12 @@
   function pageMine() {
     if (!acct()) return '<section class="card lp2-none"><p>' + T("连上钱包，看你的座位和收益") + "</p>" + go("login", T("连接钱包")) + note0() + "</section>";
     if (!me || !me.on) return '<section class="card lp2-none"><p>' + T("这个钱包还没有上过车。") + "</p>" + go("tab-in", T("去上车")) + note0() + "</section>";
-    var P = D.pool, t = now(), val = function (p) { return p.lp * P["r" + p.s] / P.ls; }, tiny = function (d) { return d.q < (d.s === "a" ? 1e5 : 1e4); };
+    var P = D.pool, t = now(), val = function (p) { return p.lp * P["r" + p.s] / P.ls; }, tiny = function (d) { return d.q < 1e4; };
     var K1 = { in: "转进来", go: "上车", back: "退回", off: "下车", bk: "搭档走了，退回排队", comp: "搭档补给你", w: "收益", pay: "发到钱包" };
     return (me.hold ? '<p class="lp2-warn">' + T("这个钱包暂时冻结了，请联系客服。") + "</p>" : "") +
       '<section class="card lp2-bal"><div><span>' + T("累计收益") + "</span><b>" + coin("a", me.got) + "</b><em>" + dai(me.got) + "</em></div><div><span>" + T("攒着没发的") + "</span><b>" + coin("a", me.bal) + "</b><em>" + (me.mode ? T("下一班自动复投") : T("满 0.001 就发")) + "</em></div></section>" +
       '<section class="card"><h3>' + T("收益怎么处理") + '</h3><div class="lp2-side">' + [[1, "自动复投", "攒着，下一班跟着上车"], [0, "每天发到钱包", "满 0.001 AiLGNS 就发"]].map(function (m) { return '<button type="button" class="' + (me.mode === m[0] ? "on" : "") + '" data-mode="' + m[0] + '"' + (busy ? " disabled" : "") + "><b>" + T(m[1]) + "</b><span>" + T(m[2]) + "</span></button>"; }).join("") + "</div>" + note0() + "</section>" +
-      me.dep.filter(function (d) { return !tiny(d); }).map(function (d) { return '<section class="card lp2-seat"><div class="h"><b>' + coin(d.s, d.q) + "</b><i>" + (d.src === "?" ? T("等人工认领") : d.src === "re" ? T("复投，等下一班") : d.src === "bk" ? T("下一班最先上") : T("排队中")) + "</i></div><p>" + (d.src === "?" ? T("这笔不是从你的钱包直接转来的，要人工核对，请联系客服。") : T("{t} 发车，配得上就上车；配不上的接着排下一班。", { t: bj(D.due ? now() : D.next) })) + "</p>" + (d.src === "?" || me.hold ? "" : go("back-" + d.id, T("不上了，退给我"), "sub", !D.going)) + "</section>"; }).join("") +
+      me.dep.filter(function (d) { return !tiny(d); }).map(function (d) { return '<section class="card lp2-seat"><div class="h"><b>' + coin(d.s, d.q) + "</b><i>" + (d.src === "?" ? T("等人工认领") : d.src === "re" ? T("复投，等下一班") : d.src === "bk" ? T("下一班最先上") : T("排队中")) + "</i></div><p>" + (d.src === "?" ? T("这笔不是从你的钱包直接转来的，要人工核对，请联系客服。") : T("{t} 发车，配得上就上车；配不上的接着排下一班。", { t: bj(D.due ? now() : D.next) })) + "</p>" + (d.src === "?" || me.hold ? "" : go("back-" + d.id, T("不上了，退给我"), "sub", !d.go)) + "</section>"; }).join("") +
       me.pos.map(function (p) {
         var ok = p.lock <= t && p.nwd <= Math.floor((t - 1790524800) / 86400) + 1, h = '<section class="card lp2-seat on"><div class="h"><b>' + coin(p.s, p.n) + "</b><i>" + T(p.out ? "要下车" : p.lock ? "在车上" : "复投的") + "</i></div><p>" + T("{t} 上车，现在值 {n}", { t: bj(p.t, 1), n: coin(p.s, val(p)) }) + (p.lock > t ? "<br>" + T("{t} 以后能下车", { t: bj(p.lock) }) : "") + "</p>";
         if (me.hold) return h + "</section>";
@@ -108,7 +108,7 @@
     if (t.st === 2) return h + '<p class="lp2-warn">' + T("这次没有通过。") + "</p>" + go("team", T("再申请一次"), "sub") + note0() + "</section>";
     if (!crew) return h + '<p class="lp2-me">' + T("你的社区车已经开了（{n}）。", { n: esc(t.nm) }) + "</p>" + go("mine", T("看我的业绩和奖励")) + '<p class="lp2-fine">' + T("只有你自己能看，要钱包签一下名。") + "</p>" + note0() + "</section>";
     var c = crew.crew;
-    return h + note0() + '</section><section class="card lp2-bal"><div><span>' + T("我的奖励") + "</span><b>" + coin("a", crew.led) + "</b><em>" + dai(crew.led) + "</em></div><div><span>" + T("车上人数") + "</span><b>" + c.n + "</b><em>" + T("和收益一起发到你钱包") + "</em></div></section>" +
+    return h + (c.slow ? '<p class="lp2-warn">' + T("人多，还没数完。过一分钟再看一次。") + "</p>" + go("mine", T("再看一次"), "sub") : "") + note0() + '</section><section class="card lp2-bal"><div><span>' + T("我的奖励") + "</span><b>" + coin("a", crew.led) + "</b><em>" + dai(crew.led) + "</em></div><div><span>" + T("参与人数") + "</span><b>" + c.n + "</b><em>" + T("和收益一起发到你钱包") + "</em></div></section>" +
       '<section class="card"><h3>' + T("社区业绩") + '</h3><p class="lp2-row"><span>' + T("在车上") + "</span><b>" + coin("a", c.a) + "<br>" + coin("b", c.b) + '</b></p><p class="lp2-row"><span>' + T("在排队") + "</span><b>" + coin("a", c.qa) + "<br>" + coin("b", c.qb) + "</b></p>" + c.list.map(function (r) { return '<p class="lp2-row"><span>' + name(r.u) + "</span><b>" + [r.a ? coin("a", r.a) : "", r.b ? coin("b", r.b) : ""].filter(Boolean).join("<br>") + "</b></p>"; }).join("") + "</section>" +
       '<section class="card"><h3>' + T("拉人来") + "</h3><p>" + T("把下面的网址发给社区的人就行。自己社区的 LGNS，会优先配自己社区的 AiLGNS。") + "</p>" + go("copy", T("复制网址"), "sub") + '<p class="lp2-fine">' + T("从 V1 搬过来的钱，头 30 天只算业绩，不算奖励。") + "</p></section>";
   }
@@ -133,15 +133,15 @@
       a = acct(); if (!w || w <= 0n) { wallet().then(function () { if (!busy) paint(); }); throw Object.assign(new Error(T("先填放多少")), { code: 400 }); }
       if (w < (s === "a" ? 1000000000000000n : 10000000000n)) throw Object.assign(new Error(s === "a" ? T("最少 0.001 AiLGNS") : T("最少 10 LGNS")), { code: 400 });
       return K().ready();
-    }).then(function () { return Promise.all([K().balance(tok, a), A.rpc("eth_getCode", [a, "latest"]), fresh()]); }).then(function (r) {
+    }).then(function () { return Promise.all([K().balance(tok, a), A.rpc("eth_getCode", [a, "latest"]), fresh(), A.rpc("eth_getTransactionCount", [a, "latest"])]); }).then(function (r) {
       var no = function (m) { throw Object.assign(new Error(m), { code: 400 }); };
       if (acct() !== a) no(T("钱包换了，请再点一次")); if (r[0] < w) no(T("钱包里的币不够")); if (r[1] !== "0x" && String(r[1]).indexOf("0xef0100") !== 0) no(T("这种合约钱包暂时不能上车，请换一个普通钱包"));
-      if (!D.on || D.stop) no(T("现在暂停收新的")); if (D.v !== VAULT) no(T("专户地址对不上，先别转，请联系客服")); if (Number(w / (s === "a" ? 1000000000n : 1000n)) > D.room[s]) no(T("现在只能再收 {n}", { n: coin(s, D.room[s]) }));
+      if (parseInt(r[3], 16) >= 1e4) no(T("这个钱包的交易太多，系统分不清是不是交易所的。请换一个自己的钱包。")); if (me && me.hold) no(T("这个钱包暂时冻结了，请联系客服。")); if (!D.on || D.stop) no(T("现在暂停收新的")); if (D.v !== VAULT) no(T("专户地址对不上，先别转，请联系客服")); if (Number(w / (s === "a" ? 1000000000n : 1000n)) > D.room[s]) no(T("现在只能再收 {n}", { n: coin(s, D.room[s]) }));
       return K().send(tok, "0xa9059cbb" + pad(D.v) + pad(w.toString(16)), function (m) { say(/合约开源/.test(m) ? T("请在钱包里确认：转 {n} 到拼车专户", { n: amt + (s === "a" ? " AiLGNS" : " LGNS") }) : m); }, T("上车"));
     }).then(function (rc) {
       say(T("转好了，正在记账…")); var n = 0, h = hash = String((rc && rc.transactionHash) || "").toLowerCase();
       return (function look() { return wait(n ? 5000 : 6000).then(function () { return api({ act: "sync", a: a }); }).then(take, function () {}).then(function () { if ((me && me.dep.some(function (d) { return !h || d.x.indexOf(h) === 0; })) || ++n > 6) return; return look(); }); })();
-    }).then(function () { amt = ""; wallet(); if (me && me.dep.some(function (d) { return !hash || d.x.indexOf(hash) === 0; })) { tab = "me"; return T("收到了！下一班发车就上车，发车前随时能全额退。"); } return T("币已经转到了，记账慢一点，一两分钟后看「我的车票」。"); });
+    }).then(function () { var g = me && me.dep.filter(function (d) { return !hash || d.x.indexOf(hash) === 0; })[0]; amt = ""; wallet(); if (g) { tab = "me"; return g.src === "?" ? T("收到了，要人工核对一下才能上车，请联系客服。") : T("收到了！下一班发车就上车，发车前随时能全额退。"); } return T("币已经转到了，记账慢一点，一两分钟后看「我的车票」。"); });
   }
   function act(k, x, m) { run(k, function () { return login().then(function () { return sign(x.act, x); }).then(function (q) { return api(q); }).then(function (j) { if (j.me) me = j.me; open = 0; return m; }); }); }
   function click(e) {
@@ -152,7 +152,7 @@
     k = z.do; if (!k) return; if (/^b-/.test(k)) return boss(k.slice(2), b);
     if (k === "in") return acct() ? run("in", board) : run("in", function () { return login().then(reload); }); if (k === "login") return run("login", function () { return (acct() ? K().connect("pick") : login()).then(function () { crew = null; return reload(); }).then(function () {}); });
     if (k === "all") { amt = side === "a" ? plain(bal.wa, 18) : plain(bal.wb, 9); return paint(); } if (k === "more") { more = true; return paint(); } if (k === "tab-in") { tab = "in"; return paint(); }
-    if (k === "copy") return A.copyText("https://ailgns.dev/#/lp2", b); if (k === "team") return act("team", { act: "team" }, T("申请好了，等平台通过。")); if (k === "mine") return run("mine", function () { return sign("mine", {}).then(api).then(function (j) { crew = j; }); });
+    if (k === "copy") return A.copyText("https://ailgns.dev/#/lp2", b); if (k === "team") return act("team", { act: "team" }, T("申请好了，等平台通过。")); if (k === "mine") return run("mine", function () { return sign("mine", {}).then(function (q) { return (function look(n) { return api(q).then(function (j) { crew = j; if (j.crew && j.crew.slow && n < 5) return wait(2000).then(function () { return look(n + 1); }); }); })(0); }); });
     z = k.split("-"); if (z[0] === "ask") { open = Number(z[1]); return paint(); } if (z[0] === "back") return act(k, { act: "back", id: Number(z[1]) }, T("好了，下次发钱时退到你钱包（每天一次）。"));
     if (/^out[012]$/.test(z[0])) return act(k, { act: "out", id: Number(z[1]), v: Number(z[0].charAt(3)) }, z[0] === "out0" ? T("好，继续坐着。") : T("记下了。轮到你的时候，币会发到你钱包。"));
   }
@@ -212,16 +212,16 @@
     if (!key()) { A.app.innerHTML = top + '<section class="card lp2-none"><h2>拼车 V2 后台</h2><p>和工单后台同一个口令</p><input id="lp2-key" type="password" placeholder="口令" autocomplete="current-password">' + go("b-key", "进入") + note0() + "</section>" + end; return; }
     if (!B) { A.app.innerHTML = top + '<section class="card lp2-none"><p>正在对账…</p>' + go("b-load", "再看一次", "sub") + note0() + "</section>" + end; return; }
     if (st.k === "new") { A.app.innerHTML = top + opening() + end; return; }
-    d = doing(st); h = B.sched.due || d[0] === 4 ? "今天要办" : "下一班 " + bj(B.sched.next); var lack = Number((BigInt(st.short || 0) + 10n ** 15n - 1n) / 10n ** 15n) / 1000, low = lack > 0 && st.k === "idle";   // 只差 DAI：别写「没事了」
-    var list = [["第一步", "领昨天的收益", ""], ["第二步", "开涡轮", ""], ["第三步", "解锁昨天的", ""], ["第四步", "发车、下车", h], ["第五步", "发钱", ""]].map(function (r, i) { var k = st.k === "idle" ? (low && i === 1 ? "on" : "ok") : d[0] === 9 ? "" : i + 1 < d[0] ? "ok" : i + 1 === d[0] ? "on" : ""; return '<li class="' + k + '"><i>' + (k === "ok" ? "✓" : i + 1) + "</i><span>" + r[1] + "</span><em>" + (k === "on" ? (low ? "DAI 不够" : "现在点这个") : r[2]) + "</em></li>"; }).join("");
-    A.app.innerHTML = top + '<section class="card lp2-do"><h2>' + (low ? "先往专户转 DAI" : st.k === "idle" ? "今天没事了 ✓" : st.k === "stop" ? "先停一停" : "今天要做的事") + "</h2>" + (st.first ? '<p class="lp2-me">先做准备：4 个授权，只做这一次</p>' : '<ol class="lp2-steps">' + list + "</ol>") +
+    d = doing(st); h = B.sched.due || d[0] === 4 ? "今天要办" : "下一班 " + bj(B.sched.next); var lack = Number((BigInt(st.short || 0) + 10n ** 15n - 1n) / 10n ** 15n) / 1000, low = lack > 0 && st.k === "idle", held = !!(B.wild || B.dumb), late = st.k === "idle" && B.sched.due && !held, off = function (i) { return held ? i < 4 : late && i === 3; };   // 只差 DAI、官方那边停着、到点了还不能发车：都别写「没事了」
+    var list = [["第一步", "领昨天的收益", ""], ["第二步", "开涡轮", ""], ["第三步", "解锁昨天的", ""], ["第四步", "发车、下车", h], ["第五步", "发钱", ""]].map(function (r, i) { var k = off(i) ? "" : st.k === "idle" ? (low && i === 1 ? "on" : "ok") : d[0] === 9 ? "" : i + 1 < d[0] ? "ok" : i + 1 === d[0] ? "on" : ""; return '<li class="' + k + '"><i>' + (k === "ok" ? "✓" : i + 1) + "</i><span>" + r[1] + "</span><em>" + (k === "on" ? (low ? "DAI 不够" : "现在点这个") : off(i) ? (held ? "先停着" : st.who === 2 ? "先不发" : "再等等") : r[2]) + "</em></li>"; }).join("");
+    A.app.innerHTML = top + '<section class="card lp2-do"><h2>' + (low ? "先往专户转 DAI" : st.k === "idle" ? (held ? "钱都发了，别的先停着" : late ? (st.who === 2 ? "钱都发了，这一班先不发" : "钱都发了，发车再等等") : "今天没事了 ✓") : st.k === "stop" ? "先停一停" : "今天要做的事") + "</h2>" + (st.first ? '<p class="lp2-me">先做准备：4 个授权，只做这一次</p>' : '<ol class="lp2-steps">' + list + "</ol>") +
       (st.k === "stop" ? '<div class="lp2-warn"><b>账对不上，已经自动停下，先不要动专户。</b>' + st.why.map(function (w) { return "<p>" + esc(w) + "</p>"; }).join("") + "</div>" + go("b-load", "重新对一次账", "sub") + go("b-seen", "我核对过了，继续", "sub") :
-        st.k === "wait" ? '<p class="lp2-me"><i class="lp2-spin"></i>上一笔还没上链，等几秒…</p><p class="lp2-fine">等了 5 分钟还是这样：打开钱包，把那笔没完成的点「加速」，或者点「取消交易」，再回来。</p>' : st.k === "sync" ? '<p class="lp2-me"><i class="lp2-spin"></i>正在对账，还差 ' + Math.ceil(st.left / 60) + " 分钟的记录…</p>" : st.k === "twice" ? '<div class="lp2-warn"><b>这一步 ' + bj(st.at) + " 点过一次，链上还没看到。</b><p>打开钱包看两样：① 有没点的弹窗，点「拒绝」；② 交易历史里有没有「进行中」的，有就等它走完。这一步要是确认两次，官方会多扣一次 5%。</p></div>" + go("b-load", "再看一次") + (now() < st.at + st.hold ? '<p class="lp2-fine">两样都没有的话，' + bj(st.at + st.hold) + " 以后，这里会出现「重新来」。</p>" : go("b-free", "两样都没有，重新来", "sub")) :
+        st.k === "wait" ? '<p class="lp2-me"><i class="lp2-spin"></i>上一笔还没上链，等几秒…</p><p class="lp2-fine">等了 5 分钟还是这样：打开钱包，把那笔没完成的点「加速」，或者点「取消交易」，再回来。</p>' : st.k === "sync" ? '<p class="lp2-me"><i class="lp2-spin"></i>正在对账，还差 ' + Math.ceil(st.left / 60) + " 分钟的记录…</p>" : st.k === "who" ? '<p class="lp2-me"><i class="lp2-spin"></i>正在核对客户的官方上下级，几秒钟就好…</p>' : st.k === "twice" ? '<div class="lp2-warn"><b>这一步 ' + bj(st.at) + " 点过一次，链上还没看到。</b><p>打开钱包看两样：① 有没点的弹窗，点「拒绝」；② 交易历史里有没有「进行中」的，有就等它走完。这一步要是确认两次，官方会多扣一次 5%。</p></div>" + go("b-load", "再看一次") + (now() < st.at + st.hold ? '<p class="lp2-fine">两样都没有的话，' + bj(st.at + st.hold) + " 以后，这里会出现「重新来」。</p>" : go("b-free", "两样都没有，重新来", "sub")) :
         low ? '<p class="lp2-warn">还差 <b>' + num(lack, 2) + " DAI</b>，开不了涡轮。建议一次转 <b>" + num(Math.ceil((lack + B.sum.use * 5) / 100) * 100, 0) + " DAI</b>，够 5 天。</p>" + go("b-copy", "复制专户地址") + '<p class="lp2-what">涡轮换回来的 AiLGNS 会在「发钱」那一步一起到你的收款钱包，卖掉就是下次的 DAI。</p>' + go("b-load", "转好了，接着走", "sub") :
-        st.k === "idle" ? '<p class="lp2-me">下次来：<b>' + when(later(st)) + "</b></p>" + (B.sched.due ? '<p class="lp2-fine">这一班到点了，要等官方今天的收益发完（北京 1 点左右）才能发车。</p>' : "") + go("b-load", "再看一次", "sub") :
+        st.k === "idle" ? (held ? "" : '<p class="lp2-me">下次来：<b>' + when(later(st)) + "</b></p>") + (st.who === 2 ? '<p class="lp2-warn">有新客户的官方上下级一直查不出来，这一班先不发；收益和发钱照常。告诉技术人员。</p>' : B.sched.due ? '<p class="lp2-fine">这一班到点了，要等官方今天的收益发完（北京 1 点左右）才能发车。</p>' : "") + go("b-load", "再看一次", "sub") :
         go("b-step", d[1]) + '<p class="lp2-what">' + d[2] + "</p>" + (st.k === "go" ? "" : '<p class="lp2-fine">钱包会弹出和「' + (st.k === "allow" ? NM[st.coin] + " 授权" : NM[MAY[st.k][0]]) + "」的交互，地址 " + A.short(st.k === "allow" ? st.coin : MAY[st.k][0]) + "，转出的 DAI 是 0。不一样就点拒绝。</p>")) +
       (lack > 0 && !low ? '<p class="lp2-warn">专户里的 DAI 不够开涡轮，还差 <b>' + num(lack, 2) + " DAI</b>。往专户转 DAI 就行，别的步骤照常点。</p>" : "") + (st.no && st.no.length ? '<p class="lp2-warn">有 ' + st.no.length + " 个地址收不了币，这次先跳过：" + st.no.map(function (p) { return esc(p.dst) + (p.dst === p.u ? "" : "（客户 " + esc(p.u) + "）"); }).join("、") + "</p>" : "") +
-      (B.wild ? '<div class="lp2-warn"><b>官方换了新版本的合约，领收益、发车先停，发钱照常。</b><p>让技术人员看过新合约再点下面。</p>' + go("b-wild", "看过了，用新版本", "sub") + "</div>" : "") + note0() + "</section>" + ledger() + panels() + end;
+      (B.wild ? '<div class="lp2-warn"><b>官方换了新版本的合约，领收益、发车先停，发钱照常。</b><p>让技术人员看过新合约再点下面。</p>' + go("b-wild", "看过了，用新版本", "sub") + "</div>" : B.dumb ? '<div class="lp2-warn"><b>官方的合约这会儿读不出来，领收益、发车先停，发钱照常。</b><p>过几分钟再看一次。一直这样，告诉技术人员。</p></div>' : "") + note0() + "</section>" + ledger() + panels() + end;
   }
   function ledger() {
     var s = B.sum, P = B.pool, g = function (x, k) { return coin(k, x * P["r" + k] / P.ls); };
@@ -239,7 +239,7 @@
     var t = Math.floor((now() + 28800) / 86400) * 86400 + 3 * 86400 + 43200;
     return '<section class="card lp2-do"><h2>开张</h2><ul class="lp2-3"><li>新建一个钱包（最好用硬件钱包），以前没用过官方质押</li><li>往里放 1,000 DAI，付涡轮和矿工费</li><li>在这一页连上它，填好下面几样，签一次名</li></ul><p class="lp2-me">现在连的钱包：<b>' + (acct() || "还没连") + "</b></p>" + inp("lp2-own", "平台收款地址", "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6", "服务费发到这里") + inp("lp2-t0", "第一班发车（北京时间）", full(t - 28800), "以后每 3 天同一时间一班") + inp("lp2-cap", "AiLGNS 这边最多收多少个", 50, "50 个，两边加起来大约 10 万 DAI") + inp("lp2-lead", "团队长奖励，占收益的百分之几", "", "只存在后台，页面上不显示") + go("b-setup", "用这个钱包签名，开张") + '<p class="lp2-fine">开张以后还不会收客户的币，要到「设置」里点「开始收」。专户定了就不能换。</p>' + note0() + "</section>";
   }
-  function bossLoad(n) { if (!key()) return Promise.resolve(); return tell({ act: "next" }).then(function (j) { B = j; if (!busy && !(document.activeElement && /^lp2-/.test(document.activeElement.id))) paint(); if (/^(wait|sync)$/.test(j.st.k) && (n || 0) < 60 && A.isCurrent(pid)) return wait(j.st.k === "wait" ? 3000 : 300).then(function () { return bossLoad((n || 0) + 1); }); }, function (e) { if (e.code === 403) { try { localStorage.removeItem("fbKey"); } catch (x) {} } throw e; }); }
+  function bossLoad(n) { if (!key()) return Promise.resolve(); return tell({ act: "next" }).then(function (j) { B = j; if (!busy && !(document.activeElement && /^lp2-/.test(document.activeElement.id))) paint(); if (/^(wait|sync|who)$/.test(j.st.k) && (n || 0) < 60 && A.isCurrent(pid)) return wait(j.st.k === "wait" ? 3000 : 300).then(function () { return bossLoad((n || 0) + 1); }); }, function (e) { if (e.code === 403) { try { localStorage.removeItem("fbKey"); } catch (x) {} } throw e; }); }
   function vault() { return login().then(function () { if (B.cfg && acct() !== B.cfg.v) throw no("现在连的是 " + A.short(acct()) + "，请在钱包里换成专户 " + A.short(B.cfg.v)); }); }
   function sig(act, d) { return vault().then(function () { return sign(act, { d: d }); }).then(tell); }
   function doStep() {
@@ -249,7 +249,7 @@
       return Promise.resolve().then(function () { if (tag(st) !== tag(s0)) throw no("情况刚变了，看一下新的这一步再点。"); check(st); tx = { from: acct(), to: st.to, data: st.data }; return Promise.all([A.rpc("eth_call", [tx, "latest"]), A.rpc("eth_estimateGas", [tx])]); })
         .then(function (r) { tx.gas = "0x" + (BigInt(r[1]) * 13n / 10n).toString(16); if (st.nonce) tx.nonce = st.nonce; say("请看钱包：" + doing(st)[1]); open = true; return A.wallets.ask(A.wallet.get(), { method: "eth_sendTransaction", params: [tx] }); })
         .catch(function (e) { if (st.k !== "exit" || (open && Number(e && e.code) !== 4001)) throw e; return tell({ act: "free", no: 1 }).then(function () { throw e; }, function () { throw e; }); }) // 弹窗没出来，或者点了拒绝：这一步可以重新来
-        .then(function (h) { say("已经发出去了，等链上确认…"); return A.wallet.waitOn("anubis", h); }).then(function () { say("确认了，正在记账…"); return wait(3000); }).then(function () { return bossLoad(); }).then(function () { return B.st.k !== "idle" ? "好了，接着点下一个。" : BigInt(B.st.short || 0) > 0n ? "这一步好了。还差 DAI，转进来再接着点。" : "好了，今天的都办完了。"; });
+        .then(function (h) { say("已经发出去了，等链上确认…"); return A.wallet.waitOn("anubis", h); }).then(function () { say("确认了，正在记账…"); return wait(3000); }).then(function () { return bossLoad(); }).then(function () { return B.st.k !== "idle" ? "好了，接着点下一个。" : BigInt(B.st.short || 0) > 0n ? "这一步好了。还差 DAI，转进来再接着点。" : B.wild || B.dumb ? "钱都发了。官方那边的几步先停着，看上面的说明。" : B.sched.due ? "钱都发了。这一班还不能发，看上面的说明。" : "好了，今天的都办完了。"; });
     });
   }
   function boss(k, b) {
@@ -259,7 +259,7 @@
     if (z[0] === "seen") return A.sure2("真的核对过了吗？\n点了以后，系统会接着往下走。") && run(me1, function () { return sig("seen", {}).then(done()); });
     if (z[0] === "copy") return A.copyText(B.cfg.v, b); if (z[0] === "wild") return A.sure2("技术人员看过新合约了吗？") && set({ impl: B.wild }); if (z[0] === "open") return set({ open: Number(z[1]) }); if (z[0] === "leadon") return set({ leadOn: Number(z[1]) });
     if (z[0] === "cap") { v = parseFloat(val("lp2-cap")); return v >= 0 && v < 1e4 ? set({ cap: Math.round(v * UA) }) : say("上限要填 0 到 10000 的数", "bad"); }
-    if (z[0] === "setup") { v = parseFloat(val("lp2-cap")); t = tm(); z = parseFloat(val("lp2-lead")); if (!(v > 0 && v < 1e4) || !(t > now()) || !(z >= 0 && z <= 7) || !/^0x[0-9a-fA-F]{40}$/.test(val("lp2-own"))) return say("有一格填得不对：发车时间要在以后，奖励要在 0 到 7 之间", "bad"); return set({ own: val("lp2-own").toLowerCase(), t0: t, cap: Math.round(v * UA), lead: Math.round(z * 100) }, "开张了。接着做 4 个授权。"); }
+    if (z[0] === "setup") { v = parseFloat(val("lp2-cap")); t = tm(); z = parseFloat(val("lp2-lead")); if (!(v > 0 && v < 1e4) || !(t > now()) || !(z >= 0 && z <= 10) || !/^0x[0-9a-fA-F]{40}$/.test(val("lp2-own"))) return say("有一格填得不对：发车时间要在以后，奖励要在 0 到 10 之间", "bad"); return set({ own: val("lp2-own").toLowerCase(), t0: t, cap: Math.round(v * UA), lead: Math.round(z * 100) }, "开张了。接着做 4 个授权。"); }
     if (z[0] === "lead") return run(me1, function () { return sig("lead", { u: z[1], st: Number(z[2]) }).then(function () { return tell({ act: "leadlist" }); }).then(function (j) { L = j.list; return "好了"; }); });
     if (z[0] === "t0") { t = tm(); return t > now() ? set({ t0: t }) : say("发车时间要在以后，照这个格式填：2027-01-03 12:00", "bad"); }
     if (z[0] === "find") return (v = val("lp2-who").toLowerCase()) && run(me1, function () { var a = v; F = null; return tell({ act: "find", u: a }).then(function (j) { F = j; }); });
