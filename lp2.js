@@ -201,7 +201,7 @@
     return [9, "", ""];
   }
   function when(t) { var d = new Date(t * 1000), two = function (x) { return (x < 10 ? "0" : "") + x; }; return "北京 " + bj(t) + "（你手机上是 " + (d.getMonth() + 1) + " 月 " + d.getDate() + " 日 " + two(d.getHours()) + ":" + two(d.getMinutes()) + "）"; }
-  function later(st) { var t = now(), one = Math.floor((t + 25200) / 86400) * 86400 - 25200 + 86400, day = st.lock ? Math.max(one, st.lock) : one; return Math.min(day, Math.max(t, st.next)); } // 每天北京 1 点以后（官方发完收益）、昨天的也解锁了，来一次就全办完；发车那天按发车时间
+  function later(st) { var t = now(), one = Math.floor((t + 25200) / 86400) * 86400 - 25200 + 86400, day = st.lock ? Math.max(one, st.lock) : one; return B.sched.due ? one : Math.min(day, Math.max(t, st.next)); } // 每天北京 1 点以后（官方发完收益）、昨天的也解锁了，来一次就全办完；发车那天按发车时间；到点了没发成的，最近的 1 点就来
   function full(t) { return new Date((t + 28800) * 1000).toISOString().slice(0, 16).replace("T", " "); }
   function row(a, b) { return '<p class="lp2-row"><span>' + a + "</span><b>" + b + "</b></p>"; }
   function inp(id, lb, v, tip) { return '<label class="lp2-f" for="' + id + '">' + lb + '<input id="' + id + '" autocomplete="off" value="' + esc(id in FM ? FM[id] : v) + '">' + (tip ? "<em>" + tip + "</em>" : "") + "</label>"; }
