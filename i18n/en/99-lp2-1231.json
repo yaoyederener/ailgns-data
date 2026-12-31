@@ -163,5 +163,6 @@
  "人多，还没数完。过一分钟再看一次。": "Many people, still counting. Check again in a minute.",
  "收到了，要人工核对一下才能上车，请联系客服。": "Received. It needs a manual check before boarding, please contact support.",
  "这个钱包的交易太多，系统分不清是不是交易所的。请换一个自己的钱包。": "This wallet has too many transactions, so we cannot tell it apart from an exchange wallet. Please use another wallet of your own.",
- "你还排着队的 {n} 会一起退到你钱包，不然它又会把你的座位接回去。": "Your {n} still waiting in line will also be sent back to your wallet. Otherwise it would take your own seat again."
+ "你还排着队的 {n} 会一起退到你钱包，不然它又会把你的座位接回去。": "Your {n} still waiting in line will also be sent back to your wallet. Otherwise it would take your own seat again.",
+ "这一块还没押进官方（不到 100 DAI 官方不收）：现在没有收益，也还下不了车。下一班凑够了一起押上，就都有了。": "This part hasn't been staked with the official pool yet (it doesn't take less than 100 DAI). For now it earns nothing and can't leave. Once the next departure tops it up and stakes it together, both work again."
 }
