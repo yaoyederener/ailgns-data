@@ -58,7 +58,7 @@
     function denied(m, o) {
       m = String(m || "");
       return /not on chain yet|nonce too low/.test(m) ? T("没约上：这个钱包里有一笔更早的交易没上链（刚取消的那一笔也算）。回到欧易钱包首页，点「交易历史」，找到它，点「取消交易」，等它完成再回来约。没花钱。") :
-        /queue is full/.test(m) ? o.full : /has expired/.test(m) ? T("没约上：在钱包里确认得太晚，这一场赶不上了。没花钱，再点一次就是约下一场。") :
+        /fee is too low/.test(m) ? T("没约上：钱包把矿工费填得太低，这个价抢不到。没花钱。再点一次，在钱包确认那一页点开矿工费（也叫网络费），选「自定义」，把 Gas 价格改成 5100，再确认。") : /queue is full/.test(m) ? o.full : /has expired/.test(m) ? T("没约上：在钱包里确认得太晚，这一场赶不上了。没花钱，再点一次就是约下一场。") :
         /within 24 hours/.test(m) ? T("没约上：这个创世域名 24 小时内刚在别的钱包上领过。没花钱。") : /Genesis/.test(m) ? T("没约上：这个钱包的主名字不是创世域名了。没花钱。") : /nothing was sent/.test(m) ? T("没约上，没花钱。请再点一次。") : "";
     }
 
