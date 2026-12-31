@@ -57,7 +57,7 @@
   function g(id) { return document.getElementById(id); }
   function u256(v) { return BigInt(v).toString(16).padStart(64, "0"); }
   function aw(a) { return String(a).toLowerCase().replace("0x", "").padStart(64, "0"); }
-  function units(s, d) { s = String(s || "").trim().replace(/,/g, ""); if (!/^\d*(\.\d*)?$/.test(s) || s === "" || s === ".") return 0n; var p = s.split("."); return BigInt(p[0] || "0") * 10n ** BigInt(d) + BigInt((p[1] || "").slice(0, d).padEnd(d, "0") || "0"); }
+  function units(s, d) { var w = A.otcKit.toWei(s, d); return w === null ? 0n : w; } // 和 OTC 同一套认法：1,5 = 1.5，1,000 = 1000；以前直接删逗号，100,5 会变成 1005
   function n(wei, d) { return Number(wei) / Math.pow(10, d); }
   function f(v, dg) { return isFinite(v) ? Number(v).toLocaleString("en-US", { minimumFractionDigits: dg === undefined ? 2 : dg, maximumFractionDigits: dg === undefined ? 2 : dg }) : "—"; }
   function plain(wei, d, dg) { var v = n(wei, d), p = Math.pow(10, dg); return String(Math.floor(v * p) / p); } // 往下取，免得填出来比余额多

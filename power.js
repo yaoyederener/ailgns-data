@@ -95,7 +95,7 @@
   function lockGasWei(gwei) { return GAS_LIMIT * BigInt(gwei) * 1000000000n; }
   function parseAmt() {
     if (!amtStr) return 0n;
-    try { return BigInt(K().toWei(amtStr.replace(/,/g, "").trim(), 18)); } catch (e) { return 0n; }
+    try { return BigInt(K().toWei(amtStr, 18)); } catch (e) { return 0n; }
   }
   function pad2(n) { return n < 10 ? "0" + n : String(n); }
   function cdParts(ms) {

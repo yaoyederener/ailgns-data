@@ -94,10 +94,7 @@
   function pow10(d) { return 10n ** BigInt(d); }
   function toNum(w, dec) { return Number(w || 0n) / Math.pow(10, dec); }
   function parseDec(str, dec) {
-    str = String(str || "").replace(/,/g, "").trim();
-    if (!str || !/^\d+(\.\d*)?$/.test(str)) return 0n;
-    var p = str.split("."), whole = p[0] || "0", frac = (p[1] || "").slice(0, dec).padEnd(dec, "0");
-    try { return BigInt(whole) * pow10(dec) + BigInt(frac || "0"); } catch (e) { return 0n; }
+    var w = K().toWei(str, dec); return w === null ? 0n : w; // 和 OTC 同一套认法：1,5 = 1.5，1,000 = 1000；以前直接删逗号，100,5 会变成 1005
   }
   function fmtBig(w, dec, dp) {
     if (!w || w <= 0n) return "0";
