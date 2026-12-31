@@ -50,6 +50,7 @@ GROUPS = {
     # 2026-12-08（10x 扩容秒开优化）：原 misc.js 632 KB 巨包按业务域拆分为独立小包；2026-12-26 将 lpmatch.js 拆出 helix 独立懒加载，首屏立省 130 KB
     "helix":    ["turbine.js", "power.js", "countdown.js", "wins.js", "flow.js", "auto.js", "bond-claim.js", "burn-helper.js", "burn-ailgns.js", "earn.js"],
     "lpmatch":  ["lpmatch.js"],
+    "lp2":      ["lp2.js", "lp2-demo.js"],
     "bridge":   ["usdt.js", "gale.js"],
     "checkin":  ["checkin.js"],
     "revoke":   ["revoke.js"],
@@ -519,6 +520,7 @@ def upload_check():
 # 与对应 dist/<bundle>.js 在 app.js loadBundle(k) 中并行加载（插入 night.css 之前，零 FOUC 且不破坏夜间模式覆盖顺序）。
 CSS_SPLIT_RULES = {
     "lpmatch":  ("lm-",),
+    "lp2":      ("lp2-",),
     "names":    ("names-", "nmt-", "gs-", "gcn-", "gc-", "nmb-", "nmx-"),
     "cnh":      ("cnh-", "rcpt-"),
     "admin":    ("tea-", "stl-", "ptn-", "rsq-", "gp-", "ops-", "arb-", "adm-", "od-", "med-", "ntf-"),
