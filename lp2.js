@@ -3,9 +3,9 @@
 (function () {
   "use strict";
   var A = window.AIL; if (!A) return;
-  var VAULT = "";                                                                                                 // 专户地址写死在页面里：和接口报的不一样（或者还没填）就不让转。站长建好钱包以后填
+  var VAULT = "0xe1ab8145f7e55dc933d51a18c793f901a3a0b276";                                                                                                 // 专户地址写死在页面里：和接口报的不一样（或者还没填）就不让转。站长建好钱包以后填
   var AIL = "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb", LGN = "0x4d1d808a081fdac440703b3765fc61f8028c06b8", UA = 1e9, UB = 1e6;
-  var D = null, me = null, tab = "in", side = "a", amt = "", busy = "", note = null, bal = null, off = 0, pid = 0, crew = null, open = 0, timer = 0, more = false;
+  var D = null, me = null, tab = "in", side = "a", amt = "", busy = "", note = null, bal = null, off = 0, pid = 0, crew = null, open = 0, timer = 0, again = 0, more = false;
   function K() { return A.otcKit; }
   function T(s, v) { var t = s; try { t = window.AIL_LANG_T ? window.AIL_LANG_T(s) : s; } catch (e) {} return v ? t.replace(/\{(\w+)\}/g, function (m, k) { return k in v ? v[k] : m; }) : t; }
   function acct() { return String((K() && K().account()) || "").toLowerCase(); }
@@ -27,7 +27,8 @@
       return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw Object.assign(new Error(j.error || T("服务器忙，请再点一次")), { code: r.status }); if (j.now) off = j.now - Math.floor(Date.now() / 1000); return j; });
     });
   }
-  function take(j) { if (j.ok === 0) { D = { off: 1 }; me = null; return; } if (j.pool) D = j; if ("me" in j) me = j.me; else if (!acct()) me = null; }
+  function take(j) { if (j.ok === 0) { D = { off: 1 }; me = null; return; } if (j.pool) D = j; if (j.me) mine(j.me); else if ("me" in j || !acct()) me = null; }
+  function mine(x) { if (x.a === acct()) me = x; }                                                              // 等的时候换了钱包：上一个钱包的账不显示出来
   function fresh() { return api().then(take); }
   // 客户和站长改账都要签一段看得懂的字；这段字和服务器（functions/api/lp2.js 的 text）必须一个字不差
   var WORD = { mode: function (q) { return q.v ? "收益自动复投" : "收益每天发到我钱包"; }, back: function () { return "把排队的币退给我"; }, out: function (q) { return ["不下车了，继续坐", "我要下车：等人接我的座位，一分不扣", "我要马上下车：不等人接，按官方规则扣，大约拿回九成"][q.v]; }, team: function () { return "申请开社区拼车"; }, mine: function () { return "看我的团队长奖励"; } };
@@ -41,7 +42,10 @@
   function nice(e) { if (e && (e.code === 4001 || /reject|denied|cancel|取消/i.test(String(e.message)))) return T("你在钱包里点了取消，没有动任何东西。"); try { return e && e.code >= 400 ? e.message : K().niceError(e); } catch (x) { return String((e && e.message) || e); } }
   function say(t, cls) { note = t ? { t: t, c: cls || "" } : null; var e = document.getElementById("lp2-say"); if (e) { e.className = "lp2-say " + (cls || ""); e.hidden = !t; e.textContent = t || ""; } }
   // 一次只做一件事：做完或出错之前，别的按钮点了没反应
-  function run(name, f) { if (busy) return; busy = name; say(""); paint(); var id = pid; Promise.resolve().then(f).then(function (m) { busy = ""; if (id === pid) { paint(); say(m || "", "ok"); } }, function (e) { busy = ""; if (id === pid) { paint(); say(nice(e), "bad"); } }); }
+  function run(name, f) {
+    if (busy) return; busy = name; say(""); paint(); var id = pid, a = acct(), end = function (m, k) { busy = ""; if (id !== pid) return; paint(); say(m, k); if (a && acct() !== a && !/admin/.test(location.hash)) reload().catch(function () {}); }; // 半路换了钱包：完了读新钱包的
+    Promise.resolve().then(f).then(function (m) { end(m || "", "ok"); }, function (e) { end(nice(e), "bad"); });
+  }
   function go(name, t, cls, x) { return '<button type="button" class="lp2-go ' + (cls || "") + '" data-do="' + name + '"' + (busy || x === false ? " disabled" : "") + ">" + (busy === name ? '<i class="lp2-spin"></i>' : "") + t + "</button>"; }
 
   // ---------- 收益 ----------
@@ -89,7 +93,8 @@
         if (p.out) return h + '<p class="lp2-fine">' + (p.out === 1 ? T("正在等人接你的座位，等的时候照样有收益。") : T("下一班就走，到时候把币发到你钱包。")) + '</p><div class="lp2-2">' + go("out0-" + p.id, T("不走了"), "sub", !D.going) + (p.out === 1 ? go("out2-" + p.id, T("不等了，马上走"), "sub", !D.going) : "") + "</div></section>";
         if (!ok) return h + "</section>";
         if (open !== p.id) return h + go("ask-" + p.id, T("我要下车"), "sub", !D.going) + "</section>";
-        return h + '<div class="lp2-way"><div><b>' + T("等人接（一分不扣）") + "</b><p>" + T("大约拿回 {n}。有新客户带同一种币来就轮到你，等的时候照样有收益。", { n: coin(p.s, val(p)) }) + "</p>" + go("out1-" + p.id, T("等人接")) + "</div><div><b>" + T("不等了（大约少一成）") + "</b><p>" + T("大约拿回 {n}，下一班就走。", { n: coin(p.s, val(p) * .9) }) + "</p>" + go("out2-" + p.id, T("马上走"), "sub") + "</div></div></section>";
+        var more = me.dep.reduce(function (n, d) { return n + (d.s === p.s && d.src !== "?" && !tiny(d) ? d.q : 0); }, 0); // 他自己还排着的同一种币
+        return h + '<div class="lp2-way"><div><b>' + T("等人接（一分不扣）") + "</b><p>" + T("大约拿回 {n}。有新客户带同一种币来就轮到你，等的时候照样有收益。", { n: coin(p.s, val(p)) }) + "</p>" + go("out1-" + p.id, T("等人接")) + "</div><div><b>" + T("不等了（大约少一成）") + "</b><p>" + T("大约拿回 {n}，下一班就走。", { n: coin(p.s, val(p) * .9) }) + "</p>" + go("out2-" + p.id, T("马上走"), "sub") + "</div></div>" + (more ? '<p class="lp2-fine">' + T("你还排着队的 {n} 会一起退到你钱包，不然它又会把你的座位接回去。", { n: coin(p.s, more) }) + "</p>" : "") + "</section>";
       }).join("") +
       (me.pay.length ? '<section class="card"><h3>' + T("正在发给你") + "</h3>" + me.pay.map(function (p) { return '<p class="lp2-row"><span>' + bj(p.t) + "</span><b>" + coin(p.s, p.n) + "</b></p>"; }).join("") + '<p class="lp2-fine">' + T("每天发一次，发到你的钱包。") + "</p></section>" : "") +
       (me.led.length ? '<section class="card"><h3>' + T("记录") + "</h3>" + me.led.slice(0, more ? 60 : 8).map(function (l) { return '<p class="lp2-row"><span>' + bj(l.t) + " " + T(K1[l.k] || l.k) + "</span><b>" + coin(l.s, l.n) + (/^0x[0-9a-f]{64}$/.test(l.x) ? ' <a href="#/scan/' + l.x + '">' + T("查") + "</a>" : "") + "</b></p>"; }).join("") + (me.led.length > 8 && !more ? '<button type="button" class="lp2-link" data-do="more">' + T("看更早的") + "</button>" : "") + "</section>" : "");
@@ -136,14 +141,14 @@
     }).then(function () { return Promise.all([K().balance(tok, a), A.rpc("eth_getCode", [a, "latest"]), fresh(), A.rpc("eth_getTransactionCount", [a, "latest"])]); }).then(function (r) {
       var no = function (m) { throw Object.assign(new Error(m), { code: 400 }); };
       if (acct() !== a) no(T("钱包换了，请再点一次")); if (r[0] < w) no(T("钱包里的币不够")); if (r[1] !== "0x" && String(r[1]).indexOf("0xef0100") !== 0) no(T("这种合约钱包暂时不能上车，请换一个普通钱包"));
-      if (parseInt(r[3], 16) >= 1e4) no(T("这个钱包的交易太多，系统分不清是不是交易所的。请换一个自己的钱包。")); if (me && me.hold) no(T("这个钱包暂时冻结了，请联系客服。")); if (!D.on || D.stop) no(T("现在暂停收新的")); if (D.v !== VAULT) no(T("专户地址对不上，先别转，请联系客服")); if (Number(w / (s === "a" ? 1000000000n : 1000n)) > D.room[s]) no(T("现在只能再收 {n}", { n: coin(s, D.room[s]) }));
+      if (parseInt(r[3], 16) >= 9900) no(T("这个钱包的交易太多，系统分不清是不是交易所的。请换一个自己的钱包。")); if (me && me.hold) no(T("这个钱包暂时冻结了，请联系客服。")); if (!D.on || D.stop) no(T("现在暂停收新的")); if (D.v !== VAULT) no(T("专户地址对不上，先别转，请联系客服")); if (Number(w / (s === "a" ? 1000000000n : 1000n)) > D.room[s]) no(T("现在只能再收 {n}", { n: coin(s, D.room[s]) }));
       return K().send(tok, "0xa9059cbb" + pad(D.v) + pad(w.toString(16)), function (m) { say(/合约开源/.test(m) ? T("请在钱包里确认：转 {n} 到拼车专户", { n: amt + (s === "a" ? " AiLGNS" : " LGNS") }) : m); }, T("上车"));
     }).then(function (rc) {
       say(T("转好了，正在记账…")); var n = 0, h = hash = String((rc && rc.transactionHash) || "").toLowerCase();
-      return (function look() { return wait(n ? 5000 : 6000).then(function () { return api({ act: "sync", a: a }); }).then(take, function () {}).then(function () { if ((me && me.dep.some(function (d) { return !h || d.x.indexOf(h) === 0; })) || ++n > 6) return; return look(); }); })();
+      return (function look() { return wait(n ? 5000 : 6000).then(function () { return api({ act: "sync", a: a }); }).then(take, function () {}).then(function () { if (acct() !== a || (me && me.dep.some(function (d) { return !h || d.x.indexOf(h) === 0; })) || ++n > 6) return; return look(); }); })();
     }).then(function () { var g = me && me.dep.filter(function (d) { return !hash || d.x.indexOf(hash) === 0; })[0]; amt = ""; wallet(); if (g) { tab = "me"; return g.src === "?" ? T("收到了，要人工核对一下才能上车，请联系客服。") : T("收到了！下一班发车就上车，发车前随时能全额退。"); } return T("币已经转到了，记账慢一点，一两分钟后看「我的车票」。"); });
   }
-  function act(k, x, m) { run(k, function () { return login().then(function () { return sign(x.act, x); }).then(function (q) { return api(q); }).then(function (j) { if (j.me) me = j.me; open = 0; return m; }); }); }
+  function act(k, x, m) { run(k, function () { return login().then(function () { return sign(x.act, x); }).then(function (q) { return api(q); }).then(function (j) { if (j.me) mine(j.me); open = 0; return m; }); }); }
   function click(e) {
     var b = e.target.closest ? e.target.closest("button") : null, k, z; if (!b || !A.app.contains(b) || !A.isCurrent(pid)) return; z = b.dataset;
     if (z.tab) { note = null; open = 0; if (z.tab === "team") { location.hash = "#/lp2/team"; return; } tab = z.tab; if (/team/.test(location.hash)) { location.hash = "#/lp2"; return; } return paint(); }
@@ -182,7 +187,7 @@
     var d = String(st.data || ""), w = d.slice(10).match(/.{64}/g) || [], m = MAY[st.k], n = (st.L || []).length, ok;
     if (st.k === "allow") ok = d.slice(0, 10) === "0x095ea7b3" && st.to === st.coin && (GIVE[st.coin] || []).indexOf(st.spender) >= 0 && w[0] === pad(st.spender) && BigInt("0x" + w[1]) === BigInt(st.v) && (st.spender !== ROUTER || BigInt(st.v) < 1n << 90n);
     else ok = !!m && st.to === m[0] && d.slice(0, 10) === m[1];
-    if (st.k === "add") ok = ok && w.length === 8 && w[0] === pad(AIL) && w[1] === pad(LGN) && !!B && !!B.cfg && w[6] === pad(B.cfg.v); // 加池换回来的 LP 必须回到专户
+    if (st.k === "add") ok = ok && w.length === 8 && w[0] === pad(AIL) && w[1] === pad(LGN) && !!B && !!B.cfg && B.cfg.v === VAULT && w[6] === pad(VAULT); // 加池换回来的 LP 必须回到专户
     if (st.k === "pay") ok = ok && n > 0 && w.length === 7 + 3 * n && w[0] === pad(st.s === "a" ? AIL : LGN) && [128, 160 + 32 * n, 192 + 64 * n, n].every(function (x, i) { return Number("0x" + w[1 + i]) === x; }) && st.L.every(function (p, i) { return w[6 + n + i] === pad(p.dst) && BigInt("0x" + w[7 + 2 * n + i]) === BigInt(p.n) * (st.s === "a" ? 1000000000n : 1000n); });
     if (!ok) throw no("这一步的合约或金额对不上，没有叫钱包。先别点，告诉技术人员。");
   }
@@ -216,9 +221,9 @@
     var list = [["第一步", "领昨天的收益", ""], ["第二步", "开涡轮", ""], ["第三步", "解锁昨天的", ""], ["第四步", "发车、下车", h], ["第五步", "发钱", ""]].map(function (r, i) { var k = off(i) ? "" : st.k === "idle" ? (low && i === 1 ? "on" : "ok") : d[0] === 9 ? "" : i + 1 < d[0] ? "ok" : i + 1 === d[0] ? "on" : ""; return '<li class="' + k + '"><i>' + (k === "ok" ? "✓" : i + 1) + "</i><span>" + r[1] + "</span><em>" + (k === "on" ? (low ? "DAI 不够" : "现在点这个") : off(i) ? (held ? "先停着" : st.who === 2 ? "先不发" : "再等等") : r[2]) + "</em></li>"; }).join("");
     A.app.innerHTML = top + '<section class="card lp2-do"><h2>' + (low ? "先往专户转 DAI" : st.k === "idle" ? (held ? "钱都发了，别的先停着" : late ? (st.who === 2 ? "钱都发了，这一班先不发" : "钱都发了，发车再等等") : "今天没事了 ✓") : st.k === "stop" ? "先停一停" : "今天要做的事") + "</h2>" + (st.first ? '<p class="lp2-me">先做准备：4 个授权，只做这一次</p>' : '<ol class="lp2-steps">' + list + "</ol>") +
       (st.k === "stop" ? '<div class="lp2-warn"><b>账对不上，已经自动停下，先不要动专户。</b>' + st.why.map(function (w) { return "<p>" + esc(w) + "</p>"; }).join("") + "</div>" + go("b-load", "重新对一次账", "sub") + go("b-seen", "我核对过了，继续", "sub") :
-        st.k === "wait" ? '<p class="lp2-me"><i class="lp2-spin"></i>上一笔还没上链，等几秒…</p><p class="lp2-fine">等了 5 分钟还是这样：打开钱包，把那笔没完成的点「加速」，或者点「取消交易」，再回来。</p>' : st.k === "sync" ? '<p class="lp2-me"><i class="lp2-spin"></i>正在对账，还差 ' + Math.ceil(st.left / 60) + " 分钟的记录…</p>" : st.k === "who" ? '<p class="lp2-me"><i class="lp2-spin"></i>正在核对客户的官方上下级，几秒钟就好…</p>' : st.k === "twice" ? '<div class="lp2-warn"><b>这一步 ' + bj(st.at) + " 点过一次，链上还没看到。</b><p>打开钱包看两样：① 有没点的弹窗，点「拒绝」；② 交易历史里有没有「进行中」的，有就等它走完。这一步要是确认两次，官方会多扣一次 5%。</p></div>" + go("b-load", "再看一次") + (now() < st.at + st.hold ? '<p class="lp2-fine">两样都没有的话，' + bj(st.at + st.hold) + " 以后，这里会出现「重新来」。</p>" : go("b-free", "两样都没有，重新来", "sub")) :
+        st.k === "wait" ? '<p class="lp2-me"><i class="lp2-spin"></i>上一笔还没上链，等几秒…</p><p class="lp2-fine">等了 5 分钟还是这样：打开钱包，把那笔没完成的点「加速」，或者点「取消交易」，再回来。</p>' : st.k === "sync" ? '<p class="lp2-me"><i class="lp2-spin"></i>正在对账，还差 ' + Math.ceil(st.left / 60) + " 分钟的记录…</p>" + (st.why ? '<p class="lp2-warn">十几分钟了还没对上，客户那一页已经自动停收，钱没动。过一会儿再看一次；还是这样，把这句话发给技术人员：' + esc(st.why) + "</p>" : st.slow ? '<p class="lp2-fine">节点现在答得慢，正在一小段一小段地补，这一页会自己接着来，钱没动。</p>' : "") + (st.slow ? go("b-load", "再看一次", "sub") : "") : st.k === "who" ? '<p class="lp2-me"><i class="lp2-spin"></i>正在核对客户的官方上下级，几秒钟就好…</p>' : st.k === "twice" ? '<div class="lp2-warn"><b>这一步 ' + bj(st.at) + " 点过一次，链上还没看到。</b><p>打开钱包看两样：① 有没点的弹窗，点「拒绝」；② 交易历史里有没有「进行中」的，有就等它走完。这一步要是确认两次，官方会多扣一次 5%。</p></div>" + go("b-load", "再看一次") + (now() < st.at + st.hold ? '<p class="lp2-fine">两样都没有的话，' + bj(st.at + st.hold) + " 以后，这里会出现「重新来」。</p>" : go("b-free", "两样都没有，重新来", "sub")) :
         low ? '<p class="lp2-warn">还差 <b>' + num(lack, 2) + " DAI</b>，开不了涡轮。建议一次转 <b>" + num(Math.ceil((lack + B.sum.use * 5) / 100) * 100, 0) + " DAI</b>，够 5 天。</p>" + go("b-copy", "复制专户地址") + '<p class="lp2-what">涡轮换回来的 AiLGNS 会在「发钱」那一步一起到你的收款钱包，卖掉就是下次的 DAI。</p>' + go("b-load", "转好了，接着走", "sub") :
-        st.k === "idle" ? (held ? "" : '<p class="lp2-me">下次来：<b>' + when(later(st)) + "</b></p>") + (st.who === 2 ? '<p class="lp2-warn">有新客户的官方上下级一直查不出来，这一班先不发；收益和发钱照常。告诉技术人员。</p>' : B.sched.due ? '<p class="lp2-fine">这一班到点了，要等官方今天的收益发完（北京 1 点左右）才能发车。</p>' : "") + go("b-load", "再看一次", "sub") :
+        st.k === "idle" ? (held ? "" : '<p class="lp2-me">下次来：<b>' + when(later(st)) + "</b></p>") + (st.light ? '<p class="lp2-fine">有不到 100 DAI 的 LP 官方还不收，先放在专户里，下一班凑够了一起押，不影响发钱和发车；选了「马上走」的客户，要等押上以后才拆得了。</p>' : "") + (st.who === 2 ? '<p class="lp2-warn">有新客户的官方上下级一直查不出来，这一班先不发；收益和发钱照常。告诉技术人员。</p>' : B.sched.due ? '<p class="lp2-fine">这一班到点了，要等官方今天的收益发完（北京 1 点左右）才能发车。</p>' : "") + go("b-load", "再看一次", "sub") :
         go("b-step", d[1]) + '<p class="lp2-what">' + d[2] + "</p>" + (st.k === "go" ? "" : '<p class="lp2-fine">钱包会弹出和「' + (st.k === "allow" ? NM[st.coin] + " 授权" : NM[MAY[st.k][0]]) + "」的交互，地址 " + A.short(st.k === "allow" ? st.coin : MAY[st.k][0]) + "，转出的 DAI 是 0。不一样就点拒绝。</p>")) +
       (lack > 0 && !low ? '<p class="lp2-warn">专户里的 DAI 不够开涡轮，还差 <b>' + num(lack, 2) + " DAI</b>。往专户转 DAI 就行，别的步骤照常点。</p>" : "") + (st.no && st.no.length ? '<p class="lp2-warn">有 ' + st.no.length + " 个地址收不了币，这次先跳过：" + st.no.map(function (p) { return esc(p.dst) + (p.dst === p.u ? "" : "（客户 " + esc(p.u) + "）"); }).join("、") + "</p>" : "") +
       (B.wild ? '<div class="lp2-warn"><b>官方换了新版本的合约，领收益、发车先停，发钱照常。</b><p>让技术人员看过新合约再点下面。</p>' + go("b-wild", "看过了，用新版本", "sub") + "</div>" : B.dumb ? '<div class="lp2-warn"><b>官方的合约这会儿读不出来，领收益、发车先停，发钱照常。</b><p>过几分钟再看一次。一直这样，告诉技术人员。</p></div>' : "") + note0() + "</section>" + ledger() + panels() + end;
@@ -239,7 +244,9 @@
     var t = Math.floor((now() + 28800) / 86400) * 86400 + 3 * 86400 + 43200;
     return '<section class="card lp2-do"><h2>开张</h2><ul class="lp2-3"><li>新建一个钱包（最好用硬件钱包），以前没用过官方质押</li><li>往里放 1,000 DAI，付涡轮和矿工费</li><li>在这一页连上它，填好下面几样，签一次名</li></ul><p class="lp2-me">现在连的钱包：<b>' + (acct() || "还没连") + "</b></p>" + inp("lp2-own", "平台收款地址", "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6", "服务费发到这里") + inp("lp2-t0", "第一班发车（北京时间）", full(t - 28800), "以后每 3 天同一时间一班") + inp("lp2-cap", "AiLGNS 这边最多收多少个", 50, "50 个，两边加起来大约 10 万 DAI") + inp("lp2-lead", "团队长奖励，占收益的百分之几", "", "只存在后台，页面上不显示") + go("b-setup", "用这个钱包签名，开张") + '<p class="lp2-fine">开张以后还不会收客户的币，要到「设置」里点「开始收」。专户定了就不能换。</p>' + note0() + "</section>";
   }
-  function bossLoad(n) { if (!key()) return Promise.resolve(); return tell({ act: "next" }).then(function (j) { B = j; if (!busy && !(document.activeElement && /^lp2-/.test(document.activeElement.id))) paint(); if (/^(wait|sync|who)$/.test(j.st.k) && (n || 0) < 60 && A.isCurrent(pid)) return wait(j.st.k === "wait" ? 3000 : 300).then(function () { return bossLoad((n || 0) + 1); }); }, function (e) { if (e.code === 403) { try { localStorage.removeItem("fbKey"); } catch (x) {} } throw e; }); }
+  // 节点答得慢：不占着按钮等（别的按钮要点得动），每 6 秒自己在后面再问一次，直到追上
+  function bossLater(ms, n) { clearTimeout(again); again = setTimeout(function () { if (!A.isCurrent(pid)) return; if (busy) return bossLater(2000, n); bossLoad(n).catch(function () { bossLater(6000, n); }); }, ms); }
+  function bossLoad(n) { if (!key()) return Promise.resolve(); clearTimeout(again); return tell({ act: "next" }).then(function (j) { B = j; if (!busy && !(document.activeElement && /^lp2-/.test(document.activeElement.id))) paint(); if (!A.isCurrent(pid)) return; if (j.st.slow) return bossLater(6000); if (/^(wait|sync|who)$/.test(j.st.k)) return (n || 0) >= 60 ? bossLater(10000, 60) : wait(j.st.k === "wait" ? 3000 : 300).then(function () { return bossLoad((n || 0) + 1); }); }, function (e) { if (e.code === 403) { try { localStorage.removeItem("fbKey"); } catch (x) {} } throw e; }); }
   function vault() { return login().then(function () { if (B.cfg && acct() !== B.cfg.v) throw no("现在连的是 " + A.short(acct()) + "，请在钱包里换成专户 " + A.short(B.cfg.v)); }); }
   function sig(act, d) { return vault().then(function () { return sign(act, { d: d }); }).then(tell); }
   function doStep() {
@@ -249,7 +256,7 @@
       return Promise.resolve().then(function () { if (tag(st) !== tag(s0)) throw no("情况刚变了，看一下新的这一步再点。"); check(st); tx = { from: acct(), to: st.to, data: st.data }; return Promise.all([A.rpc("eth_call", [tx, "latest"]), A.rpc("eth_estimateGas", [tx])]); })
         .then(function (r) { tx.gas = "0x" + (BigInt(r[1]) * 13n / 10n).toString(16); if (st.nonce) tx.nonce = st.nonce; say("请看钱包：" + doing(st)[1]); open = true; return A.wallets.ask(A.wallet.get(), { method: "eth_sendTransaction", params: [tx] }); })
         .catch(function (e) { if (st.k !== "exit" || (open && Number(e && e.code) !== 4001)) throw e; return tell({ act: "free", no: 1 }).then(function () { throw e; }, function () { throw e; }); }) // 弹窗没出来，或者点了拒绝：这一步可以重新来
-        .then(function (h) { say("已经发出去了，等链上确认…"); return A.wallet.waitOn("anubis", h); }).then(function () { say("确认了，正在记账…"); return wait(3000); }).then(function () { return bossLoad(); }).then(function () { return B.st.k !== "idle" ? "好了，接着点下一个。" : BigInt(B.st.short || 0) > 0n ? "这一步好了。还差 DAI，转进来再接着点。" : B.wild || B.dumb ? "钱都发了。官方那边的几步先停着，看上面的说明。" : B.sched.due ? "钱都发了。这一班还不能发，看上面的说明。" : "好了，今天的都办完了。"; });
+        .then(function (h) { say("已经发出去了，等链上确认…"); return A.wallet.waitOn("anubis", h); }).then(function () { say("确认了，正在记账…"); return wait(3000); }).then(function () { return bossLoad(); }).then(function () { return B.st.slow ? "链上已经成了。节点现在答得慢，记账要等一会儿，这一页会自己接着来，不用重新点。" : B.st.k !== "idle" ? "好了，接着点下一个。" : BigInt(B.st.short || 0) > 0n ? "这一步好了。还差 DAI，转进来再接着点。" : B.wild || B.dumb ? "钱都发了。官方那边的几步先停着，看上面的说明。" : B.sched.due ? "钱都发了。这一班还不能发，看上面的说明。" : "好了，今天的都办完了。"; });
     });
   }
   function boss(k, b) {
