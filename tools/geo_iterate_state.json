@@ -1,33 +1,7 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-30T21:28:52Z",
+  "updated_utc": "2026-12-31T02:50:26Z",
   "runs": [
-    {
-      "at": "2026-12-20T12:35:20Z",
-      "score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-20T12:35:20Z"
-      },
-      "previous_score": {
-        "passed": 47,
-        "total": 47,
-        "ok": true,
-        "warnings": 0,
-        "checked_at": "2026-12-20T06:35:55Z"
-      },
-      "regression": false,
-      "topic": {
-        "status": "not_requested"
-      },
-      "notes": [
-        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
-        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
-        "Frontend UI is never modified by this loop."
-      ]
-    },
     {
       "at": "2026-12-20T13:32:25Z",
       "score": {
@@ -1501,6 +1475,32 @@
         "ok": true,
         "warnings": 0,
         "checked_at": "2026-12-30T15:19:16Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-31T02:50:26Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-31T02:50:26Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-30T21:28:52Z"
       },
       "regression": false,
       "topic": {
