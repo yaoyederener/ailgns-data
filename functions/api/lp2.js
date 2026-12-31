@@ -11,6 +11,8 @@ import { keccak256, recoverAddress } from "../../lib/evmsig.js";
 import { readAdminKey, adminKeyOk, safeJsonBody, checkAtomicRateLimits, normRateIp } from "../../lib/sec.js";
 import { pushMany } from "../../lib/inbox.js";
 import { alertOwner } from "../../lib/alert.js";
+import { isStolen } from "../../lib/stolen.js";
+import { clientIp } from "../../lib/clientip.js"; // 走香港那台机器来的，认出客户自己的 IP：不然所有客户合起来算一个人
 
 const { AIL, LGNS, DAI, PAIR, ROUTER, GAUGE, TURB, SEND } = M;
 const X = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", TEAM = "0xc9f9a8a2dbf8188ad6610e0239105cabe67c4993", ROOT = "0x" + "1".padStart(40, "0"), DEEP = 400, HOLD = 600, BUSY = 10000; // 发过一万笔以上的钱包，多半是交易所或机器人的，转来的币先挂着等人认（V1 的 1,869 个客户里只有 2 个超过）； 官方社区合约；最顶上那个地址；最多往上数几层（真实的最深 115 层），再深就当上面没有团队长
@@ -43,7 +45,7 @@ async function ask1(u, Q, stop) {
   const c = new AbortController(), off = () => c.abort(), t = setTimeout(off, 9000); if (stop) stop.addEventListener("abort", off);
   try {
     const r = await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Q.map(([method, params], id) => ({ jsonrpc: "2.0", id, method, params }))), signal: c.signal }), f = Q.find(([m, p]) => m === "eth_getLogs" && p[0].topics[2]), j = await read(r, f ? f[1][0].topics[2] : "", c.signal);
-    return Q.map(([, , soft], id) => { const x = Array.isArray(j) && j.find((y) => y && y.id === id); if (soft && x && x.error && /revert|out of gas|gas required|gas limit/i.test(String(x.error.message))) return ""; if (!x || x.error || x.result === undefined || x.result === null) throw new Error("rpc " + ((x && x.error && x.error.message) || "没答上来")); const v = plain(x.result); return soft === 1 && v === "0x" ? "" : v; });
+    return Q.map(([, , soft], id) => { const x = Array.isArray(j) && j.find((y) => y && y.id === id); if (soft && x && x.error && (soft === 3 ? /revert/i : /revert|out of gas|gas required|gas limit/i).test(String(x.error.message))) return ""; if (!x || x.error || x.result === undefined || x.result === null) throw new Error("rpc " + ((x && x.error && x.error.message) || "没答上来")); const v = plain(x.result); return soft === 1 && v === "0x" ? "" : v; });
   } finally { clearTimeout(t); if (stop) stop.removeEventListener("abort", off); }
 }
 // 各家节点回的格式略有出入，先收拾成一样的再比
@@ -52,7 +54,7 @@ const plain = (r) => {
   if (typeof r === "object") return r.timestamp ? { t: parseInt(r.timestamp, 16), h: low(r.hash) } : { to: low(r.to), from: low(r.from) };
   return low(r);
 };
-// 同一批问题几个节点都问，有两个答得一模一样才算数。问题第三格是 1 = 合约不认这个问法（报错，或者回个空的）也不要紧，当作没有；是 2 = 试跑一笔交易：报错当作没有，回空的是正常（官方换了版本，旧的问法可能没了）
+// 同一批问题几个节点都问，有两个答得一模一样才算数。问题第三格是 1 = 合约不认这个问法（报错，或者回个空的）也不要紧，当作没有；是 2 = 试跑一笔交易：报错当作没有，回空的是正常（官方换了版本，旧的问法可能没了）；是 3 = 只有合约自己说「没有」才算没有，油费上限之类是节点的毛病，当没答上来
 const agree1 = (Q) => new Promise((yes, no) => {
   const seen = new Set(), c = new AbortController(); let left = RPCS.length, why = "";                           // 对上了就把剩下的挂断：同时最多开 6 条线
   RPCS.forEach((u) => ask1(u, Q, c.signal).then((r) => { const k = JSON.stringify(r); if (seen.has(k)) { yes(r); c.abort(); } seen.add(k); }, (e) => { why = String(e.message || e); }).then(() => { if (!--left) no(new Error("节点没对上：" + why.slice(0, 120))); }));
@@ -91,8 +93,8 @@ const rows = async (db, s, ...a) => (await db.prepare(s).bind(...a).all()).resul
 const run = async (db, s, ...a) => (await db.prepare(s).bind(...a).run()).meta.changes;
 const bigs = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]));
 export async function load(db) { // 一次读完（同一个瞬间的样子）。没开过张返回 null
-  const K = Object.keys(TAB), R = (await db.batch([db.prepare("SELECT seq, s FROM lp2_log ORDER BY seq DESC LIMIT 1")].concat(K.map((k) => db.prepare("SELECT * FROM lp2_" + k + " WHERE " + ALIVE[k] + " ORDER BY " + TAB[k][0])), db.prepare("SELECT k, t FROM lp2_lk WHERE k LIKE 'halt%' OR k IN ('far','late')")))).map((r) => r.results || []);
-  if (!R[0].length) return null; const S = { ...JSON.parse(R[0][0].s), seq: R[0][0].seq, h: "", t: 0 }; S.w = bigs(S.w, BigInt); K.forEach((k, i) => { S[k] = R[i + 1]; }); const lk = R[K.length + 1], one = (k) => (lk.find((r) => r.k === k) || { t: 0 }).t; S.halt = lk.map((r) => r.k).filter((k) => /^halt/.test(k)); S.far = one("far") || SPAN; S.late = one("late"); S.usr = new Map(S.usr.map((r) => [r.u, r])); return M.clean(S);
+  const K = Object.keys(TAB), R = (await db.batch([db.prepare("SELECT seq, s FROM lp2_log ORDER BY seq DESC LIMIT 1")].concat(K.map((k) => db.prepare("SELECT * FROM lp2_" + k + " WHERE " + ALIVE[k] + " ORDER BY " + TAB[k][0])), db.prepare("SELECT k, t FROM lp2_lk WHERE k LIKE 'halt%' OR k IN ('far','late')"), db.prepare("SELECT COUNT(*) n FROM lp2_lead WHERE st=1")))).map((r) => r.results || []);
+  if (!R[0].length) return null; const S = { ...JSON.parse(R[0][0].s), seq: R[0][0].seq, h: "", t: 0 }; S.w = bigs(S.w, BigInt); K.forEach((k, i) => { S[k] = R[i + 1]; }); const lk = R[K.length + 1], one = (k) => (lk.find((r) => r.k === k) || { t: 0 }).t; S.halt = lk.map((r) => r.k).filter((k) => /^halt/.test(k)); S.far = one("far") || SPAN; S.late = one("late"); S.chiefs = R[K.length + 2][0].n; S.usr = new Map(S.usr.map((r) => [r.u, r])); return M.clean(S);
 }
 const HEAD = ["cfg", "n", "w", "ids", "job", "odd", "y", "yt", "pool", "day", "acc"];
 // 落库。k 这一步是什么，h 这一步的唯一编号（同一段区块、同一个签名只能用一次），j 备注
@@ -103,7 +105,8 @@ export async function commit(db, S, k, h, j, more) { // more：要和这一步�
   const s = JSON.stringify(Object.fromEntries(HEAD.map((c) => [c, c === "w" ? bigs(S.w, String) : S[c]]))), n = S.n, tot = (t, c, w) => "(SELECT COALESCE(SUM(" + c + "),0) FROM lp2_" + t + " WHERE " + w + ")=?";
   const C = [["dep", "q", "q>0 AND s='a'", n.qa], ["dep", "q", "q>0 AND s='b'", n.qb], ["usr", "bal", "1", n.ba], ["pay", "n", "h='' AND s='a'", n.oa], ["pay", "n", "h='' AND s='b'", n.ob], ["pos", "lp", "lp>0 AND s='a'", n.lp], ["pos", "lp", "lp>0 AND s='b'", n.lp]];
   L.push(db.prepare("INSERT INTO lp2_log (seq,k,h,t,j,s,ok) SELECT ?,?,?,?,?,?," + C.map((c) => tot(...c)).join(" AND ")).bind(S.seq + 1, k, h, now(), j || "", s, ...C.map((c) => c[3])));
-  await db.batch(L); S.seq++; const led = S.W.led; M.clean(S); return led;
+  try { await db.batch(L); } catch (e) { if (/CHECK/i.test(String(e && e.message)) && (await db.prepare("SELECT MAX(seq) n FROM lp2_log").first()).n > S.seq) throw new Error("UNIQUE 被人抢先"); throw e; } // 两边同一瞬间记账：后到的那个先撞上的是「合计对不上」，不是编号。编号已经往前走了，就是被人抢先，不是账错，重来
+  S.seq++; const led = S.W.led; M.clean(S); return led;
 }
 const lost = (e) => /UNIQUE/i.test(String(e && e.message)); // 别人抢先记了一步：重新读账再来
 // 改账的唯一入口：读账 → 改 → 落库；被人抢先就重来
@@ -175,21 +178,43 @@ async function tell(env, S, led) {
 }
 
 // ---------- 官方上下级 ----------
-// 往上数到顶。绑过的一辈子不会变，查过就记住；没绑的（r 是空的）记半小时，过后重查。一次最多查 ms 毫秒，没查完下次接着往后查
-async function chains(db, L, ms) {
-  const up = new Map(), end = new Set(), fresh = [], t = Date.now() + ms; (await rows(db, "SELECT a, r, t FROM lp2_up")).forEach((x) => { if (x.r) up.set(x.a, x.r); else if (now() - x.t < 1800) end.add(x.a); });
+// 往上数到顶。绑过的一辈子不会变，查过就记住；没绑的（r 是空的）记半小时，过后重查；每天领收益之前那一遍（all），只认 5 分钟内查过的。一次最多查 ms 毫秒，没查完下次接着往后查
+async function chains(db, L, ms, all) {
+  const up = new Map(), end = new Set(), fresh = [], t = Date.now() + ms; (await rows(db, "SELECT a, r, t FROM lp2_up")).forEach((x) => { if (x.r) up.set(x.a, x.r); else if (now() - x.t < (all ? 300 : 1800)) end.add(x.a); });
   const top = (u) => { let a = u, n = 0; while (up.has(a) && n < DEEP) { a = up.get(a); n++; } return n < DEEP ? a : ROOT; }, tips = () => [...new Set(L.map(top))].filter((a) => !end.has(a) && a !== ROOT);
-  let need = tips(); for (let i = 0; i < 60 && need.length && Date.now() < t; i++) { const P = need.slice(0, 200), r = await agree(P.map((a) => call(TEAM, "0x08ae4b0c" + p32(a), "latest"))); P.forEach((a, i) => { const b = adr(r[i].slice(0, 130)), no = /^0x0{40}$/.test(b) || b === a; if (no) end.add(a); else up.set(a, b); fresh.push({ a, r: no ? "" : b }); }); need = tips(); }
+  let need = tips(); for (let i = 0; i < 60 && need.length && Date.now() < t; i++) { const P = need.slice(0, 200), r = await agree(P.map((a) => call(TEAM, "0x08ae4b0c" + p32(a), "latest"))).catch(() => null); if (!r) break; P.forEach((a, i) => { const b = adr(r[i].slice(0, 130)), no = /^0x0{40}$/.test(b) || b === a; if (no) end.add(a); else up.set(a, b); fresh.push({ a, r: no ? "" : b }); }); need = tips(); }
   if (fresh.length) await db.prepare("INSERT INTO lp2_up (a, r, t) SELECT json_extract(value,'$.a'), json_extract(value,'$.r'), ? FROM json_each(?) WHERE 1 ON CONFLICT(a) DO UPDATE SET r=excluded.r, t=excluded.t WHERE lp2_up.r=''").bind(now(), JSON.stringify(fresh)).run();
+  // 节点问不动就停在这里：已经知道的照用，剩下的（left）下次接着问
   const above = (u) => { const R = []; let a = up.get(u); while (a && R.length < DEEP) { R.push(a); a = up.get(a); } return R; }, left = new Set(need);
   return { above, done: (u) => !left.has(top(u)) };
 }
-// 每个客户归哪位团队长：往上数最近的、站长点过「通过」的那位。up = 0 的才要查（新来的；团队长名单变了就全部清成 0）
-async function leads(db, S, ms, all) { // all：连「查过、上面没有团队长」的也再查一遍，他可能后来才绑定上级
-  const L = [...S.usr.values()].filter((r) => !r.up || (all && !r.lead)).map((r) => r.u); if (!L.length) return S;
-  const ok = new Set((await rows(db, "SELECT a FROM lp2_lead WHERE st=1")).map((r) => r.a)), c = await chains(db, L, ms || 12000), m = {}; L.forEach((u) => { const r = S.usr.get(u), a = c.done(u) ? c.above(u).find((x) => ok.has(x)) || "" : r.lead; if (c.done(u) && (!r.up || a !== r.lead)) m[u] = a; });
-  const slow = L.some((u) => !c.done(u)); if (!Object.keys(m).length) return Object.assign(S, { slow });                                                    // slow：还有人没数到顶，接着再查
-  try { return Object.assign(await step(db, "leads", "", (Z) => { if (Z.seq !== S.seq) throw S; M.rule(Z, "leads", { m }, now()); }), { slow }); } catch (e) { if (e !== S) throw e; return Object.assign(await load(db), { slow: true }); } // 查的这几秒里账动过（可能刚批了别的团队长）：这次的结果作废，下次重查
+// 每个客户归哪位团队长：往上数最近的、有席位的那位。平时只查新来的（up = 0）和「归的那位已经没有席位了」的
+async function leads(db, S, ms, all) { // all：所有人都重新数一遍：可能有新的团队长，也可能他后来才绑定上级
+  const W = (await rows(db, "SELECT a FROM lp2_lead WHERE st=1")).map((r) => r.a), ok = new Set(W), L = [...S.usr.values()].filter((r) => all || !r.up || (r.lead && !ok.has(r.lead))).map((r) => r.u); if (!L.length) return S;
+  const c = ok.size ? await chains(db, L, ms || 12000, all) : null, who = new Map(L.map((u) => [u, c ? c.above(u).find((x) => ok.has(x)) || (c.done(u) ? "" : null) : ""])), slow = [...who.values()].includes(null); // 一位团队长都没有，就不用去问社区合约。null：还没数到顶，也没碰到团队长（slow：接着再查）。上下级绑了就不能改，碰到的第一位就是最近的，再往上不用等
+  const diff = (Z) => { const m = {}; who.forEach((a, u) => { const r = Z.usr.get(u); if (r && (a !== null ? !r.up || a !== r.lead : r.lead && !ok.has(r.lead))) m[u] = a; }); return m; }; if (!Object.keys(diff(S)).length) return Object.assign(S, { slow });
+  // 查的这几秒里，席位变了（那一句会撞上 NOT NULL，整步作废），或者链上又记了新账：这次的结果不算，下次重查。客户点点设置不碍事，不然一个人就能把发车拖住
+  try { return Object.assign(await step(db, "leads", "", (Z) => { if (Z.y > S.y) throw S; M.rule(Z, "leads", { m: diff(Z) }, now()); }, () => [db.prepare("INSERT INTO lp2_lk (k,t) SELECT 'leads',NULL WHERE EXISTS (SELECT 1 FROM lp2_lead WHERE (st=1)<>(a IN (SELECT value FROM json_each(?))))").bind(JSON.stringify(W))]), { slow }); }
+  catch (e) { if (e !== S && !/NOT NULL/i.test(String(e && e.message))) throw e; return Object.assign(await load(db), { slow: true }); }
+}
+
+// ---------- 团队长的席位 ----------
+// 站长 2027-01-01 定：钱包里有 1 枚创世域名，自己申请、当场生效，不用审核；一共 M.CHIEFS 个席位，先到先得。lp2_lead 的 st：0 没有席位、可以申请，1 有席位，2 平台取消的，3 域名不在了、席位空出来的；nm 记「创世编号:域名编号」
+// 席位跟着域名走：卖掉、转走、挂出去卖，席位就空出来。不然拿一枚域名在几个钱包之间倒一圈，就能占好几个席位
+const NAMES = "0xbc408e9d7350967e7247c917a086cb4ece0ed988", tid = (nm) => (String(nm).match(/^\d+:([0-9a-f]{64})$/) || [])[1];
+const held = async (L) => (await agree(L.map((x) => ["eth_call", [{ to: NAMES, data: "0x6352211e" + x.id }, "latest"], 3]))).map((r, i) => !!r && adr(r) === L[i].a && !isStolen(L[i].id)); // 去链上核对主人：这枚域名现在真的在这个钱包里
+async function genesis(ctx, a, had) { // 这个钱包手里的创世域名。先用现成的名单找（被盗的、销毁的、挂在市场里的都不在里面），再去链上核对
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); let j = {};
+  try { const r = await fetch(new URL(ctx.request.url).origin + "/api/name-owned?a=" + a, { signal: c.signal }); if (r.ok) j = await r.json(); } finally { clearTimeout(t); }
+  if (!Array.isArray(j.list) || !j.gk) throw new Error("域名名单没读到"); // gk：创世编号表读到了。没读到的时候每个域名都没有编号，不能当成「没有创世域名」
+  if (had && j.list.some((x) => x.id === had && x.no > 0 && !(x.exp > 0 && x.exp < now()))) throw new Error("名单还没更新"); // had：以前记着的那一枚，链上已经不在他手里。他转走了，名单还说在他手里：慢一两分钟，这时候刚买进的新一枚也还看不到，等它跟上
+  const L = j.list.filter((x) => x.no > 0 && /^[0-9a-f]{64}$/.test(x.id)).slice(0, 50).map((x) => ({ a, id: x.id, nm: x.no + ":" + x.id })), ok = await held(L); return L.filter((x, i) => ok[i]).map((x) => x.nm);
+}
+async function sweep(ctx, db) { // 有席位的挨个看一遍：记着的那一枚不在了，看他还有没有别的；一枚都没有，席位空出来。读不到的席位先留着，不冤枉人，但也不算看完
+  const A = (await rows(db, "SELECT a, nm FROM lp2_lead WHERE st=1")).map((r) => ({ ...r, id: tid(r.nm) })), L = A.filter((r) => r.id), ok = L.length ? await held(L).catch(() => null) : [], t = Date.now(); let all = true; if (!ok) return false;
+  const B = L.filter((r, i) => !ok[i]).concat(A.filter((r) => !r.id)).sort(() => Math.random() - 0.5); // 没记域名的，是老规矩那时候站长点「通过」的：也得有一枚。打乱：有一个老是读不出来，也不挡着后面的
+  while (B.length) { if (Date.now() - t > 8000) return false; await Promise.all(B.splice(0, 4).map(async (x) => { const G = await genesis(ctx, x.a, x.id).catch(() => { all = false; return null; }); if (G) await run(db, "UPDATE lp2_lead SET st=?, nm=? WHERE a=? AND st=1 AND nm=?", G.length ? 1 : 3, G[0] || x.nm, x.a, x.nm); })); }
+  return all; // false：没看完（人多、节点或名单一时没读到、名单还没更新），过一会儿接着再看
 }
 
 // ---------- 站长 ----------
@@ -227,10 +252,11 @@ const seen = (Z, Y) => { if (Z.y > Y.y) say("账刚更新过，请再点一次")
 async function next(env, ctx, arm) {
   const db = await open(env); let Y, S; try { Y = await sync(env, ctx); for (let i = 0; i < 3 && Y && Y.more; i++) Y = await sync(env, ctx); } catch (e) { if (!e.halt && flaky(e)) throw e; if (!e.halt) { S = await load(db); return { S, C: null, st: { k: "sync", left: Math.max(0, now() - S.yt), slow: 1, why: S.late && now() - S.late > 600 ? String(e.message).slice(0, 160) : "" } }; } return { S: await load(db), C: null, st: { k: "stop", why: [/[\u4e00-\u9fff]/.test(e.message) ? e.message : "对账的时候出了意外，隔几分钟再对一次。还是这样，把这句话发给技术人员：" + e.message] } }; } // 对不上账也要把后台打开：站长要能点「先停收」
   S = Y; if (!S) return { S, C: null, st: { k: "new" } }; if (S.more || now() - S.yt > 300) return { S, C: null, st: { k: "sync", left: Math.max(0, now() - S.yt) } };
-  const fresh = [...S.usr.values()].some((r) => !r.up), late = S.day > S.n.dd && S.pos.length > 0;                 // late：每天领收益之前，把上面没有团队长的再查一遍
+  const fresh = [...S.usr.values()].some((r) => !r.up), late = S.day > S.n.dd && S.pos.length > 0;                 // late：每天领收益之前，先看团队长的域名还在不在，再把每个人归谁重新数一遍
+  const all = !late || (await sweep(ctx, db).catch(() => false));
   const Z = fresh || late ? await leads(db, S, 0, late).catch((e) => { if (flaky(e)) throw e; return null; }) : S; if (Z && Z !== S) S = seen(Z, Y); let who = 0;
-  // 还有人没核对完归哪位团队长：先别领收益、别发车，不然奖励会记错人。10 分钟都没核对完（官方的社区合约坏了）：收益照领、钱照发，只是先不发车。隔了一小时再来，重新数 10 分钟
-  if (!Z || S.slow || S.pos.some((p) => !(S.usr.get(p.u) || { up: 1 }).up)) { await run(db, "INSERT INTO lp2_lk (k,t) VALUES ('who',?) ON CONFLICT(k) DO UPDATE SET t=excluded.t WHERE excluded.t-lp2_lk.t>3600", now()); who = now() - (await db.prepare("SELECT t FROM lp2_lk WHERE k='who'").first()).t > HOLD ? 2 : 1; } else await run(db, "DELETE FROM lp2_lk WHERE k='who'");
+  // 还有人没核对完归哪位团队长：先别领收益、别发车，不然奖励会记错人。10 分钟都没核对完（官方的社区合约坏了、域名名单一直读不到）：收益照领、钱照发，只是先不发车。隔了一小时再来，重新数 10 分钟
+  if (!Z || !all || S.slow || S.pos.some((p) => !(S.usr.get(p.u) || { up: 1 }).up)) { await run(db, "INSERT INTO lp2_lk (k,t) VALUES ('who',?) ON CONFLICT(k) DO UPDATE SET t=excluded.t WHERE excluded.t-lp2_lk.t>3600", now()); who = now() - (await db.prepare("SELECT t FROM lp2_lk WHERE k='who'").first()).t > HOLD ? 2 : 1; } else await run(db, "DELETE FROM lp2_lk WHERE k='who'");
   const C = Object.assign(await scene(db, S), { who }); Y.pool = S.pool; let st = M.todo(S, C);
   if (st.k === "redo") { // 没点过「退出质押」的才能作废：点过的，那一笔可能还在路上
     const z = await db.prepare("SELECT t FROM lp2_lk WHERE k=?").bind("exit:" + S.job.t).first(); if (z) st = { k: "exit" }; else {
@@ -269,7 +295,7 @@ const peek = async (env) => { if (memo && Date.now() - memo.t < 3000) return mem
 export function pub(S) {
   const { n, pool: P, cfg } = S, car = M.md(n.lp, P.ra, P.ls), left = M.full(S) ? 0 : Math.max(0, cfg.cap - car), days = []; for (let d = S.day; d > S.day - 15 && S.acc[d - 1]; d--) { const r = Number(BigInt(S.acc[d]) - BigInt(S.acc[d - 1])) / 1e18 * (1 - M.CUT.back / 1e4) / (P.ra / M.UA / (P.ls / M.UL)); days.push({ d, a: r * M.CUT.a / 1e4, b: r * M.CUT.b / 1e4 }); }
   const ice = (u) => (S.usr.get(u) || {}).hold, wq = (k) => M.sum(S.dep.filter((d) => d.s === k && d.src !== "?" && !ice(d.u)), (d) => d.q), qa = wq("a"), qb = wq("b"), off = (k) => M.mu(M.sum(S.pos.filter((p) => p.s === k && p.out && !ice(p.u)), (p) => p.lp), P["r" + k], P.ls), oa = off("a"), ob = off("b"), pair = Math.min(left, Math.max(0, qa - oa) + cfg.slack), U = [...S.usr.values()], least = (k, o, q, r) => (o > q && r < M.MIN[k] ? M.MIN[k] : r); // 等着下车的座位太小（不到最少能转的数）：也让人转得进来接
-  return { ok: 1, on: cfg.open && cfg.cap > 0, v: cfg.v, min: M.MIN, lock: M.LOCK, cap: cfg.cap, car: { a: car, b: M.md(n.lp, P.rb, P.ls), lp: n.lp }, wait: { a: qa, b: qb }, room: { a: least("a", oa, qa, Math.max(0, oa + left - qa)), b: least("b", ob, qb, Math.max(0, ob + M.md(pair, P.rb, P.ra) - qb)) }, pool: P, now: now(), ...M.sched(S, now()), step: cfg.step, going: !!S.job, stop: S.halt.length > 0 || M.trouble(S).length > 0 || now() - S.yt > 7200 || (S.late > 0 && now() - S.late > 600), yt: S.yt, days, people: folks(S), top: U.filter((r) => r.ga > 0).sort((a, b) => b.ga - a.ga || a.t - b.t).slice(0, 20).map((r) => ({ u: r.u, n: r.ga })) };
+  return { ok: 1, on: cfg.open && cfg.cap > 0, v: cfg.v, min: M.MIN, lock: M.LOCK, cap: cfg.cap, car: { a: car, b: M.md(n.lp, P.rb, P.ls), lp: n.lp }, wait: { a: qa, b: qb }, room: { a: least("a", oa, qa, Math.max(0, oa + left - qa)), b: least("b", ob, qb, Math.max(0, ob + M.md(pair, P.rb, P.ra) - qb)) }, pool: P, now: now(), ...M.sched(S, now()), step: cfg.step, going: !!S.job, stop: S.halt.length > 0 || M.trouble(S).length > 0 || now() - S.yt > 7200 || (S.late > 0 && now() - S.late > 600), yt: S.yt, days, people: folks(S), seat: { n: M.CHIEFS, used: S.chiefs || 0 }, top: U.filter((r) => r.ga > 0).sort((a, b) => b.ga - a.ga || a.t - b.t).slice(0, 20).map((r) => ({ u: r.u, n: r.ga })) };
 }
 async function mine(db, S, a) {
   const r = S.usr.get(a), [led, lead] = await Promise.all([rows(db, "SELECT k,s,n,x,t FROM lp2_led WHERE u=? AND k<>'l' ORDER BY seq DESC LIMIT 60", a), rows(db, "SELECT st,nm FROM lp2_lead WHERE a=?", a)]), U = [...S.usr.values()];
@@ -298,12 +324,22 @@ export async function onRequestPost(ctx) {
   const { env, request } = ctx, kv = env.TEAM_KV;
   try {
     const b = await safeJsonBody(request, 20000); if (!b.ok) return J({ error: b.error }, 400); const q = b.body, act = String(q.act || ""); q.a = low(q.a);
-    const ip = normRateIp(request.headers.get("cf-connecting-ip") || ""), lim = await checkAtomicRateLimits(env, kv, ctx, [{ name: "ip", key: "lp2:ip:" + ip, limit: 60, ttlMs: 60000 }]); if (!lim.allowed) return J({ error: "点得太快了，歇一分钟" }, 429);
+    const ip = normRateIp(clientIp(request)), lim = await checkAtomicRateLimits(env, kv, ctx, [{ name: "ip", key: "lp2:ip:" + ip, limit: 60, ttlMs: 60000 }]); if (!lim.allowed) return J({ error: "点得太快了，歇一分钟" }, 429);
     const db = await open(env);
     if (act === "sync") { const r = await checkAtomicRateLimits(env, kv, ctx, [{ name: "lp2", key: "lp2:sync", limit: 1, ttlMs: 6000 }]); if (r.allowed) { await sync(env, ctx).catch((e) => { if (!e.halt) throw e; }); memo = null; } const S = await peek(env); return S ? J({ ...pub(S), me: isA(q.a) ? await mine(db, S, q.a) : null }) : J({ ok: 0, off: 1, now: now() }); }
     if (Object.keys(WORD).includes(act)) {                                                                                               // 客户：都要钱包签名
       const h = signed(q); memo = null;
-      if (act === "team") { const S = await load(db); if (!S) say("还没开张"); await run(db, "INSERT INTO lp2_lead (a,st,t,nm) VALUES (?,0,?,'') ON CONFLICT(a) DO UPDATE SET t=excluded.t, st=CASE st WHEN 2 THEN 0 ELSE st END", q.a, now()); return J({ ok: 1, me: await mine(db, S, q.a) }); }
+      if (act === "team") { // 有创世域名就当场生效
+        const S = await load(db), st = async () => ((await rows(db, "SELECT st FROM lp2_lead WHERE a=?", q.a))[0] || { st: 0 }).st; if (!S) say("还没开张"); if (q.a === S.cfg.v) say("专户不能当团队长"); const s0 = await st(); if (s0 === 2) say("平台取消了这个钱包的团队长资格，有疑问请联系客服。");
+        const G = await genesis(ctx, q.a).catch(() => say("域名没读到，请再点一次。")); if (!G.length) say("这个钱包里没有创世域名。刚买到的，等一两分钟再点；挂在市场里卖的不算。");
+        if (s0 !== 1) {
+          await sweep(ctx, db); const T = new Set((await rows(db, "SELECT nm FROM lp2_lead WHERE st=1")).map((r) => r.nm)), nm = G.find((x) => !T.has(x)); if (!nm) say("域名没读到，请再点一次。"); // 还记在别人名下：刚转过来，那一位的名单一时没读到。同一枚域名不能占两个席位
+          await run(db, "INSERT INTO lp2_lead (a,st,t,nm) SELECT ?,1,?,? WHERE (SELECT COUNT(*) FROM lp2_lead WHERE st=1)<? ON CONFLICT(a) DO UPDATE SET st=1, t=excluded.t, nm=excluded.nm WHERE lp2_lead.st<>2", q.a, now(), nm, M.CHIEFS); // 数席位和占席位是一句话：两个人同时抢最后一个，只有一个能占到
+          if ((await st()) !== 1) say("席位满了。有人把域名卖掉或转走，就会空出来。");
+          const R = await leads(db, await load(db), 8000, true).catch(() => null); if (!R || R.slow) await step(db, "lead", h, (Z) => { M.rule(Z, "again", {}, now()); return JSON.stringify({ u: q.a, st: 1 }); }).catch(() => {}); // 他下面已经上车的人，马上归到他名下；一时没归完（节点慢）：记着全部重归，归完之前不发车。正在发车就算了，下次领收益之前本来就会全部重数
+        }
+        const Z = await load(db); return J({ ok: 1, me: await mine(db, Z, q.a), seat: pub(Z).seat });
+      }
       if (act === "mine") { const S = await load(db), r = S && S.usr.get(q.a), L = await rows(db, "SELECT n,t FROM lp2_led WHERE u=? AND k='l' ORDER BY seq DESC LIMIT 60", q.a); return J({ ok: 1, led: r ? r.led : 0, list: L, crew: S ? await crew(db, S, q.a) : null }); }
       const S = await step(db, "ask", h, (Z) => { M.ask(Z, q.a, act, q.id, q.v, now()); return act + " " + q.a + " " + (q.id || "") + " " + (q.v === undefined ? "" : q.v); }); return J({ ok: 1, me: await mine(db, S, q.a) });
     }
@@ -319,14 +355,14 @@ export async function onRequestPost(ctx) {
       await step(db, "go", "", (Z) => { M.depart(seen(Z, z.S), { pool: Z.pool, room: room(Z), pend: z.C.pend, day: Z.day }, Z.yt); }); return out(await next(env, ctx, false));
     }
     if (act === "find") { const S = await load(db), a = low(q.u); if (!S || !isA(a)) say("地址不对"); const r = S.usr.get(a); return J({ ok: 1, me: await mine(db, S, a), row: r || null }); }
-    if (act === "leadlist") {                                                                                                              // 谁都能申请：三种分开取，有人刷申请也挤不掉已经通过的；等通过的先来先看
-        const S = await load(db), L = [], C = {}; for (const [st, by] of [[0, "t LIMIT 500"], [1, "t DESC LIMIT 3000"], [2, "t DESC LIMIT 200"]]) L.push(...await rows(db, "SELECT * FROM lp2_lead WHERE st=? ORDER BY " + by, st));
-        if (S) for (const r of S.usr.values()) if (r.lead) C[r.lead] = (C[r.lead] || 0) + 1; return J({ ok: 1, list: L.map((l) => ({ ...l, led: S && S.usr.has(l.a) ? S.usr.get(l.a).led : 0, own: C[l.a] || 0 })) });
+    if (act === "leadlist") {                                                                                                              // 有席位的排前面，再是平台取消的、域名不在了的
+        const S = await load(db), L = [], C = {}; for (const [st, by] of [[1, "t DESC LIMIT 500"], [2, "t DESC LIMIT 200"], [3, "t DESC LIMIT 200"]]) L.push(...await rows(db, "SELECT * FROM lp2_lead WHERE st=? ORDER BY " + by, st));
+        if (S) for (const r of S.usr.values()) if (r.lead) C[r.lead] = (C[r.lead] || 0) + 1; return J({ ok: 1, n: M.CHIEFS, list: L.map((l) => ({ ...l, led: S && S.usr.has(l.a) ? S.usr.get(l.a).led : 0, own: C[l.a] || 0 })) });
       }
     // 下面几样会改「钱发给谁」，光有口令不行，还要专户钱包签名
     const S0 = await load(db); if (!["cfg", "hold", "dst", "take", "seen", "lead"].includes(act)) say("不认识的操作"); const h = signed(q), d = q.d || {}; if (S0 ? q.a !== S0.cfg.v : act !== "cfg") say("要用专户钱包签名");
     if (act === "cfg") return J({ ok: 1, cfg: (await setup(env, db, S0, q.a, d, h)).cfg });
-    if (act === "lead") { if (!isA(low(d.u)) || ![1, 2].includes(d.st)) say("参数不对"); await step(db, "lead", h, (Z) => { M.rule(Z, "again", {}, now()); return JSON.stringify(d); }, () => [db.prepare("UPDATE lp2_lead SET st=? WHERE a=?").bind(d.st, low(d.u)), db.prepare("DELETE FROM lp2_lk WHERE k='who'")]); await leads(db, await load(db), 20000).catch(() => {}); return J({ ok: 1 }); } // 名单和「全部重归」一起写；这里没归完，打开后台时接着归
+    if (act === "lead") { if (!isA(low(d.u)) || ![0, 2].includes(d.st)) say("参数不对"); /* 2 取消资格；0 让他能再申请 */ await step(db, "lead", h, (Z) => { M.rule(Z, "again", {}, now()); return JSON.stringify(d); }, () => [db.prepare("UPDATE lp2_lead SET st=?, t=? WHERE a=? AND (st=2 OR ?=2)").bind(d.st, now(), low(d.u), d.st), db.prepare("DELETE FROM lp2_lk WHERE k='who'")]); await leads(db, await load(db), 20000).catch(() => {}); return J({ ok: 1 }); } // 名单和「全部重归」一起写；这里没归完，打开后台时接着归
     const u = low(d.u), v = act === "dst" ? low(d.v) : d.v; if ((u && !isA(u)) || (act === "dst" && v && !isA(v))) say("地址不对"); const old = act === "take" && u ? (await veterans(env))[u] : 0; await step(db, act, h, (Z) => { M.rule(Z, act, { ...d, u, v, old }, now()); return JSON.stringify(d); }); return J({ ok: 1 });
   } catch (e) { return fail(e); }
 }

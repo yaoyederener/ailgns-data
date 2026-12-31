@@ -23,7 +23,8 @@ export async function onRequestGet(ctx) {
   if (hit) return hit;
   const get = (p) => fetch(u.origin + p).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const [xf, rg, gen] = await Promise.all([get("/api/name-logs?a=" + NAMES + "&t=" + T_XFER), get("/api/name-logs?a=" + NAMES + "&t=" + T_REG), get("/api/name-genesis")]);
-  if (!xf || !xf.l) return new Response("no data", { status: 503 });
+  // 两份记录缺一份都不行：注册记录没读到，每个名字都没有字，会变成「一个域名都没有」。空的、两份差了两天以上（底稿丢了，正在从头补）也不行：没读全
+  if (!xf || !xf.l || !rg || !rg.l || !rg.l.length || Math.abs(xf.to - rg.to) > 2e5) return new Response("no data", { status: 503 });
   const owner = {};
   xf.l.slice().sort((p, q) => p[0] - q[0]).forEach((l) => { if (l[1] && l[1][3] && l[1][2]) owner[l[1][3].toLowerCase()] = "0x" + l[1][2].slice(26).toLowerCase(); });
   const label = {}, regB = {}, regTo = {}; // regB / regTo：这个名字最近一次注册在哪个区块、注册给谁（大奖销毁只认开奖后自己新注册的，2026-12-02）

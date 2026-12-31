@@ -28801,6 +28801,13 @@ html:not([lang^="zh"]) .lp2-tabs button { padding: 8px 3px; font-size: 13px; lin
 .lp2 .lp2-warn { margin: 12px 0 0; padding: 11px 13px; border-radius: 13px; }
 .lp2-warn p:last-child { margin: 4px 0 0; }
 .lp2 .lp2-me { margin: 12px 0 0; padding: 11px 13px; border-radius: 13px; background: var(--soft); color: #4a3a72; overflow-wrap: anywhere; }
+.lp2-chair { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; margin: 14px 0 0; padding: 14px 16px 15px; border-radius: 15px; background: var(--soft); }
+.lp2-chair > span { font-weight: 600; }
+.lp2-chair > b { grid-row: 1 / 3; grid-column: 2; color: var(--gold); font-size: 17px; }
+.lp2-chair > b > i { font-size: 34px; font-style: normal; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.lp2-chair > em { font-size: 14px; font-style: normal; }
+.lp2 .lp2-buy { margin: 12px 0 0; text-align: center; }
+.lp2-buy a { color: var(--gold); font-weight: 600; }
 .lp2-3 { margin: 10px 0 12px; padding: 0; list-style: none; }
 .lp2-3 li { position: relative; padding: 4px 0 4px 27px; }
 .lp2-3 li::before { content: "✓"; position: absolute; left: 2px; color: var(--gold); font-weight: 800; }
