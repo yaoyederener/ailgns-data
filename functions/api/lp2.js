@@ -277,8 +277,10 @@ async function mine(db, S, a) {
 }
 // 团队业绩：官方线下面所有上了 V2 的人，不管中间隔着谁
 async function crew(db, S, a) {
-  const c = await chains(db, [...S.usr.keys()], 4000), L = [...S.usr.keys()].filter((u) => c.above(u).includes(a)), on = new Set(L), z = { n: 0, a: 0, b: 0, qa: 0, qb: 0 }; S.pos.forEach((p) => { if (on.has(p.u) && p.s !== "p") z[p.s] += M.md(p.lp, S.pool["r" + p.s], S.pool.ls); }); S.dep.forEach((d) => { if (on.has(d.u) && d.src !== "?") z["q" + d.s] += d.q; }); const has = L.filter((u) => S.pos.some((p) => p.u === u && p.s !== "p") || S.dep.some((d) => d.u === u && d.src !== "?")); z.n = has.length;
-  return { ...z, slow: [...S.usr.keys()].some((u) => !c.done(u)) ? 1 : 0, list: has.slice(0, 200).map((u) => ({ u, a: M.sum(S.pos.filter((p) => p.u === u && p.s === "a"), (p) => M.md(p.lp, S.pool.ra, S.pool.ls)), b: M.sum(S.pos.filter((p) => p.u === u && p.s === "b"), (p) => M.md(p.lp, S.pool.rb, S.pool.ls)) })) };
+  const c = await chains(db, [...S.usr.keys()], 4000), on = new Set([...S.usr.keys()].filter((u) => c.above(u).includes(a))), z = { n: 0, a: 0, b: 0, qa: 0, qb: 0 }, W = {}, row = (u) => W[u] || (W[u] = { u, a: 0, b: 0, qa: 0, qb: 0, lp: 0 });
+  S.pos.forEach((p) => { if (on.has(p.u) && p.s !== "p") { const n = M.md(p.lp, S.pool["r" + p.s], S.pool.ls), r = row(p.u); z[p.s] += n; r[p.s] += n; r.lp += p.lp; } }); S.dep.forEach((d) => { if (on.has(d.u) && d.src !== "?") { z["q" + d.s] += d.q; row(d.u)["q" + d.s] += d.q; } });
+  const L = Object.values(W).sort((x, y) => y.lp - x.lp); z.n = L.length;
+  return { ...z, slow: [...S.usr.keys()].some((u) => !c.done(u)) ? 1 : 0, list: L.slice(0, 200).map((r) => ({ u: r.u, a: r.a, b: r.b, qa: r.qa, qb: r.qb })) };
 }
 
 const fail = (e) => { if (e && e.say) return J({ error: e.message }, 400); console.error("lp2", e && e.stack); return J({ error: String((e && e.message) || e).slice(0, 200) }, 500); };
@@ -301,7 +303,7 @@ export async function onRequestPost(ctx) {
     if (act === "sync") { const r = await checkAtomicRateLimits(env, kv, ctx, [{ name: "lp2", key: "lp2:sync", limit: 1, ttlMs: 6000 }]); if (r.allowed) { await sync(env, ctx).catch((e) => { if (!e.halt) throw e; }); memo = null; } const S = await peek(env); return S ? J({ ...pub(S), me: isA(q.a) ? await mine(db, S, q.a) : null }) : J({ ok: 0, off: 1, now: now() }); }
     if (Object.keys(WORD).includes(act)) {                                                                                               // 客户：都要钱包签名
       const h = signed(q); memo = null;
-      if (act === "team") { const S = await load(db); if (!S) say("还没开张"); const g = await (await import("../../lib/bondauto.js")).gate(db, new URL(request.url).origin, q.a, true); if (!g.no) say("团队长要有一个创世域名，并且设成主名字"); await run(db, "INSERT INTO lp2_lead (a,st,t,nm) VALUES (?,0,?,?) ON CONFLICT(a) DO UPDATE SET nm=excluded.nm, t=excluded.t, st=CASE st WHEN 2 THEN 0 ELSE st END", q.a, now(), g.name); return J({ ok: 1, me: await mine(db, S, q.a) }); }
+      if (act === "team") { const S = await load(db); if (!S) say("还没开张"); await run(db, "INSERT INTO lp2_lead (a,st,t,nm) VALUES (?,0,?,'') ON CONFLICT(a) DO UPDATE SET t=excluded.t, st=CASE st WHEN 2 THEN 0 ELSE st END", q.a, now()); return J({ ok: 1, me: await mine(db, S, q.a) }); }
       if (act === "mine") { const S = await load(db), r = S && S.usr.get(q.a), L = await rows(db, "SELECT n,t FROM lp2_led WHERE u=? AND k='l' ORDER BY seq DESC LIMIT 60", q.a); return J({ ok: 1, led: r ? r.led : 0, list: L, crew: S ? await crew(db, S, q.a) : null }); }
       const S = await step(db, "ask", h, (Z) => { M.ask(Z, q.a, act, q.id, q.v, now()); return act + " " + q.a + " " + (q.id || "") + " " + (q.v === undefined ? "" : q.v); }); return J({ ok: 1, me: await mine(db, S, q.a) });
     }
@@ -317,7 +319,10 @@ export async function onRequestPost(ctx) {
       await step(db, "go", "", (Z) => { M.depart(seen(Z, z.S), { pool: Z.pool, room: room(Z), pend: z.C.pend, day: Z.day }, Z.yt); }); return out(await next(env, ctx, false));
     }
     if (act === "find") { const S = await load(db), a = low(q.u); if (!S || !isA(a)) say("地址不对"); const r = S.usr.get(a); return J({ ok: 1, me: await mine(db, S, a), row: r || null }); }
-    if (act === "leadlist") { const S = await load(db), L = await rows(db, "SELECT * FROM lp2_lead ORDER BY st, t DESC LIMIT 2000"); return J({ ok: 1, list: L.map((l) => ({ ...l, led: S && S.usr.has(l.a) ? S.usr.get(l.a).led : 0, own: S ? [...S.usr.values()].filter((r) => r.lead === l.a).length : 0 })) }); }
+    if (act === "leadlist") {                                                                                                              // 谁都能申请：三种分开取，有人刷申请也挤不掉已经通过的；等通过的先来先看
+        const S = await load(db), L = [], C = {}; for (const [st, by] of [[0, "t LIMIT 500"], [1, "t DESC LIMIT 3000"], [2, "t DESC LIMIT 200"]]) L.push(...await rows(db, "SELECT * FROM lp2_lead WHERE st=? ORDER BY " + by, st));
+        if (S) for (const r of S.usr.values()) if (r.lead) C[r.lead] = (C[r.lead] || 0) + 1; return J({ ok: 1, list: L.map((l) => ({ ...l, led: S && S.usr.has(l.a) ? S.usr.get(l.a).led : 0, own: C[l.a] || 0 })) });
+      }
     // 下面几样会改「钱发给谁」，光有口令不行，还要专户钱包签名
     const S0 = await load(db); if (!["cfg", "hold", "dst", "take", "seen", "lead"].includes(act)) say("不认识的操作"); const h = signed(q), d = q.d || {}; if (S0 ? q.a !== S0.cfg.v : act !== "cfg") say("要用专户钱包签名");
     if (act === "cfg") return J({ ok: 1, cfg: (await setup(env, db, S0, q.a, d, h)).cfg });
