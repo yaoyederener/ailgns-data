@@ -6,7 +6,7 @@ window.AIL_LP2_DEMO = {"pub":{"ok":1,"on":true,"v":"0xe1ab8145f7e55dc933d51a18c7
   var Z = window.AIL_LP2_DEMO, DAY = 86400, sec = function () { return Math.floor(Date.now() / 1000); }, P = Z.pub, me = P.me, days = Math.floor((sec() - P.now) / DAY), day = "a1", at = 0, on = false, keep = null, bar = null, setKey = false, n0 = 9000;
   var TIME = { t: 1, now: 1, yt: 1, next: 1, lock: 1, t0: 1, car: 1, at: 1, ot: 1, dl: 1 }, NUM = { d: 1, nwd: 1, dd: 1, day: 1 };
   (function move(x) { if (!x || typeof x !== "object") return; Object.keys(x).forEach(function (k) { var v = x[k]; if (typeof v === "number" && TIME[k] && v > 17e8) x[k] = v + days * DAY; else if (typeof v === "number" && NUM[k] && v > 60 && v < 9999) x[k] = v + days; else move(v); }); })(Z);
-  while (P.next < sec() + 7200) P.next += 3 * DAY; P.v = ""; P.now = sec(); P.due = false; P.going = false; me.pos.forEach(function (p) { if (p.lock && p.id === me.pos[0].id) p.lock = sec() - DAY; });   // 第一张票当成已经满 30 天，好点「我要下车」
+  while (P.next < sec() + 7200) P.next += 3 * DAY; P.now = sec(); P.due = false; P.going = false; me.pos.forEach(function (p) { if (p.lock && p.id === me.pos[0].id) p.lock = sec() - DAY; });   // 第一张票当成已经满 30 天，好点「我要下车」
   function admin() { return /^#\/lp2\/admin/.test(location.hash); }
   function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
   function rnd() { var s = "0x"; while (s.length < 66) s += Math.floor(Math.random() * 16).toString(16); return s; }
