@@ -313,7 +313,8 @@ def gen_code_facts():
     # 3b. LP 拼车 V2（lib/lp2.js）：和 V1 是两套规则，数字从代码里取
     v2 = safe_read("lib/lp2.js")
     m_lock, m_cut = re.search(r"LOCK = (\d+) \* 86400", v2), re.search(r"CUT = \{ back: (\d+), a: (\d+), b: (\d+) \}", v2)
-    if m_lock and m_cut:
+    LP2_OPEN = False  # 站长 2027-01-01：先不公布。对外开放时改成 True
+    if LP2_OPEN and m_lock and m_cut:
         facts.append({
             "head": "【源码实时核对 · LP 拼车 V2（最高权威，直接读自 lib/lp2.js）】",
             "text": (
