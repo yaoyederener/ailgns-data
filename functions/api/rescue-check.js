@@ -34,12 +34,30 @@ function isExactJsonContentType(request) {
   return media === "application/json";
 }
 
+const ALLOWED_ORIGINS = new Set([
+  "https://ailgns.dev",
+  "https://www.ailgns.dev",
+  "https://ailgnsotc.com",
+  "https://www.ailgnsotc.com",
+  "https://ailgnsotc.net",
+  "https://www.ailgnsotc.net",
+  "https://ailgnsotc.org",
+  "https://www.ailgnsotc.org",
+  "https://ailgnsotc.cc",
+  "https://www.ailgnsotc.cc",
+  "https://ailgnsotc.xyz",
+  "https://www.ailgnsotc.xyz",
+  "https://ailgns-data.pages.dev",
+]);
+
 function isSameOriginOrDirect(request) {
   const origin = String(request.headers.get("origin") || "").trim();
   if (!origin) return true;
   try {
+    const o = new URL(origin).origin.toLowerCase();
+    if (ALLOWED_ORIGINS.has(o)) return true;
     const reqUrl = new URL(request.url);
-    return new URL(origin).origin === reqUrl.origin;
+    return o === reqUrl.origin.toLowerCase();
   } catch (e) {
     return false;
   }
