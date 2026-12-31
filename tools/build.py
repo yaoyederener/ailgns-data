@@ -50,6 +50,7 @@ GROUPS = {
     # 2026-12-08（10x 扩容秒开优化）：原 misc.js 632 KB 巨包按业务域拆分为独立小包；2026-12-26 将 lpmatch.js 拆出 helix 独立懒加载，首屏立省 130 KB
     "helix":    ["turbine.js", "power.js", "countdown.js", "wins.js", "flow.js", "auto.js", "bond-claim.js", "burn-helper.js", "burn-ailgns.js", "earn.js"],
     "lpmatch":  ["lpmatch.js"],
+    "lp2":      ["lp2.js"],
     "bridge":   ["usdt.js", "gale.js"],
     "checkin":  ["checkin.js"],
     "revoke":   ["revoke.js"],
@@ -309,6 +310,21 @@ def gen_code_facts():
         )
     })
 
+    # 3b. LP 拼车 V2（lib/lp2.js）：和 V1 是两套规则，数字从代码里取
+    v2 = safe_read("lib/lp2.js")
+    m_lock, m_cut = re.search(r"LOCK = (\d+) \* 86400", v2), re.search(r"CUT = \{ back: (\d+), a: (\d+), b: (\d+) \}", v2)
+    if m_lock and m_cut:
+        facts.append({
+            "head": "【源码实时核对 · LP 拼车 V2（最高权威，直接读自 lib/lp2.js）】",
+            "text": (
+                "【源码实时核对 · LP 拼车 V2（只管 V2；V1「LP拼车」的规则看上一段，两边别混）】\n"
+                "- 入口：☰ 更多 → 交易 → LP 拼车 V2（试运行）。\n"
+                f"- 只收 AiLGNS、LGNS；每 3 天一班，北京时间中午 12 点；上车后锁 {m_lock.group(1)} 天，天天有收益。\n"
+                f"- 收益先扣开涡轮的成本，剩下的 AiLGNS 这边 {int(m_cut.group(2)) / 100:g}%、LGNS 这边 {int(m_cut.group(3)) / 100:g}%、平台服务费 {100 - (int(m_cut.group(2)) + int(m_cut.group(3))) / 100:g}%。默认自动复投，可以改成每天发到钱包。\n"
+                "- 团队长的奖励由平台出，不多收客户的；奖励比例不对外公布，不要报数字。"
+            )
+        })
+
     # 4. OTC 担保交易与交易所模式（otc.js + trade.js）
     otc = safe_read("otc.js")
     mkts = []
@@ -519,6 +535,7 @@ def upload_check():
 # 与对应 dist/<bundle>.js 在 app.js loadBundle(k) 中并行加载（插入 night.css 之前，零 FOUC 且不破坏夜间模式覆盖顺序）。
 CSS_SPLIT_RULES = {
     "lpmatch":  ("lm-",),
+    "lp2":      ("lp2-",),
     "names":    ("names-", "nmt-", "gs-", "gcn-", "gc-", "nmb-", "nmx-"),
     "cnh":      ("cnh-", "rcpt-"),
     "admin":    ("tea-", "stl-", "ptn-", "rsq-", "gp-", "ops-", "arb-", "adm-", "od-", "med-", "ntf-"),
