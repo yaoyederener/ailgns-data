@@ -15,7 +15,7 @@ export async function onRequestGet(ctx) {
 export async function onRequestPost(ctx) {
   const db = await open(ctx.env), b = (await ctx.request.json().catch(() => null)) || {};
   if (!db) return J({ error: "db" }, 503);
-  if (b.act === "cancel" && isHash(low(b.h)) && typeof b.k === "string" && b.k.length < 100) return J(await cancel(db, low(b.h), b.k));
+  if (b.act === "cancel" && isHash(low(b.h)) && typeof b.k === "string" && b.k.length < 100) return J(await cancel(ctx, db, low(b.h), b.k));
   if (b.act === "tick") { const p = tick(ctx, db); ctx.waitUntil(p.catch(() => {})); return J(await p); } // 叫的人断线了也做完
   return J({ error: "act" }, 400);
 }

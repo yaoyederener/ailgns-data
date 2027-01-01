@@ -4,7 +4,7 @@
   "use strict";
 
   var A = window.AIL;
-  var NODE = "https://ailgns.dev/api/rpc", OFFICIAL = "https://rpc.anubispace.org", AUTO = "61696c672d6175746f";   // AUTO = "ailg-auto"，和 lib/bondauto.js 的 MARK 是同一个
+  var NODE = "https://ailgns.dev/api/rpc", OFFICIAL = "https://rpc.anubispace.org", AUTO = "61696c672d6175746f", SPARE = "61696c676e732d7370617265";   // AUTO = "ailg-auto"、SPARE = "ailgns-spare"，和 lib/bondauto.js 的 MARK、SPARE 是同一个
   var PROBE = { to: "0x000000000000000000000000000000000000a119", data: "0x61696c67" }, HERE = "0x61696c676e732d6175746f";   // 问钱包这一句，答 "ailgns-auto" 就是连着我们的节点
 
   function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
@@ -18,14 +18,15 @@
   // F = 这一栏的 A.flow；paint = 重画这一栏；id = 卡片、按钮和本机存东西的前缀；kind = 问后台哪一样；get() = 这一样东西自己的那部分（每次现取：切换语言以后，字才跟着变）：
   //   title / go / off / lead / cost 这些是写给客户的字；held(m, st, d) 约着的时候写什么，result(m, st) 有结果了写什么；
   //   make(me, ms) 按到点那一刻试跑，返回请钱包签的那一笔 { to, call, gas, price, until, say }
-  //   下面几样可以没有：need / want 钱包签出来的 Gas 上限、出价（gwei）最少要多少，写进交易末尾，低了后台不收；fix(me, p, no) 低了没收的，记住这个钱包怎么改数、告诉客户再来一次怎么点；got(p, m) 收下了，也记一下；up(m, d) 约着的时候那张卡上多一个按钮 [按钮, 说明]，点了再约一笔新的换掉它；today(me) 约以前先看今天能不能直接办，能就写 me.now = true 再抛原因，按钮变成 nowGo，点了走 now(me)；jam 取消以后钱包还卡着的，教他怎么解开 [标题, 为什么, [一步步], 小字]；stop 闹钟停着的时候说什么（写了它，这张卡就一直在）；need 要满足什么条件
+  //   下面几样可以没有：need / want 钱包签出来的 Gas 上限、出价（gwei）最少要多少，写进交易末尾，低了后台不收；fix(me, p, no) 低了没收的，记住这个钱包怎么改数、告诉客户再来一次怎么点；got(p, m) 收下了，也记一下；up(m, d) 约着的时候那张卡上多一个按钮 [按钮, 说明]，点了再约一笔新的换掉它；today(me) 约以前先看今天能不能直接办，能就写 me.now = true 再抛原因，按钮变成 nowGo，点了走 now(me)；spare 约以前先签一张取消单，弹钱包的时候说什么；gone(tk) 取消成了说什么（tk 见 lib/bondauto.js 的 cancel）；jam 取消以后钱包还卡着的（没有取消单的才会），教他怎么解开 [标题, 为什么, [一步步], 小字]；stop 闹钟停着的时候说什么（写了它，这张卡就一直在）；need 要满足什么条件
   A.auto = function (F, paint, id, kind, get) {
-    var T = F.T, U = {}, ls = "ail_" + id + "_", Q = null, asking = false, nth = 0, newest = 0;   // Q：最近一次问后台的结果 { a 哪个钱包（没连是空的）, d 回答 }；nth / newest：先问的后到，不许盖掉新的
+    var T = F.T, U = {}, ls = "ail_" + id + "_", Q = null, asking = false, nth = 0, newest = 0, skew = 0;   // skew：后台的钟比手机快多少；Q：最近一次问后台的结果 { a 哪个钱包（没连是空的）, d 回答 }；nth / newest：先问的后到，不许盖掉新的
 
     function ask(a, g) {   // g：顺便查主名字是不是创世域名
       var n = ++nth;
       return Promise.race([fetch("/api/bond-auto?a=" + a + (g ? "&g=1" : "") + kind, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }), wait(15000)]).then(function (d) {
         if (!d || !d.sum) return null;
+        if (d.now) skew = d.now - Date.now();
         if (n > newest) { newest = n; Q = { a: a, d: d }; try { localStorage.setItem(ls + "on", d.on ? "1" : ""); } catch (e) {} }
         return d;
       }, function () { return null; });
@@ -33,19 +34,20 @@
     // 取消了、没发成的那一笔，我们这边擦掉了，钱包却还当它没完成：它占着一个序号，后面发的每一笔都排在它后头、上不了链（2026-12-31 查到：取消过的 10 个钱包，6 个还卡着）
     // 链上的序号走过它，才算完：在钱包里取消掉，或者那个序号被别的交易用掉
     var J = null;   // { a 哪个钱包, h 哪一笔, on 还卡着, told 点按钮的时候提醒过了 }
-    function old(a) { var m = Q && Q.a === a && Q.d.mine; return get().jam && m && m.n >= 0 && (m.st === "drop" || m.st === "late") ? m : null; }
+    // 有取消单的，后台会替他把序号占掉，不用他动手；五分钟了还没成，才教他自己来
+    function left(a) { var m = Q && Q.a === a && Q.d.mine; return get().jam && m && m.n >= 0 && (m.st === "drop" || m.st === "late" || m.st === "void") ? m : null; }
+    function old(a) { var m = left(a); return m && (m.tk ? m.ago > 300000 : m.st !== "void") ? m : null; }   // 没有取消单的作废，是他自己的交易用了同一个序号，上了链就通，不用他再做什么
+    function past(a, n) { return F.read(function (k) { return [["eth_getTransactionCount", [a, k]]]; }, function (r) { return /^0x/.test(r[0]); }).then(function (x) { return x ? Number(x.r[0]) > n : null; }); }   // 链上的序号走过 n 没有；没问到是空的
     function snag(a) {
-      var m = old(a);
+      var m = left(a);
       if (!m) return Promise.resolve(J = null);
-      return F.read(function (n) { return [["eth_getTransactionCount", [a, n]]]; }, function (r) { return /^0x/.test(r[0]); }).then(function (x) {
-        if (x && acct() === a) J = { a: a, h: m.h, on: Number(x.r[0]) <= m.n, told: !!(J && J.h === m.h && J.told) };
-      });
+      return past(a, m.n).then(function (y) { if (y !== null && acct() === a) J = { a: a, h: m.h, on: !y, told: !!(J && J.h === m.h && J.told) }; });
     }
     function stuck() { var m = old(acct()); return !!(m && J && J.a === acct() && J.h === m.h && J.on); }
     function peek() {   // 打开这一栏、换钱包、约着的时候，悄悄问一下后台
       var a = acct();
       if (asking) return;
-      asking = true; ask(a).then(function () { asking = false; paint(); if (acct() !== a) return peek(); if (old(a)) snag(a).then(paint); });
+      asking = true; ask(a).then(function () { asking = false; paint(); if (acct() !== a) return peek(); if (left(a)) snag(a).then(paint); });
     }
     function copy(b) {
       function done() { b.textContent = T("已复制"); }
@@ -57,7 +59,7 @@
     // 节点为什么没收。钱包报的错、后台记的那一笔，都是同一句英文（lib/bondauto.js 的 take）
     function denied(m, o) {
       m = String(m || "");
-      return /not on chain yet|nonce too low/.test(m) ? T("没约上：这个钱包里有一笔更早的交易没上链（刚取消的那一笔也算）。回到欧易钱包首页，点「交易历史」，找到它，点「取消交易」，等它完成再回来约。没花钱。") :
+      return /not on chain yet|nonce too low/.test(m) ? T("没约上：这个钱包里有一笔更早的交易没上链（刚取消的那一笔也算）。在欧易钱包首页把网络切到 Anubis，点开 DAI，往下看它的「交易历史」，找到「确认中」里最早的那一笔，点「取消交易」，等它完成再回来约。没花钱。") :
         /(fee|limit) is too low|not enough DAI/.test(m) ? T("没约上，没花钱：钱包自己改了矿工费。再点一次，照页面上写的填。") : /queue is full/.test(m) ? o.full : /has expired/.test(m) ? T("没约上：在钱包里确认得太晚，这一场赶不上了。没花钱，再点一次就是约下一场。") :
         /within 24 hours/.test(m) ? T("没约上：这个创世域名 24 小时内刚在别的钱包上领过。没花钱。") : /Genesis/.test(m) ? T("没约上：这个钱包的主名字不是创世域名了。没花钱。") : /nothing was sent/.test(m) ? T("没约上，没花钱。请再点一次。") : "";
     }
@@ -70,6 +72,39 @@
         if (String(x).toLowerCase() !== HERE) { var was = me.was; me.node = true; throw { say: me.up ? T("钱包现在连的不是我们的节点，这样到点发不出去。照下面「看图」那几步换好，再点一次。") : was ? T("还没换过来。网址保存过了的，是欧易还记着老的连接：点左上角「×」关掉这一页，把欧易从手机后台划掉，重新打开，再进本站点一次。还不行，看看「自定义网络」里是不是有两个 Anubis，只留下改好网址的那一个。") : "" }; }
         me.node = false;
       });
+    }
+
+    // 约以前先签一张取消单：给自己转 0 个 DAI，和预约同一个序号，只存在我们这里。以后他取消、中途发别的交易，就用它把预约作废：几乎不花钱，钱包也不会卡住
+    // 节点存下了也照实回钱包「没发」，钱包才不会当它用掉了一个序号。所以不看钱包怎么说，只问后台收到没有。收到了，也就证明这个钱包发交易真的走我们的节点（有的只有读数走）
+    // 每张带一个随手写的暗号，只认自己刚签的那一张：以前签的、别的手机签的，证明不了这一刻
+    // kept：刚签好的那张 { a, n, tag, t }。第二次没弹出来、没点成的，十分钟内再点不用重签，刷新一下也还认得；关掉页面重开的要重签：换节点就得那样，路可能变了
+    var last = null;
+    function kept(v) {
+      try { if (v) sessionStorage.setItem(ls + "tk", JSON.stringify(v)); last = JSON.parse(sessionStorage.getItem(ls + "tk")) || v || last; } catch (e) { last = v || last; }
+      return last || {};
+    }
+    function spare(me, p, o) {
+      var t0 = performance.now(), end = 0, bad = null, heard = false, shut, n = me.up ? me.d.mine.n + 1 : p.n, tag = hexOf(crypto.getRandomValues(new Uint8Array(4)));
+      function next(w) { return Promise.race([shut, wait(3000)]).then(function () { me.ask = false; me.two = w; F.say(me, w); }); }
+      var k = kept();
+      if (!o.spare || k.a === me.a && k.n === n && Math.abs(Date.now() - k.t) < 600000 && me.d.tk && me.d.tk[2] === k.tag) return Promise.resolve();
+      shut = Promise.resolve().then(function () { return F.ask(me, { to: me.a, value: "0x0", data: "0x" + SPARE + tag, gas: "0x7530", gasPrice: "0x4a817c800" }, o.spare); }).catch(function (e) { bad = e || {}; }).then(function () { end = performance.now(); });
+      return (function look() {   // 有的钱包停在「失败」那一页，一直不回话：不干等它，隔三秒也问一次后台
+        var at = 0;
+        return Promise.race([end ? wait(800) : shut, wait(3000)]).then(function () { at = performance.now(); return ask(me.a); }).then(function (d) {
+          F.same(me); heard = heard || !!d;
+          if (d && d.tk && d.tk[2] === tag) { kept({ a: me.a, n: n, tag: tag, t: Date.now() }); return next(T("取消单存好了。")); }
+          var no = d && d.no && d.no[1] < performance.now() - t0 && d.no[0], w = no && denied(no, o);
+          if (/cancel ticket/.test(no)) return next(T("取消单没存上，不碍事。"));   // 钱包自己改了数，我们没收。能回绝它，就说明发交易真的走我们的节点：照样往下约，只是没有取消单
+          if (w) throw { say: w, kind: "bad" };
+          if (bad && (bad.say || bad.code === 4001) && d && at >= end) throw bad;   // 他真的点了取消。要拿点完以后问到的说话：点以前问的还没有，不算
+          if (!end && performance.now() - t0 > 180000) throw { say: T("等了 3 分钟，没等到钱包的回答，先停下了，没约上。刷新这一页，再点一次。"), kind: "bad" };
+          if (!end || performance.now() - end < 7000) return look();
+          if (!heard) throw { say: T("没连上后台，没约上，没花钱。请再点一次。"), kind: "bad" };
+          me.node = true;
+          throw { say: T("没约上：钱包读数走我们的节点，发交易没走，这样约了会白扣矿工费，所以先停下了。点左上角「×」关掉这一页，把欧易从手机后台划掉，重新打开，再进本站点一次。还不行，看看「自定义网络」里是不是有两个 Anubis，只留下改好网址的那一个。刚才那一笔要是发出去了，只是给自己转 0 个 DAI，LGNS 没动。"), kind: "bad" };
+        });
+      })();
     }
 
     // 就是刚才这一笔被拒的：为什么
@@ -88,7 +123,7 @@
         if (d.gate.wait) throw { say: T("创世域名「{n}」刚在别的钱包上领过。一个创世域名 24 小时只给一个钱包自动领，这个钱包要等到 {t}（北京时间）。").replace("{n}", d.gate.name).replace("{t}", new Date(d.gate.wait + 28800000).toISOString().slice(5, 16).replace("T", " ")) };
         return snag(me.a).then(function () {
           F.same(me);
-          if (stuck() && !J.told) { J.told = true; throw { say: T("先照上面的三步，在欧易里把那一笔也取消掉，再点。交易历史里找不到没完成的，就再点一次。") }; }
+          if (stuck() && !J.told) { J.told = true; throw { say: T("先照上面的三步，在欧易里把那一笔也取消掉，再点。DAI 那一页找不到没完成的，就再点一次。") }; }
           return o.today && o.today(me);
         }).then(function () {
           if (!okx()) throw { say: o.okx };
@@ -102,12 +137,12 @@
         try { localStorage.setItem(ls + me.a, JSON.stringify({ h: "0x" + "0".repeat(64), k: key, o: me.o })); } catch (e) {}
         if (keyOf(me.a).k !== key) throw { say: T("没约：这台手机存不下取消用的凭证，约了就取消不了。先清一下欧易里的浏览器缓存，再点一次。没花钱。"), kind: "bad" };
         return here(me);
-      }).then(function () {
+      }).then(function () { return spare(me, p, o); }).then(function () {
         return crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
       }).then(function (b) {
         F.same(me);
         t0 = performance.now();
-        return F.ask(me, { to: p.to, data: p.call + AUTO + p.until.toString(16).padStart(8, "0") + hexOf(new Uint8Array(b)).slice(0, 16) + (p.need ? p.need.toString(16).padStart(6, "0") + p.want.toString(16).padStart(6, "0") + (me.up ? "01" : "00") : ""), gas: "0x" + p.gas.toString(16), gasPrice: "0x" + p.price.toString(16) }, p.say).catch(function (e) {
+        return F.ask(me, { to: p.to, data: p.call + AUTO + p.until.toString(16).padStart(8, "0") + hexOf(new Uint8Array(b)).slice(0, 16) + (p.need ? p.need.toString(16).padStart(6, "0") + p.want.toString(16).padStart(6, "0") + (me.up ? "01" : "00") : ""), gas: "0x" + p.gas.toString(16), gasPrice: "0x" + p.price.toString(16) }, (me.two ? me.two + T("还要再确认一次，这次才是真的约。") : "") + p.say).catch(function (e) {
           var w = denied(e && e.message, o);
           // 钱包不一定把节点的原话带回来：不是客户自己点的取消，就问一下后台刚才是不是拒过这一笔
           return (o.fix && (w || !(e && (e.say || e.code === 4001))) ? ask(me.a) : Promise.resolve()).then(function (d) { w = why(me, p, d, t0, o) || w; if (!w) throw e; throw { say: w, kind: "bad" }; });
@@ -141,9 +176,11 @@
         if (j.busy) throw { say: o.busy };
         if (j.key) throw { say: o.lost };   // 口令对不上：不是这台手机约的
         if (!j.ok && !("st" in j)) throw { say: T("没取消成，请再点一次。"), kind: "bad" };
-        return ask(me.a).then(function () { return Promise.race([snag(me.a), wait(4000)]); }).then(function () {
+        return (function look(i) {   // 有取消单的，等它真的上了链，才说「照常用」；十来秒还没上，就照实说还没清完
+          return j.ok && j.tk ? wait(1500).then(function () { return Promise.race([past(me.a, m.n), wait(3000)]); }).then(function (y) { return y === true || i < (j.tk === 2 ? 6 : 1) && look(i + 1); }) : Promise.resolve(false);
+        })(0).then(function (ok) { return ask(me.a).then(function () { return Promise.race([snag(me.a), wait(4000)]); }).then(function () { return ok; }); }).then(function (ok) {
           if (!j.ok) throw { say: "" };   // 已经有结果了，上面那张卡会写
-          return o.gone;
+          return typeof o.gone === "function" ? o.gone(ok ? 2 : j.tk ? 1 : 0, m) : o.gone;
         });
       });
     }
@@ -173,7 +210,7 @@
 
     // 这张卡：闹钟在响才出现；约着的、有结果的写在最上面
     U.card = function (r, on) {
-      var o = get(), d = Q && Q.a === acct() ? Q.d : { on: !!o.stop || seen() }, m = d.mine, me = r && r.job === "auto" ? r : null, st = m && (m.st !== "drop" || m.why === "moved") && (Date.now() - m.t2 < 86400000 || live(m)) ? m.st : "", body, btn;
+      var o = get(), d = Q && Q.a === acct() ? Q.d : { on: !!o.stop || seen() }, m = d.mine, me = r && r.job === "auto" ? r : null, st = m && (m.st !== "drop" || m.why === "moved") && (U.now() - m.t2 < 86400000 || live(m)) ? m.st : "", body, btn;
       if (!(d.on || st || o.stop)) return "";
       var held = live(m), node = me && me.node, now = me && me.now;
       if (held) {
@@ -200,10 +237,11 @@
     };
 
     U.peek = peek;
+    U.now = function () { return Date.now() + skew; };   // 现在几点，照后台的钟
     U.bid = function () { return Q && Q.d.bid || 0; };   // 后台说现在该出多少（gwei）
     U.mine = function () { return Q && Q.a === acct() ? Q.d.mine : null; };
     U.taken = function () { return !!(Q && Q.a === acct() && live(Q.d.mine)); };   // 正约着：旁边那个手点的助手先灰着，两个都点会把约好的那笔挤掉
-    U.busy = function () { return !Q || Q.a !== acct() || U.taken() || !!Q.d.other || !!old(Q.a) && !(J && J.h === Q.d.mine.h && !J.on); };   // 还没问过、换过钱包、正约着的（不管哪一样）、取消完钱包还卡着的：隔一阵再问一次后台
+    U.busy = function () { return !Q || Q.a !== acct() || U.taken() || !!Q.d.other || !!left(Q.a) && !(J && J.h === Q.d.mine.h && !J.on); };   // 还没问过、换过钱包、正约着的（不管哪一样）、没成的那一笔还占着钱包的序号的：隔一阵再问一次后台
     // 手点的助手开始以前、弹钱包以前：当场问一次后台他约没约自动的，约着的到此为止。等满 ms 还没问到的照样往下走，不耽误他抢
     U.free = function (me, ms) {
       return Promise.race([ask(me.a), wait(ms || 8000)]).then(function () {
