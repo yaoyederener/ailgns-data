@@ -18,7 +18,7 @@
   // F = 这一栏的 A.flow；paint = 重画这一栏；id = 卡片、按钮和本机存东西的前缀；kind = 问后台哪一样；get() = 这一样东西自己的那部分（每次现取：切换语言以后，字才跟着变）：
   //   title / go / off / lead / cost 这些是写给客户的字；held(m, st, d) 约着的时候写什么，result(m, st) 有结果了写什么；
   //   make(me, ms) 按到点那一刻试跑，返回请钱包签的那一笔 { to, call, gas, price, until, say }
-  //   下面几样可以没有：today(me) 约以前先看今天能不能直接办，能就写 me.now = true 再抛原因，按钮变成 nowGo，点了走 now(me)；jam 取消以后钱包还卡着的，教他怎么解开 [标题, 为什么, [一步步], 小字]；stop 闹钟停着的时候说什么（写了它，这张卡就一直在）；need 要满足什么条件
+  //   下面几样可以没有：need / want 钱包签出来的 Gas 上限、出价（gwei）最少要多少，写进交易末尾，低了后台不收；fix(me, p, no) 低了没收的，记住这个钱包怎么改数、告诉客户再来一次怎么点；got(p, m) 收下了，也记一下；up(m, d) 约着的时候那张卡上多一个按钮 [按钮, 说明]，点了再约一笔新的换掉它；today(me) 约以前先看今天能不能直接办，能就写 me.now = true 再抛原因，按钮变成 nowGo，点了走 now(me)；jam 取消以后钱包还卡着的，教他怎么解开 [标题, 为什么, [一步步], 小字]；stop 闹钟停着的时候说什么（写了它，这张卡就一直在）；need 要满足什么条件
   A.auto = function (F, paint, id, kind, get) {
     var T = F.T, U = {}, ls = "ail_" + id + "_", Q = null, asking = false, nth = 0, newest = 0;   // Q：最近一次问后台的结果 { a 哪个钱包（没连是空的）, d 回答 }；nth / newest：先问的后到，不许盖掉新的
 
@@ -53,12 +53,12 @@
       try { navigator.clipboard.writeText(NODE).then(done, old); } catch (e) { old(); }
     }
     function seen() { try { return localStorage.getItem(ls + "on") === "1"; } catch (e) { return false; } }   // 上次来的时候闹钟在响：先把卡片画出来，免得晚一秒冒出来把别的按钮挤走
-    function keyOf(a) { try { return JSON.parse(localStorage.getItem(ls + a)) || {}; } catch (e) { return {}; } }
+    function keyOf(a, h) { try { var k = JSON.parse(localStorage.getItem(ls + a)) || {}; return h && k.h !== h && k.o && k.o.h === h ? k.o : k; } catch (e) { return {}; } }   // h：要哪一笔的。加价重约没约成的，老的那一笔还在，凭证存在 o 里
     // 节点为什么没收。钱包报的错、后台记的那一笔，都是同一句英文（lib/bondauto.js 的 take）
     function denied(m, o) {
       m = String(m || "");
       return /not on chain yet|nonce too low/.test(m) ? T("没约上：这个钱包里有一笔更早的交易没上链（刚取消的那一笔也算）。回到欧易钱包首页，点「交易历史」，找到它，点「取消交易」，等它完成再回来约。没花钱。") :
-        /fee is too low/.test(m) ? T("没约上：钱包把矿工费填得太低，这个价抢不到。没花钱。再点一次，在钱包确认那一页点开矿工费（也叫网络费），选「自定义」，把 Gas 价格改成 5100，再确认。") : /queue is full/.test(m) ? o.full : /has expired/.test(m) ? T("没约上：在钱包里确认得太晚，这一场赶不上了。没花钱，再点一次就是约下一场。") :
+        /(fee|limit) is too low|not enough DAI/.test(m) ? T("没约上，没花钱：钱包自己改了矿工费。再点一次，照页面上写的填。") : /queue is full/.test(m) ? o.full : /has expired/.test(m) ? T("没约上：在钱包里确认得太晚，这一场赶不上了。没花钱，再点一次就是约下一场。") :
         /within 24 hours/.test(m) ? T("没约上：这个创世域名 24 小时内刚在别的钱包上领过。没花钱。") : /Genesis/.test(m) ? T("没约上：这个钱包的主名字不是创世域名了。没花钱。") : /nothing was sent/.test(m) ? T("没约上，没花钱。请再点一次。") : "";
     }
 
@@ -67,19 +67,22 @@
       return Promise.race([A.wallets.ask(A.wallet.get(), { method: "eth_call", params: [PROBE, "latest"] }), wait(8000)]).catch(function () { return "0x"; }).then(function (x) {
         F.same(me);
         if (!x) throw { say: T("钱包没有回答，等几秒再点一次。"), kind: "bad" };
-        if (String(x).toLowerCase() !== HERE) { var was = me.was; me.node = true; throw { say: was ? T("还没换过来。保存了吗？保存了就把这一页刷新一下，再点一次。") : "" }; }
+        if (String(x).toLowerCase() !== HERE) { var was = me.was; me.node = true; throw { say: me.up ? T("钱包现在连的不是我们的节点，这样到点发不出去。照下面「看图」那几步换好，再点一次。") : was ? T("还没换过来。网址保存过了的，是欧易还记着老的连接：点左上角「×」关掉这一页，把欧易从手机后台划掉，重新打开，再进本站点一次。还不行，看看「自定义网络」里是不是有两个 Anubis，只留下改好网址的那一个。") : "" }; }
         me.node = false;
       });
     }
 
+    // 就是刚才这一笔被拒的：为什么
+    function why(me, p, d, t0, o) { var n = d && d.no; return n && n[1] < performance.now() - t0 ? o.fix && o.fix(me, p, n) || denied(n[0], o) : ""; }
     function go(me) {
       var o = get(), p, t0, key = hexOf(crypto.getRandomValues(new Uint8Array(16)));
       if (A.flow.waiting(me.a)) throw { say: T("这个钱包正约着手点的助手，到点会弹钱包。一个钱包同时只能约一样：先把那个取消，再来约这个。") };
       F.say(me, T("正在检查…"));
       return ask(me.a, true).then(function (d) {
-        F.same(me);
+        F.same(me); me.d = d;
         if (!d || !d.gate || d.gate.err) throw { say: T("没查到，可能是网络卡了。没花钱，请再点一次。"), kind: "bad" };
-        if (live(d.mine)) throw { say: "" };   // 已经约着了：上面那张卡会写清楚
+        if (me.up && !(d.mine && d.mine.st === "held" && o.up && o.up(d.mine, d))) me.up = false;   // 老的那一单已经有结果了：就当新约一笔。在别的页面上已经换成新价了的：不再换，免得把刚约好的放掉
+        if (live(d.mine) && !me.up) throw { say: "" };   // 已经约着了：上面那张卡会写清楚
         if (d.other) throw { say: o.other };
         if (!d.gate.no) throw { say: d.gate.name ? T("你的主名字「{n}」不是创世域名。把创世域名设成主名字，再点一次。").replace("{n}", d.gate.name) : T("这个钱包还没有设主名字。把创世域名设成主名字，再点一次。") };
         if (d.gate.wait) throw { say: T("创世域名「{n}」刚在别的钱包上领过。一个创世域名 24 小时只给一个钱包自动领，这个钱包要等到 {t}（北京时间）。").replace("{n}", d.gate.name).replace("{t}", new Date(d.gate.wait + 28800000).toISOString().slice(5, 16).replace("T", " ")) };
@@ -89,13 +92,14 @@
           return o.today && o.today(me);
         }).then(function () {
           if (!okx()) throw { say: o.okx };
-          if (!d.on || d.n >= d.max) throw { say: !d.on && o.stop || o.full };
+          if (!d.on || d.n >= d.max && !me.up) throw { say: !d.on && o.stop || o.full };   // 加价重约的，位子本来就是他的
           return F.ready(me);
         });
       }).then(function () { return here(me); }).then(F.clock).then(function (ms) { F.same(me); return o.make(me, ms); }).then(function (x) {
         F.same(me); p = x;
         // 取消要用的口令先存好，存不下的不让约：约了却取消不了，更糟
-        try { localStorage.setItem(ls + me.a, JSON.stringify({ h: "0x" + "0".repeat(64), k: key })); } catch (e) {}
+        me.o = me.up ? keyOf(me.a, me.d.mine.h) : null; if (me.o) me.o = { h: me.d.mine.h, k: me.o.k };
+        try { localStorage.setItem(ls + me.a, JSON.stringify({ h: "0x" + "0".repeat(64), k: key, o: me.o })); } catch (e) {}
         if (keyOf(me.a).k !== key) throw { say: T("没约：这台手机存不下取消用的凭证，约了就取消不了。先清一下欧易里的浏览器缓存，再点一次。没花钱。"), kind: "bad" };
         return here(me);
       }).then(function () {
@@ -103,18 +107,22 @@
       }).then(function (b) {
         F.same(me);
         t0 = performance.now();
-        return F.ask(me, { to: p.to, data: p.call + AUTO + p.until.toString(16).padStart(8, "0") + hexOf(new Uint8Array(b)).slice(0, 16), gas: "0x" + p.gas.toString(16), gasPrice: "0x" + p.price.toString(16) }, p.say).catch(function (e) { var w = denied(e && e.message, o); throw w ? { say: w, kind: "bad" } : e; });
+        return F.ask(me, { to: p.to, data: p.call + AUTO + p.until.toString(16).padStart(8, "0") + hexOf(new Uint8Array(b)).slice(0, 16) + (p.need ? p.need.toString(16).padStart(6, "0") + p.want.toString(16).padStart(6, "0") + (me.up ? "01" : "00") : ""), gas: "0x" + p.gas.toString(16), gasPrice: "0x" + p.price.toString(16) }, p.say).catch(function (e) {
+          var w = denied(e && e.message, o);
+          // 钱包不一定把节点的原话带回来：不是客户自己点的取消，就问一下后台刚才是不是拒过这一笔
+          return (o.fix && (w || !(e && (e.say || e.code === 4001))) ? ask(me.a) : Promise.resolve()).then(function (d) { w = why(me, p, d, t0, o) || w; if (!w) throw e; throw { say: w, kind: "bad" }; });
+        });
       }).then(function (h) {
         h = h.toLowerCase();
-        try { localStorage.setItem(ls + me.a, JSON.stringify({ h: h, k: key })); } catch (e) {}
+        try { localStorage.setItem(ls + me.a, JSON.stringify({ h: h, k: key, o: me.o })); } catch (e) {}
         F.say(me, T("正在核对有没有约上…"));
         var heard;   // 这一阵问到过后台没有
         return (function look(i) {   // 以后台真的收到为准，不看钱包怎么说
           if (acct() !== me.a) throw { say: "" };   // 换了钱包：不占着按钮，换回来卡片上自然看得到
           return ask(me.a).then(function (d) {
             heard = heard || !!d;
-            if (d && d.mine && d.mine.h === h) { me.h = h; return o.ok; }
-            var w = d && d.no && d.no[1] < performance.now() - t0 && denied(d.no[0], o);   // 就是刚才这一笔被拒的
+            if (d && d.mine && d.mine.h === h) { me.h = h; if (o.got) o.got(p, d.mine); return o.ok; }
+            var w = why(me, p, d, t0, o);
             if (w) throw { say: w, kind: "bad" };
             if (i < 8) return wait(1500).then(function () { return look(i + 1); });
             me.tx = h;
@@ -126,7 +134,7 @@
     }
 
     function cancel(me) {
-      var o = get(), m = Q && Q.a === me.a && Q.d.mine, k = keyOf(me.a);
+      var o = get(), m = Q && Q.a === me.a && Q.d.mine, k = keyOf(me.a, m && m.h);
       if (!m || !k.k) return Promise.reject({ say: o.lost });
       F.say(me, T("正在取消…"));
       return fetch("/api/bond-auto", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ act: "cancel", h: m.h, k: k.k }) }).then(function (r) { return r.json(); }).then(function (j) {
@@ -170,7 +178,9 @@
       var held = live(m), node = me && me.node, now = me && me.now;
       if (held) {
         body = o.held(m, st, d);
-        btn = st === "held" ? '<button type="button" class="pwb-cta sec" id="' + id + '-off"' + (on ? ' disabled' : '') + '>' + o.off + '</button>' : '';
+        var up = st === "held" && o.up && d.on ? o.up(m, d) : null;   // 出价低了的：一个按钮换成新的
+        if (up) body += '<div class="pw-say">' + up[1] + '</div>';
+        btn = st === "held" ? (up ? '<button type="button" class="pwb-cta" id="' + id + '-up"' + (on ? ' disabled' : '') + '>' + up[0] + '</button>' : '') + '<button type="button" class="pwb-cta sec" id="' + id + '-off"' + (on ? ' disabled' : '') + '>' + o.off + '</button>' : '';
       } else {
         var res = o.result(m, st);
         if (res) res = '<div class="pw-say' + (st === "done" ? ' ok' : '') + '">' + res + '</div>';
@@ -185,11 +195,13 @@
       }
       return '<section class="u2d-card pw-card bh" id="' + id + '-card"><div class="pw-sec-h"><b>' + o.title + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' + body + (btn ? '<div class="pwb-acts">' + btn + '</div>' : '') + (me && me.h && !held ? '' : F.note("auto")) +   // 有结果了，「约好了」这句就收起来
         (o.need ? '<details class="bh-why" id="' + id + '-dn"><summary>' + T("要满足什么条件？") + '</summary>' + o.need.map(function (x) { return '<p>' + x + '</p>'; }).join("") + '</details>' : '') +
-        (held || node ? '' : '<details class="bh-why" id="' + id + '-dg"><summary>' + T("看图：怎么换成我们的私人节点") + '</summary>' + guide() + '</details>') +
+        ((held ? !node : node) ? '' : '<details class="bh-why" id="' + id + '-dg"><summary>' + T("看图：怎么换成我们的私人节点") + '</summary>' + guide() + '</details>') +
         '<details class="bh-why" id="' + id + '-ds"><summary>' + o.ask + '</summary>' + o.safe.map(function (x) { return '<p>' + x + '</p>'; }).join("") + '</details></section>';
     };
 
     U.peek = peek;
+    U.bid = function () { return Q && Q.d.bid || 0; };   // 后台说现在该出多少（gwei）
+    U.mine = function () { return Q && Q.a === acct() ? Q.d.mine : null; };
     U.taken = function () { return !!(Q && Q.a === acct() && live(Q.d.mine)); };   // 正约着：旁边那个手点的助手先灰着，两个都点会把约好的那笔挤掉
     U.busy = function () { return !Q || Q.a !== acct() || U.taken() || !!Q.d.other || !!old(Q.a) && !(J && J.h === Q.d.mine.h && !J.on); };   // 还没问过、换过钱包、正约着的（不管哪一样）、取消完钱包还卡着的：隔一阵再问一次后台
     // 手点的助手开始以前、弹钱包以前：当场问一次后台他约没约自动的，约着的到此为止。等满 ms 还没问到的照样往下走，不耽误他抢
@@ -205,6 +217,7 @@
       function hit(x) { return e.target.closest("#" + id + "-" + x); }
       if (hit("go")) { var was = !!(F.run && F.run.node); F.start("auto", function (me) { me.was = me.node = was; return go(me); }); }
       if (hit("now")) F.start("auto", get().now);
+      if (hit("up")) { var wa = !!(F.run && F.run.node); F.start("auto", function (me) { me.was = me.node = wa; me.up = true; return go(me); }); }
       if (hit("off")) F.start("auto", cancel);
       if (hit("copy")) copy(hit("copy"));
     };

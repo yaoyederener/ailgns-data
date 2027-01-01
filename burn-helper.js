@@ -13,14 +13,43 @@
   var EVT = "0x16b309670cfc6e855d1def7ee55e395827e8a8694f4c701ffe0adbc7b75121cc";   // 销毁成功的事件：数据 = 销毁了多少、拿到多少算力
   var TAG = "61696c67";   // 「现在就销毁」那一笔末尾的 "ailg"：合约不看它，只为了在链上数得出有几笔是从本站销毁的
   var AMT = 500n * 10n ** 9n, PRICE = 300n * 10n ** 9n, GAS1 = 90000n, DAY = 86400000, OPEN = 14340000;   // 一份 500 LGNS；授权和「现在就销毁」的出价；授权用的 Gas；一天；北京时间 11:59 = UTC 3:59
-  // 自动抢的出价（站长 2026-12-31：「把 gas 改高点，提高成功率」）。12-31 那一场链上数的：照 3,000 / 3,600 出的 62 个全中，可是排在开场那一块的最后面（第 90～170 位，整块 173 笔），有 5 个被挤到第二块。
-  // 前面有两大群人：出 5,000 的（两天都是 40 来个）、出 6,111 的。写 5,100，欧易放大成 6,120，刚好排到他们前面；抢到一个多花约 0.7 DAI。
-  var BID = 5100n * 10n ** 9n;
+  var G9 = 10n ** 9n, BID = 22200;   // 自动抢的出价（gwei，钱包最后签出来的数）由后台给：lib/bondauto.js 的 BID，改价只改那一处。这里的只在后台还没答上来的时候用来写字
+  // 一笔要用多少 Gas（2026-12-31、01-01 两场链上数的）：抢到 29.5 万，名额没了 16.7 万，还没开场就放出去 7.4 万
+  var WIN = 295, LOSE = 167, EARLY = 74;
   var last = {};   // 每个钱包的授权在第几个区块生效：比它旧的回答不要
 
   function pad(v) { return (typeof v === "string" ? v.replace(/^0x/, "") : v.toString(16)).padStart(64, "0"); }
   function n2(v, d) { var c = v / 10n ** BigInt(d - 2); return (c / 100n).toLocaleString("en-US") + "." + String(c % 100n).padStart(2, "0"); }   // 只舍不入
   function up(v) { return n2(v + 10n ** 16n - 1n, 18); }   // 矿工费往上取，不往少了说
+  function bid() { return U.bid() || BID; }
+  function dai(k, gw) { return String(Math.ceil(k * gw / 1e5) / 10); }   // k 千 Gas、出价 gw，约多少 DAI，往上取一位小数
+  function keep(gw, more) { return String(Math.ceil((349 * gw / 1e6 + 0.1 + (more || 0)) * 2) / 2); }   // 出满这个价，钱包里要留多少 DAI：用得最多的钱包 30.3 万 × 1.15；more 另外还要先花掉的
+  function spoil(gw) { return dai(open(Date.now()) ? LOSE : EARLY, gw); }   // 约着的那一单提前放出去，扣多少：今天的开过了、抢完了的，用得多
+  function gwOf(m) { return m && Number(m.gas) ? Math.round(Number(BigInt(m.fee) / BigInt(m.gas)) / 1e9) : 0; }   // 约着的那一单出价多少
+
+  // ---------- 钱包会自己改矿工费 ----------
+  // 我们给它两个数：Gas 上限、Gas 价格。欧易多半放大以后才签（上限 1.5 倍、价格 1.2 倍），有的原样签，有的不听我们的、自己填网络最低价（12-31 那场 100 个里 38 个）。
+  // 放大的先除掉，签出来正好是要的数：上限不多压客户的 DAI，同样的余额能出更高的价。习惯记在这台手机上：g 上限放大几倍；p 价格放大几倍，0 = 它自己填最低价，要客户手动改；l = 连上限也改低了
+  var HAB = "ail_bb_fee", told = {};   // told：要手动填的数、出不满价，跟哪个钱包说过了
+  function hab() {
+    var h = null, m = U.mine(), v = gwOf(m);
+    try { h = JSON.parse(localStorage.getItem(HAB)); } catch (e) {}
+    if (h && h.g >= 1 && h.g < 3 && (h.p === 0 || h.p >= 0.9 && h.p < 3)) return h;
+    if (v && v < 100 || v === 3000 || v === 5100) return Number(m.gas) < 450000 ? { g: 1, p: 0 } : { g: 1.5, p: 1 };   // 没记过的，看他以前那一单（网页那时候给 3,000、5,100）是怎么签的
+    return { g: 1.5, p: 1.2 };
+  }
+  function learn(q, gas, gw) {   // q = 我们给的 { gas, gw }；后面两个 = 钱包签出来的
+    var h = hab(), g = gas / q.gas, p = gw / q.gw, hand = p > 0.5 && p < h.p - 0.02 && Math.abs(p - 1) > 0.01, n = { g: g > 1.05 ? Math.round(g * 100) / 100 : 1, p: Math.round(p * 100) / 100 };
+    if (!(g > 0 && p >= 0)) return h;
+    if (hand && !h.q && g >= 0.96) n = { g: h.g, p: h.p, q: 1 };   // 比平时低、又不是原样签的：多半是他自己动手改低的，不当成钱包的习惯，先请他别改；再来一回就教他手动填
+    else if (!h.p || hand || p < 0.5 || p >= 3 || g < 0.96) n.p = 0;   // 价格改低了的、这一回是他自己动手填的（授权那一笔就填过的也算）：下回还请他手动填
+    if (g < 0.96 || h.l && n.g === 1) n.l = 1;   // 0.96：我们要的最低上限是给出去的 0.957 倍，比它低的后台不收
+    try { localStorage.setItem(HAB, JSON.stringify(n)); } catch (e) {}
+    return n;
+  }
+  function typed(x, h, lim) {   // 教他手动填
+    return T("这个钱包会自己改矿工费，要手动改一下：钱包弹出来以后，点开矿工费（也叫网络费），选「自定义」，Gas 价格填 {x}，再确认。").replace("{x}", x) + (h.l ? T("Gas 限制（Gas Limit）填 {y}。").replace("{y}", lim) : "");
+  }
   // 一笔交易的事件里，这个钱包拿到多少算力
   function power(logs, a) {
     return (logs || []).reduce(function (n, l) {
@@ -35,7 +64,7 @@
   function open(ms) { return ms % DAY >= OPEN && ms % DAY < 16 * 3600000; }   // 官方从 11:59 开到北京时间 24:00
   function soon(ms) { return Math.min(ms + 60000, ms - ms % DAY + 57599000); }   // 看今天还行不行，用哪一刻试跑：不能比最新区块还早，往后放一分钟；最晚到 23:59:59，再晚就成了明天
 
-  // 按 t 那一刻在链上试跑「授权 500 → 销毁 500」。返回要发的交易；need = 还没授权。过不了就抛原因（own = 这个钱包自己差的，哪一天来都一样）。auto = 自动抢：出价高，欧易还会把 Gas 放大到 1.5 倍、出价放大到 1.2 倍，钱包里要一直够这么多
+  // 按 t 那一刻在链上试跑「授权 500 → 销毁 500」。返回要发的交易；need = 还没授权。过不了就抛原因（own = 这个钱包自己差的，哪一天来都一样）。auto = 自动抢：{ out 签以前先要花掉的 DAI }，再算出价多少、给钱包哪两个数
   function plan(a, t, auto) {
     var hex = /^0x[0-9a-f]{64}$/i, calls = [{ from: a, to: LGNS, data: APPROVE + pad(LEDGER) + pad(AMT), gas: "0x30d40" }, { from: a, to: LEDGER, data: BURN + pad(AMT) + TAG, gas: "0x16e360" }];
     function res(x) { var c = x && x[0] && x[0].calls && x[0].calls[1]; return c && c.gasUsed && /^0x[01]$/.test(c.status) ? c : null; }
@@ -46,15 +75,24 @@
       return !!x[0] && !!x[1] && !!x[2] && hex.test(x[3]) && hex.test(x[4]) && !!res(x[5]);   // 本站自己的节点不会这种试跑，回答不全，自动略过
     }).then(function (r) {
       if (!r || r.n < (last[a] || 0)) throw { say: T("没读到这个钱包的情况，可能是网络卡了。请再点一次。"), kind: "bad" };
-      var c = res(r.r[5]), why = String((c.error && c.error.message) || ""), bal = BigInt(r.r[3]), need = BigInt(r.r[4]) < AMT, used = BigInt(c.gasUsed), gas = used * (auto ? 13n : 15n) / 10n, one = auto ? BID * 6n / 5n : PRICE, fee = (auto ? gas * 3n / 2n : gas) * one + (need ? (auto ? GAS1 * 3n / 2n * PRICE * 6n / 5n : GAS1 * PRICE) : 0n);
+      var c = res(r.r[5]), why = String((c.error && c.error.message) || ""), bal = BigInt(r.r[3]), need = BigInt(r.r[4]) < AMT, used = BigInt(c.gasUsed), gas = used * 15n / 10n, one = PRICE, fee = gas * one + (need ? GAS1 * PRICE : 0n), dai0 = BigInt(r.r[0]), x = null;
+      if (auto) {
+        // 上限至少签成试跑用量的 1.15 倍：2026-12-31 拿 24 个真钱包量过，最少要 1.048～1.070 倍（跑到一半要多垫一点，完了再退），少了会烧光矿工费还失败。DAI 有多的就留到 1.3 倍：只是押得多，用多少扣多少
+        // DAI 不够出满价的，按他有的出，最低出到一半；零头去掉，好手动填
+        var h = hab(), B = BigInt(bid()), lim = used * 115n / 100n, out = auto.out + (need ? GAS1 * 3n / 2n * PRICE * 6n / 5n : 0n) + 5n * 10n ** 16n, can = dai0 > out ? (dai0 - out) / lim / G9 : 0n, gw = can < B ? can / 100n * 100n : B, want = B * lim * G9 + out;
+        if (gw === B) { lim = (dai0 - out) / (B * G9); if (lim > used * 13n / 10n) lim = used * 13n / 10n; }
+        x = { h: h, gw: Number(gw), full: gw === B, want: want, lim: Number(lim), gas: BigInt(Math.ceil(Number(lim) / h.g)), price: BigInt(Math.floor(Number(gw) / (h.p || 1))) * G9, need: Number(used * 110n / 100n), low: Number(gw * 97n / 100n) };
+        fee = B / 2n * (used * 115n / 100n) * G9 + out;
+      }
       if (Number(r.r[2]) > Number(r.r[1])) throw { say: T("这个钱包有一笔交易还没上链，后面的都要排在它后面。等它上链了再点一次。"), own: true };
       if (/daily maximum/.test(why)) throw { say: T("今天的名额已经抢完了。"), sold: true };
       if (/stake below/.test(why)) throw { say: T("官方要求质押满 20,000 LGNS 才能销毁，这个钱包还不够。"), own: true };
       if (/interval not over/.test(why)) throw { say: T("这个钱包销毁过了，官方规定隔 4 周才能再来。") };
       if (bal < AMT) throw { say: T("钱包里要有 500 LGNS，现在是 {a}。").replace("{a}", n2(bal, 9)), own: true };
       if (c.status !== "0x1") throw { say: T("链上试了一遍，官方合约现在不让这个钱包销毁。") + (why ? "（" + why.replace(/^execution reverted:\s*/, "").split(": 0x")[0].slice(0, 80) + "）" : "") };
-      if (BigInt(r.r[0]) < fee) throw { say: T("钱包里的 DAI 不够付矿工费，先留 {a} DAI 再来。").replace("{a}", up(fee)), own: true };
-      return { need: need, pow: power(c.logs, a), fee: used * one, gas: gas, tx: { to: LEDGER, data: BURN + pad(AMT) + TAG, gas: "0x" + gas.toString(16), gasPrice: "0x" + PRICE.toString(16) } };
+      if (x && dai0 < fee) throw { say: T("钱包里的 DAI 太少，出不起价。至少留 {a} DAI，留到 {b} DAI 才能出满价。").replace("{a}", up(fee)).replace("{b}", up(x.want)), own: true };
+      if (dai0 < fee) throw { say: T("钱包里的 DAI 不够付矿工费，先留 {a} DAI 再来。").replace("{a}", up(fee)), own: true };
+      return { need: need, pow: power(c.logs, a), fee: used * (x ? BigInt(x.gw) * G9 : one), x: x, gas: gas, tx: { to: LEDGER, data: BURN + pad(AMT) + TAG, gas: "0x" + gas.toString(16), gasPrice: "0x" + PRICE.toString(16) } };
     });
   }
   // 第一步：只授权这一次要用的 500 LGNS
@@ -62,15 +100,16 @@
     return F.send(me, { to: LGNS, data: APPROVE + pad(LEDGER) + pad(AMT), gas: "0x" + GAS1.toString(16), gasPrice: "0x" + PRICE.toString(16) }, T("第一步：把 500 LGNS 授权给官方算力合约，只授权这一次要用的数量。请在钱包里点确认。")).then(function (r) {
       if (r.status !== "0x1") throw { say: T("授权没有成功，LGNS 没有动。请再点一次。"), kind: "bad" };
       last[me.a] = Number(r.blockNumber) || 0;
-      return T("授权好了，LGNS 还没动。再点一次按钮，接着往下走。");
-    });
+      // 顺便看这个钱包是怎么改矿工费的：约的那一笔就能一次签对
+      return Promise.race([new Promise(function (ok) { setTimeout(ok, 3000); }), F.read(function () { return [["eth_getTransactionByHash", [me.tx]]]; }, function (x) { return !!(x[0] && x[0].gas && x[0].gasPrice); }).then(function (x) { if (x) learn({ gas: Number(GAS1), gw: Number(PRICE / G9) }, Number(x.r[0].gas), Number(x.r[0].gasPrice) / 1e9); }, function () {})]);   // 3 秒没读到就算了
+    }).then(function () { return T("授权好了，LGNS 还没动。再点一次按钮，接着往下走。"); });
   }
 
   // 今天的名额还没抢完、这个钱包也够条件的：告诉他现在就能销毁，不用约明天。只是看一眼，不弹钱包
   function today(me) {
     return F.clock().then(function (ms) {
       F.same(me); me.next = next(ms);
-      return open(ms) ? plan(me.a, soon(ms)).catch(function (e) { if (e && (e.kind === "bad" || e.own)) throw e; }) : null;   // 今天的抢完了、这个钱包今天还没轮到的，才往下约下一场
+      return open(ms) && !me.up ? plan(me.a, soon(ms)).catch(function (e) { if (e && (e.kind === "bad" || e.own)) throw e; }) : null;   // 今天的抢完了、这个钱包今天还没轮到的，才往下约下一场
     }).then(function (p) {
       F.same(me);
       if (!p) return;
@@ -108,7 +147,7 @@
       T("以前在「销毁拼车」存过押金的，连上当时那个钱包，页面最上面会出现「全额取回押金」。")],
     other: T("这个钱包正约着「销毁债券 · 自动领」。一个钱包同时只能约一样，先去「销毁债券」那一栏取消，再来。"),
     ok: T("约好了。现在可以关掉页面、锁屏，到点我们替你发。"),
-    lost: T("要用当时约的那台手机才能取消。换了手机的，用这个钱包随便发一笔别的交易，预约就会作废（也可能提前发出去，扣 0.5 到 1 DAI 矿工费）。"), busy: T("马上开场，已经取消不了了。等一分钟再来看结果。"),
+    lost: T("要用当时约的那台手机才能取消。换了手机的，用这个钱包随便发一笔别的交易：第一次会拦下来提醒你，再发一次就放行，预约作废（也可能提前发出去，扣 {a} 到 {b} DAI 矿工费）。").replace("{a}", dai(EARLY, bid())).replace("{b}", dai(LOSE, bid())), busy: T("马上开场，已经取消不了了。等一分钟再来看结果。"),
     gone: T("取消了，签好的那一笔已经擦掉，没花钱，LGNS 没动。还差一步，照上面写的，在欧易里也取消掉。"),
     jam: [T("还差一步：在欧易里也取消掉"), T("我们这边已经擦掉了，可欧易还当那一笔没完成。不取消它，你后面在 Anubis 上发的每一笔交易都会卡住，也约不了下一场。"),
       [T("回到欧易钱包首页，点「交易历史」"), T("找到最早那笔没完成的，点「取消交易」，再确认（矿工费约 0.1 DAI）"), T("等它完成，再回到这一页")],
@@ -119,32 +158,57 @@
       '<p class="pwb-sd">' + T("官方每天北京时间 11:59 放 400 份，先到先得。提前点一次确认就行，到点我们的节点替你发出去，人不用守着。") + '</p>',
     how: [["提前", "你在自己钱包里点一次确认，签好「销毁 500 LGNS」这一笔"], ["等着", "这一笔先存在我们的私人节点里，不发出去"], ["11:59", "一开场，节点马上替你发上链"]],
     why: T("平时一点确认，交易马上就发出去：没开场会失败，还白扣矿工费；开了场再点，等弹窗、等确认，又慢了几秒。先存在节点里，才能掐着点发。"),
-    cost: T("不收押金、不要私钥、不收费，只付链上矿工费：抢到约 1.8 DAI，没抢到约 1 DAI。") + "<br><b>" + T("确认以前看一眼：钱包里显示的矿工费不到 1 DAI，就是钱包自己填成了最低价，约不上。") + "</b>" + T("点开矿工费，选「自定义」，把 Gas 价格改成 5100 再确认。12 月 31 日那一场，照本站给的价出的 62 个人都抢到了，填成最低价的 38 个人只抢到 6 个。以后每一场不保证。"),
+    cost: T("不收押金、不要私钥、不收费，只付链上矿工费：抢到约 {a} DAI，没抢到约 {b} DAI。").replace("{a}", dai(WIN, bid())).replace("{b}", dai(LOSE, bid())) + "<br><b>" + T("钱包里最好留 {c} DAI 以上，才出得满价。").replace("{c}", keep(bid())) + "</b>" + T("1 月 1 日那一场，名额 2 秒就没了，出价低的大多没抢到，所以现在出价提高了。DAI 不够的，按你有的出，排得靠后，容易抢不到。每一场都不保证。"),
     ask: T("安全吗？一定能抢到吗？"),
     safe: [T("你在钱包里确认的，是「销毁自己的 500 LGNS，算力记给自己」这一笔，改一个字就作废。我们只是先替你拿着，拿到的人谁也转不走你的币。"),
       T("只在约好的那一天 11:59 替你抢，别的日子绝不替你销毁。只有你自己又发了别的交易、得给它让路，才会提前发出去，那样必定失败，LGNS 不少，只扣矿工费。取消了的、过了那一场的，签好的那一笔都会擦掉。"),
-      T("官方一天只有 400 份，先到先得，所以不保证抢到。开场前我们先试一遍，条件不够的不发，不花钱。发出去了还是可能被别人抢先，那一次会扣约 1 DAI 矿工费，LGNS 不少。"),
-      T("矿工费为什么要将近 2 DAI？开场那两秒，几百个人一起抢，谁出的价高谁排前面，出低了名额就没了。"),
+      T("官方一天只有 400 份，先到先得，所以不保证抢到。开场前我们先试一遍，条件不够的不发，不花钱。发出去了还是可能被别人抢先，那一次会扣约 {b} DAI 矿工费，LGNS 不少。").replace("{b}", dai(LOSE, bid())),
+      T("矿工费为什么要这么多？开场那两秒，几百个人一起抢，谁出的价高谁排前面，出低了名额就没了。别人涨价，我们也会跟着调，以你确认那一刻页面上写的为准。"),
       T("节点看得到你的钱包地址和发出去的交易，这些链上本来就是公开的；看不到助记词和私钥，动不了你的币。")],
     make: function (me, ms) {
       var t = next(ms), t1 = performance.now();
       function late() { if (t - ms - (performance.now() - t1) < 60000) throw { say: T("离开场不到一分钟，来不及约了。过几分钟再来，约下一场。") }; }
       late();
-      return Promise.resolve(t === me.next ? null : today(me)).then(function () { return plan(me.a, t, true); }).then(function (p) {   // 换节点、检查的时候跨过了 11:59：再看一眼今天的还有没有
+      var was = me.up ? me.d.mine : null, old = gwOf(was);   // 加价重约：老的那一单，和它的出价。作废要先扣一笔：今天开着的时候最多用 17.2 万 Gas，没开的时候最多 8.2 万，各多留一点
+      return Promise.resolve(t === me.next ? null : today(me)).then(function () { return plan(me.a, t, { out: was ? BigInt((open(Date.now()) ? 175 : 85) * old) * 10n ** 12n : 0n }); }).then(function (p) {   // 换节点、检查的时候跨过了 11:59：再看一眼今天的还有没有
+        var x = p.x, tell = "";
         F.same(me); late();   // 试跑也要花几秒，弹钱包以前再看一眼
+        if (was && x.gw < old * 1.1) throw { say: T("钱包里的 DAI 不够出更高的价，留到 {b} DAI 再来换。原来那一单还在，没花钱。").replace("{b}", up(x.want)) };
         if (p.need) return approve(me).then(function (s) { throw { say: "✅ " + s, kind: "ok" }; });
-        return { to: LEDGER, call: BURN + pad(AMT), gas: p.gas, price: BID, until: t / 1000,
-          say: T("请在钱包里点确认：{t} 销毁 500 LGNS，换 {a} 算力，矿工费约 {b} DAI。提示「可能失败」是因为还没到点，照样点确认。显示的矿工费不到 1 DAI 的，先点开改成自定义，Gas 价格填 5100。").replace("{t}", day(t)).replace("{a}", (p.pow / 10n ** 18n).toLocaleString("en-US")).replace("{b}", up(p.fee)) };
+        // 出不满价的、要手动改矿工费的：先说清楚，让他再点一次才弹钱包。同一件事只说一遍
+        if (!x.full) tell = T("钱包里的 DAI 只够出价 {x}，现在的满价是 {y}，排得靠后，容易抢不到。留到 {b} DAI 再约，就能出满。").replace("{x}", x.gw).replace("{y}", bid()).replace("{b}", up(x.want));
+        if (!x.h.p) tell += typed(x.gw, x.h, x.lim);
+        if (tell && told[me.a] !== x.gw + "/" + x.h.p) { told[me.a] = x.gw + "/" + x.h.p; throw { say: tell + (x.h.p ? T("就按现在这个价的，再点一次按钮。") : T("记住这个数，再点一次按钮。")) }; }
+        return { to: LEDGER, call: BURN + pad(AMT), gas: x.gas, price: x.price, until: t / 1000, need: x.need, want: x.low, x: x,
+          say: T("请在钱包里点确认：{t} 销毁 500 LGNS，换 {a} 算力，抢到扣约 {b} DAI 矿工费。提示「可能失败」是因为还没到点，照样点确认。").replace("{t}", day(t)).replace("{a}", (p.pow / 10n ** 18n).toLocaleString("en-US")).replace("{b}", up(p.fee)) + (x.h.p ? "" : typed(x.gw, x.h, x.lim)) };
       });
+    },
+    // 钱包签出来的数比我们要的低，没收：记住这个钱包怎么改，告诉他再点一次会怎样。n = [原因, 过了多久, 它签的 Gas 上限, 出价]
+    fix: function (me, p, n) {
+      if (/fee is too high/.test(n[0])) return T("没约上，没花钱：矿工费填得太高了，一笔最多收 17 DAI。Gas 价格填 {x} 就够，再点一次按钮。").replace("{x}", p.x.gw);
+      if (!/(fee|limit) is too low|not enough DAI/.test(n[0]) || !n[2]) return "";
+      var h = learn({ gas: Number(p.gas), gw: Number(p.price / G9) }, n[2], n[3]), x = p.x;
+      told[me.a] = x.gw + "/" + h.p;   // 下一次点，不用再停下来说一遍
+      if (h.q) return T("没约上，没花钱：出价改低了，抢不到的我们不收。再点一次按钮，钱包弹出来以后，矿工费不用改，直接确认就行。");
+      return T("没约上，没花钱：钱包自己改了矿工费。") + (h.p ? T("已经照它的习惯重新算好了，再点一次按钮就行。") : typed(x.gw, h, x.lim) + T("记住这个数，再点一次按钮。"));
+    },
+    got: function (p, m) { learn({ gas: Number(p.gas), gw: Number(p.price / G9) }, Number(m.gas), gwOf(m)); },
+    // 约着的那一单出价比现在低得多：给一个按钮换成新价。离开场不到 3 分钟的不给（后台也不收）
+    up: function (m) {
+      var g = gwOf(m), z;
+      if (!g || g >= bid() * 0.75 || m.until - Date.now() < 180000) return null;
+      z = spoil(g);
+      return [T("加价重约"), T("你这一单出价 {x}，现在的满价是 {y}，出价低的多半抢不到。点「加价重约」，在钱包里再确认一次，就换成新价。原来那一单会提前作废，扣约 {z} DAI 矿工费，LGNS 不少。新的一单：抢到约 {a} DAI，没抢到约 {b} DAI，钱包里最好有 {c} DAI。不换也行，到点照样替你发。")
+        .replace("{x}", g).replace("{y}", bid()).replace("{z}", z).replace("{a}", dai(WIN, bid())).replace("{b}", dai(LOSE, bid())).replace("{c}", keep(bid(), Number(z)))];
     },
     held: function (m, st) {
       return '<div class="bh-clock on"><span>' + (st === "sent" ? T("已经发出去了，正在等链上结果") : T("已约好 {t} 这一场（北京时间），到点我们替你发").replace("{t}", day(m.until))) + '</span></div>' +
-        (st === "sent" ? '' : (m.low ? '<p class="pwb-sd"><b>' + T("这一笔的矿工费被钱包填成了最低价，多半抢不到。") + '</b>' + T("想提高机会：点下面的「取消自动抢」，照提示在欧易里也取消那一笔，再重新约，确认的时候把矿工费改成自定义，Gas 价格填 5100。不改也照样替你发。") + '</p>' : '') + '<p class="pwb-sd">' + T("抢到就销毁 500 LGNS，换 1,000 算力。可以关掉页面、锁屏，人不用守着。") + '</p>' +
-        '<p class="pwb-subnote">' + T("钱包里一直留着 500 LGNS 和 {a} DAI 以上。开场以前，这个钱包先别发别的交易，也别把节点换回去：换了、发了，预约会作废，或者提前发出去（会失败，扣 0.5 到 1 DAI 矿工费）。").replace("{a}", up(BigInt(m.fee))) + '</p>');
+        (st === "sent" ? '' : '<p class="pwb-sd">' + T("抢到就销毁 500 LGNS，换 1,000 算力。可以关掉页面、锁屏，人不用守着。") + '</p>' +
+        '<p class="pwb-subnote">' + T("钱包里一直留着 500 LGNS 和 {a} DAI 以上。开场以前，这个钱包先别发别的交易，也别把节点换回去：发了别的，我们会先拦一次提醒你，再发一次就放行，预约作废，还要扣约 {b} DAI 矿工费。").replace("{a}", up(BigInt(m.fee))).replace("{b}", spoil(gwOf(m))) + '</p>');
     },
     result: function (m, st) {
       var why = { stake: T("官方算进去的质押不够 20,000 LGNS"), weeks: T("4 周内销毁过，官方还不让再来"), lgns: T("钱包里不够 500 LGNS，或者授权被改小了"), gas: T("钱包里的 DAI 不够付矿工费"), gap: T("钱包里还有一笔更早的交易没上链"), rule: T("官方合约那时候不让这个钱包销毁") }[m && m.why] || T("我们这边没发出去，技术人员会查原因");
-      var res = st === "done" ? T("✅ {t} 那一场抢到了：销毁 500 LGNS，拿到 {a} 算力，矿工费 {b} DAI。") : st === "fail" && m.why === "gap" ? T("你发了别的交易，排在它前面的预约只能提前发出去，没到约好的那一场，没抢到。矿工费扣了 {b} DAI，LGNS 没少。") : st === "fail" ? T("{t} 那一场没抢到，LGNS 没少，扣了 {b} DAI 矿工费。技术人员会继续升级优化，下一场接着来！") :
+      var res = st === "fail" && m.why === "up" ? T("原来出价低的那一单已经提前作废，扣了 {b} DAI 矿工费，LGNS 没少。新的还没约上，再点一次按钮。") : st === "done" ? T("✅ {t} 那一场抢到了：销毁 500 LGNS，拿到 {a} 算力，矿工费 {b} DAI。") : st === "fail" && m.why === "gap" ? T("你发了别的交易，排在它前面的预约只能提前发出去，没到约好的那一场，没抢到。矿工费扣了 {b} DAI，LGNS 没少。") : st === "fail" ? T("{t} 那一场没抢到，LGNS 没少，扣了 {b} DAI 矿工费。技术人员会继续升级优化，下一场接着来！") :
         st === "void" ? T("上次的预约作废了：约好以后这个钱包又发了别的交易。没花钱，LGNS 没动。") : st === "late" && m.why === "lost" ? T("{t} 那一场发出去了，但一直没上链。LGNS 动没动，以钱包记录为准。") : st === "late" ? T("{t} 那一场没发：{w}。没花钱，LGNS 没动。").replace("{w}", why) : st === "drop" ? T("上次的预约作废了：你的创世域名换到别的钱包里约了。没花钱，LGNS 没动。") : "";
       return res && res.replace("{t}", day(m.until)).replace("{a}", '<b class="pw-big">' + (BigInt(m.got) / 10n ** 18n).toLocaleString("en-US") + '</b>').replace("{b}", up(BigInt(m.paid)));
     }

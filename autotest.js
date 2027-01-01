@@ -56,7 +56,7 @@
   function start() {
     run("连钱包", function () {
       return find().then(function (p) {
-        if (!p) throw new Error("这里没有钱包。请在欧易或 DeBox 钱包自带的浏览器里打开这个网址");
+        if (!p) throw new Error("这里没有钱包。请在 TP、欧易或 DeBox 钱包自带的浏览器里打开这个网址");
         eth = p; return ask("eth_requestAccounts");
       }).then(function (l) {
         var a = low(l && l[0]); if (!/^0x[0-9a-f]{40}$/.test(a)) throw new Error("没拿到钱包地址");
@@ -67,10 +67,44 @@
       }).then(signOnly);
     });
   }
+  // TP 自己的接口（官方工具包 tp-js-sdk 里有 signEthTransaction：只签名、不发，签好的交给网页。2021 年以后说明书不写了，行不行要真机试）
+  function tpCall(name, params, ms) {
+    return new Promise(function (res, rej) {
+      var cb = "tp_callback_" + Date.now() + Math.floor(Math.random() * 100000), h = window.webkit && window.webkit.messageHandlers, t, x = params ? JSON.stringify(params) : "";
+      function end() { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } }
+      window[cb] = function (r) { end(); try { res(typeof r === "string" ? JSON.parse(r.replace(/[\r\n]/g, "")) : r); } catch (e) { rej(new Error("看不懂 TP 的回答 " + String(r).slice(0, 120))); } };
+      t = setTimeout(function () { end(); var e = new Error("TP 没有回答"); e.late = 1; rej(e); }, ms);
+      try {
+        if (window.TPJSBrigeClient) window.TPJSBrigeClient.callMessage(name, x, cb);
+        else if (h && h[name]) h[name].postMessage({ body: { params: x, callback: cb } });
+        else throw new Error("这个版本的 TP 没有「" + name + "」");
+      } catch (e) { end(); rej(e); }
+    });
+  }
+  function tpSign() {
+    var h = window.webkit && window.webkit.messageHandlers;
+    return log("TP 接口", window.TPJSBrigeClient ? "安卓" : h && h.signEthTransaction ? "苹果，有只签名" : h && h.getNodeUrl ? "苹果，没有只签名" : "没看到").then(function () {
+      return tpCall("getNodeUrl", { blockChainId: { ns: "ethereum", chainId: "6714" } }, 4000).then(function (r) { return log("TP 说现在的节点", JSON.stringify(r)); }, function (e) { return log("TP 说现在的节点", "没问到 " + err(e)); });
+    }).then(function () {
+      say = "正在试「只签名」。TP 弹出来，请点确认：给自己转 0 个 DAI。"; draw();
+      return tpCall("signEthTransaction", { from: S.a, to: S.a, gasPrice: "20000000000", gasLimit: "40000", data: MARK, value: "0" }, 120000);
+    }).then(function (r) {
+      var raw = r && r.data, t; raw = String(raw && (raw.rawTransaction || raw.raw || raw.signedTransaction) || raw || "");
+      if (raw && raw.slice(0, 2) !== "0x" && /^[0-9a-f]+$/i.test(raw)) raw = "0x" + raw;
+      t = JSON.stringify(r).slice(0, 500);
+      if (!r || r.result === false || !raw) { S.sign = /cancel|reject|denied|取消|拒绝/i.test(t) ? "cancel" : "no"; return log("TP 只签名", (S.sign === "cancel" ? "点了取消 " : "没给签好的内容 ") + t); }
+      if (/^0x[0-9a-fA-F]{64}$/.test(raw)) { S.sign = "sent"; S.h1 = low(raw); S.t1 = Date.now(); return log("TP 只签名", "给回来的是交易号，可能直接发出去了 " + raw); }
+      return post({ act: "sig", addr: S.a, raw: raw }).then(function (j) {
+        if (j && j.ok) { S.sign = "ok"; S.h1 = j.h; S.node = "skip"; S.t1 = Date.now(); look(1); return log("TP 只签名", "支持 " + j.h); }
+        S.sign = "no"; return log("TP 只签名", "签了，但用不了：" + (j && (j.error || j.msg) || "") + " " + t);
+      });
+    }).catch(function (e) { S.sign = no(e) ? "cancel" : "no"; return log("TP 只签名", (e && e.late ? "没反应 " : "不行 ") + err(e)); }).then(function () { if (S.sign === "sent") S.h1 = ""; say = ""; save(); });
+  }
   // 只签名：钱包肯把签好的交易交给网页、自己不发，就连节点都不用换
   function signOnly() {
     if (S.sign) return;
     if (S.kind === "欧易") { S.sign = "no"; if (!S.node) S.node = "hand"; return log("只签名", "欧易跳过（它只会给文字签名）"); }
+    if (S.kind === "TP") return tpSign();
     say = "正在试「只签名」。钱包要是弹出来，请点确认。"; draw();
     return lim(ask("eth_getTransactionCount", [S.a, "latest"]), 10000).then(function (n) {
       var out = new Promise(function (_, no2) { setTimeout(function () { if (busy && !S.sign) { skip = function () { var e = new Error("钱包没有弹出来"); e.late = 1; no2(e); }; draw(); } }, 6000); });
@@ -100,7 +134,7 @@
       return need().then(which).then(function (w) {
         if (w === "hold") { S.node = "ok"; return log("换节点结果", S.auto ? "好了" : "手动换好了"); }
         if (w === "unknown") S.mute = (S.mute || 0) + 1; // 只有钱包答不上来时才让人跳过这一步；答得上来就说明真没换
-        say = w === "unknown" ? "钱包没有回答，等几秒再点一次。" : "还没换过来，钱包现在连的是" + (w === "priv" ? "我们平常用的节点" : "官方的节点") + "。改完点了「确认」吗？点过了就把这一页刷新一下，再点「我改好了」。"; return log("还没换过来", w);
+        say = w === "unknown" ? "钱包没有回答，等几秒再点一次。" : "还没换过来，钱包现在连的是" + (w === "priv" ? "我们平常用的节点" : "官方的节点") + "。改完点了「确认」吗？点过了，多半是钱包还记着老的连接：关掉这一页，把钱包从手机后台划掉，重新打开，再进来点「我改好了」。"; return log("还没换过来", w);
       });
     });
   }
@@ -166,8 +200,8 @@
   function card(n, title, state) { var d = el("section", undefined, "st " + (state || "")), h = el("h2"); h.appendChild(el("i", n)); h.appendChild(el("span", title)); d.appendChild(h); box.appendChild(d); return d; }
   function steps(d, url) {
     var k = S.kind, l = k === "欧易" ? ["先点下面的「复制地址」", "回到欧易钱包首页，点左上角的九宫格图标，点「自定义网络」", "点 Anubis 那一条，把 RPC 网址换成刚复制的这个，点「确认」", "回到这一页，点「我改好了」"] :
-      k === "TP" ? ["点底部「我的」→「节点设置」→ 选 Anubis", "点「添加自定义节点」，粘贴下面的网址，保存并勾选", "回到这一页，刷新一下"] :
-      ["打开钱包的「设置」，找「网络」或「节点」，选 Anubis", "把节点网址（RPC）改成下面这个，保存", "回到这一页，刷新一下"];
+      k === "TP" ? ["先点下面的「复制地址」", "回到 TP 首页「资产」，点左上角网络旁边的小圆点，点「添加自定义节点」。没有的话：底部「我的」→「使用设置」→「节点设置」→ 选 Anubis", "名称随便写，网址粘贴刚复制的这个，点「确定添加」，再在它前面打勾", "回到这一页，点「我改好了」"] :
+      ["打开钱包的「设置」，找「网络」或「节点」，选 Anubis", "把节点网址（RPC）改成下面这个，保存", "关掉这一页，把钱包从手机后台划掉，重新打开再进来"];
     var o = el("ol"); l.forEach(function (x) { o.appendChild(el("li", x)); }); d.appendChild(o); d.appendChild(el("code", url)); d.appendChild(btn("复制地址", function (b) { copy(url, b); }, "b2"));
   }
   function draw() {
@@ -175,7 +209,7 @@
     if (!K) { d = card("!", "这个网址不完整", "now"); d.appendChild(el("p", "请用技术人员给你的完整链接打开。")); return; }
     // 1 连钱包 + 只签名
     d = card("1", "连上钱包", done1 ? "" : "now");
-    if (!done1) { d.appendChild(el("p", "请在欧易或 DeBox 钱包自带的浏览器里打开这一页，再点开始。", "dim")); d.appendChild(btn(busy ? "请看钱包…" : "开始", start));
+    if (!done1) { d.appendChild(el("p", "请在 TP（或者欧易、DeBox）钱包自带的浏览器里打开这一页，再点开始。", "dim")); d.appendChild(btn(busy ? "请看钱包…" : "开始", start));
       if (skip) d.appendChild(btn("钱包没弹出来，跳过这一步", function () { var f = skip; skip = null; f(); }, "b2", 1));
       if (noWal && !busy) d.appendChild(btn("用欧易钱包打开", function () { location.href = "okx://wallet/dapp/url?dappUrl=" + encodeURIComponent(location.href); }, "b2")); }
     else {

@@ -116,7 +116,7 @@
   }
   function look() { var a = acct(); if (a && !good[a]) who(a); }   // 查到有的不再查；没有的，每次回到这一页都重查：可能刚设好主名字
   var shown = "";   // 金色那一条上次是给哪个钱包画的
-  setInterval(function () { if (document.querySelector(".gvp") && acct() !== shown) { draw(); look(); } }, 1000);   // 有的钱包是悄悄连上的，没人来通知，自己看一眼
+  setInterval(function () { var a = acct(); if (document.querySelector(".gvp") && (a !== shown || a && !has(a) && !(vip.a === a && vip.q))) { draw(); look(); } }, 1000);   // 有的钱包是悄悄连上的，没人来通知，自己看一眼。别处先重画过、还没去查的，也算
   document.addEventListener("visibilitychange", function () { if (!document.hidden && document.querySelector(".gvp")) look(); });
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-gvp]")) look(); });
 
