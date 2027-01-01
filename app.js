@@ -821,6 +821,12 @@
     if (GONE[tab]) { location.replace("#/farm"); return; } // 下架的小游戏：转去开心农场（hashchange 会再进来一次）
     // 🚀 秒开（站长 2026-11-09）：首页只带核心包，域名 / 预言家 / 借贷 / 游戏 … 第一次点进去时才下载那一个小包（tools/build.py 生成清单 window.AIL_BUNDLES）
     if (!extra[tab] && LAZY[tab] && (window.AIL_BUNDLES || document.querySelector('script[src*="dist/boot.js"]'))) {
+      if (tab === "lpmatch" || tab === "lp2") {
+        document.querySelectorAll(".tabs a").forEach(function (el) {
+          el.classList.toggle("on", (el.getAttribute("data-tabs") || el.getAttribute("data-tab")).split(" ").indexOf(tab) >= 0);
+        });
+        guide(tab, parts);
+      }
       app.innerHTML = '<section class="card"><p class="muted">⏳ 加载中…</p></section>';
       LAZY[tab].forEach(function (k) { navWant[k] = 1; });
       if (bootSkew()) { /* 新清单配旧主体：整页换新版；钱包正忙等换不了，就给一个能点的刷新 */
@@ -1069,9 +1075,21 @@
       return '<a href="' + x[1] + '"' + (x[0] === cur ? ' class="on" aria-current="page"' : "") + '><span class="ps-ic">' + x[2] + '</span><b>' + x[3] + '</b><small>' + x[4] + "</small></a>";
     }).join("") + "</nav>";
   }
+  // 🤝 顶部「LP拼车」栏目下的双栏切换（LP 拼车 541 分账 ｜ AiLGNS 共赢专车）
+  function lpNav(cur) {
+    var IC_CAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg>';
+    var IC_WIN = '<img class="lps-img" src="icons/tokens/ailgns.png?v=1" alt="" width="20" height="20">';
+    var it = [
+      ["lpmatch", "#/lpmatch", '<span class="lps-ic">' + IC_CAR + "</span>", "LP 拼车", "541 分账", ""],
+      ["lp2", "#/lp2", '<span class="lps-ic is-img">' + IC_WIN + "</span>", "AiLGNS 共赢专车", "专属社区", " is-v2"]
+    ];
+    return '<nav class="lp-sw" aria-label="LP拼车">' + it.map(function (x) {
+      return '<a href="' + x[1] + '" class="lps-a' + x[5] + (x[0] === cur ? ' on" aria-current="page"' : '"') + '><span class="lps-top">' + x[2] + '<b>' + x[3] + '</b></span><small>' + x[4] + "</small></a>";
+    }).join("") + "</nav>";
+  }
   function guide(tab, parts) {
     var box = document.getElementById("guide"); if (!box) return;
-    var g = GUIDES[tab], pre = tab === "topics" || tab === "oracle" || tab === "fast" ? predNav(tab) : "";
+    var g = GUIDES[tab], pre = (tab === "topics" || tab === "oracle" || tab === "fast") ? predNav(tab) : ((tab === "lpmatch" || tab === "lp2") && parts[1] !== "admin" ? lpNav(tab) : "");
     // 站长 2026-11-09：LGNS / gLGNS / Polygon LGNS 市场也要同样的四步引导（「我们现在靠这俩赚钱」）；卡牌市场没有扫单，不配
     if (tab === "otc" && parts[1]) {
       var MS = { lgns: "LGNS", plgns: "LGNS（Polygon）", glgns: "gLGNS", lp: "LP", rm: "RM", flgns: "fLGNS" }, sym = MS[parts[1]]; // 2026-11-11 Polygon LGNS 恢复；2026-11-19 gLGNS 重新上架
@@ -1462,7 +1480,7 @@
       ["partner", "#/partner", "📊 OTC总盘"],
       ["settle", "#/partner/settle", "💸 结算互转"],
       ["lpmatch", "#/lpmatch/admin", "🤝 LP拼车"],
-      ["lp2", "#/lp2/admin", "🚗 拼车 V2"],
+      ["lp2", "#/lp2/admin", "🚗 共赢专车"],
       ["cnh", "#/cnh/admin", "💴 CNY出金"],
       ["admin", "#/admin", "🧭 总控台"]
     ], "core"],
@@ -1705,7 +1723,7 @@
           }
           var routeAct = function (p) {
             if (!p) return "";
-            if (p.indexOf("/#/lpmatch") === 0) return "tab_lpmatch";
+            if (p.indexOf("/#/lpmatch") === 0 || p.indexOf("/#/lp2") === 0) return "tab_lpmatch";
             if (p.indexOf("/#/earn") === 0) return "tab_earn";
             if (p.indexOf("/#/turbine") === 0) return "tab_turbine";
             if (p.indexOf("/#/usdt") === 0) return "tab_usdt";
