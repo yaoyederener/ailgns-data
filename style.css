@@ -28992,6 +28992,7 @@ html:not([lang^="zh"]) .lp2-tabs button { padding: 8px 4px; font-size: 13px; lin
 .lp2-tx { flex: none; padding: 5px 10px; border: 1px solid rgba(112, 39, 217, .24); border-radius: 10px; color: #6d28d9; font-size: 13px; font-weight: 700; text-decoration: none; }
 .lp2-sum { padding: 4px 16px; border-radius: 16px; background: rgba(246, 243, 255, .82); border: 1px solid rgba(136, 113, 188, .14); }
 .lp2 .lp2-h4 { margin: 18px 0 4px; font-size: 15px; font-weight: 800; color: #2d2448; }
+.lp2-team-note { margin: 14px 0 0 !important; }
 .lp2-go + .lp2-fine { margin-top: 12px; }
 .lp2-row > b { text-align: right; font-weight: 700; color: #211b38; overflow-wrap: anywhere; }
 .lp2-link { width: 100%; min-height: 44px; padding: 10px 0 0; border: 0; background: none; color: #7027d9; font-size: 14.5px; font-weight: 700; box-shadow: none; cursor: pointer; }

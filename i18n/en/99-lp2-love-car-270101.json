@@ -26,6 +26,7 @@
   "专属社区通行证": "Exclusive Community Pass",
   "仅本人可查，需钱包免费签名确认，不消耗 Gas。": "Visible only to you via a free wallet signature (0 gas).",
   "仅算预估收益，不含本金。按近 {n} 天官方实发数据测算，随池子波动，不作保底承诺。": "Estimated yield only, excluding principal. Based on actual official payouts over the last {n} days; variable and not guaranteed.",
+  "官方社区结构由后台自动识别，无需额外邀请链接；同一专属社区内的 LGNS 与 AiLGNS 将优先同车配对。从 V1 迁移的仓位，前 30 天仅计入社区共建，不重复计算回馈。": "Official community affiliation is detected automatically — no invite link needed. LGNS and AiLGNS within the same Exclusive Community receive priority pairing. Positions migrated from V1 count toward community participation only for the first 30 days without duplicate rewards.",
   "从 V1 迁移的仓位，前 30 天仅计入社区共建，不重复计算回馈。": "Positions migrated from V1 count toward community participation only for the first 30 days without duplicate rewards.",
   "以上为「等人接棒」方式的参考比例；若选「立即下车」，在此基础上再乘 0.9。": "Ratios above apply to Hand-off Exit; multiply by 0.9 for Instant Exit.",
   "你的专属社区专车已开通（{n}）。": "Your Exclusive Community Express is active ({n}).",
