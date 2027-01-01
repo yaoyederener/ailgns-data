@@ -22,7 +22,10 @@ let out = "【网站地图（从网站代码自动生成，每次上线同步）
 out += "统一官网短网址：https://ailgns.dev（发给客户一律写 https://ailgns.dev，必须带 https:// 方便 DeBox 直接点击跳转，不要带 #/xxx 后缀，用栏目或菜单名指引）。\n";
 out += "顶部 6 个栏目：" + Object.keys(TOP).map((k) => "「" + TOP[k] + "」").join("、") + "。左上角 ☰「更多」菜单里是其余功能。\n";
 out += "每个页面最上面都有一张引导卡，写着这页是干嘛的和编号步骤，客户点步骤名就跳到对应位置：\n";
-for (const [k, g] of Object.entries(GUIDES)) {
+// 已经不显示的引导卡，步骤名和现在的页面对不上，客服会照着教错：这里写现在页面上真有的栏目名（2027-01-01 从 names.js 核对）
+const REAL = { _namesOff: [["注册（搜索框输入名字）"], ["市场（我要买域名、我要卖域名、求购意向、我的挂单）"], ["排行榜"], ["我的域名（设为主名字、转赠、续费）"], ["销毁（自愿把自己的域名转进黑洞，没有奖励）"]] };
+for (const [k, g0] of Object.entries(GUIDES)) {
+  const g = REAL[k] ? [g0[0], g0[1], g0[2], REAL[k]] : g0;
   out += "- " + strip(g[1]) + (TOP[k] ? "（入口：https://ailgns.dev 顶部「" + TOP[k] + "」）" : "（入口：https://ailgns.dev）") + "：" + strip(g[2]) + "。步骤：" + (g[3] || []).map(stepName).join(" → ") + "\n";
 }
 out += "☰ 更多菜单（打开 https://ailgns.dev 点左上角 ☰ 更多 → 分组 → 功能）：\n";

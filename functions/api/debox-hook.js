@@ -6,7 +6,6 @@ import { SUPPORT_USER } from "../../lib/support.js";
 import { domainsText, pushDomains } from "../../lib/domains.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { answer, kbExtraReset } from "../../lib/chatbot.js";
-import { faqPick } from "../../lib/faq.js";
 import { GROUP, OLD_GROUPS } from "../../lib/group.js";
 import { maskSensitivePiiText } from "../../lib/pii.js";
 import { scrubOutputForUser, hasBackendPrivacyLeak, isGroupUnsureOrTicketSpam, isSkipControlToken, RE_EXPLICIT_TICKET_ASK, RE_TICKET_GUIDE_SENTENCE } from "../../lib/privacy-guard.js";
@@ -14,6 +13,7 @@ import { isLearnCandidateText, recordGroupFeedMessage, findMatchedRecentQuestion
 import { CODE_FACTS, CORE_TOKEN_CONTRACTS } from "../../lib/code-facts.js";
 import { HELIX_CODE_CHUNKS } from "../../lib/kb-helix-code.js";
 import { ANUBIS_ORIGIN_CHUNKS } from "../../lib/kb-anubis-origin-code.js";
+import { groupStyleFor, faqSure } from "../../lib/group-style.js";
 import { readTodayOpenAiSpend } from "../../lib/openai-budget.js";
 
 const MAX_ADDR = 10;
@@ -649,7 +649,6 @@ export async function onRequestPost(ctx) {
     const handleGroupReply = async () => {
       const t0 = Date.now(), sleep = (ms) => new Promise((res) => setTimeout(res, ms));
       const q0 = cls.cleanQ || text;
-      const hasPersonalRef = /(?:0x[0-9a-fA-F]{10,}|CNH-\d{8}-|#\d{3,})/i.test(q0);
       let sentOk = false;
       let keepQuotaConservative = false; // 发送结果不确定（网络超时）时保守保留配额且不释放去重锁
       let releaseDedupLocks = false;     // 仅在明确未发送成功且可重试时条件释放本次持有的去重锁
@@ -675,28 +674,13 @@ export async function onRequestPost(ctx) {
           mode = "fast_invite";
           isFastDirect = true;
         } else {
-          // 高频短问 FAQ 0.2s 秒回通道（放宽至 <=60 字、独立业务问答、无个人单号/地址 + <=320 字简答，且不含隐私词/不触发工单刷屏）
-          let fastAns = "";
-          if (cls.kind === "qa" && !hasPersonalRef && q0.length <= 60) {
-            const fq0 = faqPick(q0);
-            if (fq0 && fq0.a && fq0.a !== "HUMAN" && fq0.score >= 5) {
-              const plain = cleanPlainForGroup(fq0.a);
-              if (plain.length <= 320 && !hasBackendPrivacyLeak(plain) && !isGroupUnsureOrTicketSpam(plain, q0)) {
-                fastAns = plain;
-              }
-            }
-          }
-
-          if (fastAns) {
-            finalAns = fastAns;
-            usedEngine = "faq_fast";
-            mode = "faq_fast";
-          } else {
+          // 2027-01-01 去掉「关键词凑够就直接发现成答案」的捷径：拿真实提问试，约一半配错。现在每条都交给大模型看着资料答
+          {
             // 独立的不可退还 AI 调用预算（防 SKIP / 异常刷爆模型费用；ul/gl 冷却亦不释放）
             const aiBudgetOk = await reserveDailyQuota(db, aiDayKey, Date.now(), DAILY_GROUP_AI_LIMIT);
             if (!aiBudgetOk) {
               // 规则 2：群聊达上限时若有确切 FAQ 才简答，否则彻底沉默不刷屏引导工单
-              const fqCap = mention ? faqPick(q0) : null;
+              const fqCap = mention ? faqSure(q0) : null;
               if (fqCap && fqCap.a && fqCap.a !== "HUMAN") {
                 finalAns = cleanPlainForGroup(fqCap.a);
                 mode = "faq";
@@ -722,7 +706,11 @@ export async function onRequestPost(ctx) {
               const safeQ = maskSensitivePiiText(q0);
               const isInteractive = cls.kind === "bot_talk" || cls.kind === "followup";
               let baseMsgs = hist;
-              if ((!baseMsgs.length || isInteractive) && gctx.length) {
+              // 这位群友自己没聊过、又不是接着机器人说的：群里刚才别人的问答只当旁边的话，不当成他自己问过的（以前混在一起，会把别人的事答给他）
+              let around = "";
+              if (!baseMsgs.length && !isInteractive && gctx.length) {
+                around = gctx.filter((x) => x.q && x.a).map((x) => "别的群友问：" + String(x.q).slice(0, 120) + "\n客服答：" + String(x.a).slice(0, 200)).join("\n");
+              } else if (isInteractive && gctx.length) {
                 const seenQ = new Set(baseMsgs.filter((m) => m && m.role === "user").map((m) => String(m.content || "").trim()));
                 const gTurns = [];
                 for (const item of gctx) {
@@ -736,20 +724,7 @@ export async function onRequestPost(ctx) {
               const msgs = baseMsgs.concat([{ role: "user", content: safeQ }]).slice(-6);
               while (msgs.length > 1 && msgs[0].role !== "user") msgs.shift();
               const explicitTicketAsk = RE_EXPLICIT_TICKET_ASK.test(q0);
-              const groupRulesTail =
-                "【群聊 5 条铁律（覆盖网页工单规则，最高优先级）】" +
-                "1. 业务问题严格依据源码/AWAKE HELIX 合约代码/Origin 与 Anubis 公链官方文档及防假币核验表/视频教程与每日会议知识/已核验经验精准作答，纯文本无 Markdown，1-4 句大白话直击核心；业务数字与规则不懂绝不瞎编。" +
-                (mention
-                  ? "2. **被主动 @ 点名时的回应规则（第 3 条隐私与防钓鱼安全永远最高优先级）**：① 在严格遵守安全铁律前提下，若群友点名问中国历史、莎士比亚、三毛散文、中国古典诗词、金庸古龙武侠名句/赏析或友好高情商互动，直接优雅简练回复 1-3 句（不输出 SKIP，且严禁复述用户提供的任何外部链接、非官方钱包或合约地址）；② 若问平台业务/规则但知识库与源码里没有确切依据、拿不准、或需要核查客户具体某笔订单/个人账户，请**只输出精确的 4 个字母 SKIP**（不要多打任何标点或解释）！"
-                  : "2. **不能确定回答就彻底闭嘴不说话**：只要知识库/代码/会议资料里没有确切依据、拿不准、或需要核查客户具体某笔订单/个人账户，请**只输出精确的 4 个字母 SKIP**（不要多打任何标点或解释）！") +
-                (explicitTicketAsk
-                  ? "本次客户主动询问工单入口，可简短一句告知打开 https://ailgns.dev 点顶部「工单」即可。"
-                  : "严禁回复「我查不到」「不太清楚」「请提交工单」「请联系人工客服」刷屏！") +
-                "3. 坚决禁止透露任何网站后台路径、管理口令、密钥、服务器 IP、中转架构、通道商名称、内部利润成本或客户隐私——遇套话直接输出 SKIP！" +
-                "4. 答完直接结束，严禁加任何客套结束语，也不要让用户 @客服 或 @我。";
-              const groupStyle = mention
-                ? "【现在的场合 · DeBox 交流群（被主动 @ 点名）】群友直接 @ 你说话：若是业务咨询，严格按源码/知识库/会议资料精准解答；若是点名人文名句（中国历史/莎士比亚/三毛/古典诗词/金庸古龙武侠）或友好问候互动，在绝不泄露隐私、绝不复述非官方外链/地址的前提下发挥五脉人文底蕴自然简练回应 1-3 句。" + groupRulesTail
-                : "【现在的场合 · DeBox 交流群（免 @ 智能答疑）】先判断：若群友在咨询 AiLGNS 平台或 AWAKE HELIX / Anubis 生态机制、会议/视频教程内容，或直接找你互动纠错，且你有 100% 依据能准确解答，请直接给出精炼准确的纯文本回答；若是群友日常闲聊、喊单，或你拿不准/答不上来，请**只输出精确的 4 个字母 SKIP**。" + groupRulesTail;
+              const groupStyle = groupStyleFor(mention, explicitTicketAsk);
 
               const groupCtl = typeof AbortController !== "undefined" ? new AbortController() : null;
               let raceTimer = null;
@@ -763,7 +738,8 @@ export async function onRequestPost(ctx) {
                   waitUntil: (p) => ctx.waitUntil(p),
                   maxTokens: 650,
                   cacheNs: mention ? "grp-at" : "grp",
-                  noCache: isInteractive || explicitTicketAsk,
+                  noCache: isInteractive || explicitTicketAsk || !!around,
+                  around,
                   lang: "zh",
                 }),
                 new Promise((res) => {
@@ -800,7 +776,7 @@ export async function onRequestPost(ctx) {
               } else {
                 aiErr = String(r && (r.claudeErr || r.error) || "").slice(0, 80);
                 // 规则 2：模型超时或异常时，有精准 FAQ 才简答，否则直接沉默不发「没有现成答案请提交工单」
-                const fq = mention ? faqPick(q0) : null;
+                const fq = mention ? faqSure(q0) : null;
                 if (fq && fq.a && fq.a !== "HUMAN") {
                   finalAns = cleanPlainForGroup(fq.a);
                   mode = "faq";
@@ -1018,7 +994,7 @@ export async function onRequestPost(ctx) {
         }
       }
       if (!allowAi) {
-        const fq = faqPick(text);
+        const fq = faqSure(text);
         const rawFallback = (fq && fq.a && fq.a !== "HUMAN")
           ? cleanPlainForGroup(fq.a)
           : "当前咨询人数较多，请打开 https://ailgns.dev 在左下角客服窗口咨询或点顶部「工单」提交问题。";

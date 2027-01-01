@@ -1,4 +1,5 @@
 // 网站客服窗口的接口：POST { messages, a, ctx } → { answer, human, engine }。大脑在 lib/chatbot.js（DeBox 机器人共用）
+import { groupStyleFor } from "../../lib/group-style.js";
 import { answer } from "../../lib/chatbot.js";
 import { clientIp } from "../../lib/clientip.js";
 import { adminKeyOk, readAdminKey, safeJsonBody, validateImageDataUrl } from "../../lib/sec.js";
@@ -115,8 +116,15 @@ export async function post(ctx, forceCnHk) {
   // 🧪 DeepSeek 专项测试入口：仅带后台口令时可用，测试不计入咨询记录
   if (body.engine === "deepseek" && isAdmin) {
     const t0 = Date.now();
-    const rt = await answer(ctx.env, body.messages, { a: body.a, ctxLines: body.ctx, engine: "deepseek", think: !!body.think, noOpenAI: true, noCache: true });
-    return Response.json({ answer: rt.answer || "", human: !!rt.human, engine: rt.engine || "", err: rt.claudeErr || rt.error || "", tries: rt.tries, ms: Date.now() - t0, hasKey: !!ctx.env.DEEPSEEK_API_KEY });
+    const grp = body.group === "at" || body.group === "free";
+    const rt = await answer(ctx.env, body.messages, {
+      a: body.a, ctxLines: body.ctx, engine: "deepseek", noOpenAI: true, noCache: true,
+      think: !!body.think, effort: body.effort === "high" ? "high" : "low", dsModel: /^deepseek-[a-z0-9.-]{2,24}$/.test(String(body.model || "")) ? String(body.model) : "",
+      full: !!body.full, noFocus: !!body.noFocus, check: !!body.check, checkThink: !!body.checkThink,
+      isGroup: grp, style: grp ? groupStyleFor(body.group === "at", false) : "", maxTokens: grp ? 650 : 0,
+      timeoutMs: Math.max(8000, Math.min(35000, Number(body.ms) || 22000)),
+    });
+    return Response.json({ answer: rt.answer || "", human: !!rt.human, engine: rt.engine || "", err: rt.claudeErr || rt.error || "", tries: rt.tries, ms: Date.now() - t0, hasKey: !!ctx.env.DEEPSEEK_API_KEY, dbg: rt.dbg || null });
   }
 
   // 防刷限流（仅普通访客生效，管理员测试豁免）

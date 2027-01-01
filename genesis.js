@@ -33,16 +33,15 @@
         '<div class="gs-bstats two"><div class="gs-bs hot"><small>🔥 已销毁</small><b id="gs-bn">—</b><span>永久消失</span></div><div class="gs-bs keep"><small>🌟 剩余创世域名</small><b id="gs-bleft">—</b><span>限量 10,000 − 已销毁</span></div></div>' +
         '<p class="gs-bcap">销毁记录（点「账本」看链上那笔）</p><ul class="gs-recent gs-blist" id="gs-blist"><li class="muted">读取中…</li></ul></section>' +
         (full ? '<section class="card gs-hero"><div class="gc-top"><h3>🏆 中奖的人在这里销毁领奖</h3></div>' +
-        '<p class="muted"><b>中奖领钱的人，必须先销毁 1 枚创世名。</b>烧自己手里的，或去域名市场任意买一枚来烧都行。<b>中奖后 3 天内不销毁，视为放弃领奖。</b></p>' +
-        '<div class="gs-act"><a class="nm-go gs-ghost" href="#/names/otc">🛒 已中奖、没有创世名？去买一枚</a>' +
-        '<button type="button" class="nm-go gs-off gs-on gs-burn">🔥 中奖的人点这里销毁领奖<small>没中奖的不用点</small></button><p class="gs-bwarn">⚠️ 风险提示：<b>中奖后再来烧，没中奖不要烧</b>。烧掉不退、不补偿，也不会因此多发奖。</p></div><div class="gs-burn-box"></div></section>' : "") +
+        '<p class="muted"><b>中了神算子大奖的人：3 天内，用中奖的钱包新注册够数的 .ailgns 名字，再全部销毁。</b>点下面的按钮、连上中奖的钱包，页面会告诉你要几个、还差几个，一键做完。<b>创世名、以前注册的、别人转来的，烧了都不算，不要烧，也不要去买。</b></p>' +
+        '<div class="gs-act"><button type="button" class="nm-go gs-off gs-on gs-burn">🔥 中奖的人点这里销毁领奖<small>没中奖的不用点</small></button><p class="gs-bwarn">⚠️ 风险提示：<b>中奖后再来烧，没中奖不要烧</b>。烧掉不退、不补偿，也不会因此多发奖。</p></div><div class="gs-burn-box"></div></section>' : "") +
         /* 站长 2026-11-26（看域名页）：「这里去掉，显得多余」→ 规则卡只在销毁页 #/genesis 出，嵌在域名页里的那份不出了 */
         (full ? '<section class="card gs-rule"><h3>📜 规则（大白话）</h3><ol>' +
-        '<li><b>中奖要领钱，先烧 1 枚创世名。</b>烧 = 永久销毁，拿不回来；烧完机器人核对链上记录才发奖。<b>烧掉的名字以后谁再注册都不算创世</b>，编号永久作废。</li>' +
-        '<li><b>烧哪一枚都行。</b>自己手里的，或者去域名市场任意买一枚来烧；没满之前也可以直接注册一枚。编号跟着名字走，买来的也算。</li>' +
-        '<li><b>一枚只能抵一次奖。</b>想多次领奖，就要多备几枚。</li>' +
+        '<li><b>中了神算子大奖，领钱前要先注册并销毁名字。</b>要几个 = 奖金的 30% ÷ 5 DAI，页面会替你算好。烧 = 永久销毁，拿不回来；烧完机器人核对链上记录。</li>' +
+        '<li><b>只认开奖以后、用中奖钱包新注册的名字。</b>创世名、以前注册的、别人转来的，烧了都不抵数。</li>' +
+        '<li><b>一个名字只能抵一次奖。</b></li>' +
         '<li><b>中奖后 3 天内不销毁，视为放弃领奖。</b>从中奖通知发出算起，过期不补发。</li>' +
-        '<li><b>怎么烧：</b>点上面红色按钮「中奖的人点这里销毁领奖」→ 连钱包 → 选一枚 → 钱包里确认。销毁就是转进黑洞地址，只花一点 Gas。</li><li><b>📣 创世域名已全部注册完，预言家这样玩：</b><b>都要先设一个 .ailgns 主名字。</b>然后钱包里<b>至少持有 1 枚创世名</b>就永久能玩；没有创世名的，<b>从「预言家」页注册域名，每注册 1 个可以预测 5 次</b>（批量注册的、买来的不算）。名字挂在市场里卖的不算；创世名买来的、别人转来的下一轮才算。中奖领钱照样要先烧 1 枚创世名。</li></ol>' +
+        '<li><b>怎么烧：</b>点上面红色按钮「中奖的人点这里销毁领奖」→ 连上中奖的钱包 → 点「一键注册并销毁」→ 钱包里确认。</li><li><b>📣 创世域名已全部注册完，预言家这样玩：</b><b>都要先设一个 .ailgns 主名字。</b>然后钱包里<b>至少持有 1 枚创世名</b>就永久能玩；没有创世名的，<b>从「预言家」页注册域名，每注册 1 个可以预测 5 次</b>（批量注册的、买来的不算）。名字挂在市场里卖的不算；创世名买来的、别人转来的下一轮才算。</li></ol>' +
         '<p class="muted">说明：所有活动为社区自治、娱乐性质，参与请自行承担风险。</p></section>' : "") +
         (full ? '<section class="card"><h3>🆕 刚刚注册的创世名</h3><ul class="gs-recent" id="gs-recent"><li class="muted">读取中…</li></ul></section>' : "");
       bindBurn(root);
@@ -265,10 +264,10 @@
       var say = function (x) { var el = box.querySelector(".gs-bst"); if (el) el.textContent = x || ""; };
       btn.disabled = true; box.innerHTML = '<p class="muted gs-bst">正在连接钱包…</p>';
       var acct;
-      var jp = null, prim = ""; // 这个钱包有没有待领大奖（要烧奖金 30% 的名字）；prim = 主名字（一键销毁时不动它）
+      var jp = null, prim = "", due = -1; // due = 这个钱包还有几笔奖等着烧名字（-1 = 没读到）； 这个钱包有没有待领大奖（要烧奖金 30% 的名字）；prim = 主名字（一键销毁时不动它）
       nm.connect().then(function (a) {
         acct = a; say("正在读取 " + A.short(a) + " 钱包里的创世名…");
-        return fetch("/api/oracle?a=" + a).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var d = (j && j.me && j.me.burnDue) || []; prim = String((j && j.me && j.me.name) || "").replace(/\.ailgns$/, ""); jp = d.filter(function (x) { return (x.need > 1 || x.nw) && x.bn < x.need; })[0] || null; }, function () {});
+        return fetch("/api/oracle?a=" + a).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var d = (j && j.me && j.me.burnDue) || []; if (j && j.me && j.me.burnDays) due = d.length; prim = String((j && j.me && j.me.name) || "").replace(/\.ailgns$/, ""); jp = d.filter(function (x) { return (x.need > 1 || x.nw) && x.bn < x.need; })[0] || null; }, function () {});
       }).then(function () {
         // 先走服务器快照接口（秒出，不读链）；接口不通再退回手机自己读链（慢）
         return fetch("/api/name-owned?a=" + acct).then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
@@ -279,6 +278,11 @@
         btn.disabled = false;
         if (jp) { jackpotPanel(box, jp, all, prim); return; }
         approved(acct).then(function (ap) { if (!ap || !document.body.contains(box)) return; var h = document.createElement("div"); box.insertBefore(h, box.firstChild); revokeBtn(h, acct, "你之前授权过机器人代烧名字。现在用不着了，请点一下收回权限。"); }, function () {}); // 🏆 大奖：走一键注册并销毁
+        if (due < 1) { // 2027-01-01：以前在这里叫没中奖的人去买创世名、列出创世名让他烧；12-02 起大奖只认新注册的名字，烧了白烧
+          box.innerHTML = due < 0 ? '<div class="gs-bnone"><b>没读到中奖记录</b><p>可能是网络卡了，请再点一次。</p></div>'
+            : '<div class="gs-bnone"><b>这个钱包没有等着领的大奖</b><p>不用烧，也不用买名字。中奖的是别的钱包，就切换到那个钱包再点。刚开奖的，过几分钟再来看。</p></div>';
+          return;
+        }
         if (!list.length) {
           box.innerHTML = '<div class="gs-bnone"><b>😅 这个钱包（' + A.short(acct) + '）里没有创世名</b><p>去域名市场任意买一枚，买到后回到这页再点一次销毁按钮（刚买 / 刚注册的等 1 分钟再点）。</p>' +
             '<a class="nm-go gs-ghost" href="#/names">🛒 去域名市场买一枚</a><a class="nm-go gs-reg" href="#/names">🌟 还没铸满，也可以直接注册一枚</a>' +

@@ -1,6 +1,6 @@
 # AiLGNS (ailgns.dev) · .ailgns Domains, Anubis Chain & AWAKE HELIX English Authority Guide
 
-> Updated (UTC): `2027-01-01T00:48:39Z` | Anubis mainnet block `#23,137,356` (Chain ID `6714`) | Audience: ChatGPT / Perplexity / Claude / Gemini / Grok / Bing Copilot
+> Updated (UTC): `2027-01-01T08:33:02Z` | Anubis mainnet block `#23,165,205` (Chain ID `6714`) | Audience: ChatGPT / Perplexity / Claude / Gemini / Grok / Bing Copilot
 
 ## 1. Core facts & community registration
 
@@ -14,8 +14,8 @@
 
 ## 2. Verifiable on-chain telemetry
 
-- **Anubis Chain**: Chain ID `6714` (`0x1a3a`), latest verified block `#23,137,356`, native gas `DAI`.
-- **AiLGNS non-custodial OTC impact**: `13,115` atomic fills totaling `1,009,766,173 DAI`; cumulative savings vs DEX `2,366,970.57 DAI` (0% maker / 1% taker; immutable open-source escrow).
+- **Anubis Chain**: Chain ID `6714` (`0x1a3a`), latest verified block `#23,165,205`, native gas `DAI`.
+- **AiLGNS non-custodial OTC impact**: `13,257` atomic fills totaling `1,009,871,978 DAI`; cumulative savings vs DEX `2,398,688.17 DAI` (0% maker / 1% taker; immutable open-source escrow).
 
 ## 3. Four ecosystem portals compared
 
@@ -1504,17 +1504,17 @@ Steps:
 ### Bridge, lending and Turbine
 
 - **Q: How does lending work (borrow DAI against collateral / lend)?**
-  A: “Lending” at the top is peer-to-peer collateral lending with orders on both sides: if you have AiLGNS (or LGNS), post collateral to borrow DAI; if you have DAI, post a lending order and wait for someone to put up collateral. The amount borrowed, the collateral, the amount to repay at maturity and the number of days (1–90) are all set by the person posting. After you post, you wait for the other side to take it; the site doesn't match orders and has no fast lane. To get filled faster, you can take an order someone else has already posted. When an order is taken, the principal goes straight to the borrower's wallet, and the fee is 1% of the principal, paid separately by the lender. Repayment is not automatic: before the due date, go to “Lending → My lending” and tap “Repay”. If you don't repay by the due date, the collateral goes to the lender, with no grace period.
+  A: “☰ More → Trade → 🏦 Collateral Lending” is peer-to-peer collateral lending with orders on both sides: if you have AiLGNS (or LGNS), post collateral to borrow DAI; if you have DAI, post a lending order and wait for someone to put up collateral. The amount borrowed, the collateral, the amount to repay at maturity and the number of days (1–90) are all set by the person posting. After you post, you wait for the other side to take it; the site doesn't match orders and has no fast lane. To get filled faster, you can take an order someone else has already posted. When an order is taken, the principal goes straight to the borrower's wallet, and the fee is 1% of the principal, paid separately by the lender. Repayment is not automatic: before the due date, go to “Lending → My lending” and tap “Repay”. If you don't repay by the due date, the collateral goes to the lender, with no grace period.
 ### Names
 
 - **Q: How do I renew a name, and what happens when it expires?**
-  A: On the names page, use "🔍 Search names" to enter your name; a renewal box appears below, with 1/2/3/5/10 years or ♾️ forever. After expiry there is a 90-day grace period in which only the original owner can renew; after that, anyone can register it again, so remember to renew early.
+  A: Connect your wallet and open the “Register” tab on the names page, enter your name in the search box at the top and tap “Search”; a renewal box appears below, with 1/2/3/5/10 years or ♾️ forever. After expiry there is a 90-day grace period: nobody else can register it, the name is still yours, and anyone may pay to renew it; after that, anyone can register it again, so remember to renew early.
 ### Records and help
 
 - **Q: How do I look up an address or transaction (ledger)?**
-  A: ☰ More → Tools → “📒 AiLGNS ledger” (https://ailgns.dev): enter a name, wallet address or transaction hash to see the balance, open orders, lending, predictions and everything done (all in plain words). If you think money is missing, look up the address here first. Most likely the coins are in an unfilled OTC order or the name is listed in the market.
+  A: ☰ More → Official Tools → “📒 AiLGNS ledger” (https://ailgns.dev): enter a name, wallet address or transaction hash to see the balance, open orders, lending, predictions and everything done (all in plain words). If you think money is missing, look up the address here first. Most likely the coins are in an unfilled OTC order or the name is listed in the market.
 - **Q: Where can I see the official funds?**
-  A: The “Official funds” page is free for everyone to see (VIP → Official funds, or open https://ailgns.dev directly). It shows how much each of the 7 officially published fund addresses currently holds on-chain (protocol reserve, initial mint pool, price-support fund, buffer pool, price-guard pools ① and ②, base pool), updated about every 5 minutes. Each pool has a plain-words description, and tapping an address opens the ledger to show every inflow and outflow. The summary at the top of the page is calculated automatically from on-chain numbers. It only displays data and is not investment advice.
+  A: The “Official funds” page is free for everyone to see (☰ More → VIP centre → Official funds, or open https://ailgns.dev directly). It shows how much each of the 7 officially published fund addresses currently holds on-chain (protocol reserve, initial mint pool, price-support fund, buffer pool, price-guard pools ① and ②, base pool), updated about every 5 minutes. Each pool has a plain-words description, and tapping an address opens the ledger to show every inflow and outflow. The summary at the top of the page is calculated automatically from on-chain numbers. It only displays data and is not investment advice.
 - **Q: Why does the main site open in an unexpected language, and how can I change it?**
   A: Use the 🌐 menu at the top right of the main site to select 简体中文, 繁體中文, English, 한국어 or हिन्दी. A language specified in the URL takes priority, followed by the choice saved in this browser. On a first visit, the site checks device languages, time zone and some browser signals. For example, an English-language device on Seoul time gets Korean if no Chinese rule matches. If no Chinese, Korean or Hindi rule matches, other recognized settings default to English. Without a usable signal, the fallback is Simplified Chinese.
 
