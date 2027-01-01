@@ -994,7 +994,7 @@
           blListHtml +
           '<details class="ck-box ck-cold-box"><summary class="ck-box-h">🧊 旧待办冷库（原 #/todo 只读保留，共 ' + (s.legacyTodo || []).length + ' 条，按需逐条捞回）</summary>' + coldItems + '</details>';
       } else {
-        // 系统体检 + 资产发现 + 原 23 后台全量入口
+        // 系统体检 + 原 23 后台全量入口（已按站长要求移除看不懂的 systemd 自动发现资产清单）
         var sigRows = (s.signals || []).map(function (sg) {
           var st = sg.effective_status || sg.status || "UNKNOWN";
           var cls = st === "OK" ? "ok" : (st === "BREACH" ? "bad" : "unk");
@@ -1006,23 +1006,9 @@
           '</div>';
         }).join("");
 
-        var assetRows = (s.assets || []).length
-          ? (s.assets || []).map(function (as) {
-              var stCls = as.state === "unclaimed" ? "warn" : (as.state === "suspected_offline" ? "bad" : "ok");
-              var stTxt = as.state === "unclaimed" ? "待认领" : (as.state === "suspected_offline" ? "疑似下线" : (as.state === "ignored" ? "已忽略" : "已认领"));
-              return '<div class="ck-sig-row">' +
-                '<div class="ck-sig-l"><span class="ck-tag ' + stCls + '">' + stTxt + '</span><div><b>' + esc(as.native_id) + '</b><div class="muted ck-sm">来源：' + esc(as.source) + (as.product_id ? (" · 归属：" + esc(as.product_id)) : "") + '</div></div></div>' +
-                (as.state === "unclaimed"
-                  ? '<span class="ck-ret-acts"><button type="button" class="ck-mini-btn" data-ck-claim="' + esc(as.id) + '">认领</button><button type="button" class="ck-mini-btn" data-ck-ignore="' + esc(as.id) + '">忽略</button></span>'
-                  : "") +
-              '</div>';
-            }).join("")
-          : '<p class="muted ck-sm">新加坡看门狗上报后，全量守护服务与未来新站点将自动出现在此处供一键认领。</p>';
-
         bodyHtml =
           renderRescueGasBox(false) +
           '<div class="ck-box"><h3 class="ck-box-h">🚦 核心三值信号体检（OK / BREACH / UNKNOWN · 零假绿灯）</h3>' + (sigRows || '<p class="muted ck-sm">等待首次定时评估…</p>') + '</div>' +
-          '<div class="ck-box"><h3 class="ck-box-h">🛰️ 自动发现资产清单（' + (s.assets || []).length + ' 项）</h3>' + assetRows + '</div>' +
           '<div class="ck-box"><h3 class="ck-box-h">📂 全站 23 个子后台快捷入口</h3>' + hubSectionsHtml() + '</div>';
       }
 
