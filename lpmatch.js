@@ -5180,33 +5180,13 @@
       });
   }
 
+  // 手工贴交易号：只有撤押那一笔也行。号对不对由服务器去链上核，然后从那一步接着做
   function opManualExitTx(batchId) {
     if (busy || !batchId) return;
-    var dr = loadExitDraft(batchId) || {};
-    var actOps = (apiData && Array.isArray(apiData.activeExitOps)) ? apiData.activeExitOps : [];
-    var srvOp = actOps.find(function (x) { return x && x.batchId === batchId; }) || null;
-    var exitTx = ((document.getElementById("lm-mex-e-" + batchId) || {}).value || dr.exitTx || (srvOp && srvOp.exitTx) || "").trim();
-    var removeTx = ((document.getElementById("lm-mex-r-" + batchId) || {}).value || dr.removeTx || (srvOp && srvOp.removeTx) || "").trim();
-    if (!/^0x[0-9a-fA-F]{64}$/.test(exitTx) || !/^0x[0-9a-fA-F]{64}$/.test(removeTx)) {
-      say(T("拆池核销需同时提供合法的 Gauge 撤押交易号（exitTx）与拆池交易号（removeTx）"), "bad");
-      return;
-    }
-    var planId = String(dr.planId || (srvOp && srvOp.planId) || "").trim();
-    if (!planId) {
-      say("🚨 未找到冻结退出计划编号（planId），请刷新页面或联系技术对账！", "bad");
-      return;
-    }
-    busy = true; paintBody();
-    signAdminPayload("process_batch_exit", batchId, { batchId: batchId, planId: planId, exitTx: exitTx, removeTx: removeTx })
-      .then(postApi)
-      .then(function (res) {
-        saveExitDraft(null);
-        busy = false;
-        say("🔓 " + T("手工双回执已链上核验完成拆池！生成") + " " + ((res && res.payoutsCreated) || 0) + " " + T("笔原单币退币单。"), "ok", removeTx);
-        return refreshAll();
-      }).catch(function (e) {
-        busy = false; say(K().niceError(e), "bad"); paintBody();
-      });
+    var val = function (id) { var v = low(((document.getElementById(id + batchId) || {}).value || "").trim()); return /^0x[0-9a-f]{64}$/.test(v) ? v : ""; };
+    var typed = { exitTx: val("lm-mex-e-"), removeTx: val("lm-mex-r-") };
+    if (!typed.exitTx) { say("请先贴撤押那一笔的交易号（0x 开头，一共 66 位）", "bad"); return; }
+    opProcessBatchExit(exitBatchOf(batchId), typed);
   }
 
   function opManualLaunchTx(batchId, inputId) {
@@ -5875,157 +5855,167 @@
     });
   }
 
-  // 满 30 天部分/全部统一撤出（Astra B10 + R7 B7/W4：支持无 bt.exitPlan 时仍从 loadExitDraft 续跑核销；首次发币前持久化 executing 永不自动过期！）
-  function opProcessBatchExit(bt) {
+  // 满 30 天到期退出。点一下就往下做：没开始的从头做；做到一半的，先去链上看专户真正发过什么，照实接着做。
+  // 不靠本机记的交易号：钱包里点过「加速 / 取消」、页面关了、换了设备，都从同一个按钮接着来
+  function exitOpOf(batchId) {
+    return ((apiData && apiData.activeExitOps) || []).find(function (x) { return x && x.batchId === batchId && x.status !== "committed"; }) || null;
+  }
+  function exitBatchOf(batchId) {
+    return batches().find(function (x) { return x && x.id === batchId; }) || { id: batchId, title: batchId, poolId: (exitOpOf(batchId) || {}).poolId || "" };
+  }
+
+  function opProcessBatchExit(bt, typed) {
     if (busy || !bt) return;
-    var initDr = loadExitDraft(bt.id);
-    if (!bt.exitPlan && !(initDr && initDr.planId && (initDr.exitTx || initDr.removeTx))) return;
-    var cfg = apiData && apiData.cfg, p = POOL_MAP[bt.poolId];
+    var cfg = apiData && apiData.cfg, p = POOL_MAP[bt.poolId], isTxh = /^0x[0-9a-f]{64}$/;
     if (!cfg || !cfg.vault || !p) return;
+    var vault = low(cfg.vault), dr = loadExitDraft(bt.id) || {};
     busy = true; paintBody();
     try { K().useMarket("ailgns"); } catch (e) {}
-    K().ready().then(function () {
-      account = low(K().account());
-      if (account !== low(cfg.vault)) throw new Error(T("请先切换钱包为专户地址") + "（" + A.short(cfg.vault) + "）");
-      var prevDr = loadExitDraft(bt.id);
-      // 辅助步骤：已知 planId + exitTx + exitLp 时执行拆池 + 核销（绝不重发 Gauge 撤押！）
-      function runRemoveAndSettle(planId, exitTx, exitLp) {
-        return A.rpc("eth_call", [{ to: p.pair, data: SEL.bal + u(account) }, "latest"]).then(function (lpH) {
-          var lpBal = bi(lpH);
-          if (lpBal < exitLp) throw new Error("🚨 专户当前可用 LP（" + String(lpBal) + "）低于冻结计划拆池量，已中止拆池防误差！");
-          var dl = BigInt(Math.floor(Date.now() / 1000) + 1200);
-          return ensureApprove(p.pair, HELIX_ROUTER, exitLp, T("授权精确撤出 LP 给官方路由拆池"))
-            .then(function () {
-              return signAdminPayload("mark_exit_executing", bt.id, { batchId: bt.id, planId: planId, exitTx: exitTx }).then(postApi);
-            })
-            .then(function () {
-              say("💧 第 3/3 步：" + T("0 税精确拆回 AiLGNS + ") + p.tokSym + T(" 原单币并生成退币清单…"), "");
-              var remData = SEL.remLp + u(AILGNS) + u(p.tokAddr) + u(exitLp) + u(0n) + u(0n) + u(dl);
-              return sendVaultTxTrack(HELIX_ROUTER, remData, T("官方 0 税拆池"), function (rh) {
-                saveExitDraft({ batchId: bt.id, planId: planId, exitLp: String(exitLp), exitTx: exitTx, removeTx: rh, at: Date.now() });
-                return signAdminPayload("mark_exit_executing", bt.id, { batchId: bt.id, planId: planId, exitTx: exitTx, removeTx: rh }).then(postApi);
-              });
-            })
-            .then(function (rRes) {
-              var removeTx = rRes.txHash;
-              if (rRes.reverted) throw new Error("拆池交易（" + removeTx.slice(0, 12) + "…）已在链上回滚，请重新点击执行拆池（绝不重复撤押）！");
-              if (!rRes.ok) throw new Error("⏳ 拆池交易（" + removeTx.slice(0, 12) + "…）等待确认超时！双哈希已自动保存，确认后点下方双回执核销！");
-              return signAdminPayload("process_batch_exit", bt.id, { batchId: bt.id, planId: planId, exitTx: exitTx, removeTx: removeTx }).then(postApi).then(function (res) {
-                saveExitDraft(null);
-                return { removeTx: removeTx, res: res };
-              });
-            });
-        });
-      }
-      // 优先检查本地断点草稿：若 removeTx 已成功则直奔核销；若 exitTx 已成功则跳过撤押直奔拆池！
-      if (prevDr && prevDr.planId && /^0x[0-9a-fA-F]{64}$/.test(prevDr.removeTx || "") && /^0x[0-9a-fA-F]{64}$/.test(prevDr.exitTx || "")) {
-        say("🔄 检测到上次拆池交易草稿，正在直接续跑核销（绝不重复撤押或拆池）…", "");
-        return A.wallet.rpcOn("anubis", "eth_getTransactionReceipt", [prevDr.removeTx]).then(function (rrc) {
-          if (rrc && rrc.status === "0x1") {
-            return signAdminPayload("process_batch_exit", bt.id, { batchId: bt.id, planId: prevDr.planId, exitTx: prevDr.exitTx, removeTx: prevDr.removeTx })
-              .then(postApi)
-              .then(function (res) { saveExitDraft(null); return { removeTx: prevDr.removeTx, res: res }; });
-          }
-          if (rrc && rrc.status === "0x0" && prevDr.exitLp && BigInt(prevDr.exitLp) > 0n) {
-            return runRemoveAndSettle(prevDr.planId, prevDr.exitTx, BigInt(prevDr.exitLp));
-          }
-          throw new Error("⏳ 上次拆池交易（" + prevDr.removeTx.slice(0, 12) + "…）尚未出块确认，请稍后再试，严禁重复拆池！");
-        });
-      }
-      if (prevDr && prevDr.planId && /^0x[0-9a-fA-F]{64}$/.test(prevDr.exitTx || "") && prevDr.exitLp && BigInt(prevDr.exitLp) > 0n) {
-        say("🔄 检测到上次 Gauge 撤押草稿，正在核验撤押回执并从第 3 步继续（绝不重复撤押）…", "");
-        return A.wallet.rpcOn("anubis", "eth_getTransactionReceipt", [prevDr.exitTx]).then(function (erc) {
-          if (erc && erc.status === "0x1") {
-            return runRemoveAndSettle(prevDr.planId, prevDr.exitTx, BigInt(prevDr.exitLp));
-          }
-          if (erc && erc.status === "0x0") {
-            return signAdminPayload("abort_exit_executing", bt.id, { batchId: bt.id, planId: prevDr.planId, proofTxs: [prevDr.exitTx] }).then(postApi).then(function () {
-              saveExitDraft(null);
-              throw new Error("上次撤押交易已在链上回滚，服务端执行锁与草稿已自动解除，请重新点击执行拆池！");
-            }, function () {
-              throw new Error("上次撤押交易（" + prevDr.exitTx.slice(0, 12) + "…）已在链上回滚，请点击下方「🔓 查链确认未发出并解锁」释放执行锁！");
-            });
-          }
-          throw new Error("⏳ 上次 Gauge 撤押交易（" + prevDr.exitTx.slice(0, 12) + "…）尚未出块确认，请稍后再试，严禁重复撤押！");
-        });
-      }
+    var admin = function (action, o) { return signAdminPayload(action, bt.id, Object.assign({ batchId: bt.id }, o || {})).then(postApi); };
+    var note = function (planId, exitTx, removeTx) { saveExitDraft({ batchId: bt.id, planId: planId, exitTx: exitTx || "", removeTx: removeTx || "", at: Date.now() }); };
+    // 要从专户发交易的时候，才要求钱包切到专户
+    var needVault = function () {
+      return K().ready().then(function () {
+        account = low(K().account());
+        if (account !== vault) throw new Error(T("请先切换钱包为专户地址") + "（" + A.short(cfg.vault) + "）");
+      });
+    };
+    // 一笔都没发出去：把这次的锁解开，下次从头来
+    var unlock = function (planId) {
+      return admin("cancel_exit_plan", { planId: planId }).catch(function () { return admin("abort_exit_executing", { planId: planId, sure: 1 }); }).then(function () { saveExitDraft(null); });
+    };
+    // 等确认的工具把「链上回滚」也当成等不到：再读一次回执，分清楚是回滚了还是还没确认
+    var sureOf = function (r) {
+      if (!r || r.ok || r.reverted) return r;
+      return A.wallet.rpcOn("anubis", "eth_getTransactionReceipt", [r.txHash]).then(function (rc) {
+        r.receipt = rc || null; r.ok = Boolean(rc && rc.status === "0x1"); r.reverted = Boolean(rc && rc.status === "0x0");
+        return r;
+      }, function () { return r; });
+    };
+    // 撤押那笔的回执：官方一共放出多少 LP、其中多少真正回到专户（官方只还 95%，5% 是它的手续费）
+    var lpOutOf = function (rc) {
+      var o = { all: 0n, back: 0n }, tail = function (t) { return "0x" + low(t || "").slice(-40); };
+      ((rc && rc.logs) || []).forEach(function (l) {
+        var t = l.topics || [];
+        if (low(l.address) !== low(p.pair) || low(t[0] || "") !== "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef" || tail(t[1]) !== low(GAUGE_MGR)) return;
+        o.all += BigInt(l.data);
+        if (tail(t[2]) === vault) o.back += BigInt(l.data);
+      });
+      return o;
+    };
 
-      // Fable R9 B1：若服务端已存在该期 executing 拆池锁但本地草稿没有 exitTx/removeTx，明确引导走链上实证解锁或手工双哈希核销，绝不盲目重试 prepare_exit_plan！
-      var srvExitOps = (apiData && Array.isArray(apiData.activeExitOps)) ? apiData.activeExitOps : [];
-      var curSrvExitOp = srvExitOps.find(function (x) { return x && x.batchId === bt.id && x.status === "executing"; });
-      if (curSrvExitOp && (!prevDr || (!prevDr.exitTx && !prevDr.removeTx))) {
-        throw new Error("⚠️ 本期服务端已存在执行中的拆池锁（计划 " + (curSrvExitOp.planId || "") + "）。若上次钱包拒签未发出交易，请点下方「🔓 查链确认未发出并解锁」；若已在链上发出，请展开下方手工贴 exitTx + removeTx 核销！");
-      }
+    // 最后一步：核销、开单。人多的一期服务器分几次开，这里自己接着点
+    var settle = function (planId, exitTx, removeTx, round) {
+      return admin("process_batch_exit", { planId: planId, exitTx: exitTx, removeTx: removeTx }).then(function (res) {
+        saveExitDraft(null);
+        return { removeTx: removeTx, res: res };
+      }, function (e) {
+        if (!(e && e.data && e.data.more) || (round || 0) >= 9) throw e;
+        say("🧾 人多，分几次开单，已开好 " + e.data.done + " / " + e.data.total + " 张，别关页面…", "");
+        return settle(planId, exitTx, removeTx, (round || 0) + 1);
+      });
+    };
 
-      say("🔒 第 1/3 步：正在服务端冻结本期精确退出计划并核验链上在押 LP…", "");
-      return signAdminPayload("prepare_exit_plan", bt.id, { batchId: bt.id }).then(postApi).then(function (ep) {
-        if (!ep || !ep.ok || !ep.plan || !ep.plan.planId) {
-          throw new Error((ep && ep.error) || "冻结退出计划失败");
-        }
-        var frozenPlan = ep.plan;
-        var planId = String(frozenPlan.planId);
-        var exitLp = BigInt(frozenPlan.exitLp || "0");
-        if (exitLp <= 0n) throw new Error(T("冻结退出计划撤出 LP 为 0"));
-        saveExitDraft({ batchId: bt.id, planId: planId, exitLp: String(exitLp), exitTx: "", removeTx: "", at: Date.now() });
-
+    // 第 3 步：按撤押回执里真正回到专户的 LP 拆池（绝不重复撤押）
+    var removeAndSettle = function (planId, exitLp, exitTx, exitRc) {
+      var got = 0n;
+      return (exitRc && exitRc.logs ? Promise.resolve(exitRc) : A.wallet.rpcOn("anubis", "eth_getTransactionReceipt", [exitTx])).then(function (erc) {
+        var o = lpOutOf(erc);
+        got = o.back;
+        if (!erc || erc.status !== "0x1" || got <= 0n) throw new Error("没读到官方退回专户的 LP 数，先停下，还没拆池。请过 1 分钟再点一次，会从这一步接着做，不会重复撤押");
+        if (exitLp > 0n && o.all !== exitLp) throw new Error("🚨 官方这次放出来的 LP 和计划的不一样（多半是把剩下的也一起退了）。先停下，还没拆池，LP 都在专户里，请联系技术对账");
+        return A.rpc("eth_call", [{ to: p.pair, data: SEL.bal + u(vault) }, "latest"]);
+      }).then(function (lpH) {
+        if (bi(lpH) < got) throw new Error("🚨 专户里的 LP 比官方刚退回来的少，先停下，没有再发任何交易。请过几分钟再点一次；还是这样就联系技术对账");
+        return ensureApprove(p.pair, HELIX_ROUTER, got, T("授权精确撤出 LP 给官方路由拆池"));
+      }).then(function () {
+        return admin("mark_exit_executing", { planId: planId, exitTx: exitTx });
+      }).then(function () {
         return A.rpcMany([
-          ["eth_call", [{ to: GAUGE_MGR, data: SEL.lpOf + u(p.pair) + u(account) }, "latest"]],
-          ["eth_call", [{ to: p.pair, data: SEL.bal + u(account) }, "latest"]]
-        ]).then(function (rs) {
-          var stakedLp = bi(rs[0]), lpBefore = bi(rs[1]);
-          if (stakedLp < exitLp) {
-            throw new Error("🚨 链上在押 LP 低于冻结计划要求撤出量（严禁截断！请核对账本）");
+          ["eth_call", [{ to: p.pair, data: SEL.reserves }, "latest"]],
+          ["eth_call", [{ to: p.pair, data: SEL.totalSupply }, "latest"]],
+          ["eth_call", [{ to: p.pair, data: "0x0dfe1681" }, "latest"]]
+        ]);
+      }).then(function (pr) {
+        // 最低到手：按池子现在的比例算，少于 97% 就自动失败、LP 原样还在
+        var r0 = bi("0x" + String(pr[0]).slice(2, 66)), r1 = bi("0x" + String(pr[0]).slice(66, 130)), sup = bi(pr[1]), ail0 = "0x" + low(pr[2]).slice(-40) === low(AILGNS);
+        if (r0 <= 0n || r1 <= 0n || sup <= 0n) throw new Error("读池子失败，先停下，还没拆池。请过几秒再点一次，会从这一步接着做");
+        var minOf = function (r) { return got * r * 97n / (sup * 100n); }, dl = BigInt(Math.floor(Date.now() / 1000) + 1200);
+        say("💧 第 3/3 步：" + T("0 税精确拆回 AiLGNS + ") + p.tokSym + T(" 原单币并生成退币清单…"), "");
+        var remData = SEL.remLp + u(AILGNS) + u(p.tokAddr) + u(got) + u(minOf(ail0 ? r0 : r1)) + u(minOf(ail0 ? r1 : r0)) + u(dl);
+        return sendVaultTxTrack(HELIX_ROUTER, remData, T("官方 0 税拆池"), function (rh) {
+          note(planId, exitTx, rh);
+          return admin("mark_exit_executing", { planId: planId, exitTx: exitTx, removeTx: rh });
+        });
+      }).then(sureOf).then(function (r) {
+        if (r.reverted) throw new Error("拆池那一笔在链上没成功，LP 原样还在专户里。再点一次会从拆池接着做，不会重复撤押");
+        if (!r.ok) throw new Error("⏳ 拆池那一笔还没等到确认。过 1 分钟再点一次，会从这里接着做，不会重复拆");
+        return settle(planId, exitTx, low(r.txHash));
+      });
+    };
+
+    // 从头开始：冻结名单 → 上锁 → 撤押 → 拆池 → 核销
+    var start = function (again) {
+      if (!bt.exitPlan) { saveExitDraft(null); throw new Error("这一期现在没有要做的退出。已帮你刷新，请看最新的状态"); }
+      return needVault().then(function () {
+        say("🔒 第 1/3 步：正在服务端冻结本期精确退出计划并核验链上在押 LP…", "");
+        return admin("prepare_exit_plan");
+      }).then(function (ep) {
+        var planId = String((ep.plan && ep.plan.planId) || ""), exitLp = BigInt((ep.plan && ep.plan.exitLp) || "0"), sent = "";
+        if (!planId || exitLp <= 0n) throw new Error("冻结退出计划失败，没有动任何东西，请再点一次");
+        note(planId);
+        return admin("mark_exit_executing", { planId: planId }).catch(function (e) {
+          return unlock(planId).catch(function () { return null; }).then(function () { throw e; });
+        }).then(function () {
+          say("📤 第 2/3 步：" + T("从官方 Gauge 精确撤出本轮申请份额（约") + " " + ((bt.exitPlan && bt.exitPlan.exitPct) || "") + "% LP）…", "");
+          return sendVaultTxTrack(GAUGE_MGR, SEL.exit + u(p.pair) + u(exitLp), T("部分撤押官方 Gauge"), function (eh) {
+            sent = eh; note(planId, eh);
+            return admin("mark_exit_executing", { planId: planId, exitTx: eh });
+          });
+        }).catch(function (e) {
+          if (sent || !isWalletUserReject(e)) throw e;
+          return unlock(planId).then(function () { throw new Error("你在钱包里点了拒绝。什么都没发出去，已经解锁，可以直接再点"); }, function () { throw e; });
+        }).then(sureOf).then(function (r) {
+          if (r.reverted) {
+            return unlock(planId).then(function () { throw new Error("撤押那一笔在链上没成功，LP 没动。已经解锁，可以直接再点"); }, function () { throw new Error("撤押那一笔在链上没成功，LP 没动。过 1 分钟再点一次就会解锁"); });
           }
-          var exitExecMarked = false;
-          var exitTxHashSent = "";
-          say("📤 第 2/3 步：" + T("从官方 Gauge 精确撤出本轮申请份额（约") + " " + ((bt.exitPlan && bt.exitPlan.exitPct) || "") + "% LP，不撤的人原地不动）…", "");
-          return signAdminPayload("mark_exit_executing", bt.id, { batchId: bt.id, planId: planId }).then(postApi)
-            .then(function () {
-              exitExecMarked = true;
-              return sendVaultTxTrack(GAUGE_MGR, SEL.exit + u(p.pair) + u(exitLp), T("部分撤押官方 Gauge"), function (eh) {
-                exitTxHashSent = eh;
-                saveExitDraft({ batchId: bt.id, planId: planId, exitLp: String(exitLp), exitTx: eh, removeTx: "", at: Date.now() });
-                return signAdminPayload("mark_exit_executing", bt.id, { batchId: bt.id, planId: planId, exitTx: eh }).then(postApi);
-              });
-            })
-            .catch(function (errExPre) {
-              if (exitExecMarked && !exitTxHashSent && isWalletUserReject(errExPre)) {
-                return signAdminPayload("abort_exit_executing", bt.id, { batchId: bt.id, planId: planId }).then(postApi).then(function () {
-                  saveExitDraft(null);
-                  throw new Error(K().niceError(errExPre) + "（已链上核验零交易发出并自动解除拆池锁，可直接重试）");
-                }, function () {
-                  throw errExPre;
-                });
-              }
-              throw errExPre;
-            })
-            .then(function (eRes) {
-              var exitTx = eRes.txHash;
-              if (eRes.reverted) {
-                return signAdminPayload("abort_exit_executing", bt.id, { batchId: bt.id, planId: planId, proofTxs: [exitTx] }).then(postApi).then(function () {
-                  saveExitDraft(null);
-                  throw new Error("首笔 Gauge 撤押交易已在链上回滚（未动 LP），拆池执行锁已自动安全解除，可直接重试！");
-                }, function () {
-                  throw new Error("首笔 Gauge 撤押交易（" + exitTx.slice(0, 12) + "…）已在链上回滚，请点「🔓 查链确认未发出并解锁」释放锁！");
-                });
-              }
-              if (!eRes.ok) {
-                throw new Error("⏳ Gauge 撤押交易（" + exitTx.slice(0, 12) + "…）等待确认超时！哈希已保存，严禁重复撤押，确认后再继续拆池！");
-              }
-              return A.rpc("eth_call", [{ to: p.pair, data: SEL.bal + u(account) }, "latest"]).then(function (lpH) {
-                var lpAfter = bi(lpH), lpGot = lpAfter > lpBefore ? lpAfter - lpBefore : 0n;
-                if (lpGot < exitLp) throw new Error("🚨 实际撤回 LP 低于冻结计划量，已中止拆池防误差！");
-                return runRemoveAndSettle(planId, exitTx, exitLp);
-              });
-            });
+          if (!r.ok) throw new Error("⏳ 撤押那一笔还没等到确认。过 1 分钟再点一次，会从这里接着做，不会重复撤押");
+          return removeAndSettle(planId, exitLp, low(r.txHash), r.receipt);
+        });
+      }, function (e) {
+        // 已经有一份在做（别的窗口、别的设备），或者卡在钱包里的那笔后来上了链：去链上看清楚再接着做
+        if (e && (e.code === "EXIT_OP_IN_PROGRESS" || e.code === "STAKE_BEHIND_BOOK") && !again) return resume(e);
+        throw e;
+      });
+    };
+
+    // 做到一半的：服务器去链上把专户真正发过的交易找出来，从那一步接着做
+    var resume = function (why) {
+      var hint = {}, ex = (typed && typed.exitTx) || low(dr.exitTx || ""), rm = (typed && typed.removeTx) || low(dr.removeTx || "");
+      if (isTxh.test(ex)) hint.exitTx = ex;
+      if (isTxh.test(rm)) hint.removeTx = rm;
+      say("🔍 先去链上看看上次做到哪一步…", "");
+      return admin("find_exit_txs", hint).then(function (f) {
+        if (f.state === "settle") return settle(f.planId, f.exitTx, f.removeTx);
+        if (f.state === "remove") return needVault().then(function () { return removeAndSettle(f.planId, BigInt(f.exitLp || "0"), f.exitTx); });
+        if (f.state === "wait") throw new Error("⏳ 专户还有一笔在路上。等 1 分钟再点一次，会接着做，不会重复发");
+        if (typed) throw new Error("链上没找到这一期的撤押交易，没有动任何东西。请核对贴的交易号");
+        if (f.state === "none") { if (why) throw why; return start(true); }
+        return unlock(f.planId).then(function () {
+          if (f.state === "prepared") return start(true);
+          throw new Error("上次那笔没有发出去（或者被你取消了），链上什么都没动。已经解锁。要是钱包里还挂着那一笔，先在钱包里取消它，再点一次从头来");
         });
       });
-    }).then(function (r) {
+    };
+
+    Promise.resolve().then(function () { return typed || exitOpOf(bt.id) || dr.planId ? resume() : start(false); }).then(function (r) {
       busy = false;
       say("🔓 " + bt.title + " " + T("已完成撤池！拆回") + " " + fmtNum(r.res.ailOut, 4) + " AiLGNS + " + fmtNum(r.res.tokBOut, p.tokDp) + " " + p.tokSym + "，已自动生成 " + r.res.payoutsCreated + " 笔待打款单，点下方一键打回即可。", "ok", r.removeTx);
       return refreshAll();
     }).catch(function (e) {
       busy = false; say(K().niceError(e), "bad"); paintBody();
+      // 停下来的时候把最新状态拉回来，按钮才对得上
+      return Promise.resolve(refreshAll()).catch(function () { return null; });
     });
   }
 
@@ -7358,15 +7348,18 @@
     var exitSection = exitBatches.length
       ? '<div class="lm-mt8" id="lm-exit-sec">' + exitBatches.map(function (bt) {
           var exOpB = srvExitOpsList.find(function (op) { return op && op.batchId === bt.id; }) || null;
-          var drExB = loadExitDraft(bt.id) || {};
+          var drLoc = loadExitDraft(bt.id), drExB = (drLoc && exOpB && drLoc.planId === exOpB.planId) ? drLoc : {};
+          var exHalf = Boolean(exOpB && exOpB.status !== "prepared"), exAlso = !exHalf && bt.exitPlan && bt.exitPlan.also;
           var canAbortE = Boolean(exOpB && exOpB.status === "executing" && !exOpB.removeTx && !drExB.removeTx);
           var exPctTxt = (bt.exitPlan && bt.exitPlan.exitPct) ? (bt.exitPlan.exitPct + "% LP") : "LP";
           return '<div class="en-pos">' +
-            '<div class="en-pos-h"><b>🔓 ' + esc(batchLabel(bt)) + " · " + T("本轮到期撤出") + '</b><span class="lm-st warn">' + (exOpB ? ("🔒 " + esc(exOpB.status)) : (bt.exitReqCount + " " + T("人申请"))) + "</span></div>" +
-            (bt.exitPlan ? ('<div class="en-pos-sub">' + T("本次仅撤出池子的") + " <b>" + exPctTxt + "</b>，" + (bt.exitPlan.fullExit ? T("本期全员撤清") : T("其余份额继续留池生息（0 POL 损耗）")) + "</div>") : (exOpB && exOpB.status === "committing" ? ('<div class="en-pos-sub">⚠️ ' + T("该期拆池处于待补完封口状态（committing），请直接点下方双回执核销拆池续跑完成本金单开放！") + "</div>") : "")) +
+            '<div class="en-pos-h"><b>🔓 ' + esc(batchLabel(bt)) + " · " + T("本轮到期撤出") + '</b><span class="lm-st warn">' + (exHalf ? "做到一半" : (bt.exitReqCount + " " + T("人申请"))) + "</span></div>" +
+            (exHalf ? '<div class="en-pos-sub">⚠️ 这一期上次没做完。点下面的按钮，会先去链上看做到哪一步，再接着做，不会重复发。</div>'
+              : bt.exitPlan ? ('<div class="en-pos-sub">' + T("本次仅撤出池子的") + " <b>" + exPctTxt + "</b>，" + (bt.exitPlan.fullExit ? T("本期全员撤清") : "其余的继续留在池子里") + "</div>" +
+                (exAlso ? '<div class="en-pos-sub">两种币要一起拆：' + esc(exAlso.sym) + " 这边没申请的 " + exAlso.n + " 份，本金会跟着退回约 " + exAlso.pct + "%</div>" : "")) : "") +
             '<div class="lm-act-row lm-mt8">' +
-              (bt.exitPlan || (drExB && drExB.planId && (drExB.exitTx || drExB.removeTx))
-                ? ('<button type="button" class="en-un-btn" data-opbexit="' + esc(bt.id) + '"' + (busy ? " disabled" : "") + '>🔓 ' + T("一键只撤这") + " " + exPctTxt + " " + T("并 0 税拆回双币") + "</button>")
+              (bt.exitPlan || exHalf
+                ? ('<button type="button" class="en-un-btn" data-opbexit="' + esc(bt.id) + '"' + (busy ? " disabled" : "") + '>' + (exHalf ? "▶️ 接着做完这次退出" : "🔓 " + T("一键只撤这") + " " + exPctTxt + " " + T("并 0 税拆回双币")) + "</button>")
                 : "") +
               (canAbortE
                 ? ('<button type="button" class="lm-mini-btn hi" data-opaborte="' + esc(bt.id) + '" data-planid="' + esc(exOpB.planId || "") + '"' + (busy ? " disabled" : "") + '>🔓 ' + T("查链确认未发出/已回滚并解锁") + "</button>")
@@ -7377,8 +7370,8 @@
                    '<div class="lm-manual-st lm-mt8"><input id="lm-abp-e-' + esc(bt.id) + '" type="text" placeholder="可选：逗号分隔的期间交易或回滚哈希 0x..." value="' + esc(drExB.exitTx || (exOpB && exOpB.exitTx) || "") + '"><button type="button" class="lm-mini-btn hi" data-opaborte="' + esc(bt.id) + '" data-planid="' + esc(exOpB.planId || "") + '" data-proofid="lm-abp-e-' + esc(bt.id) + '"' + (busy ? " disabled" : "") + '>' + T("带哈希实证解锁") + "</button></div>" +
                  "</details>")
               : "") +
-            '<details class="lm-fold lm-mt8"' + (exOpB && exOpB.status === "committing" ? " open" : "") + '><summary>🔧 ' + T("若已链上撤押并拆池：点此贴撤押 + 拆池双交易号手工核销") + "</summary>" +
-              '<div class="lm-manual-st lm-mt8"><input id="lm-mex-e-' + esc(bt.id) + '" type="text" placeholder="1. Gauge 撤押交易号 exitTx (0x...)" value="' + esc(drExB.exitTx || (exOpB && exOpB.exitTx) || "") + '"><input id="lm-mex-r-' + esc(bt.id) + '" type="text" placeholder="2. 拆池交易号 removeTx (0x...)" value="' + esc(drExB.removeTx || (exOpB && exOpB.removeTx) || "") + '"><button type="button" class="lm-mini-btn" data-opmex="' + esc(bt.id) + '">' + T("双回执核销拆池") + "</button></div>" +
+            '<details class="lm-fold lm-mt8"><summary>🔧 按钮说找不到交易时：把交易号贴到这里</summary>' +
+              '<div class="lm-manual-st lm-mt8"><input id="lm-mex-e-' + esc(bt.id) + '" type="text" placeholder="撤押那一笔的交易号（0x…）" value="' + esc(drExB.exitTx || (exOpB && exOpB.exitTx) || "") + '"><input id="lm-mex-r-' + esc(bt.id) + '" type="text" placeholder="拆池那一笔的交易号（还没拆就空着）" value="' + esc(drExB.removeTx || (exOpB && exOpB.removeTx) || "") + '"><button type="button" class="lm-mini-btn" data-opmex="' + esc(bt.id) + '"' + (busy ? " disabled" : "") + '>照这个号接着做</button></div>' +
             "</details>" +
           "</div>";
         }).join("") + "</div>"
@@ -7646,7 +7639,14 @@
       var exOp0 = srvExitOpsList.find(function (op) { return op && op.batchId === exB0.id; }) || null;
       s4.state = "active";
       s4.bid = exB0.id;
-      if (exB0.exitPlan && exB0.exitPlan.exitPct !== undefined) {
+      if (exOp0 && exOp0.status !== "prepared") {
+        s4.heroTitle = exB0.id + " 的退出做到一半";
+        s4.heroSub = "点一下，会先去链上看做到哪一步，再接着做，不会重复发";
+        s4.sub = s4.heroSub;
+        s4.cardSub = "退出没做完";
+        s4.cta = "▶️ 接着做完这次退出";
+        s4.act = "step4_exit";
+      } else if (exB0.exitPlan && exB0.exitPlan.exitPct !== undefined) {
         var exPct0 = exB0.exitPlan.exitPct + "% LP";
         s4.heroTitle = (exB0.exitReqCount || 0) + " 人满期申请撤出";
         s4.heroSub = exB0.id + " 仅拆 " + exPct0 + "，其余份额继续自动续期";
@@ -7655,15 +7655,12 @@
         s4.cta = "🔓 一键拆池撤出 " + exPct0;
         s4.act = "step4_exit";
       } else {
-        var hasBothExTxs0 = Boolean(exOp0 && /^0x[0-9a-fA-F]{64}$/.test(exOp0.exitTx || "") && /^0x[0-9a-fA-F]{64}$/.test(exOp0.removeTx || ""));
-        s4.heroTitle = exB0.id + " 拆池待续跑封口";
-        s4.heroSub = exOp0 && exOp0.status === "committing"
-          ? "拆池处于待补完封口状态（committing），请点此用原双哈希完成本金单开放"
-          : "拆池处于链上执行锁状态（" + ((exOp0 && exOp0.status) || "executing") + "），请到下方拆池恢复区核销或实证解锁";
+        s4.heroTitle = exB0.id + " 有一份没用上的退出计划";
+        s4.heroSub = "申请的人都取消了，什么都没发出去，不用管它，30 分钟后自动作废";
         s4.sub = s4.heroSub;
-        s4.cardSub = "拆池待恢复";
-        s4.cta = hasBothExTxs0 ? "🔗 一键双回执续跑核销拆池" : "🔧 前往拆池恢复区";
-        s4.act = hasBothExTxs0 ? "step4_manual_exit" : "step4_scroll_exit";
+        s4.cardSub = "不用管";
+        s4.cta = "";
+        s4.act = "";
       }
     } else if (pendPayNorm.length > 0 && !hasPendingResync) {
       s4.state = "active";
@@ -8350,7 +8347,7 @@
         else if (act === "step3_activate") { opActivateTurbine(); }
         else if (act === "step3_unlock") { opUnlockAndSettle("auto"); }
         else if (act === "step4_batchpay") { openAdminBatchPayModal(); }
-        else if (act === "step4_exit") { var btE = allB.find(function (x) { return x.id === bid; }); if (btE) opProcessBatchExit(btE); }
+        else if (act === "step4_exit") { var btE = allB.find(function (x) { return x.id === bid; }); opProcessBatchExit(btE || exitBatchOf(bid)); }
         else if (act === "step4_manual_exit") { if (bid) opManualExitTx(bid); }
         else if (act === "step4_scroll_exit") {
           var exEl = document.getElementById("lm-exit-sec");
@@ -8458,7 +8455,7 @@
     });
 
     Array.prototype.forEach.call(root.querySelectorAll("[data-opbexit]"), function (b) {
-      b.onclick = function () { var bt = allB.find(function (x) { return x.id === b.getAttribute("data-opbexit"); }); if (bt) opProcessBatchExit(bt); };
+      b.onclick = function () { var bt = allB.find(function (x) { return x.id === b.getAttribute("data-opbexit"); }); opProcessBatchExit(bt || exitBatchOf(b.getAttribute("data-opbexit"))); };
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-oplaunchok]"), function (b) {
       b.onclick = function () {
