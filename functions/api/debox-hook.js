@@ -1070,6 +1070,13 @@ function short(a) { return a.slice(0, 6) + "…" + a.slice(-4); }
 // 站长诊断：GET ?diag=1（须携带 DEBOX_HOOK_KEY / DEBOX_OBSERVER_KEY / FEEDBACK_KEY 鉴权，杜绝未鉴权探测密钥状态）
 export async function onRequestGet(ctx) {
   const kv = ctx.env.TEAM_KV, u = new URL(ctx.request.url);
+  // 群里的问答原文：对答案用，只认工单后台口令（请求头 x-key），不给昵称和用户编号
+  if (kv && u.searchParams.get("qa")) {
+    const fk = ctx.env.FEEDBACK_KEY;
+    if (!fk || !timingSafeEq(ctx.request.headers.get("x-key") || "", fk)) return new Response("unauthorized", { status: 403, headers: { "cache-control": "no-store" } });
+    const l = (await kv.get("dbx:qa", "json")) || [];
+    return Response.json({ list: l.map((x) => ({ t: x.t, g: x.g, q: x.q, a: x.a, e: x.e })), now: Date.now() }, { headers: { "cache-control": "no-store" } });
+  }
   if (!kv || !(u.searchParams.get("diag") || u.searchParams.get("debug"))) return new Response("AiLGNS DeBox webhook ok");
   if (!adminDiagAuthOk(ctx)) return new Response("unauthorized", { status: 403 });
   const [hit, err, qa, miss, pmiss, gl, aiSpend] = await Promise.all([
