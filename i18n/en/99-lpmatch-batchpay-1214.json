@@ -49,6 +49,7 @@
   "平台 {0}%": "Platform {0}%",
   "锁 {0} 天": "{0}d lock",
   "锁{0}天": "{0}d lock",
+  "笔）！": "settled)!",
   "笔，授权已归零）！": "settled, allowance 0)!",
   "打款已上链并自动核销（精确授权已归零）！": "Payout confirmed on-chain and settled (exact allowance reset to 0)!",
   "链上 nonce 与流水已证实未扣币，锁已安全解除，且残留授权已归零！": "On-chain nonce & transfer audit confirmed zero spend — lock released and allowance reset to 0!",

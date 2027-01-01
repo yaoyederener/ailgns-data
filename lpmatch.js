@@ -1657,6 +1657,8 @@
               fallbackMsg = T("链上核验或网络暂时繁忙") + "（HTTP " + r.status + "），" + T("请先点「刷新状态」确认结果，如未生效请 3 秒后再点一次");
             } else if (act === "join") {
               fallbackMsg = T("服务器暂时繁忙") + "（HTTP " + r.status + "），" + T("如链上转账已发出请勿重复转币，请稍后刷新或点「刷新状态」核验入账");
+            } else if (act === "acquire_payout_locks" || act === "acquire_batch_locks") {
+              fallbackMsg = "锁单没等到服务器回话（HTTP " + r.status + "）。这一步还没有发币，请等 3 分钟再点一次，或少勾一些";
             } else {
               fallbackMsg = "服务器返回异常（HTTP " + r.status + "），如链上交易已发出严禁重发，请点「一键核销」";
             }
@@ -1670,6 +1672,60 @@
         });
       });
   }
+
+  // ---------- 付款授权（六个付款的地方都走这里） ----------
+  // V2 防重合约：每个币只授权一次，以后发多少批都不用再点。这份授权只有专户自己用得上：合约没有管理员、不存币，只从「发起交易的那个钱包」里拿币；
+  // 同一张单在链上永远只能付一次（ORDER_ALREADY_PAID），迟到的旧交易也付不出第二遍。要收回就是 approve(0)，核验解锁时仍会这样做。
+  // 旧 V1 合约没有订单防重：仍然正好授权这一批的数，发完归零。
+  var ALLOW_ALL = (1n << 256n) - 1n;
+  // 长期授权只给这一份合约（链上代码逐字核对过：没有管理员、不存币、只动发起人自己的币）。地址写死在页面里，不听服务器的：
+  // 服务器给的地址万一被人换掉，或者以后换了新合约，就退回老办法——每批只授权正好的数、发完归零
+  var PAY_V2_KNOWN = "0x5de6907df4af1e21fbae8b0031139c73c77227c1";
+  function standsAllow(spender, isV2) { return !!isV2 && low(spender || "") === PAY_V2_KNOWN; }
+  function ensurePayAllow(tokAddr, tokSym, spender, isV2, needWei, needStr, log) {
+    var vault = low(apiData.cfg.vault), stands = standsAllow(spender, isV2);
+    var fits = function (a) { return stands ? a >= needWei : a === needWei; };
+    var readA = function () { return K().read(tokAddr, SEL.allow + u(vault) + u(spender)).then(strictUint256); };
+    return readA().then(function (cur) {
+      if (cur === null) throw new Error("链上读取批量合约授权额度返回异常，已中止防误授权，请 3 秒后重试！");
+      if (fits(cur)) return null;
+      log(stands
+        ? ("🔑 第一次用 " + tokSym + " 付款，请在钱包点一次授权（只有这一次，以后不用再点）…")
+        : ("🔑 请在钱包确认精确授权 " + needStr + " " + tokSym + "（严格等于当批总额，发完自动复核归零）…"));
+      return K().send(tokAddr, SEL.approve + u(spender) + u(stands ? ALLOW_ALL : needWei), function (m) { log("🔑 " + m); }, (stands ? "授权 " : "精确授权 ") + tokSym).then(function () {
+        var tries = 0;
+        function wait() {
+          return readA().then(function (a2) {
+            if (a2 !== null && fits(a2)) return a2;
+            if (++tries >= 8) throw new Error("⏳ 授权尚未在链上生效，已中止发送，请稍后重试！");
+            return new Promise(function (ok) { setTimeout(ok, 1000); }).then(wait);
+          });
+        }
+        return wait();
+      });
+    });
+  }
+  // 整批锁单：服务器点名某几单有问题（badIds）时只跳过它们、其余重新锁，一单有问题不拖住同一批的其他单。
+  // 跳过 = 这次不付，单子原样留着，原因写在那一行。已付过、链上有疑点、全局性的问题服务器不点名，照旧整批停下。
+  function lockBatch(act, idKey, ref, list, onSkip, left) {
+    var pl = {};
+    pl[idKey] = list.map(function (x) { return x.id; });
+    return signAdminPayload(act, ref + "-" + list.length, pl).then(postApi).catch(function (err) {
+      var bad = (err && err.data && Array.isArray(err.data.badIds)) ? err.data.badIds.map(String) : [];
+      var out = list.filter(function (x) { return bad.indexOf(String(x.id)) >= 0; });
+      var rest = list.filter(function (x) { return bad.indexOf(String(x.id)) < 0; });
+      if (!out.length || left <= 0) throw err;
+      onSkip(out, rest, K().niceError(err));
+      if (!rest.length) { var none = new Error("这一批全部跳过"); none.allSkipped = true; throw none; }
+      return lockBatch(act, idKey, ref, rest, onSkip, left - 1);
+    });
+  }
+  function chunkOf(g, list) {
+    var w = 0n;
+    list.forEach(function (x) { w += BigInt(x.amtWei || "0"); });
+    return { tokenAddr: g.tokenAddr, tokenSym: g.tokenSym, tokenDec: g.tokenDec, items: list, totalWei: w, totalStr: fmtBig(w, g.tokenDec, g.tokenDec === 9 ? 2 : 6) };
+  }
+  function skipNote(st) { var q = st.skipTail || []; return st.skipCount ? ("；跳过 " + st.skipCount + " 笔没发（尾号 " + q.slice(0, 5).join("、") + (q.length > 5 ? " 等" : "") + "），原因写在列表那一行") : ""; }
 
   // Fable B1 + Astra B6：若 V2 广播锁解锁因专户残留授权被 409 ALLOWANCE_NONZERO 拦截，自动引导专户钱包 approve(0) 归零并确认后重调解锁！
   function zeroV2AllowanceForUnlock(errData) {
@@ -2321,22 +2377,7 @@
       if (account !== low(cfg.vault)) throw new Error(T("请先切换钱包为专户地址") + "（" + A.short(cfg.vault) + "）");
       var prepAllowP = Promise.resolve();
       if (useV2) {
-        prepAllowP = K().read(en.tokenAddr, SEL.allow + u(cfg.vault) + u(v2Addr)).then(strictUint256).then(function (curAllow) {
-          if (curAllow === null) throw new Error("读取 V2 合约授权额度异常，已中止防误授权，请重试！");
-          if (curAllow === reqW) return null;
-          say("🔑 请在钱包确认精确授权 " + en.amtNum + " " + en.tokenSym + " 给 V2 防重合约（发完自动归零）…", "");
-          return K().send(en.tokenAddr, SEL.approve + u(v2Addr) + u(reqW), function (m) { say(m, ""); }, "精确授权 V2 退币").then(function () {
-            var tries = 0;
-            function waitA() {
-              return K().read(en.tokenAddr, SEL.allow + u(cfg.vault) + u(v2Addr)).then(strictUint256).then(function (a2) {
-                if (a2 === reqW) return a2;
-                if (++tries >= 8) throw new Error("⏳ 精确授权尚未生效，已中止发送，请稍后重试！");
-                return new Promise(function (ok) { setTimeout(ok, 1000); }).then(waitA);
-              });
-            }
-            return waitA();
-          });
-        });
+        prepAllowP = ensurePayAllow(en.tokenAddr, en.tokenSym, v2Addr, true, reqW, en.amtNum, function (m) { say(m, ""); });
       }
       return prepAllowP.then(function () {
         var callData = useV2
@@ -2570,6 +2611,13 @@
     });
   }
 
+  // 服务器查完说「这批一把锁都没有」（ok 但放了 0 把）：锁是到点自己过期的，没发过币，草稿可以清掉。刚登记不到 3 分钟的先等等，免得读到旧数
+  function noLockLeft(res, d) {
+    if (!res || !res.ok || res.released !== 0) return false;
+    if (d.payTx || d.refundTx) return false;
+    if (Date.now() - (Number(d.at) || 0) < 180000) throw new Error("这批暂时没查到锁，请等 3 分钟再点一次");
+    return true;
+  }
   function doAuditUnlockRfDraft(draftIdx) {
     if (busy) return;
     var drafts = allActiveRfDrafts();
@@ -2594,7 +2642,7 @@
       }
       throw e;
     }).then(function (res) {
-      if (!res || !res.ok || !(res.released > 0)) {
+      if (!res || !res.ok || (!(res.released > 0) && !noLockLeft(res, dr))) {
         throw new Error((res && res.error) || "链上未证实未执行或回滚，已拒绝解锁，请核对账本后核销！");
       }
       batchRfDrafts = batchRfDrafts.filter(function (x) {
@@ -2899,17 +2947,7 @@
         nChunks: nChunks
       });
       for (var i = 0; i < g.items.length; i += sz) {
-        var slice = g.items.slice(i, i + sz);
-        var cw = 0n;
-        slice.forEach(function (x) { cw += BigInt(x.amtWei || "0"); });
-        chunks.push({
-          tokenAddr: ta,
-          tokenSym: g.tokenSym,
-          tokenDec: g.tokenDec,
-          items: slice,
-          totalWei: cw,
-          totalStr: fmtBig(cw, g.tokenDec, g.tokenDec === 9 ? 2 : 6)
-        });
+        chunks.push(chunkOf(g, g.items.slice(i, i + sz)));
       }
     });
     var allEnough = summaries.every(function (s) { return s.enough; });
@@ -2951,6 +2989,12 @@
       if (account !== low(cfg.vault)) throw new Error(T("请先切换钱包为专户地址") + "（" + A.short(cfg.vault) + "）");
 
       var idx = 0;
+      st.skipCount = 0; st.skipTail = [];
+      function allowFirst() {
+        var p = Promise.resolve();
+        if (plan.usePack && standsAllow(approvedRfSender, approvedRfIsV2)) plan.summaries.forEach(function (s) { p = p.then(function () { return ensurePayAllow(s.tokenAddr, s.tokenSym, approvedRfSender, true, s.totalWei, s.totalStr, setBatchLog); }); });
+        return p;
+      }
       function nextChunk() {
         if (!modalState || modalState.kind !== "admin_batch_refund") return Promise.resolve();
         if (st.paused) {
@@ -2961,6 +3005,8 @@
         var ch = plan.chunks[idx++];
         st.curBatchIdx = idx;
         var entryIds = ch.items.map(function (x) { return x.id; });
+        var planById = {};
+        ch.items.forEach(function (x) { planById[x.id] = x; });
         ch.items.forEach(function (x) { x.runState = "sending"; x.runErr = ""; });
         paintModal();
 
@@ -2975,8 +3021,14 @@
           st.runLog = "🔒 [" + idx + "/" + plan.chunks.length + "] 正在后端加逐笔权威退款锁并二次核验 " + ch.items.length + " 笔 " + ch.tokenSym + "（共 " + ch.totalStr + "）…";
           paintModal();
 
-          return signAdminPayload("acquire_batch_locks", "B" + idx + "-" + entryIds.length, { entryIds: entryIds })
-            .then(postApi)
+          return lockBatch("acquire_batch_locks", "entryIds", "B" + idx, ch.items, function (out, rest, why) {
+            out.forEach(function (x) { x.runState = "fail"; x.runErr = "已跳过，没退：" + why; x.selected = false; });
+            st.skipCount = (st.skipCount || 0) + out.length;
+            st.skipTail = (st.skipTail || []).concat(out.map(function (x) { return low(x.dest || x.user).slice(-4); }));
+            ch = chunkOf(ch, rest);
+            entryIds = rest.map(function (x) { return x.id; });
+            setBatchLog("⏭️ 跳过 " + out.length + " 笔有问题的，其余 " + rest.length + " 笔重新锁单…");
+          }, ch.items.length)
             .then(function (lres) {
               if (!lres || !lres.ok || !lres.batchLockToken || !Array.isArray(lres.items) || lres.items.length !== entryIds.length) {
                 throw new Error((lres && lres.error) || "批量锁单核验失败");
@@ -2996,9 +3048,18 @@
               if (srvAddrRf && srvAddrRf !== batchSender) {
                 throw new Error("🚨 服务端锁单合约地址与本地计划不符，已中止退币，请刷新核对！");
               }
-              // 本地二次防线：核对后端返回的每一个 refundTo 均不在黑名单中，且 V2 下均携带合法 32 字节 orderId
+              // 本地二次防线：核对后端返回的每一个 refundTo 均不在黑名单中，且 V2 下均携带合法 32 字节 orderId；
+              // 逐笔收款人、金额、合计还要和屏幕上核验过的计划一模一样（长期授权不再卡总额，这一道由页面自己把住）
+              var seenRf = {}, sumRf = 0n;
+              if (low(lres.tokenAddr || "") !== low(ch.tokenAddr)) throw new Error("🚨 计划一致性校验失败：后端返回币种与前端计划不符，已中止退币！");
               for (var k = 0; k < lockedItems.length; k++) {
                 var li = lockedItems[k];
+                var pl0 = planById[li.entryId];
+                if (!pl0 || seenRf[li.entryId] || entryIds.indexOf(li.entryId) < 0 || low(li.refundTo) !== low(pl0.dest || pl0.user) || BigInt(li.amtWei || "0") !== BigInt(pl0.amtWei || "0")) {
+                  throw new Error("🚨 计划一致性校验失败：份额 " + li.entryId + " 的收款人或金额与核验时不一致，已中止退币，请重新核验！");
+                }
+                seenRf[li.entryId] = true;
+                sumRf += BigInt(li.amtWei || "0");
                 if (blockedInfoOf(li.refundTo)) {
                   throw new Error("🚨 本地防线拦截：收款地址 " + li.refundTo + " 在黑名单中，已紧急中止！");
                 }
@@ -3006,26 +3067,8 @@
                   throw new Error("🚨 缺少合法 V2 订单防重 ID，已中止退币！");
                 }
               }
-              return K().read(ch.tokenAddr, SEL.allow + u(cfg.vault) + u(batchSender)).then(strictUint256);
-            }).then(function (curAllow) {
-              if (curAllow === null) throw new Error("链上读取批量合约授权额度返回异常，已中止防误授权，请 3 秒后重试！");
-              if (curAllow === lockedTotalWei) return null;
-              setBatchLog("🔑 [" + idx + "/" + plan.chunks.length + "] 请在钱包确认精确授权 " + ch.totalStr + " " + ch.tokenSym + "（严格等于当批总额，发完自动复核归零）…");
-              return K().send(ch.tokenAddr, SEL.approve + u(batchSender) + u(lockedTotalWei), function (m) {
-                setBatchLog("🔑 [" + idx + "/" + plan.chunks.length + "] " + m);
-              }, "精确授权 " + ch.tokenSym).then(function () {
-                var tries = 0;
-                function waitAllow() {
-                  return K().read(ch.tokenAddr, SEL.allow + u(cfg.vault) + u(batchSender)).then(strictUint256).then(function (a2) {
-                    if (a2 === lockedTotalWei) return a2;
-                    if (++tries >= 8) {
-                      throw new Error("⏳ 精确授权尚未在链上生效（期望精确等于当批总额），已中止发送，请稍后重试！");
-                    }
-                    return new Promise(function (ok) { setTimeout(ok, 1000); }).then(waitAllow);
-                  });
-                }
-                return waitAllow();
-              });
+              if (sumRf !== lockedTotalWei || sumRf !== ch.totalWei) throw new Error("🚨 计划一致性校验失败：逐笔金额合计与批次总额不符，已中止退币！");
+              return ensurePayAllow(ch.tokenAddr, ch.tokenSym, batchSender, useV2Now, lockedTotalWei, ch.totalStr, function (m) { setBatchLog("[" + idx + "/" + plan.chunks.length + "] " + m); });
             }).then(function () {
               var recs = lockedItems.map(function (x) { return low(x.refundTo); });
               var amts = lockedItems.map(function (x) { return String(x.amtWei); });
@@ -3037,6 +3080,20 @@
                 A.wallet.rpcOn("anubis", "eth_call", [{ from: account, to: batchSender, data: callData }, "latest"]).catch(function (e) { throw new Error(K().niceError(e)); }),
                 A.wallet.rpcOn("anubis", "eth_estimateGas", [{ from: account, to: batchSender, data: callData }]).then(function (g) { return "0x" + (BigInt(g) * 13n / 10n).toString(16); }, function () { return null; })
               ]).then(function (sim) {
+                // 和打款一样：草稿先记再登记，确认锁放掉了才删
+                batchRfDrafts = batchRfDrafts.filter(function (d) { return d.lockToken !== lockTok; });
+                batchRfDrafts.unshift({
+                  refundTx: "",
+                  entryIds: entryIds,
+                  lockToken: lockTok,
+                  tokenAddr: low(ch.tokenAddr),
+                  tokenSym: ch.tokenSym,
+                  totalNum: ch.totalStr,
+                  count: entryIds.length,
+                  state: "broadcasting",
+                  at: Date.now()
+                });
+                saveBatchRfDrafts();
                 return signAdminPayload("mark_refund_broadcast", "RB" + idx + "-" + entryIds.length, {
                   entryIds: entryIds,
                   batchLockToken: lockTok,
@@ -3044,19 +3101,6 @@
                 }).then(postApi).then(function (mbRes) {
                   if (!mbRes || !mbRes.ok) throw new Error((mbRes && mbRes.error) || "持久化退款广播意图失败，已中止退币");
                   broadcastingEntered = true;
-                  batchRfDrafts = batchRfDrafts.filter(function (d) { return d.lockToken !== lockTok; });
-                  batchRfDrafts.unshift({
-                    refundTx: "",
-                    entryIds: entryIds,
-                    lockToken: lockTok,
-                    tokenAddr: low(ch.tokenAddr),
-                    tokenSym: ch.tokenSym,
-                    totalNum: ch.totalStr,
-                    count: entryIds.length,
-                    state: "broadcasting",
-                    at: Date.now()
-                  });
-                  saveBatchRfDrafts();
                   var txObj = { from: account, to: batchSender, data: callData };
                   if (sim[1]) txObj.gas = sim[1];
                   setBatchLog("💸 [" + idx + "/" + plan.chunks.length + "] 请在钱包确认打包退回第 " + idx + " 批（" + ch.items.length + " 笔 " + ch.tokenSym + "，共 " + ch.totalStr + (useV2Now ? " · V2 订单防重" : "") + "）…");
@@ -3108,9 +3152,10 @@
                 if (!isOk) {
                   throw new Error("⏳ 等待退币回执超时，交易可能仍在打包或已上链！已永久锁死防重发，请点「🔗 一键核销（绝不重发）」或「🔍 链上查核解锁」！");
                 }
-                return K().read(ch.tokenAddr, SEL.allow + u(cfg.vault) + u(batchSender)).then(strictUint256).catch(function () { return null; }).then(function (remRfAllow) {
+                // 旧 V1 合约才要复核「授权已归零」；V2 是长期授权，同一张单链上只能付一次，不看这个
+                return (standsAllow(batchSender, useV2Now) ? Promise.resolve(0n) : K().read(ch.tokenAddr, SEL.allow + u(cfg.vault) + u(batchSender)).then(strictUint256).catch(function () { return null; })).then(function (remRfAllow) {
                   if (remRfAllow !== 0n) st.paused = true;
-                  setBatchLog("📝 [" + idx + "/" + plan.chunks.length + "] 链上已确认" + (remRfAllow === 0n ? "（精确授权已核实归零 ✅）" : "（⚠️ 残留授权非 0 或读取异常，已自动暂停后续批次）") + "！正在一次性核销 " + entryIds.length + " 笔并写入永久账本…");
+                  setBatchLog("📝 [" + idx + "/" + plan.chunks.length + "] 链上已确认" + (standsAllow(batchSender, useV2Now) ? "" : (remRfAllow === 0n ? "（精确授权已核实归零 ✅）" : "（⚠️ 残留授权非 0 或读取异常，已自动暂停后续批次）")) + "！正在一次性核销 " + entryIds.length + " 笔并写入永久账本…");
                   return signAdminPayload("batch_refund_entries", txHash.slice(0, 12), {
                     refundTx: txHash,
                     entryIds: entryIds,
@@ -3132,12 +3177,15 @@
               paintModal();
               return nextChunk();
             }).catch(function (err) {
+              if (err && err.allSkipped) return nextChunk();
               var msg = K().niceError(err);
               ch.items.forEach(function (x) { if (x.runState !== "done") { x.runState = "fail"; x.runErr = msg; } });
               st.failCount += ch.items.length;
               if (lockTok && !broadcasted) {
                 if (!broadcastingEntered) {
-                  signAdminPayload("release_refund_locks", "REL" + idx, { entryIds: entryIds, batchLockToken: lockTok }).then(postApi).catch(function () {});
+                  signAdminPayload("release_refund_locks", "REL" + idx, { entryIds: entryIds, batchLockToken: lockTok }).then(postApi).then(function (rr) {
+                    if (rr && rr.ok) { batchRfDrafts = batchRfDrafts.filter(function (d) { return d.lockToken !== lockTok; }); saveBatchRfDrafts(); if (modalState) paintModal(); }
+                  }).catch(function () {});
                 } else if (isWalletUserReject(err)) {
                   signAdminPayload("release_refund_locks", "REJ" + idx, { entryIds: entryIds, batchLockToken: lockTok, userRejected: true }).then(postApi).then(function (rr) {
                     if (rr && rr.ok && rr.released > 0) {
@@ -3191,11 +3239,7 @@
             var useOneV2 = Boolean(srvCh1 === "v2" && oneV2.isV2 && /^0x[0-9a-f]{40}$/.test(srvContract1) && low(oneV2.addr) === srvContract1);
             var targetV2One = useOneV2 ? srvContract1 : "";
             var prepAllowP = useOneV2
-              ? K().read(ae.tokenAddr, SEL.allow + u(cfg.vault) + u(targetV2One)).then(strictUint256).then(function (curA) {
-                  if (curA === null) throw new Error("读取 V2 合约授权额度异常，已中止");
-                  if (curA === reqW) return null;
-                  return K().send(ae.tokenAddr, SEL.approve + u(targetV2One) + u(reqW), function (m) { setBatchLog("🔑 " + m); }, "精确授权 " + ae.tokenSym);
-                })
+              ? ensurePayAllow(ae.tokenAddr, ae.tokenSym, targetV2One, true, reqW, ae.amtNum, setBatchLog)
               : Promise.resolve();
             return prepAllowP.then(function () {
               var toTgt = useOneV2 ? targetV2One : ae.tokenAddr;
@@ -3309,14 +3353,14 @@
           });
       }
 
-      return nextChunk();
+      return allowFirst().then(nextChunk);
     }).then(function () {
       busy = false;
       st.running = false;
       st.phase = st.paused ? "ready" : "done";
       if (!st.paused) {
-        st.runLog = "🎉 批量退款全部执行完成！本次成功退回并核销 " + st.doneCount + " 笔。";
-        say("🎉 " + T("批量退款完成：已安全退回并核销") + " " + st.doneCount + " " + T("笔待退单！"), "ok");
+        st.runLog = st.doneCount ? ("🎉 批量退款全部执行完成！本次成功退回并核销 " + st.doneCount + " 笔" + skipNote(st) + "。") : ("⚠️ 这次一笔都没退出去" + skipNote(st) + "。");
+        if (st.doneCount) say("🎉 " + T("批量退款完成：已安全退回并核销") + " " + st.doneCount + " " + T("笔待退单！"), "ok");
       }
       return refreshAll().then(function () {
         return loadBatchVaultBalances().then(function (vb) {
@@ -3337,7 +3381,7 @@
     });
   }
 
-  // ---------- 4.9 批量发放分红 & 到期本金（复用零托管 AilgnsBatchTransfer，10 笔一次签完 + 逐笔独立权威状态机防重） ----------
+  // ---------- 4.9 批量发放分红 & 到期本金（V2 防重合约一次最多 100 笔 + 逐笔独立权威状态机防重） ----------
   function doSettleBatchPayDraft(draftIdx, manualTxOverride) {
     if (busy) return;
     var drafts = allActivePayDrafts();
@@ -3368,11 +3412,11 @@
         return !(low(x.payTx) === low(txToUse) || (d.payTx && low(x.payTx) === low(d.payTx)) || (d.lockToken && x.lockToken === d.lockToken));
       });
       saveBatchPayDrafts();
-      // 草稿补核销后顺带复核当前激活批量合约剩余授权是否归零，非 0 或读取失败给出明确预警
+      // 草稿补核销后顺带复核旧 V1 合约剩余授权是否归零，非 0 或读取失败给出明确预警（V2 是长期授权，不看这个）
       var cfgNow = apiData && apiData.cfg;
       var sNow = activeSenderOf(cfgNow);
       var tokCheck = (d.tokenAddr && /^0x[0-9a-f]{40}$/i.test(d.tokenAddr)) ? low(d.tokenAddr) : low(AILGNS);
-      var allowChkP = (cfgNow && cfgNow.vault && sNow.addr)
+      var allowChkP = (cfgNow && cfgNow.vault && sNow.addr && !standsAllow(sNow.addr, sNow.isV2))
         ? K().read(tokCheck, SEL.allow + u(cfgNow.vault) + u(sNow.addr)).then(strictUint256).catch(function () { return null; })
         : Promise.resolve(0n);
       return allowChkP.then(function (remA) {
@@ -3382,7 +3426,7 @@
         } else if (remA > 0n) {
           say("✅ 打款已核销（本次 " + ((res && res.settledCount) || 0) + " 笔），⚠️ 检测到批量合约仍有残留授权额度，请勿重复发起并检查！", "bad", txToUse);
         } else {
-          say("✅ " + T("打款已安全核销完成（本次核销") + " " + ((res && res.settledCount) || 0) + " " + T("笔，授权已归零）！"), "ok", txToUse);
+          say("✅ " + T("打款已安全核销完成（本次核销") + " " + ((res && res.settledCount) || 0) + " " + (standsAllow(sNow.addr, sNow.isV2) ? T("笔）！") : T("笔，授权已归零）！")), "ok", txToUse);
         }
         return refreshAll().then(function () { if (modalState) paintModal(); });
       });
@@ -3419,7 +3463,7 @@
       }
       throw e;
     }).then(function (res) {
-      if (!res || !res.ok || !(res.released > 0)) {
+      if (!res || !res.ok || (!(res.released > 0) && !noLockLeft(res, d))) {
         throw new Error((res && res.error) || "链上未证实安全回滚，已拒绝解锁（请核对账本后贴哈希核销）");
       }
       batchPayDrafts = batchPayDrafts.filter(function (x) {
@@ -3482,9 +3526,10 @@
     });
   }
 
+  function maxPayN() { return Number((apiData && apiData.batchPayoutMaxChunk) || 10) || 10; }
   function batchPayPlanOf(st) {
     var cfg = apiData && apiData.cfg;
-    var maxChunk = Number((apiData && apiData.batchPayoutMaxChunk) || 10) || 10;
+    var maxChunk = maxPayN();
     var sel = (st && st.items || []).filter(function (x) { return !x.blocked && !x.isSelfVault && x.selected && x.runState !== "done"; });
     var byTok = {};
     sel.forEach(function (it) {
@@ -3518,17 +3563,7 @@
         nChunks: nChunks
       });
       for (var i = 0; i < g.items.length; i += sz) {
-        var slice = g.items.slice(i, i + sz);
-        var cw = 0n;
-        slice.forEach(function (x) { cw += BigInt(x.amtWei || "0"); });
-        chunks.push({
-          tokenAddr: ta,
-          tokenSym: g.tokenSym,
-          tokenDec: g.tokenDec,
-          items: slice,
-          totalWei: cw,
-          totalStr: fmtBig(cw, g.tokenDec, g.tokenDec === 9 ? 2 : 6)
-        });
+        chunks.push(chunkOf(g, g.items.slice(i, i + sz)));
       }
     });
     var allEnough = balsReady && summaries.length > 0 && summaries.every(function (s) { return s.enough; });
@@ -3694,6 +3729,12 @@
       if (account !== low(cfg.vault)) throw new Error(T("请先切换钱包为专户地址") + "（" + A.short(cfg.vault) + "）");
 
       var idx = 0;
+      st.skipCount = 0; st.skipTail = [];
+      function allowFirst() {
+        var p = Promise.resolve();
+        if (standsAllow(approvedBatchSender, approvedPayIsV2)) plan.summaries.forEach(function (s) { p = p.then(function () { return ensurePayAllow(s.tokenAddr, s.tokenSym, approvedBatchSender, true, s.totalWei, s.totalStr, setBatchLog); }); });
+        return p;
+      }
       function nextPayChunk() {
         if (!modalState || modalState.kind !== "admin_batch_pay") return Promise.resolve();
         if (st.paused) {
@@ -3710,6 +3751,15 @@
         ch.items.forEach(function (x) {
           snapById[x.id] = { to: low(x.to), amtWei: BigInt(x.amtWei || "0") };
         });
+        var onSkipPay = function (out, rest, why) {
+          out.forEach(function (x) { x.runState = "fail"; x.runErr = "已跳过，没发：" + why; x.selected = false; delete snapById[x.id]; });
+          st.skipCount = (st.skipCount || 0) + out.length;
+          st.skipTail = (st.skipTail || []).concat(out.map(function (x) { return low(x.to).slice(-4); }));
+          ch = chunkOf(ch, rest);
+          payoutIds = rest.map(function (x) { return x.id; });
+          snapTotalWei = ch.totalWei;
+          setBatchLog("⏭️ 跳过 " + out.length + " 笔有问题的，其余 " + rest.length + " 笔重新锁单…");
+        };
         var snapTokenAddr = low(ch.tokenAddr);
         var snapTokenDec = Number(ch.tokenDec);
         var snapTotalWei = ch.totalWei;
@@ -3729,8 +3779,7 @@
         var curDraftTx = "";
         setBatchLog("🔒 [" + idx + "/" + plan.chunks.length + "] 正在后端加逐笔独立锁、查黑名单/EIP-7702 并全量核对专户链上流水（" + ch.items.length + " 笔 " + ch.tokenSym + "）…");
 
-        return signAdminPayload("acquire_payout_locks", "P" + idx + "-" + payoutIds.length, { payoutIds: payoutIds })
-          .then(postApi)
+        return lockBatch("acquire_payout_locks", "payoutIds", "P" + idx, ch.items, onSkipPay, ch.items.length)
           .then(function (lres) {
             if (!lres || !lres.ok || !lres.payLockToken || !Array.isArray(lres.items) || lres.items.length !== payoutIds.length) {
               throw new Error((lres && lres.error) || "批量打款锁单核验失败");
@@ -3777,26 +3826,7 @@
             if (sumW !== lockedTotalWei || sumW !== snapTotalWei) {
               throw new Error("🚨 计划一致性校验失败：逐笔金额合计与批次总额不符，已中止！");
             }
-            return K().read(lockedTokenAddr, SEL.allow + u(cfg.vault) + u(approvedBatchSender)).then(strictUint256);
-          }).then(function (curAllow) {
-            if (curAllow === null) throw new Error("链上读取批量合约授权额度返回异常，已中止防误授权，请 3 秒后重试！");
-            if (curAllow === lockedTotalWei) return null;
-            setBatchLog("🔑 [" + idx + "/" + plan.chunks.length + "] 请在钱包确认精确授权 " + ch.totalStr + " " + ch.tokenSym + "（严格等于当批总额，发完自动复核归零）…");
-            return K().send(lockedTokenAddr, SEL.approve + u(approvedBatchSender) + u(lockedTotalWei), function (m) {
-              setBatchLog("🔑 [" + idx + "/" + plan.chunks.length + "] " + m);
-            }, "精确授权 " + ch.tokenSym).then(function () {
-              var tries = 0;
-              function waitPayAllow() {
-                return K().read(lockedTokenAddr, SEL.allow + u(cfg.vault) + u(approvedBatchSender)).then(strictUint256).then(function (a2) {
-                  if (a2 === lockedTotalWei) return a2;
-                  if (++tries >= 8) {
-                    throw new Error("⏳ 精确授权尚未在链上生效（期望精确等于当批总额），已中止发送，请稍后重试！");
-                  }
-                  return new Promise(function (ok) { setTimeout(ok, 1000); }).then(waitPayAllow);
-                });
-              }
-              return waitPayAllow();
-            });
+            return ensurePayAllow(lockedTokenAddr, ch.tokenSym, approvedBatchSender, approvedPayIsV2, lockedTotalWei, ch.totalStr, function (m) { setBatchLog("[" + idx + "/" + plan.chunks.length + "] " + m); });
           }).then(function () {
             var recs = lockedItems.map(function (x) { return low(x.to); });
             var amts = lockedItems.map(function (x) { return String(x.amtWei); });
@@ -3809,6 +3839,21 @@
               A.wallet.rpcOn("anubis", "eth_estimateGas", [{ from: account, to: approvedBatchSender, data: callData }]).then(function (g) { return "0x" + (BigInt(g) * 13n / 10n).toString(16); }, function () { return null; })
             ]).then(function (sim) {
               // 广播前先持久化服务端 broadcasting 状态并钉住唯一 EVM nonce，同时立刻落本地草稿防断连丢锁！
+              // 草稿要先记再登记：登记万一断在半路（服务器已标成「广播中」，却没回话或恢复清单没写进去），这条草稿是唯一能点「核验解锁」的地方；确认锁放掉了才删
+              var drP = {
+                payTx: "",
+                payoutIds: payoutIds,
+                lockToken: lockTok,
+                tokenAddr: lockedTokenAddr,
+                tokenSym: ch.tokenSym,
+                totalNum: ch.totalStr,
+                count: payoutIds.length,
+                state: "broadcasting",
+                at: Date.now()
+              };
+              batchPayDrafts = batchPayDrafts.filter(function (d) { return d.lockToken !== lockTok; });
+              batchPayDrafts.unshift(drP);
+              saveBatchPayDrafts();
               return signAdminPayload("mark_payout_broadcast", "PB" + idx + "-" + payoutIds.length, {
                 payoutIds: payoutIds,
                 payLockToken: lockTok,
@@ -3818,19 +3863,7 @@
                   throw new Error((mbRes && mbRes.error) || "持久化广播意图或钉住 Nonce 失败，已中止发币");
                 }
                 broadcastingEntered = true;
-                batchPayDrafts = batchPayDrafts.filter(function (d) { return d.lockToken !== lockTok; });
-                batchPayDrafts.unshift({
-                  payTx: "",
-                  payoutIds: payoutIds,
-                  lockToken: lockTok,
-                  tokenAddr: lockedTokenAddr,
-                  tokenSym: ch.tokenSym,
-                  totalNum: ch.totalStr,
-                  count: payoutIds.length,
-                  pinnedNonce: mbRes.pinnedNonce,
-                  state: "broadcasting",
-                  at: Date.now()
-                });
+                drP.pinnedNonce = mbRes.pinnedNonce;
                 saveBatchPayDrafts();
                 var txObj = { from: account, to: approvedBatchSender, data: callData, nonce: "0x" + Number(mbRes.pinnedNonce).toString(16) };
                 if (sim[1]) txObj.gas = sim[1];
@@ -3893,14 +3926,14 @@
                 // 回执超时/null 绝不能当作回滚！保持锁与草稿完整，强制防重发！
                 throw new Error("⏳ 等待链上回执超时，交易可能仍在打包或已上链！已永久锁死防重发，请点「🔗 一键核销（绝不重发）」核验！");
               }
-              // 事后严格 uint256 复核授权额度是否已自动归零（非法返回值绝不误判为 0n，异常或非 0 立即暂停后续批次！）
-              return K().read(lockedTokenAddr, SEL.allow + u(cfg.vault) + u(approvedBatchSender)).then(strictUint256).catch(function () { return null; }).then(function (remAllow) {
+              // 旧 V1 合约：事后严格 uint256 复核授权额度是否已自动归零（非法返回值绝不误判为 0n，异常或非 0 立即暂停后续批次！）；V2 是长期授权，同一张单链上只能付一次，不看这个
+              return (standsAllow(approvedBatchSender, approvedPayIsV2) ? Promise.resolve(0n) : K().read(lockedTokenAddr, SEL.allow + u(cfg.vault) + u(approvedBatchSender)).then(strictUint256).catch(function () { return null; })).then(function (remAllow) {
                 var allowWarn = nonceMismatchMsg || (remAllow === 0n
                   ? ""
                   : (remAllow === null
                     ? "⚠️ 链上复核授权归零返回异常（未知状态），已自动暂停后续批次（本批已正常核销）！"
                     : ("⚠️ 检测到批量合约残留授权 " + fmtBig(remAllow, snapTokenDec, 6) + " " + ch.tokenSym + "，已自动暂停后续批次！")));
-                var allowNote = remAllow === 0n ? "（精确授权已核实归零 ✅）" : ("（" + allowWarn + "）");
+                var allowNote = standsAllow(approvedBatchSender, approvedPayIsV2) ? "" : (remAllow === 0n ? "（精确授权已核实归零 ✅）" : ("（" + allowWarn + "）"));
                 setBatchLog("📝 [" + idx + "/" + plan.chunks.length + "] 链上已确认" + allowNote + "！正在一次性核销 " + payoutIds.length + " 笔并写入逐笔权威账本…");
                 return signAdminPayload("batch_mark_paid", txHash.slice(0, 12), {
                   payTx: txHash,
@@ -3934,12 +3967,15 @@
             setBatchLog("✅ 第 " + idx + "/" + plan.chunks.length + " 批完成（" + ch.items.length + " 笔 " + ch.tokenSym + " 已到账核销" + doneInfo.allowNote + "）！");
             return nextPayChunk();
           }).catch(function (err) {
+            if (err && err.allSkipped) return nextPayChunk();
             var msg = K().niceError(err);
             ch.items.forEach(function (x) { if (x.runState !== "done") { x.runState = "fail"; x.runErr = msg; } });
             st.failCount += ch.items.length;
             if (lockTok && !broadcasted) {
               if (!broadcastingEntered) {
-                signAdminPayload("release_payout_locks", "PREL" + idx, { payoutIds: payoutIds, payLockToken: lockTok }).then(postApi).catch(function () {});
+                signAdminPayload("release_payout_locks", "PREL" + idx, { payoutIds: payoutIds, payLockToken: lockTok }).then(postApi).then(function (rr) {
+                  if (rr && rr.ok) { batchPayDrafts = batchPayDrafts.filter(function (d) { return d.lockToken !== lockTok; }); saveBatchPayDrafts(); if (modalState) paintModal(); }
+                }).catch(function () {});
               } else if (isWalletUserReject(err)) {
                 signAdminPayload("release_payout_locks", "PREJ" + idx, { payoutIds: payoutIds, payLockToken: lockTok, userRejected: true }).then(postApi).then(function (rr) {
                   if (rr && rr.ok && rr.released > 0) {
@@ -3953,13 +3989,13 @@
           });
       }
 
-      return nextPayChunk();
+      return allowFirst().then(nextPayChunk);
     }).then(function () {
       busy = false;
       st.running = false;
       if (!st.paused) {
-        st.runLog = "🎉 批量发放全部完成！本次安全发放并核销 " + st.doneCount + " 笔。";
-        say("🎉 " + T("批量发放完成：已安全打款并核销") + " " + st.doneCount + " " + T("笔分红/本金！"), "ok");
+        st.runLog = st.doneCount ? ("🎉 批量发放全部完成！本次安全发放并核销 " + st.doneCount + " 笔" + skipNote(st) + "。") : ("⚠️ 这次一笔都没发出去" + skipNote(st) + "。");
+        if (st.doneCount) say("🎉 " + T("批量发放完成：已安全打款并核销") + " " + st.doneCount + " " + T("笔分红/本金！"), "ok");
       }
       return refreshAll().then(function () {
         return loadBatchVaultBalances().then(function (vb) {
@@ -4351,7 +4387,7 @@
           "</div>" +
           (st.mode === "pack"
             ? (isV2B
-                ? '<div class="lm-br-cinfo ok">🛡️ <b>V2 链上订单级防重合约已就绪：</b><a class="mono" href="#/scan/' + esc(senderB.addr) + '" target="_blank" rel="noopener">' + esc(senderB.addr) + " ↗</a>（零托管、无管理员，同一订单链上永久只付 1 次，发完精确授权自动归零）</div>"
+                ? '<div class="lm-br-cinfo ok">🛡️ <b>V2 链上订单级防重合约已就绪：</b><a class="mono" href="#/scan/' + esc(senderB.addr) + '" target="_blank" rel="noopener">' + esc(senderB.addr) + " ↗</a>（零托管、无管理员，同一订单链上永久只付 1 次）。" + (standsAllow(senderB.addr, senderB.isV2) ? "每个币第一次要多点一次「授权」，以后都不用。" : "每批点 2 次：先正好授权，再发币。") + "</div>"
                 : hasContract
                   ? '<div class="lm-br-cinfo warn"><span>⚡ 当前使用 V1 批量合约：<a class="mono" href="#/scan/' + esc(senderB.addr) + '" target="_blank" rel="noopener">' + esc(senderB.addr) + ' ↗</a>。建议点右侧升级 V2 链上订单级永久防重合约（仅需 ~0.005 DAI Gas，一次部署永久防双付）：</span><button type="button" class="lm-mini-btn hi lm-mt8" id="lm-br-deploy"' + (busy || st.deploying || st.running ? " disabled" : "") + ">" + (st.deploying ? "正在部署 V2 合约…" : "🚀 一键升级 V2 防重合约") + "</button></div>"
                   : '<div class="lm-br-cinfo warn"><span>🚀 <b>首次使用打包模式：</b>需先 1 键部署零托管 <code>AilgnsBatchTransferV2</code> 防重合约（仅约 0.005 DAI Gas，无管理员不存币，部署一次永久复用；后端逐字节核验源码后自动绑定）。</span><button type="button" class="en-go sub lm-mt8" id="lm-br-deploy"' + (busy || st.deploying || st.running ? " disabled" : "") + ">" + (st.deploying ? "正在部署并核验字节码…" : "🚀 一键部署 V2 防重批量合约") + "</button></div>")
@@ -4488,7 +4524,7 @@
       var activePayDrafts = allActivePayDrafts();
       var payDraftBox = renderPayDraftBoxHtml(activePayDrafts);
       var ctrBoxP = isV2P
-        ? '<div class="lm-bp-v2bar">🛡️ <b>V2 链上订单级防重合约已就绪</b>（<code class="mono">' + esc(A.short(senderP.addr)) + "</code>）· 同一订单链上永久只能付 1 次，最多 10 笔合 1 次签名，发完授权归零。</div>"
+        ? '<div class="lm-bp-v2bar">🛡️ <b>V2 链上订单级防重合约已就绪</b>（<code class="mono">' + esc(A.short(senderP.addr)) + "</code>）· 同一订单链上永久只能付 1 次，最多 " + maxPayN() + " 笔一起发。" + (standsAllow(senderP.addr, senderP.isV2) ? "一批只点 1 次；每个币第一次要多点一次「授权」，以后都不用。" : "每批点 2 次：先正好授权，再发币。") + "</div>"
         : hasCtrP
           ? '<div class="lm-m-note warn">⚡ 当前使用 V1 批量合约（<code class="mono">' + esc(A.short(senderP.addr)) + '</code>）· 强烈建议 1 键升级 V2 链上订单防重合约（永不锁死、永不双付）：<div class="lm-mt8"><button type="button" class="lm-mini-btn hi" id="lm-bp-deploy"' + (busy ? " disabled" : "") + ">🚀 1 键升级 V2 防重合约</button></div></div>"
           : '<div class="lm-m-note warn">⚙️ 尚未部署零托管 V2 防重批量发送合约，请先点下方 1 键部署：<div class="lm-mt8"><button type="button" class="en-go sub" id="lm-bp-deploy"' + (busy ? " disabled" : "") + ">🚀 1 键部署 V2 防重批量合约</button></div></div>";
@@ -4595,7 +4631,7 @@
             '<button type="button" class="en-go lm-bp-go" id="lm-bp-go"' + (canGoP ? "" : " disabled") + ">" + (st.running ? ("⏳ 执行第 " + st.curBatchIdx + "/" + st.totalBatches + " 批…") : (st.e7702Scanning ? "⏳ 正在预检 7702 状态…" : ("💸 确认一键批量发放（" + planP.sel.length + " 笔）"))) + "</button>" +
           "</div>" +
         "</div>";
-      var hdSubP = "每批最多 10 笔合 1 次签名" + (planP.chunks.length ? (" · 共 " + planP.chunks.length + " 批") : "");
+      var hdSubP = "每批最多 " + maxPayN() + " 笔，一批在钱包点 " + (standsAllow(planP.senderAddr, planP.useV2) ? 1 : 2) + " 次" + (planP.chunks.length ? (" · 这次共 " + planP.chunks.length + " 批") : "");
       html =
         '<div class="modal-box lm-m-box wide lm-bp-modal">' +
           '<div class="lm-m-hd lm-bp-hd"><div class="lm-bp-htxt"><b>💸 第 4 步 · 批量发放分红与到期本金</b><span>' + hdSubP + '</span></div><button type="button" class="lm-m-x" id="lm-m-close"' + (st.running ? " disabled" : "") + ' aria-label="关闭">✕</button></div>' +
@@ -6077,26 +6113,7 @@
       if (activeSenderOf(apiData && apiData.cfg).addr !== approvedBatchSender) {
         throw new Error("🚨 批量合约地址发生变化，已中止发币，请刷新页面核对！");
       }
-      return K().read(lockedTok, SEL.allow + u(cfg.vault) + u(approvedBatchSender)).then(strictUint256);
-    }).then(function (curAllow) {
-      if (curAllow === null) throw new Error("链上读取批量合约授权额度返回异常，已中止防误授权，请 3 秒后重试！");
-      if (curAllow === lockedWei) return null;
-      say("🔑 请在钱包确认精确授权 " + py.amt + " " + py.tokenSym + "（严格等于本笔金额，防迟到交易双付，发完自动复核归零）…", "");
-      return K().send(lockedTok, SEL.approve + u(approvedBatchSender) + u(lockedWei), function (m) {
-        say("🔑 精确授权 " + py.tokenSym + "：" + m, "");
-      }, "精确授权 " + py.tokenSym).then(function () {
-        var tries = 0;
-        function waitSingleAllow() {
-          return K().read(lockedTok, SEL.allow + u(cfg.vault) + u(approvedBatchSender)).then(strictUint256).then(function (a2) {
-            if (a2 === lockedWei) return a2;
-            if (++tries >= 8) {
-              throw new Error("⏳ 精确授权尚未在链上生效（期望精确等于本笔金额），已中止发送，请稍后重试！");
-            }
-            return new Promise(function (ok) { setTimeout(ok, 1000); }).then(waitSingleAllow);
-          });
-        }
-        return waitSingleAllow();
-      });
+      return ensurePayAllow(lockedTok, py.tokenSym, approvedBatchSender, approvedSingleIsV2, lockedWei, String(py.amt), function (m) { say(m, ""); });
     }).then(function () {
       var callData = approvedSingleIsV2
         ? encodeBatchTransferWithIds(lockedTok, [lockedOrderId], [lockedTo], [String(lockedWei)])
@@ -6184,7 +6201,7 @@
         if (!isOk) {
           throw new Error("⏳ 等待链上回执超时，交易可能仍在打包或已上链！已自动锁死防重发，请点「🔗 一键核销（绝不重发）」核验！");
         }
-        return K().read(lockedTok, SEL.allow + u(cfg.vault) + u(approvedBatchSender)).then(strictUint256).catch(function () { return null; }).then(function (remAllow) {
+        return (standsAllow(approvedBatchSender, approvedSingleIsV2) ? Promise.resolve(0n) : K().read(lockedTok, SEL.allow + u(cfg.vault) + u(approvedBatchSender)).then(strictUint256).catch(function () { return null; })).then(function (remAllow) {
           if (remAllow === null && !singleWarnMsg) {
             singleWarnMsg = "⚠️ 链上复核授权归零返回异常，请手动检查批量合约残留授权！";
           } else if (remAllow !== null && remAllow > 0n && !singleWarnMsg) {
@@ -6208,7 +6225,7 @@
       if (singleWarnMsg) {
         say("✅ 打款已核销，" + singleWarnMsg, "bad", txHash);
       } else {
-        say("💸 " + T("打款已上链并自动核销（精确授权已归零）！"), "ok", txHash);
+        say("💸 " + (standsAllow(approvedBatchSender, approvedSingleIsV2) ? T("打款已上链并自动核销！") : T("打款已上链并自动核销（精确授权已归零）！")), "ok", txHash);
       }
       return refreshAll();
     }).catch(function (e) {
@@ -7651,7 +7668,7 @@
     } else if (pendPayNorm.length > 0 && !hasPendingResync) {
       s4.state = "active";
       s4.heroTitle = pendPayNorm.length + " 笔分红 / 本金待发放";
-      s4.heroSub = "已核验就绪，10 笔一次签完";
+      s4.heroSub = "已核验就绪，最多 " + maxPayN() + " 笔一次签完";
       s4.sub = s4.heroSub;
       s4.cardSub = "当前待发放";
       s4.cta = "💸 一键批量发放（" + pendPayNorm.length + " 笔）";
