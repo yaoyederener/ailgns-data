@@ -203,8 +203,9 @@
       return Promise.resolve().then(function () { F.same(me); K().useMarket("ailgns"); return K().ready(); }).then(function () { F.same(me); });   // 先看人还在不在这一页：人在别的市场的话，不能把那边的市场换掉
     };
 
+    // how：不请钱包发，换一种请法（TP 只签名，auto.js），拿回来的也得是交易号
     // 请本人在钱包里确认，拿回交易号。tx 里 gas 和 gasPrice 都要写好：缺一样的话，有的钱包会报错，wallets.js 会隔一会儿自己补上再弹一次，那时人可能已经离开了
-    F.ask = function (me, tx, say) {
+    F.ask = function (me, tx, say, how) {
       var w = A.wallet.get();
       F.same(me);
       return astray(w).then(function (off) {   // 有的钱包不理交易里写的链编号，停在别的链上就会发到别的链去，白付那边的矿工费：弹之前先看一眼
@@ -212,7 +213,7 @@
         if (off) throw { say: T("钱包现在停在别的链上，没有请钱包确认，没花钱。请再点一次。"), kind: "bad" };
         tx.chainId = "0x1a3a"; tx.from = me.a;   // 写明 Anubis 链（6714）
         me.ask = true; F.say(me, say);
-        return A.wallets.ask(w, { method: "eth_sendTransaction", params: [tx] });
+        return how ? how(tx) : A.wallets.ask(w, { method: "eth_sendTransaction", params: [tx] });
       }).then(function (h) {
         if (!/^0x[0-9a-f]{64}$/i.test(String(h))) throw { say: T("钱包没有给出交易号，不知道发出去没有。先到钱包记录里看一眼，再决定要不要重来。"), kind: "bad" };
         return String(h);

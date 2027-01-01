@@ -83,13 +83,13 @@
     function res(x, data) { var c = outs(x, 1)[0]; return { data: data, ok: c.status === "0x1", lg: got(c.logs, a), gas: BigInt(c.gasUsed), why: String((c.error && c.error.message) || "") }; }
     function full(x) { var c = outs(x, 1); return !!c && (c[0].status !== "0x1" || got(c[0].logs, a) > 0n); }
     function need(r) { if (!r) throw { say: T("没读到你能领多少，可能是网络卡了。没花钱，请再点一次。"), kind: "bad" }; return r; }
-    var have, all;
+    var have, num, all;
     return F.read(function (n) {
       return [sim([ALL], n), ["eth_call", [{ to: FIX, data: CNT + pad(a) }, n]], ["eth_getBalance", [a, n]], ["eth_getTransactionCount", [a, "latest"]], ["eth_getTransactionCount", [a, "pending"]]];
     }, function (x) { return full(x[0]) && hex.test(x[1]) && !!x[2] && !!x[3] && !!x[4]; }).then(function (r) {
       need(r);
       if (Number(r.r[4]) > Number(r.r[3])) throw { say: T("这个钱包有一笔交易还没上链，后面的都要排在它后面。等它上链了再点一次。") };
-      have = BigInt(r.r[2]); all = res(r.r[0], ALL);
+      have = BigInt(r.r[2]); num = Number(r.r[3]); all = res(r.r[0], ALL);
       if (/nothing to claim/.test(all.why)) throw { say: T("这个钱包在固定价池里现在没有能领的 LGNS。涡轮池的债券不在这里领，原因看下面的说明。") };
       if (all.ok && all.lg <= MID) return all;
       var k = Number(r.r[1]), D = [];
@@ -105,14 +105,15 @@
       });
     }).then(function (p) {
       if (!p.ok) throw { say: T("链上试了一遍，这个钱包现在领不了。") };
-      return { have: have, gas: p.gas, lg: p.lg, fee: p.gas * PRICE, part: p !== all, call: p.data };
+      return { n: num, have: have, gas: p.gas, lg: p.lg, fee: p.gas * PRICE, part: p !== all, call: p.data };
     });
   }
 
   function hm(ms) { return new Date(ms + 28800000).toISOString().slice(11, 16); }   // 北京时间
   var U = A.auto(F, function () { paint(); }, "ba", "", function () { return {
     title: T("销毁债券 · 自动领"), go: T("帮我自动领"), off: T("取消自动领"),
-    okx: T("自动领现在只支持手机上的欧易钱包，请在欧易里打开本站再点。"),
+    tp: 1, who: T("要有创世域名，而且设成主名字；一个创世域名同时只能约一个钱包。手机上的欧易钱包、TP 钱包能用，TP 是刚加的，还在试。"),
+    okx: T("自动领现在只支持手机上的欧易钱包和 TP 钱包，请在这两个钱包里打开本站再点。"),
     full: T("现在排队的满了，晚点再来。"), stop: T("自动领暂时停了，技术人员在处理，晚点再来。"),
     need: [T("固定价池里有能领的 LGNS，钱包里留一点 DAI 付矿工费。点按钮的时候会当场在链上试一遍，不够会告诉你差什么。"),
       T("只领固定价池的，涡轮池不做：94 场里有 92 场，第 0 秒就被机器人出高价领光，普通出价抢不到，你也先别花这个矿工费。")],
@@ -124,7 +125,7 @@
     back: T("回到这一页，点「帮我自动领」"), again: T("页面关掉了也没事，重新打开，再点「帮我自动领」就行。"),
     lead: '<p class="pwb-sd">' + T("官方固定价池每小时整点放 5 万枚 LGNS，先到先得，几秒钟就领光。") + '</p>' +
       '<p class="pwb-sd">' + T("睡前点一次确认就行。到了整点我们替你发出去，LGNS 从官方合约直接到你钱包里。") + '</p>',
-    how: [["睡前", "你在自己钱包里点一次确认，签好「领取」这一笔"], ["等着", "这一笔先存在我们的私人节点里，不发出去"], ["整点", "掐着整点替你发出去，争取进整点第一个区块"]],
+    how: [["睡前", A.auto.tp() ? "你在 TP 里确认两次，头一回要三次。前面的是取消单，最后一次才是「领取」。都只签名，不发出去" : "你在自己钱包里点一次确认，签好「领取」这一笔"], ["等着", "这一笔先存在我们的私人节点里，不发出去"], ["整点", "掐着整点替你发出去，争取进整点第一个区块"]],
     why: T("平时一点确认，交易马上就发出去：没到整点会失败，还白扣矿工费；到了整点再点，等弹窗、等确认，又慢了几秒。先存在节点里，才能掐着点发。比的是谁先到，不用出高矿工费。"),
     cost: T("不收押金、不要私钥、不收费，只付链上矿工费，一次大约几分钱。"),
     ask: T("安全吗？一定能领到吗？"),
@@ -137,7 +138,7 @@
         // 欧易会把矿工费上限放大到 1.5 倍、出价放大到 1.2 倍（12 月 29 日真手机量的），压着的时候钱包里要一直够这么多
         var gas = p.gas * 13n / 10n, need = gas * 3n / 2n * PRICE * 6n / 5n;
         if (p.have < need) throw { say: T("钱包里的 DAI 不够付矿工费，先留 {a} DAI 再来。").replace("{a}", up(need)) };
-        return { to: FIX, call: p.call, gas: gas, price: PRICE, until: Math.floor(ms / 1000) + 86400,
+        return { to: FIX, call: p.call, n: p.n, gas: gas, price: PRICE, until: Math.floor(ms / 1000) + 86400,
           say: (p.part ? T("你的数量比较大，一场总共才 5 万枚，容易装不下，所以这一场先领其中一笔。") : "") + T("请在钱包里点确认：能领 {a} LGNS，矿工费约 {b} DAI。提示「可能失败」是因为还没到点，照样点确认。").replace("{a}", lg(p.lg)).replace("{b}", up(p.fee * 6n / 5n)) };
       });
     },

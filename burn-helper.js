@@ -43,6 +43,7 @@
     var h = null, m = U.mine(), v = gwOf(m);
     try { h = JSON.parse(localStorage.getItem(HAB)); } catch (e) {}
     if (h && h.g >= 1 && h.g < 3 && (h.p === 0 || h.p >= 0.9 && h.p < 3)) return h;
+    if (A.auto.tp()) return { g: 1, p: 1 };   // TP 只签名：我们给什么它签什么
     if (v && v < 100 || v === 3000 || v === 5100) return Number(m.gas) < 450000 ? { g: 1, p: 0 } : { g: 1.5, p: 1 };   // 没记过的，看他以前那一单（网页那时候给 3,000、5,100）是怎么签的
     return { g: 1.5, p: 1.2 };
   }
@@ -108,8 +109,8 @@
     return F.send(me, { to: LGNS, data: APPROVE + pad(LEDGER) + pad(AMT), gas: "0x" + GAS1.toString(16), gasPrice: "0x" + PRICE.toString(16) }, T("第一步：把 500 LGNS 授权给官方算力合约，只授权这一次要用的数量。请在钱包里点确认。")).then(function (r) {
       if (r.status !== "0x1") throw { say: T("授权没有成功，LGNS 没有动。请再点一次。"), kind: "bad" };
       last[me.a] = Number(r.blockNumber) || 0;
-      // 顺便看这个钱包是怎么改矿工费的：约的那一笔就能一次签对
-      return Promise.race([new Promise(function (ok) { setTimeout(ok, 3000); }), F.read(function () { return [["eth_getTransactionByHash", [me.tx]]]; }, function (x) { return !!(x[0] && x[0].gas && x[0].gasPrice); }).then(function (x) { if (x) learn({ gas: Number(GAS1), gw: Number(PRICE / G9) }, Number(x.r[0].gas), Number(x.r[0].gasPrice) / 1e9); }, function () {})]);   // 3 秒没读到就算了
+      // 顺便看这个钱包是怎么改矿工费的：约的那一笔就能一次签对。TP 不算：授权是它自己发的，约的那一笔只签名，改不改是两回事
+      return Promise.race([new Promise(function (ok) { setTimeout(ok, 3000); }), F.read(function () { return [["eth_getTransactionByHash", [me.tx]]]; }, function (x) { return !!(x[0] && x[0].gas && x[0].gasPrice); }).then(function (x) { if (x && !A.auto.tp()) learn({ gas: Number(GAS1), gw: Number(PRICE / G9) }, Number(x.r[0].gas), Number(x.r[0].gasPrice) / 1e9); }, function () {})]);   // 3 秒没读到就算了
     }).then(function () { return T("授权好了，LGNS 还没动。再点一次按钮，接着往下走。"); });
   }
 
@@ -147,7 +148,8 @@
   // ---------- 自动抢 ----------（公用的那一半在 auto.js）
   var U = A.auto(F, function () { paint(); }, "bb", "&k=burn", function () { return {
     title: T("LGNS 销毁 · 自动抢"), go: T("帮我自动抢"), off: T("取消自动抢"),
-    okx: T("自动抢现在只支持手机上的欧易钱包，请在欧易里打开本站再点。"),
+    tp: 1, who: T("要有创世域名，而且设成主名字；一个创世域名同时只能约一个钱包。手机上的欧易钱包、TP 钱包能用，TP 是刚加的，还在试。"),
+    okx: T("自动抢现在只支持手机上的欧易钱包和 TP 钱包，请在这两个钱包里打开本站再点。"),
     full: T("现在约的人满了，晚点再来。"), stop: T("自动抢暂时停了，技术人员在处理，晚点再来。"),
     today: today, now: burn, nowGo: T("现在就销毁"),
     need: [T("钱包里有 500 LGNS，官方算进去的质押满 20,000 LGNS，而且 4 周内没有销毁过。点按钮的时候会按官方合约当场核对，不够会告诉你差什么。"),
@@ -168,7 +170,7 @@
     back: T("回到这一页，点「帮我自动抢」"), again: T("页面关掉了也没事，重新打开，再点「帮我自动抢」就行。"),
     lead: '<p class="pwb-sd"><b>' + T("销毁掉的 500 LGNS 永远拿不回来，换来的是 1,000 算力。想清楚再约。") + '</b></p>' +
       '<p class="pwb-sd">' + T("官方每天北京时间 11:59 放 400 份，先到先得。提前在钱包里确认好，到点我们的节点替你发出去，人不用守着。") + '</p>',
-    how: [["提前", "你在自己钱包里确认两次。第 1 次是取消单，钱包会说失败，这是正常的，别关页面；第 2 次才是「销毁 500 LGNS」"], ["等着", "两样都先存在我们的私人节点里，不发出去"], ["11:59", "一开场，节点马上替你发上链"]],
+    how: [["提前", A.auto.tp() ? "你在 TP 里确认两次，头一回要三次。前面的是取消单，最后一次才是「销毁 500 LGNS」。都只签名，不发出去" : "你在自己钱包里确认两次。第 1 次是取消单，钱包会说失败，这是正常的，别关页面；第 2 次才是「销毁 500 LGNS」"], ["等着", "两样都先存在我们的私人节点里，不发出去"], ["11:59", "一开场，节点马上替你发上链"]],
     why: T("平时一点确认，交易马上就发出去：没开场会失败，还白扣矿工费；开了场再点，等弹窗、等确认，又慢了几秒。先存在节点里，才能掐着点发。"),
     cost: T("不收押金、不要私钥、不收费，只付链上矿工费：抢到约 {a} DAI，没抢到约 {b} DAI。").replace("{a}", dai(WIN, bid())).replace("{b}", dai(LOSE, bid())) + "<br><b>" + T("钱包里最好留 {c} DAI 以上，才出得满价。").replace("{c}", keep(bid())) + "</b>" + T("1 月 1 日那一场，名额 2 秒就没了，出价低的大多没抢到，所以现在出价提高了。DAI 不够的，按你有的出，排得靠后，容易抢不到。每一场都不保证。"),
     ask: T("安全吗？一定能抢到吗？"),
@@ -219,7 +221,7 @@
     held: function (m, st) {
       return '<div class="bh-clock on"><span>' + (st === "sent" ? T("已经发出去了，正在等链上结果") : T("已约好 {t} 这一场（北京时间），到点我们替你发").replace("{t}", day(m.until))) + '</span></div>' +
         (st === "sent" ? '' : '<p class="pwb-sd">' + T("抢到就销毁 500 LGNS，换 1,000 算力。可以关掉页面、锁屏，人不用守着。") + '</p>' +
-        '<p class="pwb-subnote">' + (m.tk ? T("钱包里一直留着 500 LGNS 和 {a} DAI 以上，节点也先别换回去。11:58 以前发了别的交易，这一单就作废（{s}，LGNS 不少），还想抢就再约一次。11:58 以后再发，就停不下来了。").replace("{s}", slip(m)) : T("钱包里一直留着 500 LGNS 和 {a} DAI 以上。开场以前，这个钱包先别发别的交易，也别把节点换回去：发了别的，我们会先拦一次提醒你，再发一次就放行，预约作废，还要扣约 {b} DAI 矿工费。")).replace("{a}", up(BigInt(m.fee))).replace("{b}", spoil(gwOf(m))) + '</p>' + dear());
+        '<p class="pwb-subnote">' + (A.auto.tp() ? T("钱包里一直留着 500 LGNS 和 {a} DAI 以上。11:58 以前在 TP 里发了别的交易，这一单就作废（不扣钱，LGNS 不少），还想抢就再约一次。11:58 以后再发，就停不下来了。") : m.tk ? T("钱包里一直留着 500 LGNS 和 {a} DAI 以上，节点也先别换回去。11:58 以前发了别的交易，这一单就作废（{s}，LGNS 不少），还想抢就再约一次。11:58 以后再发，就停不下来了。").replace("{s}", slip(m)) : T("钱包里一直留着 500 LGNS 和 {a} DAI 以上。开场以前，这个钱包先别发别的交易，也别把节点换回去：发了别的，我们会先拦一次提醒你，再发一次就放行，预约作废，还要扣约 {b} DAI 矿工费。")).replace("{a}", up(BigInt(m.fee))).replace("{b}", spoil(gwOf(m))) + '</p>' + dear());
     },
     result: function (m, st) {
       var why = { stake: T("官方算进去的质押不够 20,000 LGNS"), weeks: T("4 周内销毁过，官方还不让再来"), lgns: T("钱包里不够 500 LGNS，或者授权被改小了"), gas: T("钱包里的 DAI 不够付矿工费"), gap: T("钱包里还有一笔更早的交易没上链"), rule: T("官方合约那时候不让这个钱包销毁") }[m && m.why] || T("我们这边没发出去，技术人员会查原因");
