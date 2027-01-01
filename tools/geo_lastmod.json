@@ -1,7 +1,7 @@
 {
   "/": {
     "d": "2027-01-01",
-    "h": "0a55e412f8253d23f93e55d23b3c5cac53cc71e9890e0255ec00ae738562dccb"
+    "h": "c609914b37ae88180f0391eb9e2c47edfdaa040a40f69c5bb7c555666460e766"
   },
   "/reference/en/": {
     "d": "2026-12-31",
@@ -200,8 +200,8 @@
     "h": "b14fa4458a64de5d1c9a53c918d7f643d7b77714c9006fe71b854948cc91349e"
   },
   "/reference/en/faq/": {
-    "d": "2026-12-29",
-    "h": "ac25d42eaac07034c0954d2937f559fbd716936591a7edf67316b67e0f0f0163"
+    "d": "2027-01-01",
+    "h": "c5440794cb75547283d079920a865a2e4b2d0e3588ea515039b557b59f1d4455"
   },
   "/reference/en/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-19",
@@ -1064,8 +1064,8 @@
     "h": "f14b1e39757fb429ad87d3588235f7fdbaa87e09b8c4419431684d2d4e07c44a"
   },
   "/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/": {
-    "d": "2026-12-20",
-    "h": "cc879b4f5df5cedbed82665368e4e640a86cfb4b2bcee56098242ec2e1843a7c"
+    "d": "2027-01-01",
+    "h": "430ab1245124006a7c2b81a2aa6cb1dc36919656241757b64d606a4f4638f8e6"
   },
   "/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-21",
@@ -1109,7 +1109,7 @@
   },
   "/reference/zh/ailgns-power-hashrate-accelerator-guide/": {
     "d": "2027-01-01",
-    "h": "2bfdfe8ad804cd910b5280afb7f6b044fe5c48d47db6a2fe1d35733095d8f3bc"
+    "h": "1a5526d9fd4525af7ff68a8a229fff4dbc32bfa9efdb6ff1890ecfce13e81f07"
   },
   "/reference/zh/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-12",
@@ -1208,8 +1208,8 @@
     "h": "3295e4df3d5a8e44366fa062d7c6add5885dac913e08c7fe2342c2a1a4300d95"
   },
   "/reference/zh/faq/": {
-    "d": "2026-12-31",
-    "h": "0ec6315176041003a47f6db808e99d648805d31795284b951e14978fc3c5c536"
+    "d": "2027-01-01",
+    "h": "1b1d55170f612906ab6d2e03b53c133b8474e6984cd7b8367a9a274b31cc22f3"
   },
   "/reference/zh/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-19",
