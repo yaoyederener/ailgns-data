@@ -41,7 +41,7 @@
     var h = "0x" + Array.prototype.map.call(new TextEncoder().encode(words(q)), function (y) { return y.toString(16).padStart(2, "0"); }).join("");
     return A.wallets.ask(A.wallet.get(), { method: "personal_sign", params: [h, q.a] }).then(function (s) { q.sig = s; return q; });
   }
-  function login() { if (K().M().chain !== "anubis") K().useMarket("ailgns"); return acct() ? Promise.resolve() : K().connect("pick").then(function () { if (!acct()) throw new Error(T("还没连上钱包")); }); }
+  function login() { if (K().M().chain !== "anubis") K().useMarket("ailgns"); return acct() ? Promise.resolve() : K().connect().then(function () { if (!acct()) throw new Error(T("还没连上钱包")); }); }
   function nice(e) { if (e && (e.code === 4001 || /reject|denied|cancel|取消/i.test(String(e.message)))) return T("你在钱包里点了取消，没有动任何东西。"); try { return e && e.code >= 400 ? e.message : K().niceError(e); } catch (x) { return String((e && e.message) || e); } }
   function say(t, cls) { note = t ? { t: t, c: cls || "" } : null; var e = document.getElementById("lp2-say"); if (e) { e.className = "lp2-say " + (cls || ""); e.hidden = !t; e.textContent = t || ""; } }
   // 一次只做一件事：做完或出错之前，别的按钮点了没反应
@@ -51,8 +51,8 @@
   }
   function go(name, t, cls, x) { return '<button type="button" class="lp2-go ' + (cls || "") + '" data-do="' + name + '"' + (busy || x === false ? " disabled" : "") + ">" + (busy === name ? '<i class="lp2-spin"></i>' : "") + t + "</button>"; }
 
-  // ---------- 图标 SVG（温润品牌风，纯内联零外链） ----------
-  var ICO_HEART = '<svg class="lp2-mark-svg" viewBox="0 0 42 42" fill="none" aria-hidden="true"><defs><linearGradient id="lp2hg" x1="3" y1="3" x2="39" y2="39" gradientUnits="userSpaceOnUse"><stop stop-color="#CE78AD"/><stop offset=".55" stop-color="#7027D9"/><stop offset="1" stop-color="#C58A26"/></linearGradient></defs><rect width="42" height="42" rx="13" fill="url(#lp2hg)"/><path d="M21 31.2c-.4 0-.8-.15-1.1-.42-4.6-4.1-8.9-7.45-8.9-11.98 0-3.15 2.45-5.6 5.55-5.6 1.85 0 3.55.9 4.45 2.3.9-1.4 2.6-2.3 4.45-2.3 3.1 0 5.55 2.45 5.55 5.6 0 4.53-4.3 7.88-8.9 11.98-.3.27-.7.42-1.1.42Z" fill="#fff" fill-opacity=".95"/><path d="M14.8 20.4h3.1l1.55-3.1 2.7 5.7 1.65-2.6h3.4" stroke="#7027D9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // ---------- 品牌代币 Logo 与图标 SVG（纯内联零外链） ----------
+  var ICO_BRAND = '<img class="lp2-mark-img" src="icons/tokens/ailgns.png" alt="AiLGNS" width="44" height="44">';
   var ICO_CHK = '<svg class="lp2-chk-svg" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="currentColor" fill-opacity=".14"/><path d="M5.6 9.2 7.9 11.5 12.6 6.7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var ICO_TICKET = '<svg class="lp2-empty-svg" viewBox="0 0 54 54" fill="none" aria-hidden="true"><rect x="6" y="12" width="42" height="30" rx="9" fill="currentColor" fill-opacity=".09" stroke="currentColor" stroke-width="1.8"/><path d="M19 12v30" stroke="currentColor" stroke-width="1.6" stroke-dasharray="3.5 3.5" stroke-opacity=".55"/><path d="M26 23h14M26 30h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12.5" cy="27" r="2.2" fill="currentColor"/></svg>';
   function coinOpt(cls, attr, title, sub, dis) {
@@ -85,7 +85,7 @@
   }
   function note0() { return '<p id="lp2-say" class="lp2-say ' + (note ? note.c : "") + '"' + (note ? "" : " hidden") + ">" + (note ? esc(note.t) : "") + "</p>"; }
   function rules() {
-    return '<details class="card lp2-rule"' + (open === "r" ? " open" : "") + '><summary><span>' + T("上车前请先了解规则") + '</span><i class="lp2-rule-ico" aria-hidden="true"></i></summary><div class="lp2-rule-body"><h4>' + T("资产如何托管") + "</h4><p>" + T("转入平台的爱心专车专户后，由平台统一配对投入官方流动池质押。专户为平台托管钱包，并非全自动链上合约，请结合自身风险偏好谨慎参与。") + ' <a href="#/scan/' + D.v + '">' + T("查看专户透明账本") + "</a></p>" +
+    return '<details class="card lp2-rule"' + (open === "r" ? " open" : "") + '><summary><span>' + T("上车前请先了解规则") + '</span><i class="lp2-rule-ico" aria-hidden="true"></i></summary><div class="lp2-rule-body"><h4>' + T("资产如何托管") + "</h4><p>" + T("转入平台的共赢专车专户后，由平台统一配对投入官方流动池质押。专户为平台托管钱包，并非全自动链上合约，请结合自身风险偏好谨慎参与。") + ' <a href="#/scan/' + D.v + '">' + T("查看专户透明账本") + "</a></p>" +
       "<h4>" + T("收益如何分配") + "</h4><p>" + T("官方每日向池子发放 AiLGNS 收益。扣除 8% 涡轮成本后，AiLGNS 侧分得 50%，LGNS 侧分得 40%，平台服务费 10%。专属社区激励由平台服务费承担，不额外收取您的任何费用。") + "</p>" +
       "<h4>" + T("如何申请下车") + "</h4><p>" + T("锁满 30 天以后，支持两种退出方式：") + "</p><p>" + T("① 等人接棒（零扣损）：有新伙伴带同种币上车时顺位承接，一分不扣，等待期间照常享每日收益。") + "</p><p>" + T("② 立即下车（下一班退）：按官方拆池规则处理，扣除自身 5% 官方费率并补偿同车搭档 5%，综合约拿回九成。") + "</p><p>" + T("③ 搭档先走：若与您同车的搭档选择「立即下车」且暂无接棒人，您的仓位可能随之一并拆出并退回排队，下一班将享最高优先权上车；官方扣除的 5% 由对方用其币种等值补偿给您。若您本人也在等待接棒，则直接发回您的钱包。") + "</p>" +
       "<h4>" + T("拿回数量为何会变化") + "</h4><p>" + T("退出时仍领回当初投入的币种。当池中两种币的相对价格变动时，对应可领回数量也会按恒定乘积规则联动变化：") + '</p><table class="lp2-tb"><tr><th>' + T("AiLGNS 对 LGNS 价格") + "</th><th>AiLGNS</th><th>LGNS</th></tr><tr><td>" + T("无变化") + "</td><td>100%</td><td>100%</td></tr><tr><td>" + T("上涨一倍") + "</td><td>71%</td><td>141%</td></tr><tr><td>" + T("下跌一半") + "</td><td>141%</td><td>71%</td></tr></table><p>" + T("以上为「等人接棒」方式的参考比例；若选「立即下车」，在此基础上再乘 0.9。") + "</p></div></details>";
@@ -93,7 +93,7 @@
   // ---------- 客户：我的车票 ----------
   function pageMine() {
     if (!acct()) return '<section class="card lp2-none">' + ICO_TICKET + "<h3>" + T("连接钱包查看我的车票") + "</h3><p>" + T("连接后即可实时查看您的上车座位、累计收益与透明发息明细。") + "</p>" + go("login", T("连接钱包")) + note0() + "</section>";
-    if (!me || !me.on) return '<section class="card lp2-none">' + ICO_TICKET + "<h3>" + T("暂无上车记录") + "</h3><p>" + T("当前钱包还没有爱心专车车票，现在单币即可轻松加入下一班发车。") + "</p>" + go("tab-in", T("立即去上车")) + note0() + "</section>";
+    if (!me || !me.on) return '<section class="card lp2-none">' + ICO_TICKET + "<h3>" + T("暂无上车记录") + "</h3><p>" + T("当前钱包还没有共赢专车车票，现在单币即可轻松加入下一班发车。") + "</p>" + go("tab-in", T("立即去上车")) + note0() + "</section>";
     var P = D.pool, t = now(), val = function (p) { return p.lp * P["r" + p.s] / P.ls; }, tiny = function (d) { return d.q < 1e4; };
     var K1 = { in: "转入专户", go: "发车上池", back: "排队退回", off: "退出下车", bk: "搭档先走，优先排队", comp: "搭档等值补偿", w: "每日收益", pay: "已发到钱包" };
     return (me.hold ? '<p class="lp2-warn">' + T("这个钱包暂时冻结了，请联系客服。") + "</p>" : "") +
@@ -114,7 +114,7 @@
   }
   function name(u) { return A.nameTag ? A.nameTag(u) : esc(A.short(u)); }
   function pageTop() {
-    return '<section class="card lp2-top"><div class="lp2-sec-hd"><h3>' + T("爱心共建感谢榜") + '</h3><span class="lp2-pill-sub">' + T("AiLGNS 贡献排行") + '</span></div><p class="lp2-fine">' + T("AiLGNS 是双向配对中最紧缺的一侧。感谢每一位带入 AiLGNS 的伙伴，让更多 LGNS 顺利同车启程。") + "</p>" + (D.top.length ? "<ol>" + D.top.map(function (r, i) { return '<li class="' + (i < 3 ? "t" + (i + 1) : "") + '"><i>' + (i + 1) + "</i><span>" + name(r.u) + "</span><b>" + coin("a", r.n) + "</b></li>"; }).join("") + "</ol>" : '<div class="lp2-none lp2-top-empty">' + ICO_TICKET + "<p>" + T("第一班爱心专车即将启程，欢迎成为首位共建伙伴。") + "</p></div>") + (me && me.rank ? '<p class="lp2-me">' + T("您当前位列第 {n} 位，累计共建 {x}", { n: me.rank, x: coin("a", me.ga) }) + "</p>" : "") + "</section>";
+    return '<section class="card lp2-top"><div class="lp2-sec-hd"><h3>' + T("共赢共建感谢榜") + '</h3><span class="lp2-pill-sub">' + T("AiLGNS 贡献排行") + '</span></div><p class="lp2-fine">' + T("AiLGNS 是双向配对中最紧缺的一侧。感谢每一位带入 AiLGNS 的伙伴，让更多 LGNS 顺利同车启程。") + "</p>" + (D.top.length ? "<ol>" + D.top.map(function (r, i) { return '<li class="' + (i < 3 ? "t" + (i + 1) : "") + '"><i>' + (i + 1) + "</i><span>" + name(r.u) + "</span><b>" + coin("a", r.n) + "</b></li>"; }).join("") + "</ol>" : '<div class="lp2-none lp2-top-empty">' + ICO_TICKET + "<p>" + T("第一班共赢专车即将启程，欢迎成为首位共建伙伴。") + "</p></div>") + (me && me.rank ? '<p class="lp2-me">' + T("您当前位列第 {n} 位，累计共建 {x}", { n: me.rank, x: coin("a", me.ga) }) + "</p>" : "") + "</section>";
   }
 
   // ---------- 专属社区 ----------
@@ -149,11 +149,11 @@
   // ---------- 外框 ----------
   function paint() {
     if (!A.isCurrent(pid)) return; if (/^#\/lp2\/admin/.test(location.hash)) return paintBoss(); var on = /^#\/lp2\/team/.test(location.hash) ? "team" : tab;
-    if (!D) { A.app.innerHTML = '<div class="lp2"><section class="card lp2-none"><p>' + T("正在读取爱心专车数据…") + "</p></section></div>"; return; }
-    if (D.off) { A.app.innerHTML = '<div class="lp2"><section class="card lp2-none">' + ICO_TICKET + "<h2>" + T("AI 爱心专车暂未开放") + "</h2><p>" + T("可先前往现有 LP 拼车页面参与。") + '</p><a class="lp2-go" href="#/lpmatch">' + T("前往 LP 拼车") + "</a></section></div>"; return; }
-    A.app.innerHTML = '<div class="lp2"><section class="lp2-hero"><header class="lp2-head"><div class="lp2-brand-box">' + ICO_HEART + '<div class="lp2-title-col"><h1>' + T("AI 爱心专车") + " <i>" + T("专属社区单币共建") + '</i></h1></div></div><button type="button" class="lp2-who" data-do="login"><span class="lp2-who-dot"></span>' + (acct() ? esc(A.short(acct())) : T("连接钱包")) + '</button></header><p class="lp2-lead">' + T("只需出一种币，自动匹配另一边进入官方流动池，天天分收益。谁都能上车，无需持有域名。") + "</p>" +
+    if (!D) { A.app.innerHTML = '<div class="lp2"><section class="card lp2-none"><p>' + T("正在读取共赢专车数据…") + "</p></section></div>"; return; }
+    if (D.off) { A.app.innerHTML = '<div class="lp2"><section class="card lp2-none">' + ICO_TICKET + "<h2>" + T("AiLGNS 共赢专车暂未开放") + "</h2><p>" + T("可先前往现有 LP 拼车页面参与。") + '</p><a class="lp2-go" href="#/lpmatch">' + T("前往 LP 拼车") + "</a></section></div>"; return; }
+    A.app.innerHTML = '<div class="lp2"><section class="lp2-hero"><header class="lp2-head"><div class="lp2-brand-box">' + ICO_BRAND + '<div class="lp2-title-col"><h1>' + T("AiLGNS 共赢专车") + " <i>" + T("专属社区单币共建") + '</i></h1></div></div><button type="button" class="lp2-who" data-do="login"><span class="lp2-who-dot"></span>' + (acct() ? esc(A.short(acct())) : T("连接钱包")) + '</button></header><p class="lp2-lead">' + T("只需出一种币，自动匹配另一边进入官方流动池，天天分收益。谁都能上车，无需持有域名。") + "</p>" +
       '<div class="lp2-hero-body"><div class="lp2-hero-clock">' + A.countdown("lp2", D.next * 1000) + '</div><div class="lp2-now"><div class="lp2-stat"><span>' + T("全站专车 · 已上车") + "</span><b>" + coin("a", D.car.a) + "</b><b>" + coin("b", D.car.b) + '</b></div><div class="lp2-stat"><span>' + T("候车大厅 · 等下一班") + "</span><b>" + coin("a", D.wait.a) + "</b><b>" + coin("b", D.wait.b) + "</b></div></div></div>" +
-      (D.due || D.going ? '<p class="lp2-me lp2-hero-msg">' + T("本班爱心专车正在安排发车，预计数小时内完成。") + "</p>" : "") + (D.stop ? '<p class="lp2-warn lp2-hero-msg">' + T("系统正在核对链上账目，收币与发放暂缓片刻，核对完成后自动恢复。") + "</p>" : "") + "</section>" +
+      (D.due || D.going ? '<p class="lp2-me lp2-hero-msg">' + T("本班共赢专车正在安排发车，预计数小时内完成。") + "</p>" : "") + (D.stop ? '<p class="lp2-warn lp2-hero-msg">' + T("系统正在核对链上账目，收币与发放暂缓片刻，核对完成后自动恢复。") + "</p>" : "") + "</section>" +
       '<nav class="lp2-tabs">' + [["in", "我要上车"], ["me", "我的车票"], ["top", "感谢榜"], ["team", "专属社区"]].map(function (z) { return '<button type="button" class="' + (on === z[0] ? "on" : "") + '" data-tab="' + z[0] + '">' + T(z[1]) + "</button>"; }).join("") + "</nav>" +
       (on === "in" ? pageIn() : on === "me" ? pageMine() : on === "top" ? pageTop() : pageTeam()) + "</div>";
     if (A.countdown.run) A.countdown.run(); if (A.fillNames) A.fillNames(A.app);
@@ -204,7 +204,7 @@
 
   // ---------- 站长后台（#/lp2/admin）：一次只亮一个按钮，写明第几步、钱包会弹什么。合约、动作、收款人有一样对不上，就不叫钱包 ----------
   var GAUGE = "0x5ddc8a13eabda89593beb885ab8b2afda26a3587", ROUTER = "0x0527935979d10685b8571fa02a8dedbd6f3024e3", TURB = "0xe884a336550a4482ca6a17a3f93aa30ed4ed9bad", SEND = "0x5de6907df4af1e21fbae8b0031139c73c77227c1", PAIR = "0xc5029d6e80d2fdce321b2b51010e9ce3b1edf1a2", DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
-  var NM = {}, GIVE = {}, FM = {}, B = null, sub = "", L = null, F = null;
+  var NM = {}, GIVE = {}, FM = {}, B = null, sub = "set", L = null, F = null;
   NM[GAUGE] = "官方质押合约"; NM[ROUTER] = "官方加池合约"; NM[TURB] = "官方涡轮合约"; NM[SEND] = "批量发币合约"; NM[AIL] = "AiLGNS"; NM[LGN] = "LGNS"; NM[DAI] = "DAI"; NM[PAIR] = "LP";
   GIVE[AIL] = [SEND, ROUTER]; GIVE[LGN] = [SEND, ROUTER]; GIVE[DAI] = [TURB]; GIVE[PAIR] = [GAUGE, ROUTER];
   var MAY = { add: [ROUTER, "0xe8e33700"], stake: [GAUGE, "0x47e7ef24"], rem: [ROUTER, "0x44483d53"], exit: [GAUGE, "0xef693bed"], claim: [GAUGE, "0x1e83409a"], act: [TURB, "0xd96c5110"], unl: [TURB, "0xadaace55"], pay: [SEND, "0xc824bdee"] };
@@ -241,37 +241,107 @@
   function inp(id, lb, v, tip) { return '<label class="lp2-f" for="' + id + '">' + lb + '<input id="' + id + '" autocomplete="off" value="' + esc(id in FM ? FM[id] : v) + '">' + (tip ? "<em>" + tip + "</em>" : "") + "</label>"; }
   function val(id) { var e = document.getElementById(id); return e ? e.value.trim() : ""; }
 
+  var FIRST_STEPS = [
+    [AIL, SEND, "授权 AiLGNS → 批量发币合约"],
+    [LGN, SEND, "授权 LGNS → 批量发币合约"],
+    [DAI, TURB, "授权 DAI → 官方涡轮合约"],
+    [PAIR, GAUGE, "授权 LP → 官方质押合约"]
+  ];
+  function bossWalletPill() {
+    var v = (B && B.cfg && B.cfg.v) || VAULT, a = acct(), ok = a && a === v;
+    return '<button type="button" class="lp2-b-wal ' + (ok ? "ok" : a ? "bad" : "") + '" data-do="login"><span class="lp2-b-dot"></span>' + (ok ? "专户已连接 · " + esc(A.short(a)) : a ? "当前非专户 · " + esc(A.short(a)) + "（点此切换）" : "连接专户钱包") + "</button>";
+  }
   function paintBoss() {
     var top = '<div class="lp2 lp2-boss" data-nolang="1" data-addrguard-skip="1">', end = '<div class="lp2-nav">' + A.adNav("lp2") + "</div></div>", st = B && B.st, d, h;
-    if (!key()) { A.app.innerHTML = top + '<section class="card lp2-none"><h2>拼车 V2 后台</h2><p>和工单后台同一个口令</p><input id="lp2-key" type="password" placeholder="口令" autocomplete="current-password">' + go("b-key", "进入") + note0() + "</section>" + end; return; }
-    if (!B) { A.app.innerHTML = top + '<section class="card lp2-none"><p>正在对账…</p>' + go("b-load", "再看一次", "sub") + note0() + "</section>" + end; return; }
+    if (!key()) {
+      A.app.innerHTML = top + '<section class="card lp2-none lp2-b-login">' + ICO_BRAND + '<h2>AiLGNS 共赢专车 · 后台指挥舱</h2><p>请输入与工单后台相同的管理员口令</p><div class="lp2-b-login-box"><input id="lp2-key" type="password" placeholder="请输入管理员口令" autocomplete="current-password">' + go("b-key", "进入指挥舱") + "</div>" + note0() + "</section>" + end;
+      return;
+    }
+    if (!B) {
+      A.app.innerHTML = top + '<section class="card lp2-none lp2-b-login">' + ICO_BRAND + '<h3>正在同步链上总账与待办步骤…</h3><p>首次对账可能需要数秒，请稍候</p>' + go("b-load", "重新读取", "sub") + note0() + "</section>" + end;
+      return;
+    }
     if (st.k === "new") { A.app.innerHTML = top + opening() + end; return; }
-    d = doing(st); h = B.sched.due || d[0] === 4 ? "今天要办" : "下一班 " + bj(B.sched.next); var lack = Number((BigInt(st.short || 0) + 10n ** 15n - 1n) / 10n ** 15n) / 1000, low = lack > 0 && st.k === "idle", held = !!(B.wild || B.dumb), late = st.k === "idle" && B.sched.due && !held, off = function (i) { return held ? i < 4 : late && i === 3; };   // 只差 DAI、官方那边停着、到点了还不能发车：都别写「没事了」
-    var list = [["第一步", "领昨天的收益", ""], ["第二步", "开涡轮", ""], ["第三步", "解锁昨天的", ""], ["第四步", "发车、下车", h], ["第五步", "发钱", ""]].map(function (r, i) { var k = off(i) ? "" : st.k === "idle" ? (low && i === 1 ? "on" : "ok") : d[0] === 9 ? "" : i + 1 < d[0] ? "ok" : i + 1 === d[0] ? "on" : ""; return '<li class="' + k + '"><i>' + (k === "ok" ? "✓" : i + 1) + "</i><span>" + r[1] + "</span><em>" + (k === "on" ? (low ? "DAI 不够" : "现在点这个") : off(i) ? (held ? "先停着" : st.who === 2 ? "先不发" : "再等等") : r[2]) + "</em></li>"; }).join("");
-    A.app.innerHTML = top + '<section class="card lp2-do"><h2>' + (low ? "先往专户转 DAI" : st.k === "idle" ? (held ? "钱都发了，别的先停着" : late ? (st.who === 2 ? "钱都发了，这一班先不发" : "钱都发了，发车再等等") : "今天没事了 ✓") : st.k === "stop" ? "先停一停" : "今天要做的事") + "</h2>" + (st.first ? '<p class="lp2-me">先做准备：4 个授权，只做这一次</p>' : '<ol class="lp2-steps">' + list + "</ol>") +
-      (st.k === "stop" ? '<div class="lp2-warn"><b>账对不上，已经自动停下，先不要动专户。</b>' + st.why.map(function (w) { return "<p>" + esc(w) + "</p>"; }).join("") + "</div>" + go("b-load", "重新对一次账", "sub") + go("b-seen", "我核对过了，继续", "sub") :
-        st.k === "wait" ? '<p class="lp2-me"><i class="lp2-spin"></i>上一笔还没上链，等几秒…</p><p class="lp2-fine">等了 5 分钟还是这样：打开钱包，把那笔没完成的点「加速」，或者点「取消交易」，再回来。</p>' : st.k === "sync" ? '<p class="lp2-me"><i class="lp2-spin"></i>正在对账，还差 ' + Math.ceil(st.left / 60) + " 分钟的记录…</p>" + (st.why ? '<p class="lp2-warn">十几分钟了还没对上，客户那一页已经自动停收，钱没动。过一会儿再看一次；还是这样，把这句话发给技术人员：' + esc(st.why) + "</p>" : st.slow ? '<p class="lp2-fine">节点现在答得慢，正在一小段一小段地补，这一页会自己接着来，钱没动。</p>' : "") + (st.slow ? go("b-load", "再看一次", "sub") : "") : st.k === "who" ? '<p class="lp2-me"><i class="lp2-spin"></i>正在核对团队长的域名和客户的上下级。一般几秒钟，慢的时候要几分钟，这一页会自己接着来…</p>' : st.k === "twice" ? '<div class="lp2-warn"><b>这一步 ' + bj(st.at) + " 点过一次，链上还没看到。</b><p>打开钱包看两样：① 有没点的弹窗，点「拒绝」；② 交易历史里有没有「进行中」的，有就等它走完。这一步要是确认两次，官方会多扣一次 5%。</p></div>" + go("b-load", "再看一次") + (now() < st.at + st.hold ? '<p class="lp2-fine">两样都没有的话，' + bj(st.at + st.hold) + " 以后，这里会出现「重新来」。</p>" : go("b-free", "两样都没有，重新来", "sub")) :
-        low ? '<p class="lp2-warn">还差 <b>' + num(lack, 2) + " DAI</b>，开不了涡轮。建议一次转 <b>" + num(Math.ceil((lack + B.sum.use * 5) / 100) * 100, 0) + " DAI</b>，够 5 天。</p>" + go("b-copy", "复制专户地址") + '<p class="lp2-what">涡轮换回来的 AiLGNS 会在「发钱」那一步一起到你的收款钱包，卖掉就是下次的 DAI。</p>' + go("b-load", "转好了，接着走", "sub") :
-        st.k === "idle" ? (held ? "" : '<p class="lp2-me">下次来：<b>' + when(later(st)) + "</b></p>") + (st.light ? '<p class="lp2-fine">有不到 100 DAI 的 LP 官方还不收，先放在专户里，下一班凑够了一起押，不影响发钱、发车，也不影响别人下车；这一小块里的人，要等押上以后才下得了。一直凑不够，就告诉技术人员。</p>' : "") + (st.who === 2 ? '<p class="lp2-warn">有新客户的官方上下级一直查不出来，这一班先不发；收益和发钱照常。告诉技术人员。</p>' : B.sched.due ? '<p class="lp2-fine">这一班到点了，要等官方今天的收益发完（北京 1 点左右）才能发车。</p>' : "") + go("b-load", "再看一次", "sub") :
-        go("b-step", d[1]) + '<p class="lp2-what">' + d[2] + "</p>" + (st.k === "go" ? "" : '<p class="lp2-fine">钱包会弹出和「' + (st.k === "allow" ? NM[st.coin] + " 授权" : NM[MAY[st.k][0]]) + "」的交互，地址 " + A.short(st.k === "allow" ? st.coin : MAY[st.k][0]) + "，转出的 DAI 是 0。不一样就点拒绝。</p>")) +
-      (lack > 0 && !low ? '<p class="lp2-warn">专户里的 DAI 不够开涡轮，还差 <b>' + num(lack, 2) + " DAI</b>。往专户转 DAI 就行，别的步骤照常点。</p>" : "") + (st.no && st.no.length ? '<p class="lp2-warn">有 ' + st.no.length + " 个地址收不了币，这次先跳过：" + st.no.map(function (p) { return esc(p.dst) + (p.dst === p.u ? "" : "（客户 " + esc(p.u) + "）"); }).join("、") + "</p>" : "") +
-      (B.wild ? '<div class="lp2-warn"><b>官方换了新版本的合约，领收益、发车先停，发钱照常。</b><p>让技术人员看过新合约再点下面。</p>' + go("b-wild", "看过了，用新版本", "sub") + "</div>" : B.dumb ? '<div class="lp2-warn"><b>官方的合约这会儿读不出来，领收益、发车先停，发钱照常。</b><p>过几分钟再看一次。一直这样，告诉技术人员。</p></div>' : "") + note0() + "</section>" + ledger() + panels() + end;
+    d = doing(st); h = B.sched.due || d[0] === 4 ? "今天要办" : "下一班 " + bj(B.sched.next);
+    var lack = Number((BigInt(st.short || 0) + 10n ** 15n - 1n) / 10n ** 15n) / 1000, low = lack > 0 && st.k === "idle", held = !!(B.wild || B.dumb), late = st.k === "idle" && B.sched.due && !held, off = function (i) { return held ? i < 4 : late && i === 3; };
+    var stepHtml = "";
+    if (st.first) {
+      var curIdx = FIRST_STEPS.findIndex(function (x) { return x[0] === st.coin && x[1] === st.spender; });
+      stepHtml = '<div class="lp2-b-prep-hd"><span>首次上线准备 · 一次性 4 项合约授权</span><b>' + (curIdx >= 0 ? "第 " + (curIdx + 1) + " / 4 步" : "进行中") + '</b></div><ol class="lp2-steps">' +
+        FIRST_STEPS.map(function (r, i) {
+          var k = curIdx < 0 ? "" : i < curIdx ? "ok" : i === curIdx ? "on" : "";
+          return '<li class="' + k + '"><i>' + (k === "ok" ? "✓" : i + 1) + "</i><span>" + r[2] + "</span><em>" + (k === "ok" ? "已完成" : k === "on" ? "当前待点" : "待执行") + "</em></li>";
+        }).join("") + "</ol>";
+    } else {
+      var list = [["第一步", "领昨天的收益", ""], ["第二步", "开涡轮", ""], ["第三步", "解锁昨天的", ""], ["第四步", "发车、下车", h], ["第五步", "发钱", ""]].map(function (r, i) {
+        var k = off(i) ? "" : st.k === "idle" ? (low && i === 1 ? "on" : "ok") : d[0] === 9 ? "" : i + 1 < d[0] ? "ok" : i + 1 === d[0] ? "on" : "";
+        return '<li class="' + k + '"><i>' + (k === "ok" ? "✓" : i + 1) + "</i><span>" + r[1] + "</span><em>" + (k === "on" ? (low ? "DAI 不够" : "现在点这个") : off(i) ? (held ? "先停着" : st.who === 2 ? "先不发" : "再等等") : r[2]) + "</em></li>";
+      }).join("");
+      stepHtml = '<ol class="lp2-steps">' + list + "</ol>";
+    }
+    var statusBadge = st.k === "stop" ? '<span class="lp2-b-badge bad">对账异常已停机</span>' : B.cfg.open ? '<span class="lp2-b-badge ok">收单开启中</span>' : '<span class="lp2-b-badge warn">暂未开放收单</span>';
+    var topBar = '<header class="card lp2-b-head"><div class="lp2-b-head-l">' + ICO_BRAND + '<div><h1>AiLGNS 共赢专车 <i>指挥舱</i></h1><div class="lp2-b-meta">' + statusBadge + '<span class="lp2-b-badge">下一班：' + bj(B.sched.next) + '（北京）</span></div></div></div><div class="lp2-b-head-r">' + bossWalletPill() + '<button type="button" class="lp2-b-mini" data-do="b-load"' + (busy ? " disabled" : "") + '>' + (busy === "b-load" ? '<i class="lp2-spin"></i>' : "↻ ") + '刷新对账</button><a class="lp2-b-mini" href="#/lp2">前台预览 ↗</a></div></header>';
+    var doTitle = low ? "先往专户补充 DAI" : st.k === "idle" ? (held ? "钱已发放 · 官方步骤暂缓" : late ? (st.who === 2 ? "钱已发放 · 本班暂缓发车" : "钱已发放 · 等待今日收益后发车") : "今日任务已全部完成 ✓") : st.k === "stop" ? "对账异常 · 已自动暂停" : st.first ? "开张前准备（4 项授权）" : "今日待办流程";
+    var actionBody = st.k === "stop" ? '<div class="lp2-warn"><b>账目未对齐，系统已自动暂停，请勿手动转出专户资金。</b>' + st.why.map(function (w) { return "<p>" + esc(w) + "</p>"; }).join("") + '</div><div class="lp2-2">' + go("b-load", "重新对账", "sub") + go("b-seen", "我已核对，继续运行", "sub") + "</div>" :
+      st.k === "wait" ? '<div class="lp2-b-box"><p class="lp2-me"><i class="lp2-spin"></i>上一笔交易正在链上确认，请稍候几秒…</p><p class="lp2-fine">若超过 5 分钟未完成：请打开钱包对卡住的交易点「加速」或「取消交易」，完成后回到本页即可。</p></div>' :
+      st.k === "sync" ? '<div class="lp2-b-box"><p class="lp2-me"><i class="lp2-spin"></i>正在同步链上记录，还差约 ' + Math.ceil(st.left / 60) + " 分钟…</p>" + (st.why ? '<p class="lp2-warn">同步超时，前台已自动暂停收币，资金安全未动。可稍后刷新；若持续如此请发给技术人员：' + esc(st.why) + "</p>" : st.slow ? '<p class="lp2-fine">节点响应较慢，系统正自动分段补齐，页面会自动推进。</p>' : "") + (st.slow ? go("b-load", "手动刷新", "sub") : "") + "</div>" :
+      st.k === "who" ? '<div class="lp2-b-box"><p class="lp2-me"><i class="lp2-spin"></i>正在核对专属社区创世域名与官方社区归属，通常几秒内完成并自动刷新…</p></div>' :
+      st.k === "twice" ? '<div class="lp2-warn"><b>该步骤于 ' + bj(st.at) + " 点过一次，链上暂未回执。</b><p>请先检查钱包：① 有未确认弹窗请点「拒绝」；② 交易历史若有「进行中」请等它走完。避免重复确认被官方多扣 5%。</p></div>" + '<div class="lp2-2">' + go("b-load", "重新核查") + (now() < st.at + st.hold ? "" : go("b-free", "已确认无重复，重来", "sub")) + "</div>" + (now() < st.at + st.hold ? '<p class="lp2-fine">若两项均无，' + bj(st.at + st.hold) + " 后将解锁「重来」按钮。</p>" : "") :
+      low ? '<div class="lp2-warn">专户还差 <b>' + num(lack, 2) + " DAI</b> 才能开涡轮。建议一次转入 <b>" + num(Math.ceil((lack + B.sum.use * 5) / 100) * 100, 0) + " DAI</b>（约够 5 天）。</div>" + '<div class="lp2-2">' + go("b-copy", "复制专户地址") + go("b-load", "已转入，继续下一步", "sub") + '</div><p class="lp2-fine">涡轮换回的 AiLGNS 会在「发钱」步骤随平台收入发至收款钱包，卖出即可循环补充 DAI。</p>' :
+      st.k === "idle" ? '<div class="lp2-b-box">' + (held ? "" : '<p class="lp2-me">下次建议操作时间：<b>' + when(later(st)) + "</b></p>") + (st.light ? '<p class="lp2-fine">专户暂存不足 100 DAI 的零头 LP（官方门槛未满），下一班凑齐后自动一并质押，不影响发车和派息。</p>' : "") + (st.who === 2 ? '<p class="lp2-warn">有新客户官方社区关系暂未查出，本班暂缓发车（收益与派息照常），请联系技术人员。</p>' : B.sched.due ? '<p class="lp2-fine">已到发车时间，需等官方今日收益发放后（北京时间 01:00 左右）即可发车。</p>' : "") + go("b-load", "刷新最新状态", "sub") + "</div>" :
+      '<div class="lp2-b-cta-box"><p class="lp2-b-what">' + d[2] + "</p>" + go("b-step", d[1]) + (st.k === "go" ? "" : '<div class="lp2-b-verify"><span>🔒 钱包弹窗核对</span><b>' + (st.k === "allow" ? NM[st.coin] + " 授权" : NM[MAY[st.k][0]]) + "</b><em>目标合约 " + A.short(st.k === "allow" ? st.coin : MAY[st.k][0]) + " · 转出 DAI = 0（不符请点拒绝）</em></div>") + "</div>";
+    var alerts = (lack > 0 && !low ? '<p class="lp2-warn">专户 DAI 余额不足以开涡轮，还差 <b>' + num(lack, 2) + " DAI</b>，可先往专户补转 DAI，其它步骤照常操作。</p>" : "") +
+      (st.no && st.no.length ? '<p class="lp2-warn">以下 ' + st.no.length + " 个地址无法收币，本次自动跳过：" + st.no.map(function (p) { return esc(p.dst) + (p.dst === p.u ? "" : "（客户 " + esc(p.u) + "）"); }).join("、") + "</p>" : "") +
+      (B.wild ? '<div class="lp2-warn"><b>检测到官方合约版本更新，领收益与发车已自动暂停（派息照常）。</b><p>请技术人员核验新合约后再确认切换。</p>' + go("b-wild", "已核验，切换新版本", "sub") + "</div>" : B.dumb ? '<div class="lp2-warn"><b>官方合约暂时无法读取，领收益与发车已暂停（派息照常）。</b><p>请稍后刷新；若持续异常请联系技术人员。</p></div>' : "");
+    var doCard = '<section class="card lp2-do lp2-b-do"><div class="lp2-sec-hd"><h2>' + doTitle + '</h2><span class="lp2-pill-sub">' + (st.first ? "初始化" : "标准 5 步") + "</span></div>" + stepHtml + actionBody + alerts + note0() + "</section>";
+    A.app.innerHTML = top + topBar + '<div class="lp2-b-grid">' + doCard + ledger() + "</div>" + panels() + end;
+    if (A.fillNames) A.fillNames(A.app);
   }
   function ledger() {
     var s = B.sum, P = B.pool, g = function (x, k) { return coin(k, x * P["r" + k] / P.ls); };
-    return '<section class="card"><h3>总账</h3>' + row("专户", '<a href="#/scan/' + B.cfg.v + '">' + A.short(B.cfg.v) + "</a>") + row("客户", s.people + " 人") + row("已经在车上", g(s.lp, "a") + "<br>" + g(s.lp, "b")) + row("等下一班" + (B.ask.length ? "（有 " + B.ask.length + " 笔待认领）" : ""), coin("a", s.qa) + "<br>" + coin("b", s.qb)) + row("客户攒着没发的", coin("a", s.ba)) + row("专户里的 DAI", (s.dai === null || s.dai === undefined ? "正在读…" : num(Number(BigInt(s.dai) / 10n ** 15n) / 1000, 2) + " DAI") + (s.use ? "<br>一天大约用 " + num(s.use, 0) + " DAI" : "")) + row("平台自己的（跟着发钱一起走）", wf(s.own.ex, 18) + " AiLGNS") + "</section>";
+    var daiNum = s.dai === null || s.dai === undefined ? null : Number(BigInt(s.dai) / 10n ** 15n) / 1000;
+    var daiLow = daiNum !== null && ((s.use && daiNum < s.use * 2) || daiNum < 20);
+    return '<section class="card lp2-b-ledger"><div class="lp2-sec-hd"><h3>实时总账看板</h3><a class="lp2-tx" href="#/scan/' + B.cfg.v + '">查链上账本 ↗</a></div>' +
+      '<div class="lp2-b-vault"><div><span>专户地址</span><b>' + name(B.cfg.v) + '</b></div><button type="button" class="lp2-b-mini" data-do="b-copy">复制地址</button></div>' +
+      '<div class="lp2-b-kpis">' +
+      '<div class="lp2-b-kpi"><span>参与客户数</span><b>' + s.people + " 人</b><em>专户全量有效钱包</em></div>" +
+      '<div class="lp2-b-kpi' + (daiLow ? " is-warn" : "") + '"><span>专户 DAI 余额</span><b>' + (daiNum === null ? "读取中…" : num(daiNum, 2) + " DAI") + "</b><em>" + (s.use ? "日均约耗 " + num(s.use, 0) + " DAI" : "用于开涡轮与 Gas") + "</em></div>" +
+      '<div class="lp2-b-kpi"><span>已在车上（质押中）</span><b>' + g(s.lp, "a") + "</b><b>" + g(s.lp, "b") + "</b></div>" +
+      '<div class="lp2-b-kpi"><span>候车大厅（等下一班）</span><b>' + coin("a", s.qa) + "</b><b>" + coin("b", s.qb) + "</b>" + (B.ask.length ? '<em class="is-bad">含 ' + B.ask.length + " 笔待认领</em>" : "") + "</div>" +
+      '<div class="lp2-b-kpi"><span>客户待发余额</span><b>' + coin("a", s.ba) + "</b><em>攒满自动复投或派发</em></div>" +
+      '<div class="lp2-b-kpi"><span>平台累计服务费</span><b>' + wf(s.own.ex, 18) + " AiLGNS</b><em>随发钱步骤自动结算</em></div>" +
+      "</div></section>";
   }
   function panels() {
-    var c = B.cfg, h = '<nav class="lp2-tabs b">' + [["lead", "团队长"], ["ask", "待认领" + (B.ask.length ? " " + B.ask.length : "")], ["find", "查客户"], ["set", "设置"]].map(function (z) { return '<button type="button" class="' + (sub === z[0] ? "on" : "") + '" data-do="b-sub~' + z[0] + '">' + z[1] + "</button>"; }).join("") + "</nav>"; if (!sub) return h;
-    if (sub === "lead") h += '<section class="card"><h3>团队长席位' + (L ? "：" + L.filter(function (l) { return l.st === 1; }).length + " / " + L.n : "") + "</h3>" + (c.leadOn ? "" : '<p class="lp2-warn">团队长奖励现在关着：只算业绩、不发奖励。要发，到「设置」里打开。</p>') + '<p class="lp2-fine">有创世域名的自己申请、当场生效，不用你点。域名卖掉或转走，席位每天领收益之前自动空出来。</p>' + (L ? L.map(function (l) { return '<div class="lp2-item"><b>' + name(l.a) + '</b> <a href="#/scan/' + l.a + '">看这个钱包</a><p>' + (l.st === 1 ? "有席位" + (/^\d+:/.test(l.nm) ? "（创世 #" + parseInt(l.nm, 10) + "）" : "") : l.st === 2 ? "你取消的" : "域名不在了，席位空出来了") + " · 归他的客户 " + l.own + " 个 · 奖励 " + coin("a", l.led) + "</p>" + (l.st === 1 ? go("b-lead~" + l.a + "~2", "取消资格", "sub") : l.st === 2 ? go("b-lead~" + l.a + "~0", "让他能再申请", "sub") : "") + "</div>"; }).join("") || "<p>还没有人申请。</p>" : "<p>正在读…</p>") + "</section>";
-    if (sub === "ask") h += '<section class="card"><h3>不是从客户钱包直接转来的</h3>' + (B.ask.map(function (d) { return '<div class="lp2-item"><b>' + coin(d.s, d.q) + "</b> " + bj(d.t) + "<p>从 " + A.short(d.u) + ' 转来 <a href="#/scan/' + d.x.slice(0, 66) + '">看这一笔</a></p>' + go("b-take~" + d.id, "是客户的", "sub") + go("b-mine~" + d.id, "不是客户的", "sub") + "</div>"; }).join("") || "<p>没有。</p>") + "</section>";
-    if (sub === "find") h += '<section class="card"><h3>查客户</h3>' + inp("lp2-who", "钱包地址", F ? F.me.a : "") + go("b-find", "查", "sub") + (F ? (F.row ? row("余额 / 累计收益", coin("a", F.me.bal) + "<br>" + coin("a", F.me.got)) + row("座位", F.me.pos.map(function (p) { return "第 " + p.id + " 号 " + coin(p.s, p.n) + (p.out ? "（要下车）" : ""); }).join("<br>") || "没有") + row("排队", F.me.dep.map(function (p) { return coin(p.s, p.q); }).join("<br>") || "没有") + row("要发给他的", F.me.pay.map(function (p) { return coin(p.s, p.n); }).join("<br>") || "没有") + row("收款地址", F.row.dst ? A.short(F.row.dst) + "（换过）" : "他自己的钱包") + go("b-hold~" + F.me.a + "~" + (F.row.hold ? 0 : 1), F.row.hold ? "解冻" : "冻结", "sub") + go("b-dst~" + F.me.a, "换收款地址", "sub") : "<p>这个钱包没上过 V2 的车。</p>") : "") + "</section>";
-    if (sub === "set") h += '<section class="card"><h3>设置</h3>' + row("收新客户的币", c.open ? "开着" : "停着") + go("b-open~" + (c.open ? 0 : 1), c.open ? "先停收" : "开始收", "sub") + inp("lp2-cap", "AiLGNS 这边最多收多少个", c.cap / UA, "两边加起来大约 " + num(c.cap / UA * B.pool.px * 2, 0) + " DAI") + go("b-cap", "改上限", "sub") + inp("lp2-t0", "下一班发车（北京时间）", full(B.sched.next), "以后每 " + num(c.step / 86400, 1) + " 天同一时间一班") + go("b-t0", "改发车时间", "sub") + row("团队长奖励", c.leadOn ? "开着" : "关着") + go("b-leadon~" + (c.leadOn ? 0 : 1), c.leadOn ? "关掉" : "打开", "sub") + '<p class="lp2-fine">改设置要用专户钱包签名，不花钱。</p></section>';
-    return h;
+    var c = B.cfg, cur = sub || "set";
+    var tabs = [["set", "⚙️ 运营设置"], ["lead", "🌟 专属社区" + (L ? " (" + L.filter(function (l) { return l.st === 1; }).length + "/" + L.n + ")" : "")], ["ask", "📥 待认领" + (B.ask.length ? " (" + B.ask.length + ")" : "")], ["find", "🔍 查客户"]];
+    var h = '<section class="card lp2-b-tools"><nav class="lp2-tabs lp2-b-tabs">' + tabs.map(function (z) { return '<button type="button" class="' + (cur === z[0] ? "on" : "") + '" data-do="b-sub~' + z[0] + '">' + z[1] + "</button>"; }).join("") + "</nav>";
+    if (cur === "set") {
+      h += '<div class="lp2-b-set-grid">' +
+        '<div class="lp2-b-card"><h4>核心业务开关</h4><div class="lp2-b-sw"><div><b>接收新客户入场</b><span>当前状态：' + (c.open ? '<i class="ok">已开启</i>' : '<i class="warn">已暂停</i>') + "</span></div>" + go("b-open~" + (c.open ? 0 : 1), c.open ? "暂停收单" : "开启收单", c.open ? "sub" : "") + '</div><div class="lp2-b-sw"><div><b>专属社区回馈发放</b><span>当前状态：' + (c.leadOn ? '<i class="ok">已开启</i>' : '<i class="warn">已关闭</i>') + "</span></div>" + go("b-leadon~" + (c.leadOn ? 0 : 1), c.leadOn ? "关闭发放" : "开启发放", "sub") + '</div><p class="lp2-fine">所有设置变更均通过专户钱包 0 Gas 签名即时生效。</p></div>' +
+        '<div class="lp2-b-card"><h4>额度与发车排期</h4><div class="lp2-b-inline">' + inp("lp2-cap", "AiLGNS 单侧收单上限", c.cap / UA, "双边合计约 " + num(c.cap / UA * B.pool.px * 2, 0) + " DAI") + go("b-cap", "保存上限", "sub") + '</div><div class="lp2-b-inline">' + inp("lp2-t0", "下一班发车时间（北京时间）", full(B.sched.next), "之后每 " + num(c.step / 86400, 1) + " 天同一时刻发车") + go("b-t0", "保存时间", "sub") + "</div></div></div>";
+    } else if (cur === "lead") {
+      h += '<div class="lp2-b-pane"><div class="lp2-sec-hd"><h3>专属社区席位管理' + (L ? "（" + L.filter(function (l) { return l.st === 1; }).length + " / " + L.n + " 席）" : "") + '</h3><span class="lp2-pill-sub">持创世域名自助开通</span></div>' +
+        (c.leadOn ? "" : '<p class="lp2-warn">专属社区回馈当前为关闭状态（仅统计不发放），如需开启请切回「运营设置」打开。</p>') +
+        '<p class="lp2-fine">持有创世域名的钱包可自主免费申请并即时生效；若域名出售、转让或挂单，席位将在每日派息前自动释放。</p>' +
+        (L ? (L.map(function (l) { return '<div class="lp2-item lp2-b-item"><div><b>' + name(l.a) + '</b> <a class="lp2-tx" href="#/scan/' + l.a + '">查钱包</a><p>' + (l.st === 1 ? "已生效" + (/^\d+:/.test(l.nm) ? "（创世 #" + parseInt(l.nm, 10) + "）" : "") : l.st === 2 ? "已停用" : "域名已转出，席位已释放") + " · 同行伙伴 " + l.own + " 人 · 累计回馈 " + coin("a", l.led) + "</p></div><div class=\"lp2-b-item-act\">" + (l.st === 1 ? go("b-lead~" + l.a + "~2", "暂停资格", "sub") : l.st === 2 ? go("b-lead~" + l.a + "~0", "恢复申请资格", "sub") : "") + "</div></div>"; }).join("") || '<p class="lp2-b-empty">当前还没有社区开通席位。</p>') : '<p class="lp2-b-empty">正在读取专属社区列表…</p>') + "</div>";
+    } else if (cur === "ask") {
+      h += '<div class="lp2-b-pane"><div class="lp2-sec-hd"><h3>非本人钱包直转 · 待人工认领</h3><span class="lp2-pill-sub">共 ' + B.ask.length + " 笔</span></div>" +
+        (B.ask.map(function (d) { return '<div class="lp2-item lp2-b-item"><div><b>' + coin(d.s, d.q) + "</b> <em>" + bj(d.t) + "</em><p>转入来源：" + A.short(d.u) + ' <a class="lp2-tx" href="#/scan/' + d.x.slice(0, 66) + '">查交易</a></p></div><div class="lp2-b-item-act">' + go("b-take~" + d.id, "归属客户", "sub") + go("b-mine~" + d.id, "归属平台", "sub") + "</div></div>"; }).join("") || '<p class="lp2-b-empty">太棒了，目前没有需要人工认领的异常转入。</p>') + "</div>";
+    } else if (cur === "find") {
+      h += '<div class="lp2-b-pane"><h3>客户资产查询与风控处置</h3><div class="lp2-b-inline">' + inp("lp2-who", "输入客户 0x 钱包地址", F ? F.me.a : "") + go("b-find", "立即查询") + "</div>" +
+        (F ? (F.row ? '<div class="lp2-b-find-res"><div class="lp2-b-kpis">' +
+          '<div class="lp2-b-kpi"><span>待发余额 / 累计收益</span><b>' + coin("a", F.me.bal) + "</b><em>累计：" + coin("a", F.me.got) + "</em></div>" +
+          '<div class="lp2-b-kpi"><span>收款地址</span><b>' + (F.row.dst ? A.short(F.row.dst) : "原钱包本人") + "</b><em>" + (F.row.dst ? "已更换过" : "未变更") + "</em></div>" +
+          '<div class="lp2-b-kpi"><span>在车座位</span><b>' + (F.me.pos.map(function (p) { return "#" + p.id + " " + coin(p.s, p.n) + (p.out ? "（待下车）" : ""); }).join("<br>") || "无") + "</b></div>" +
+          '<div class="lp2-b-kpi"><span>排队 / 待发</span><b>' + (F.me.dep.map(function (p) { return coin(p.s, p.q); }).join("、") || "无排队") + "</b><em>待发：" + (F.me.pay.map(function (p) { return coin(p.s, p.n); }).join("、") || "无") + "</em></div>" +
+          '</div><div class="lp2-2">' + go("b-hold~" + F.me.a + "~" + (F.row.hold ? 0 : 1), F.row.hold ? "解除账户冻结" : "冻结该客户账户", "sub") + go("b-dst~" + F.me.a, "修改客户收款地址", "sub") + "</div></div>" : '<p class="lp2-b-empty">该钱包尚未参与过 AiLGNS 共赢专车。</p>') : "") + "</div>";
+    }
+    return h + "</section>";
   }
   function opening() { // 第一次开张
     var t = Math.floor((now() + 28800) / 86400) * 86400 + 3 * 86400 + 43200;
-    return '<section class="card lp2-do"><h2>开张</h2><ul class="lp2-3"><li>在钱包里换到专户，连上这一页</li><li>填好下面几样，签一次名，不花钱</li><li>开张以后，往专户里转 1,000 DAI，付涡轮和矿工费</li></ul><p class="lp2-me">专户：<b>' + VAULT + '</b></p><p class="lp2-me">现在连的钱包：<b>' + (acct() || "还没连") + "</b>" + (acct() ? acct() === VAULT ? "<br>✓ 就是专户，可以签" : "<br>✗ 不是专户，先在钱包里换过去" : "") + "</p>" + inp("lp2-own", "平台收款地址", "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6", "服务费发到这里") + inp("lp2-t0", "第一班发车（北京时间）", full(t - 28800), "以后每 3 天同一时间一班") + inp("lp2-cap", "AiLGNS 这边最多收多少个", 50, "50 个，两边加起来大约 10 万 DAI") + inp("lp2-lead", "团队长奖励，占收益的百分之几", "", "只存在后台，页面上不显示") + go("b-setup", "用这个钱包签名，开张") + '<p class="lp2-fine">开张以后还不会收客户的币，要到「设置」里点「开始收」。专户定了就不能换。</p>' + note0() + "</section>";
+    return '<section class="card lp2-do lp2-b-open"><div class="lp2-sec-hd"><h2>AiLGNS 共赢专车 · 首次开张初始化</h2>' + bossWalletPill() + '</div><ul class="lp2-3"><li>' + ICO_CHK + '<span>钱包切换为专户地址后完成免费签名开张（不消耗 Gas）</span></li><li>' + ICO_CHK + '<span>开张后往专户转入约 1,000 DAI 作涡轮与 Gas 备用金</span></li><li>' + ICO_CHK + '<span>开张后默认暂停收单，完成 4 项授权后在「运营设置」一键开启</span></li></ul><p class="lp2-me">官方专户：<b>' + VAULT + '</b><br>当前连接：<b>' + (acct() || "未连接") + "</b>" + (acct() ? acct() === VAULT ? " · ✓ 匹配" : " · ✗ 非专户，请切换" : "") + '</p><div class="lp2-b-set-grid">' + inp("lp2-own", "平台收款地址", "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6", "服务费发到这里") + inp("lp2-t0", "第一班发车（北京时间）", full(t - 28800), "以后每 3 天同一时间一班") + inp("lp2-cap", "AiLGNS 单侧上限", 50, "50 个，双边合计约 10 万 DAI") + inp("lp2-lead", "专属社区回馈比例（%）", "", "仅存后台，前台不展示比例") + "</div>" + go("b-setup", "使用专户钱包签名开张") + note0() + "</section>";
   }
   // 节点答得慢：不占着按钮等（别的按钮要点得动），每 6 秒自己在后面再问一次，直到追上
   function bossLater(ms, n) { clearTimeout(again); again = setTimeout(function () { again = 0; if (!A.isCurrent(pid)) return; if (busy) return bossLater(2000, n); bossLoad(n).catch(function () { bossLater(6000, n); }); }, ms); }
@@ -291,7 +361,7 @@
   function boss(k, b) {
     var z = k.split("~"), me1 = "b-" + k, done = function (m) { return function () { return bossLoad().then(function () { return m || "好了"; }); }; }, set = function (d, m) { run(me1, function () { return sig("cfg", d).then(function () { FM = {}; return done(m)(); }); }); }, t, v, tm = function () { return Math.floor(Date.parse(val("lp2-t0").replace(" ", "T") + ":00Z") / 1000) - 28800; };
     if (z[0] === "key") { if (!val("lp2-key")) return; key(val("lp2-key")); return run(me1, function () { return bossLoad(); }); } if (z[0] === "load") return run(me1, function () { return bossLoad(); }); if (z[0] === "step") return run(me1, doStep); if (z[0] === "free") return A.sure2("钱包里没有没点的弹窗，也没有「进行中」的交易，对吗？\n这一步要是确认两次，官方会多扣一次 5%。") && run(me1, function () { return tell({ act: "free" }).then(function (j) { B = j; return "好了，重新点一下上面的按钮。"; }); });
-    if (z[0] === "sub") { sub = sub === z[1] ? "" : z[1]; paint(); if (sub === "lead") tell({ act: "leadlist" }).then(function (j) { L = j.list; L.n = j.n; paint(); }, function (e) { say(nice(e), "bad"); }); return; }
+    if (z[0] === "sub") { sub = z[1]; paint(); if (sub === "lead") tell({ act: "leadlist" }).then(function (j) { L = j.list; L.n = j.n; paint(); }, function (e) { say(nice(e), "bad"); }); return; }
     if (z[0] === "seen") return A.sure2("真的核对过了吗？\n点了以后，系统会接着往下走。") && run(me1, function () { return sig("seen", {}).then(done()); });
     if (z[0] === "copy") return A.copyText(B.cfg.v, b); if (z[0] === "wild") return A.sure2("技术人员看过新合约了吗？") && set({ impl: B.wild }); if (z[0] === "open") return set({ open: Number(z[1]) }); if (z[0] === "leadon") return set({ leadOn: Number(z[1]) });
     if (z[0] === "cap") { v = parseFloat(val("lp2-cap")); return v >= 0 && v < 1e4 ? set({ cap: Math.round(v * UA) }) : say("上限要填 0 到 10000 的数", "bad"); }

@@ -233,7 +233,31 @@
   // 等 EIP-6963 钱包报到（一般几十毫秒内）
   function settle() { return new Promise(function (ok) { setTimeout(ok, 120); }); }
 
-  // 自动选钱包：记住的 > 只有一个 > 让用户选 > 没有钱包
+  // 静默询问单个本地钱包是否已授权本站（绝不弹窗，800ms 超时防插件卡死）
+  function peek(w) {
+    return Promise.race([
+      Promise.resolve().then(function () { return w.provider.request({ method: "eth_accounts" }); }).then(function (a) {
+        return a && ADDR_OK.test(String(a[0])) ? { w: w, a: String(a[0]).toLowerCase() } : null;
+      }, function () { return null; }),
+      new Promise(function (ok) { setTimeout(function () { ok(null); }, 800); })
+    ]);
+  }
+  // 从全部本地钱包里按优先级自动识别已授权钱包（上次记住的 > 浏览器默认注入 > 其它本地插件）
+  function findAuto(ws) {
+    if (!ws || !ws.length) return Promise.resolve(null);
+    var id = saved(), ordered = ws.slice();
+    ordered.sort(function (a, b) {
+      var sa = a.id === id ? 0 : a.provider === window.ethereum ? 1 : 2;
+      var sb = b.id === id ? 0 : b.provider === window.ethereum ? 1 : 2;
+      return sa - sb;
+    });
+    return Promise.all(ordered.map(peek)).then(function (res) {
+      for (var i = 0; i < res.length; i++) if (res[i]) return res[i];
+      return null;
+    });
+  }
+
+  // 自动识别本地钱包：当前已连 > 上次记住的 > 唯一本地钱包 > 自动探测已授权的本地钱包 > 浏览器当前默认本地钱包（换钱包点已连地址走 reselect）
   function choose() {
     if (current) return Promise.resolve(current.provider);
     return settle().then(function () {
@@ -241,27 +265,31 @@
       var hit = ws.filter(function (w) { return w.id === id; })[0];
       if (hit) return use(hit);
       if (ws.length === 1) return use(ws[0]);
-      if (ws.length > 1) return picker(ws).then(use);
+      if (ws.length > 1) {
+        return findAuto(ws).then(function (found) {
+          if (found) return use(found.w);
+          var def = ws.filter(function (w) { return w.provider === window.ethereum; })[0] || ws[0];
+          return use(def);
+        });
+      }
       noWallet();
       throw new Error("没有检测到钱包，请按提示在钱包 App 里打开本站");
     });
   }
 
-  // 不弹窗：已经授权过本站的钱包直接拿到地址（1.5 秒内并发/连点复用同一请求，防止快速切页轰炸钱包 WebView IPC）
+  // 不弹窗：自动探测所有本地钱包，已授权过本站的直接拿到地址（1.5 秒内并发/连点复用同一请求，防止快速切页轰炸钱包 WebView IPC）
   var silentP = null, silentAt = 0;
   function silent() {
     if (silentP && Date.now() - silentAt < 1500) return silentP;
     silentAt = Date.now();
     silentP = (current ? Promise.resolve() : settle()).then(function () {
-      var ws = list(), id = saved();
-      var w = ws.filter(function (x) { return x.id === id; })[0] || (ws.length === 1 ? ws[0] : null);
-      if (!w) { silentP = null; return null; }
-      // 个别钱包的 request 不回 Promise（回 undefined），直接 .then 就报「reading 'then'」（2026-11-13/14 错误日志，#/otc、#/farm）：包一层，问不到就当没连上
-      return Promise.resolve().then(function () { return w.provider.request({ method: "eth_accounts" }); }).then(function (a) {
-        if (!a || !ADDR_OK.test(String(a[0]))) { silentP = null; return null; }
-        use(w);
-        heard(a[0]);
-        return String(a[0]).toLowerCase();
+      var ws = current ? [current] : list();
+      if (!ws.length) { silentP = null; return null; }
+      return findAuto(ws).then(function (found) {
+        if (!found) { silentP = null; return null; }
+        use(found.w);
+        heard(found.a);
+        return found.a;
       }, function () { silentP = null; return null; });
     });
     return silentP;
