@@ -56,8 +56,8 @@
     try { localStorage.setItem(HAB, JSON.stringify(n)); } catch (e) {}
     return n;
   }
-  function typed(x, h, lim) {   // 教他手动填
-    return T("这个钱包会自己改矿工费，要手动改一下：钱包弹出来以后，点开矿工费（也叫网络费），选「自定义」，Gas 价格填 {x}，再确认。").replace("{x}", x) + (h.l ? T("Gas 限制（Gas Limit）填 {y}。").replace("{y}", lim) : "");
+  function typed(x, lim) {   // 教他手动填。两个数一次说全，都写在「再确认」前面：原来第二个数写在后面，客户看到「再确认」就点了（2027-01-02，同一个人连错三次）
+    return T("这个钱包会自己改矿工费，要手动填一下。要是先弹出「取消单」，那一次不用填，直接确认。真的约的那一次：点开矿工费（也叫网络费），选「自定义」，Gas 价格填 {x}，Gas 限制（Gas Limit）填 {y}，两个都填好再确认。").replace("{x}", x).replace("{y}", lim);
   }
   // 一笔交易的事件里，这个钱包拿到多少算力
   function power(logs, a) {
@@ -192,10 +192,10 @@
         if (p.need) return approve(me).then(function (s) { throw { say: "✅ " + s, kind: "ok" }; });
         // 出不满价的、要手动改矿工费的：先说清楚，让他再点一次才弹钱包。同一件事只说一遍
         if (!x.full) tell = T("钱包里的 DAI 只够出价 {x}，现在的满价是 {y}，排得靠后，容易抢不到。留到 {b} DAI 再约，就能出满。").replace("{x}", x.gw).replace("{y}", bid()).replace("{b}", up(x.want));
-        if (!x.h.p) tell += typed(x.gw, x.h, x.lim);
-        if (tell && told[me.a] !== x.gw + "/" + x.h.p) { told[me.a] = x.gw + "/" + x.h.p; throw { say: tell + (x.h.p ? T("就按现在这个价的，再点一次按钮。") : T("记住这个数，再点一次按钮。")) }; }
+        if (!x.h.p) tell += typed(x.gw, x.lim);
+        if (tell && told[me.a] !== x.gw + "/" + x.h.p) { told[me.a] = x.gw + "/" + x.h.p; throw { say: tell + (x.h.p ? T("就按现在这个价的，再点一次按钮。") : T("记住这两个数，再点一次按钮。")) }; }
         return { to: LEDGER, call: BURN + pad(AMT), gas: x.gas, price: x.price, until: t / 1000, n: p.n, need: x.need, want: x.low, x: x,
-          say: T("请在钱包里点确认：{t} 销毁 500 LGNS，换 {a} 算力，抢到扣约 {b} DAI 矿工费。提示「可能失败」是因为还没到点，照样点确认。").replace("{t}", day(t)).replace("{a}", (p.pow / 10n ** 18n).toLocaleString("en-US")).replace("{b}", up(p.fee)) + (x.h.p ? "" : typed(x.gw, x.h, x.lim)) };
+          say: T("请在钱包里点确认：{t} 销毁 500 LGNS，换 {a} 算力，抢到扣约 {b} DAI 矿工费。提示「可能失败」是因为还没到点，照样点确认。").replace("{t}", day(t)).replace("{a}", (p.pow / 10n ** 18n).toLocaleString("en-US")).replace("{b}", up(p.fee)) + (x.h.p ? "" : typed(x.gw, x.lim)) };
       });
     },
     // 钱包签出来的数比我们要的低，没收：记住这个钱包怎么改，告诉他再点一次会怎样。n = [原因, 过了多久, 它签的 Gas 上限, 出价]
@@ -205,7 +205,7 @@
       var h = learn({ gas: Number(p.gas), gw: Number(p.price / G9) }, n[2], n[3]), x = p.x;
       told[me.a] = x.gw + "/" + h.p;   // 下一次点，不用再停下来说一遍
       if (h.q) return T("没约上，没花钱：出价改低了，抢不到的我们不收。再点一次按钮，钱包弹出来以后，矿工费不用改，直接确认就行。");
-      return T("没约上，没花钱：钱包自己改了矿工费。") + (h.p ? T("已经照它的习惯重新算好了，再点一次按钮就行。") : typed(x.gw, h, x.lim) + T("记住这个数，再点一次按钮。"));
+      return T("没约上，没花钱：钱包自己改了矿工费。") + (h.p ? T("已经照它的习惯重新算好了，再点一次按钮就行。") : typed(x.gw, x.lim) + T("记住这两个数，再点一次按钮。"));
     },
     got: function (p, m) { learn({ gas: Number(p.gas), gw: Number(p.price / G9) }, Number(m.gas), gwOf(m)); },
     // 约着的那一单出价比现在低得多：给一个按钮换成新价。离开场不到 3 分钟的不给（后台也不收）

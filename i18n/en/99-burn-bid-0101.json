@@ -1,6 +1,5 @@
 {
- "这个钱包会自己改矿工费，要手动改一下：钱包弹出来以后，点开矿工费（也叫网络费），选「自定义」，Gas 价格填 {x}，再确认。": "This wallet changes the network fee on its own, so set it by hand: when the wallet opens, tap the network fee (also called miner fee), choose “Custom”, enter {x} as the gas price, then confirm. ",
- "Gas 限制（Gas Limit）填 {y}。": "Enter {y} as the gas limit. ",
+ "这个钱包会自己改矿工费，要手动填一下。要是先弹出「取消单」，那一次不用填，直接确认。真的约的那一次：点开矿工费（也叫网络费），选「自定义」，Gas 价格填 {x}，Gas 限制（Gas Limit）填 {y}，两个都填好再确认。": "This wallet changes the network fee on its own, so enter it by hand. If a “cancel ticket” pops up first, leave it as it is and just confirm. On the real reservation: tap the network fee (also called miner fee), choose “Custom”, enter {x} as the gas price and {y} as the gas limit, and confirm only after both are set. ",
  "钱包里的 DAI 太少，出不起价。至少留 {a} DAI，留到 {b} DAI 才能出满价。": "Not enough DAI in the wallet to bid. Keep at least {a} DAI; with {b} DAI you can bid the full price.",
  "要用当时约的那台手机才能取消。换了手机的，用这个钱包随便发一笔别的交易：第一次会拦下来提醒你，再发一次就放行，预约作废（也可能提前发出去，扣 {a} 到 {b} DAI 矿工费）。": "Only the phone you booked with can cancel. If you changed phones, make any other transaction from this wallet: the first try is stopped to remind you, send it again and it goes through, and the booking becomes void (or it leaves early and costs {a} to {b} DAI in network fee).",
  "不收押金、不要私钥、不收费，只付链上矿工费：抢到约 {a} DAI，没抢到约 {b} DAI。": "No deposit, no private key, no charge from us. You only pay the network fee: about {a} DAI if you get a slot, about {b} DAI if you do not.",
@@ -11,7 +10,7 @@
  "钱包里的 DAI 不够出更高的价，留到 {b} DAI 再来换。原来那一单还在，没花钱。": "Not enough DAI in the wallet for a higher bid. Top up to {b} DAI, then switch. Your existing booking still stands and nothing was spent.",
  "钱包里的 DAI 只够出价 {x}，现在的满价是 {y}，排得靠后，容易抢不到。留到 {b} DAI 再约，就能出满。": "Your DAI only covers a bid of {x}; the full price is {y} now, so you are further back and can easily miss out. Keep {b} DAI and book again to bid in full. ",
  "就按现在这个价的，再点一次按钮。": "To go ahead at this price, tap the button once more.",
- "记住这个数，再点一次按钮。": "Remember this number, then tap the button once more.",
+ "记住这两个数，再点一次按钮。": "Remember these two numbers, then tap the button once more.",
  "请在钱包里点确认：{t} 销毁 500 LGNS，换 {a} 算力，抢到扣约 {b} DAI 矿工费。提示「可能失败」是因为还没到点，照样点确认。": "Please confirm in your wallet: burn 500 LGNS at {t} for {a} power; if you get a slot the network fee is about {b} DAI. If it says “may fail”, that is only because it is not time yet. Confirm anyway. ",
  "没约上，没花钱：钱包自己改了矿工费。": "Not booked, nothing spent: the wallet changed the network fee on its own. ",
  "已经照它的习惯重新算好了，再点一次按钮就行。": "We have worked it out again to match; just tap the button once more.",
