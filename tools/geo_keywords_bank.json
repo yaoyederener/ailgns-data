@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-31T17:03:46Z",
+  "updated_utc": "2027-01-01T17:05:58Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2736,
+    "total_unique_keywords": 2816,
     "by_lang": {
-      "zh": 1967,
-      "en": 529,
+      "zh": 2043,
+      "en": 532,
       "ko": 144,
-      "hi": 96
+      "hi": 97
     },
     "existing_reference_slugs": 89,
-    "faq_questions": 150,
+    "faq_questions": 153,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 109,
-      "en": 47,
-      "ko": 37,
-      "hi": 48
+      "zh": 120,
+      "en": 46,
+      "ko": 36,
+      "hi": 49
     }
   },
   "pending_clusters": [],
@@ -727,7 +727,7 @@
     {
       "slug": "origin-lgns-korea-beginner-guide",
       "category": "ecosystem_evergreen",
-      "priority": 66,
+      "priority": 63,
       "route": "#/otc",
       "target_sites": [
         "origindefi.io",
@@ -968,10 +968,16 @@
     "zh": [
       "origindefi",
       "origindefi io lgns",
+      "origindefi pages dev",
+      "origin defi ai",
+      "origindefi io price",
+      "origin defi lgns",
+      "origin defi stake",
+      "origindefi ii",
+      "origindefi io scam",
       "origindefi.io",
       "origin defi",
       "origindefi.io骗局揭秘",
-      "origin defi lgns",
       "Origindefi.",
       "anubis origindefi io",
       "anubis origindefi",
@@ -997,13 +1003,12 @@
       "Origin LGNS最新价格",
       "anubis swap",
       "rocket swap anubis",
-      "Anubis Chain transaction",
       "奥拉丁lgns",
       "奥拉丁lgns币最新价格",
       "lgns奥拉丁币今日价格",
       "lgns奥拉丁币是不是资金盘",
       "lgns奥拉丁今日价格",
-      "奥拉丁LGNS现在多少钱",
+      "奥拉丁LGNS又换成了什么名字",
       "奥拉丁LGNS币今日价格",
       "奥拉丁货币最新消息",
       "奥拉丁诈骗案的详细经过",
@@ -1012,7 +1017,7 @@
       "奥拉丁币最新行情今天",
       "奥拉丁是骗局吗",
       "奥拉丁币今天价格是多少",
-      "奥拉丁起源真的抓人了吗",
+      "奥拉丁崩盘了吗",
       "奥拉丁官网",
       "奥拉丁origin官网",
       "origin奥拉丁官网",
@@ -1058,45 +1063,50 @@
       "AILGNS币的价格会不会影响lgns币价格",
       "AILGNS币价",
       "AILGNS今日价格",
+      "AILGNS今日最新行情",
       "ailgns什么产品",
       "AILGNS和比特币哪个值钱",
       "AILGNS的最新消息",
       "ailgns详解",
-      "AILGNS币是传销吗",
       "ailgns可以投资吗",
       "ailgns怎么变现",
+      "AILgns骗术视频",
+      "AILGNS币是传销吗",
       "AILgns上面人跑路了吗",
       "AiLGNS生态共建的背景与发展历程",
       "AILGNS是什么意思",
       "ailgns发布会",
-      "ailgns otc",
       "lgns合约地址",
       "怎么查LGNS合约地址",
       "glgns合约地址是什么",
+      "lgns搜索历史网址",
       "LGNs官网首页",
-      "lgns官网入口"
+      "lgns官网入口",
+      "LGNS和起源币的区别",
+      "lgns官网",
+      "LGNS工具站服务器",
+      "LGNS在中国合法吗"
     ],
     "en": [
-      "origin defi",
+      "origindefi",
       "origin defi lgns",
       "origindefi io lgns",
       "origindefi io review",
+      "origindefi pages dev",
       "origindefi.io",
+      "origin defi",
       "origindefi.io lgns",
       "origindefi io price",
       "origindefi io scam",
-      "origin defi lgns value",
-      "origin defi lgns price",
-      "origin lgns defi project",
       "anubis swap",
       "rocketswap anubis",
       "awake helix",
+      "awake helix protocol",
       "awake helix kya hai",
       "awake helix price",
-      "awakehelix.io",
-      "awake helix protocol",
-      "awake helix.io",
       "awake helix genesis plan",
+      "awakehelix.io",
+      "awake helix.io",
       "awake helix logo",
       "origin lgns staking",
       "staking origin lgns apakah aman",
@@ -1160,7 +1170,6 @@
       "오리진 lgns 전망",
       "오리진 lgns 스테이킹",
       "lgns 코인 가격",
-      "lgns 코인 거래소",
       "아누비스 체인",
       "ailgns.dev"
     ],
@@ -1192,12 +1201,13 @@
       "lgns token ka kya rate chal raha hai",
       "lgns coin price in india",
       "lgns coin price in india 2027",
+      "lgns coin price in india today",
       "lgns coin price in india in hindi",
       "lgns coin price in india 2025",
+      "lgns coin price in india 2026",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
       "lgns coin price in india 2027 in rupees",
-      "lgns coin price in india today",
       "lgns coin price in inr",
       "lgns coin price prediction 2030 in india",
       "lgns coin price today inr",
@@ -1331,6 +1341,13 @@
     },
     {
       "keyword": "2048",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "22200",
       "lang": "en",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -1612,6 +1629,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns daily checkin farm coins",
+      "lang": "en",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "AiLGNS Daily Oracle (#/oracle) Jackpot Rollover & 10-Min Fast Oracle (#/fast) Guide",
       "lang": "en",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
@@ -1696,13 +1720,6 @@
       "url": "https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/",
       "source": "product_cluster",
       "status": "covered"
-    },
-    {
-      "keyword": "AiLGNS Genesis Domain Dividend Check-In (#/bonus), Weekly OTC Fee Pool (#/weekly) & Honor Rank (#/rank)",
-      "lang": "en",
-      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "url": "https://ailgns.dev/reference/en/ailgns-genesis-domain-bonus-weekly-rank-guide/",
-      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns genesis domain dividend checkin",
@@ -1795,6 +1812,27 @@
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns lucky airdrop kya hai",
+      "lang": "en",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns lucky random airdrop",
+      "lang": "en",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS Lucky Random Airdrop, Daily Farm Check-In & Honor Rank (#/rank) Guide (Updated #/bonus & #/weekly Rules)",
+      "lang": "en",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns market maker bot",
@@ -4168,14 +4206,6 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "origin defi lgns value",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "origin defi stake",
       "lang": "en",
       "slug": "origindefi-io-guide",
@@ -5098,13 +5128,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "AiLGNS जेनेसिस डोमेन डेली डिविडेंड (#/bonus), साप्ताहिक OTC फीस लीडरबोर्ड (#/weekly) और ऑनर रैंक (#/rank) गाइड",
-      "lang": "hi",
-      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "url": "https://ailgns.dev/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/",
-      "source": "geo_topic_title"
-    },
-    {
       "keyword": "AiLGNS टॉपिक मार्केट्स (#/topics) गाइड: DAI / AiLGNS / LGNS बाइनरी प्रेडिक्शन, 5% कैप फ़ीस और रिफंड नियम",
       "lang": "hi",
       "slug": "ailgns-hotspot-topic-prediction-markets-guide",
@@ -5158,6 +5181,13 @@
       "lang": "hi",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
       "url": "https://ailgns.dev/reference/hi/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "AiLGNS लकी रैंडम एयरड्रॉप, डेली फार्म चेक-इन और ऑनर रैंक (#/rank) गाइड (#/bonus व #/weekly मर्ज अपडेट)",
+      "lang": "hi",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/",
       "source": "geo_topic_title"
     },
     {
@@ -5325,6 +5355,14 @@
     },
     {
       "keyword": "lgns coin price in india 2025",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price in india 2026",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -6030,13 +6068,6 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "AiLGNS 제네시스 도메인 출석 배당(#/bonus), OTC 주간 수수료 보너스(#/weekly) 및 명예의 전당(#/rank) 가이드",
-      "lang": "ko",
-      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "url": "https://ailgns.dev/reference/ko/ailgns-genesis-domain-bonus-weekly-rank-guide/",
-      "source": "geo_topic_title"
-    },
-    {
       "keyword": "ailgns 즉시 브릿지",
       "lang": "ko",
       "slug": "ailgns-gale-instant-bridge-guide",
@@ -6085,6 +6116,20 @@
       "slug": "ailgns-power-hashrate-accelerator-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns 행운 랜덤 에어드랍",
+      "lang": "ko",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 행운 랜덤 에어드랍, 일일 출석 농장 코인 및 명예의 전당(#/rank) 현행 가이드 (#/bonus·#/weekly 통합 안내)",
+      "lang": "ko",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "AiLGNS 현금화(DAI·USDT) 방법: LGNS 가격 연동 여부, 아누비스 가스 DAI, OTC 최단 체결 추천가 가이드",
@@ -6325,6 +6370,14 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "origin defi lgns value",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
       "lang": "ko",
       "slug": "origindefi-bond-vs-staking-vs-otc-comparison",
@@ -6352,22 +6405,6 @@
       "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
       "url": "https://ailgns.dev/reference/ko/origin-lgns-staking-slgns-and-scan-check-guide/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "origindefi ii",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "origindefi pages dev",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "origindefi.io & AiLGNS 공식 FAQ: Anubis Chain 6714 등록",
@@ -7303,13 +7340,6 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "AiLGNS 创世域名签到分红（#/bonus）、OTC 周榜奖金（#/weekly）与荣耀榜（#/rank）全规则指南",
-      "lang": "zh",
-      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
-      "source": "geo_topic_title"
-    },
-    {
       "keyword": "AiLGNS 合约地址",
       "lang": "zh",
       "slug": "awake-helix-genesis-plan-guide",
@@ -7429,6 +7459,20 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns 幸运随机空投",
+      "lang": "zh",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 幸运随机空投、每日签到领金币与荣耀榜（#/rank）现行规则（含原 #/bonus 与 #/weekly 合并说明）",
+      "lang": "zh",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns 开启通知 手机推送",
       "lang": "zh",
       "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
@@ -7510,6 +7554,13 @@
       "lang": "zh",
       "slug": "ailgns-power-hashrate-accelerator-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns 每日签到",
+      "lang": "zh",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -7997,6 +8048,14 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "AILgns骗术视频",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "aiswap 兑换池",
       "lang": "zh",
       "slug": "ailgns-aiswap-token-launch-pool-guide",
@@ -8089,14 +8148,6 @@
     },
     {
       "keyword": "Anubis chain Dao",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "Anubis Chain transaction",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -8693,6 +8744,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "dai不显示",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "dai合约",
       "lang": "zh",
       "slug": "faq",
@@ -9132,6 +9190,22 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "LGNS和起源币的区别",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "LGNS在中国合法吗",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns地址",
       "lang": "zh",
       "slug": "faq",
@@ -9185,6 +9259,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "LGNS工具站服务器",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns市场",
       "lang": "zh",
       "slug": "faq",
@@ -9197,6 +9279,14 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "lgns搜索历史网址",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "lgns没到",
@@ -9396,13 +9486,6 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "lp 拼车 v2",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "lp 拼车 专收 ailgns 50%",
       "lang": "zh",
       "slug": "ailgns-lp-match-single-token-carpool-guide",
@@ -9481,13 +9564,6 @@
     },
     {
       "keyword": "lp拼车",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "lp拼车v2",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -9713,6 +9789,22 @@
       "slug": "origin-lgns-aladdin-official-guide",
       "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origindefi ii",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "origindefi pages dev",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "Origindefi.",
@@ -9984,11 +10076,46 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "tokenpocket 自动抢",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "tp 能不能抢",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "tp 自动抢",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "tp 钱包 anubis",
       "lang": "zh",
       "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
       "url": "https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "tp能不能抢",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "tp自动抢",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
     },
     {
       "keyword": "tp钱包添加anubis链",
@@ -10006,20 +10133,6 @@
     },
     {
       "keyword": "USDT 和 Anubis 的 DAI 怎么互换（跨链桥）？",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "v2 拼车",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "v2拼车",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10089,13 +10202,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "一次",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "一次买多个域名",
       "lang": "zh",
       "slug": "faq",
@@ -10110,7 +10216,28 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "一直打圈",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "一直确认中",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "一直读秒",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "一直转圈",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10243,20 +10370,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "不会操作",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "不会用",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "不冻卡",
       "lang": "zh",
       "slug": "faq",
@@ -10321,13 +10434,6 @@
     },
     {
       "keyword": "不是usdt",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "不显示",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10425,7 +10531,21 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "两个 anubis",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "两个 dai",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "两个anubis",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10447,6 +10567,13 @@
     },
     {
       "keyword": "两小时",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "两次确认",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10531,6 +10658,13 @@
     },
     {
       "keyword": "为什么要注册",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "为什么要确认两次",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10699,6 +10833,13 @@
     },
     {
       "keyword": "买入记录",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "买创世域名",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10894,7 +11035,35 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "交易一直确认中",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "交易卡住",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "交易历史找不到",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "交易历史没有 anubis",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "交易历史里没有",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10965,13 +11134,6 @@
     },
     {
       "keyword": "什么是创世域名？",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "什么用",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -11104,13 +11266,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "价格",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "价格不一样",
       "lang": "zh",
       "slug": "faq",
@@ -11161,6 +11316,27 @@
     },
     {
       "keyword": "会员",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "会员价格",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "会员升级",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "会员多少钱",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -11244,6 +11420,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "余额不显示",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "余额没了",
       "lang": "zh",
       "slug": "faq",
@@ -11252,13 +11435,6 @@
     },
     {
       "keyword": "余额没有",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "作用",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -11307,13 +11483,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "倒计时",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "倒计时变红",
       "lang": "zh",
       "slug": "faq",
@@ -11350,6 +11519,20 @@
     },
     {
       "keyword": "借钱",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "债券倒计时",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "债券几点开抢",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -11853,20 +12036,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "几次",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "几点开抢",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "出借",
       "lang": "zh",
       "slug": "faq",
@@ -12021,13 +12190,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "切换",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "切换主名字",
       "lang": "zh",
       "slug": "faq",
@@ -12084,6 +12246,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "创世名额",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "创世域名",
       "lang": "zh",
       "slug": "faq",
@@ -12098,7 +12267,56 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "创世域名卖完",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "创世域名怎么买",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "创世域名怎么注册",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "创世域名怎么获得",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "创世域名注册完",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "创世域名空投生肖星座改名卡 / NFT 交易市场什么时候上线？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "创世域名还有吗",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "创世域名还能注册吗？现在怎么买？",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -12112,7 +12330,21 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "创世注册完",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "创世空投",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "创世还有吗",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -12183,6 +12415,13 @@
     },
     {
       "keyword": "加了流动性的 LP 怎么卖 / 怎么拆？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "加价重约",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -12288,13 +12527,6 @@
     },
     {
       "keyword": "千分位",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "升级",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -12547,6 +12779,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "原来的节点",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "原来的钱包",
       "lang": "zh",
       "slug": "faq",
@@ -12625,6 +12864,13 @@
     },
     {
       "keyword": "发个币",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "发交易没走",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -12764,7 +13010,21 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "取消交易在哪",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "取消以后约不上",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "取消单",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -12876,7 +13136,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "合约",
+      "keyword": "合约交易",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -12953,6 +13213,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "哪里买创世",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "哪里注册",
       "lang": "zh",
       "slug": "faq",
@@ -12995,13 +13262,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "团队长拼车",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "固定价销毁债券",
       "lang": "zh",
       "slug": "faq",
@@ -13031,6 +13291,13 @@
     },
     {
       "keyword": "在 OTC 网站上操作 LP 质押是官方的吗？流动性助手和 LP 拼车有什么区别？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "在哪买创世",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -13261,7 +13528,42 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "域名有什么用",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "域名有啥用",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "域名注销",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "域名用处",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "域名用途",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "域名的作用",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -13359,13 +13661,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "多个域名",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "多个账户",
       "lang": "zh",
       "slug": "faq",
@@ -13395,27 +13690,6 @@
     },
     {
       "keyword": "多久能销毁一次",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "多少钱",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "多扣",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "多收",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -13584,6 +13858,14 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "奥拉丁LGNS又换成了什么名字",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "奥拉丁LGNS币今日价格",
       "lang": "zh",
       "slug": null,
@@ -13593,14 +13875,6 @@
     },
     {
       "keyword": "奥拉丁lgns币最新价格",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "奥拉丁LGNS现在多少钱",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -13648,6 +13922,14 @@
     },
     {
       "keyword": "奥拉丁官网链接网址",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "奥拉丁崩盘了吗",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -13718,14 +14000,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁起源真的抓人了吗",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "奧丁狗",
       "lang": "zh",
       "slug": "faq",
@@ -13769,13 +14043,6 @@
     },
     {
       "keyword": "孤影死斗",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "学习",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -13853,6 +14120,27 @@
     },
     {
       "keyword": "官方节点",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "官方节点地址",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "官方节点是什么",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "官方节点网址",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -14251,6 +14539,20 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "平常 12 就够",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "平常12就够",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "幸运随机空投",
       "lang": "zh",
       "slug": "faq",
@@ -14370,21 +14672,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "开抢",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "开源小游戏",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "开社区拼车",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -14468,6 +14756,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "怎么买创世",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "怎么买票",
       "lang": "zh",
       "slug": "faq",
@@ -14476,13 +14771,6 @@
     },
     {
       "keyword": "怎么入门",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "怎么切换",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -14559,6 +14847,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "怎么把钱包的节点换回官方的？换完还是一直打圈怎么办？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "怎么挂单",
       "lang": "zh",
       "slug": "faq",
@@ -14581,13 +14876,6 @@
     },
     {
       "keyword": "怎么撤单、把币取回？",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "怎么操作",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -14638,13 +14926,6 @@
     },
     {
       "keyword": "怎么检测钱包所有高危授权和 EIP-7702 委托？Butter 被盗影响本站吗？",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "怎么注册",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -14721,6 +15002,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "怎么获得创世",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "怎么设主名字",
       "lang": "zh",
       "slug": "faq",
@@ -14743,6 +15031,34 @@
     },
     {
       "keyword": "怎么领空投",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "总是打圈",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "恢复原来的使用方法",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "恢复原来的节点",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "恢复节点",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -15008,6 +15324,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "手续费突然变贵",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "才能交易",
       "lang": "zh",
       "slug": "faq",
@@ -15177,6 +15500,13 @@
     },
     {
       "keyword": "找不到卡",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "找不到取消交易",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -15386,28 +15716,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "拼车 v2",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "拼车v2",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "拼车下线",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "拼车团队长",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -15596,6 +15905,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "换了节点一直转圈",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "换回lgns",
       "lang": "zh",
       "slug": "faq",
@@ -15604,6 +15920,27 @@
     },
     {
       "keyword": "换回usdt",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "换回原来的节点",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "换回官方节点",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "换好了还说没换",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -15681,6 +16018,13 @@
     },
     {
       "keyword": "授权检测",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "授权矿工费很高",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -15911,6 +16255,20 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "操作教程",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "操作视频",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "支持哪些钱包、怎么连接？",
       "lang": "zh",
       "slug": "faq",
@@ -15960,6 +16318,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "改了节点没用",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "改几次姓名",
       "lang": "zh",
       "slug": "faq",
@@ -15975,6 +16340,20 @@
     },
     {
       "keyword": "改名卡",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "改回推荐的那一档",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "改完节点不成功",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -16002,7 +16381,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "教学",
+      "keyword": "教学视频",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -16108,20 +16487,6 @@
     },
     {
       "keyword": "新手注册",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "新拼车",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "新版拼车",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -16268,6 +16633,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "普通交易矿工费",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "智能账户",
       "lang": "zh",
       "slug": "faq",
@@ -16310,21 +16682,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "有什么用",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "有创世域名才能用",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "有啥用",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -16506,13 +16864,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "次数",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "欢乐不洗牌斗地主怎么玩？",
       "lang": "zh",
       "slug": "faq",
@@ -16646,13 +16997,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "每个域名",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "每周排行",
       "lang": "zh",
       "slug": "faq",
@@ -16745,6 +17089,13 @@
     },
     {
       "keyword": "永续",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "永续合约",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -16976,6 +17327,13 @@
     },
     {
       "keyword": "注册入口",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "注册创世域名",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -17304,7 +17662,14 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "演示",
+      "keyword": "满价",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "演示视频",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -17500,20 +17865,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "用处",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "用途",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "申请单号",
       "lang": "zh",
       "slug": "faq",
@@ -17703,6 +18054,20 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "矿工费价格是",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "矿工费变贵",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "矿工费填得太低",
       "lang": "zh",
       "slug": "faq",
@@ -17711,6 +18076,48 @@
     },
     {
       "keyword": "矿工费太低",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "矿工费扣了好几块",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "矿工费涨了",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "矿工费突然变高",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "矿工费突然很贵",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "矿工费这么贵",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "确认两次",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -17732,13 +18139,6 @@
     },
     {
       "keyword": "社区宣告",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
-      "keyword": "社区拼车",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -17920,6 +18320,20 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "第 1 次确认失败",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "第一次确认失败",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "等太久",
       "lang": "zh",
       "slug": "faq",
@@ -17949,6 +18363,13 @@
     },
     {
       "keyword": "等级没了",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "签两次",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -18103,6 +18524,27 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "约完自动抢以后，普通交易的矿工费怎么变贵了？提示「还没发出去：这一笔的矿工费价格是…」怎么办？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "约的时候 rpc 错误",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "约的时候rpc错误",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "级牌",
       "lang": "zh",
       "slug": "faq",
@@ -18131,13 +18573,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "绑定",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "绑定上级",
       "lang": "zh",
       "slug": "faq",
@@ -18153,6 +18588,13 @@
     },
     {
       "keyword": "绑定姓名",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "绑定机器人",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -18362,13 +18804,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "翻牌倒计时",
-      "lang": "zh",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
-    },
-    {
       "keyword": "老群",
       "lang": "zh",
       "slug": "faq",
@@ -18551,6 +18986,62 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "节点怎么恢复",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "节点换不过来",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "节点换回来",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "节点改不了",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "节点改不过来",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "节点改了没反应",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "节点改好了，页面还说「还没换过来」，或者「发交易没走」，怎么办？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "节点没换过来",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "英伟达",
       "lang": "zh",
       "slug": "faq",
@@ -18593,7 +19084,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "苹果",
+      "keyword": "苹果股票",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -18854,6 +19345,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "记着高价",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "设主",
       "lang": "zh",
       "slug": "faq",
@@ -18910,6 +19408,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "读数走我们的节点",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "谁中了",
       "lang": "zh",
       "slug": "faq",
@@ -18938,7 +19443,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "谷歌",
+      "keyword": "谷歌股票",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -19261,6 +19766,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "转 0 dai 一直确认中",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "转不了dai",
       "lang": "zh",
       "slug": "faq",
@@ -19331,6 +19843,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "转账矿工费很高",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "转赠",
       "lang": "zh",
       "slug": "faq",
@@ -19394,14 +19913,28 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "还有多久开抢",
+      "keyword": "还款",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
     },
     {
-      "keyword": "还款",
+      "keyword": "还没发出去",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "还没换过来",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "还能注册创世",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -19807,6 +20340,20 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "钱包直接发出去了",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "钱包自己改了矿工费",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "钱包被盗",
       "lang": "zh",
       "slug": "faq",
@@ -19954,6 +20501,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "销毁 rpc 错误",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "销毁ailgns",
       "lang": "zh",
       "slug": "faq",
@@ -19990,6 +20544,20 @@
     },
     {
       "keyword": "销毁冷却",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "销毁几点开抢",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "销毁出价",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -20276,6 +20844,20 @@
     },
     {
       "keyword": "预测",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "预测几次",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "预测次数",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
