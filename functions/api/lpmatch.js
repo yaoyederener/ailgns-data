@@ -1880,10 +1880,36 @@ async function recordUserPayReqId(kv, userAddr, py, opts) {
   await kv.put(K_USER_PAY_REQS + u, JSON.stringify(next));
 }
 
+async function listPayReqKeysPaged(kv) {
+  if (!kv) return { ok: true, complete: true, keys: [] };
+  const keys = [];
+  let cursor = undefined;
+  try {
+    for (let pg = 0; pg < 10; pg++) {
+      const listRes = await kv.list(cursor ? { prefix: K_PAY_REQ, limit: 1000, cursor } : { prefix: K_PAY_REQ, limit: 1000 });
+      if (!listRes || !Array.isArray(listRes.keys) || typeof listRes.list_complete !== "boolean") {
+        return { ok: false, complete: false, keys, error: "KV list 返回结构异常" };
+      }
+      for (const k of listRes.keys) if (k && k.name) keys.push(k.name);
+      if (listRes.list_complete === true) {
+        return { ok: true, complete: true, keys };
+      }
+      if (typeof listRes.cursor !== "string" || !listRes.cursor || listRes.cursor === cursor) {
+        return { ok: false, complete: false, keys, error: "KV list 分页未完成但游标缺失或未推进" };
+      }
+      cursor = listRes.cursor;
+    }
+    return { ok: true, complete: false, keys };
+  } catch (e) {
+    return { ok: false, complete: false, keys, error: (e && e.message) || String(e) };
+  }
+}
+
 async function mergePendingPayoutReqs(kv, payouts, opts) {
   const strict = Boolean(opts && opts.strict);
   const withMeta = Boolean(opts && opts.withMeta);
   const skipList = Boolean(opts && opts.skipList);
+  const prefetchedPayReqList = (!strict && opts && opts.prefetchedPayReqList) ? opts.prefetchedPayReqList : null;
   const userAddrs = (opts && opts.userAddrs) ? opts.userAddrs : null;
   const out = Array.isArray(payouts) ? payouts.slice() : [];
   if (!kv) {
@@ -1895,28 +1921,15 @@ async function mergePendingPayoutReqs(kv, payouts, opts) {
   const allKeySet = new Set();
   const listPromise = skipList
     ? Promise.resolve({ ok: true, complete: true })
-    : (async () => {
-        let cursor = undefined;
-        try {
-          for (let pg = 0; pg < 10; pg++) {
-            const listRes = await kv.list(cursor ? { prefix: K_PAY_REQ, limit: 1000, cursor } : { prefix: K_PAY_REQ, limit: 1000 });
-            if (!listRes || !Array.isArray(listRes.keys) || typeof listRes.list_complete !== "boolean") {
-              return { ok: false, complete: false, error: "KV list 返回结构异常" };
-            }
-            for (const k of listRes.keys) if (k && k.name) allKeySet.add(k.name);
-            if (listRes.list_complete === true) {
-              return { ok: true, complete: true };
-            }
-            if (typeof listRes.cursor !== "string" || !listRes.cursor || listRes.cursor === cursor) {
-              return { ok: false, complete: false, error: "KV list 分页未完成但游标缺失或未推进" };
-            }
-            cursor = listRes.cursor;
-          }
-          return { ok: true, complete: false };
-        } catch (e) {
-          return { ok: false, complete: false, error: (e && e.message) || String(e) };
-        }
-      })();
+    : prefetchedPayReqList
+      ? Promise.resolve(prefetchedPayReqList).then((res) => {
+          for (const name of ((res && res.keys) || [])) if (name) allKeySet.add(name);
+          return { ok: Boolean(res && res.ok), complete: Boolean(res && res.complete), error: (res && res.error) || "" };
+        })
+      : listPayReqKeysPaged(kv).then((res) => {
+          for (const name of ((res && res.keys) || [])) if (name) allKeySet.add(name);
+          return { ok: Boolean(res && res.ok), complete: Boolean(res && res.complete), error: (res && res.error) || "" };
+        });
 
   const [listOutcome, userIdxRes] = await Promise.all([
     listPromise,
@@ -6704,11 +6717,12 @@ async function readVaultChain(vault) {
 }
 
 const CHAIN_CACHE_TTL_MS = 15000;
-const CHAIN_SWR_MAX_MS = 60000;
+const CHAIN_SWR_MAX_MS = 90000;
 async function readVaultChainCached(kv, vault, forceFresh, runBg, allowPubSwr) {
   const vKey = low(vault) || "none";
-  // R1-2 隔离：匿名公开 SWR 使用独立只读键，严禁与权威额度键 lpmatch:chain_cache:<vault> 互相覆写
+  // R1-2 隔离：只读展示 SWR 使用独立键 lpmatch:chain_cache_pub:<vault>，严禁与 POST/管理员权威键 lpmatch:chain_cache:<vault> 互相覆写
   const key = (allowPubSwr ? "lpmatch:chain_cache_pub:" : "lpmatch:chain_cache:") + vKey;
+  const kvTtl = allowPubSwr ? 180 : 120;
   if (kv && !forceFresh) {
     try {
       const hit = await kv.get(key, "json");
@@ -6719,12 +6733,15 @@ async function readVaultChainCached(kv, vault, forceFresh, runBg, allowPubSwr) {
         }
         if (allowPubSwr && typeof runBg === "function" && age < CHAIN_SWR_MAX_MS) {
           const hitAt = Number(hit.at);
+          const swrStartGen = _getBaseGen;
           runBg(
             readVaultChain(vault).then(async (freshBg) => {
+              if (swrStartGen !== _getBaseGen) return;
               if (!freshBg || (freshBg.vault && freshBg.vault.rpcFailed)) return;
               const cur = await kv.get(key, "json").catch(() => null);
+              if (swrStartGen !== _getBaseGen) return;
               if (cur && Number(cur.at) > hitAt) return;
-              await kv.put(key, JSON.stringify({ at: Date.now(), data: freshBg }), { expirationTtl: 120 }).catch(() => {});
+              await kv.put(key, JSON.stringify({ at: Date.now(), data: freshBg }), { expirationTtl: kvTtl }).catch(() => {});
             }).catch(() => {})
           );
           return hit.data;
@@ -6734,7 +6751,7 @@ async function readVaultChainCached(kv, vault, forceFresh, runBg, allowPubSwr) {
   }
   const fresh = await readVaultChain(vault);
   if (kv && fresh && !(fresh.vault && fresh.vault.rpcFailed)) {
-    const putP = kv.put(key, JSON.stringify({ at: Date.now(), data: fresh }), { expirationTtl: 120 }).catch(() => {});
+    const putP = kv.put(key, JSON.stringify({ at: Date.now(), data: fresh }), { expirationTtl: kvTtl }).catch(() => {});
     if (typeof runBg === "function") runBg(putP);
   }
   return fresh;
@@ -6764,8 +6781,8 @@ const K_DAILY_EMIT   = "lpmatch:daily_emit_v1";
 const POOL_METRICS_TTL_MS = 60000;
 const POOL_METRICS_SWR_MS = 300000;
 const PUB_CACHE_PATH = "/api/lpmatch?__pub=v1";
-// 严控客户端 3s / 共享边缘与代理 5s 新鲜上限（不设 stale-while-revalidate 避免浏览器超窗复用）
-const PUB_CACHE_CTL = "public, max-age=3, s-maxage=5";
+// 匿名公开 GET 客户端 5s / 共享边缘与代理 15s 新鲜窗口（任何 POST 写入会立即 caches.default.delete 击穿失效）
+const PUB_CACHE_CTL = "public, max-age=5, s-maxage=15";
 const TARGET_POOL_PAIRS = [low(LPMATCH.pools.glgns.pair), low(LPMATCH.pools.lgns.pair)];
 
 function hasBothTargetPairs(map) {
@@ -7724,7 +7741,7 @@ function stripEntryHistMaps(e) {
 }
 
 async function loadGetBaseRawKv(kv, env) {
-  const [batches0, entries0, settles0, payouts0, accts, rfLedger, payLedger, blMap, xrGet, pendListRes] = await Promise.all([
+  const [batches0, entries0, settles0, payouts0, accts, rfLedger, payLedger, blMap, xrGet, pendListRes, payReqListRes] = await Promise.all([
     kv ? kv.get(K_BATCHES, "json") : [],
     kv ? kv.get(K_ENTRIES, "json") : [],
     kv ? kv.get(K_SETTLES, "json") : [],
@@ -7734,14 +7751,15 @@ async function loadGetBaseRawKv(kv, env) {
     kv ? loadPayLedger(kv) : { byPayout: {}, recent: [] },
     kv ? loadBlacklistMap(kv) : {},
     loadExitReqs(env),
-    kv ? listKvKeysPaged(kv, K_PEND_PREFIX, 4).catch(() => ({ ok: false, keys: [] })) : Promise.resolve({ ok: true, keys: [] })
+    kv ? listKvKeysPaged(kv, K_PEND_PREFIX, 4).catch(() => ({ ok: false, keys: [] })) : Promise.resolve({ ok: true, keys: [] }),
+    kv ? listPayReqKeysPaged(kv).catch((e) => ({ ok: false, complete: false, keys: [], error: (e && e.message) || String(e) })) : Promise.resolve({ ok: true, complete: true, keys: [] })
   ]);
-  return { batches0, entries0, settles0, payouts0, accts, rfLedger, payLedger, blMap, xrGet, pendListRes };
+  return { batches0, entries0, settles0, payouts0, accts, rfLedger, payLedger, blMap, xrGet, pendListRes, payReqListRes };
 }
 
 async function buildGetBaseData(kv, env, cfg, chain, userAddrs, prefetchedRawKv) {
   const rawKv = prefetchedRawKv || (await loadGetBaseRawKv(kv, env));
-  const { batches0, entries0, settles0, payouts0, accts, rfLedger, payLedger, blMap, xrGet, pendListRes } = rawKv;
+  const { batches0, entries0, settles0, payouts0, accts, rfLedger, payLedger, blMap, xrGet, pendListRes, payReqListRes } = rawKv;
 
   const rawBatches = Array.isArray(batches0) ? batches0 : [];
   let entries = Array.isArray(entries0) ? entries0 : [];
@@ -7761,7 +7779,11 @@ async function buildGetBaseData(kv, env, cfg, chain, userAddrs, prefetchedRawKv)
   let reqPayIdsMeta = [];
   let userPayIdxIdsRead = [];
   try {
-    const pr = await mergePendingPayoutReqs(kv, payouts, { withMeta: true, userAddrs: Array.isArray(userAddrs) ? userAddrs : [] });
+    const pr = await mergePendingPayoutReqs(kv, payouts, {
+      withMeta: true,
+      userAddrs: Array.isArray(userAddrs) ? userAddrs : [],
+      ...(payReqListRes ? { prefetchedPayReqList: payReqListRes } : {})
+    });
     payouts = pr.payouts;
     reqPayIdsMeta = pr.reqIds || [];
     userPayIdxIdsRead = pr.userIndexIds || [];
@@ -7894,7 +7916,9 @@ export async function onRequestGet({ request, env, waitUntil }) {
   // 在发起任何依赖读取（chain / KV）之前先捕获快照代次与起始时间戳，彻底防止并发 POST 或慢构建覆盖新快照（R1-1）
   const reqStartGen = _getBaseGen;
   const reqStartAt = Date.now();
-  const scopeKey = isPublicCacheable ? "pub" : "auth";
+  // 非管理员且非 fresh=1 的客户只读 GET 共用隔离的只读链 SWR 键与 pub 基础快照（POST/管理员/fresh 仍严格走权威 auth 隔离通道）
+  const usePubChainSwr = !isAdmin && !forceFresh;
+  const scopeKey = usePubChainSwr ? "pub" : "auth";
   const vaultNorm = low(cfg && cfg.vault) || "none";
   const vaultKey = scopeKey + ":" + vaultNorm;
   pruneExpiredGetBaseSnaps(reqStartAt, vaultNorm);
@@ -7914,10 +7938,10 @@ export async function onRequestGet({ request, env, waitUntil }) {
   }
   const buildSeq = cachedBase ? 0 : (++_getBaseSeq);
 
-  // 冷未命中时与 chain / poolInfoSrv / 单用户索引在同一个 Promise.all 并行拉取 10 路基础 KV/D1，冷路径零延迟回归！
+  // 冷未命中时与 chain / poolInfoSrv / 单用户索引在同一个 Promise.all 并行拉取 11 路基础 KV/D1，冷路径零延迟回归！
   const [chain, poolInfoSrv, myArRes, myUserPayIdx, rawKvPrefetch] = await Promise.all([
-    // 禁止未鉴权 ?fresh=1 放大 RPC 读链请求，仅管理员显式 fresh 穿透 15s 链缓存
-    readVaultChainCached(kv, cfg.vault, Boolean(forceFresh && isAdmin), runBg, isPublicCacheable).catch(() => null),
+    // 禁止未鉴权 ?fresh=1 放大 RPC 读链请求，仅管理员显式 fresh 穿透 15s 链缓存；客户普通只读 GET 走隔离 90s SWR 避免同步卡死 RPC
+    readVaultChainCached(kv, cfg.vault, Boolean(forceFresh && isAdmin), runBg, usePubChainSwr).catch(() => null),
     // 展示用池子年化始终走缓存（禁止未鉴权 ?fresh=1 放大 RPC）并加 2.0s 外层软超时，超时不拖慢主体响应且后台补齐 KV
     withSoftTimeout(readPoolMetricsCached(kv, Boolean(forceFresh && isAdmin), runBg), 2000, runBg),
     kv && isAddr(a) ? loadUserAutoReinvestStrict(kv, a).catch(() => ({ ok: false })) : Promise.resolve({ ok: true, enabled: true, explicit: false, ts: 0, updatedAt: 0 }),
@@ -8263,7 +8287,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
         status: 200,
         headers: {
           "content-type": "application/json",
-          "cache-control": "public, max-age=5, s-maxage=5",
+          "cache-control": PUB_CACHE_CTL,
           "vary": "x-key"
         }
       });

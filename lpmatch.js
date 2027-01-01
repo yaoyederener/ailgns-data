@@ -83,6 +83,10 @@
 
   var pageId = 0, account = null, hooked = false, busy = false;
   var apiReqSeq = 0, apiDoneSeq = 0;
+  var apiAuthPid = 0, apiAuthAcct = "";
+  var personalLoaded = false, personalLoadedAcct = "", personalSyncFailed = false;
+  var srvClockOff = 0, srvClockAt = 0, srvClockTryAt = 0, srvClockBusy = false;
+  var cdVisHooked = false;
   var otcSavedAll = null, otcSavedAt = 0, otcSavedInFlight = null;
   var tab = "match"; // match | mine | admin
   var selCoin = ""; // "ailgns" | "glgns" | "lgns"
@@ -444,22 +448,141 @@
   function isBatchExpired(bt) {
     if (!bt || bt.status !== "open") return false;
     var c = batchCloseAt(bt);
-    return Boolean(bt.timeExpired || (c > 0 && Date.now() >= c));
+    return Boolean(bt.timeExpired || (c > 0 && srvNow() >= c));
   }
   function isBatchProcessing(bt) {
     if (!bt || bt.status !== "open") return false;
-    var now = Date.now(), c = batchCloseAt(bt), l = batchLaunchAt(bt);
+    var now = srvNow(), c = batchCloseAt(bt), l = batchLaunchAt(bt);
     return c > 0 && now >= c && l > c && now < l;
   }
   function pad2(n) { return String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, "0"); }
+  function curLangCode() {
+    try { return String(window.AIL_LANG || document.documentElement.getAttribute("lang") || "zh").toLowerCase(); } catch (e) { return "zh"; }
+  }
+  function srvNow() { return Date.now() + srvClockOff; }
+  function syncSrvClock() {
+    var nowLocal = Date.now();
+    if (srvClockBusy) return;
+    if (srvClockAt && nowLocal - srvClockAt < 600000) return;
+    if (srvClockTryAt && nowLocal - srvClockTryAt < 60000) return;
+    srvClockBusy = true;
+    srvClockTryAt = nowLocal;
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var to = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 4000) : null;
+    var clearTo = function () { if (to) { clearTimeout(to); to = null; } };
+    var t0 = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+    fetch("/api/now?x=" + Math.random(), ctrl ? { cache: "no-store", signal: ctrl.signal } : { cache: "no-store" })
+      .then(function (r) { return r && r.ok ? r.json() : null; })
+      .then(function (j) {
+        clearTo();
+        var t1 = typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+        var rtt = t1 - t0, n = Number(j && j.now);
+        if (n > 1.7e12 && rtt >= 0 && rtt < 2000) {
+          srvClockOff = Math.round(n + rtt / 2 - Date.now());
+          srvClockAt = Date.now();
+        }
+      })
+      .catch(function () { clearTo(); })
+      .then(function () { srvClockBusy = false; });
+  }
   function cdUnitLabels() {
-    var lang = "";
-    try { lang = String(window.AIL_LANG || document.documentElement.getAttribute("lang") || "zh").toLowerCase(); } catch (e) {}
+    var lang = curLangCode();
     if (lang === "en") return ["DAYS", "HRS", "MIN", "SEC"];
     if (lang === "ko") return ["일", "시간", "분", "초"];
     if (lang === "hi") return ["दिन", "घंटे", "मिनट", "सेकंड"];
     if (lang === "hant") return ["天", "時", "分", "秒"];
     return ["天", "时", "分", "秒"];
+  }
+  function flipTile(el, v) {
+    var o = el._v;
+    if (o === v) return;
+    el._v = v;
+    el.innerHTML =
+      '<i class="u"><u>' + v + '</u></i>' +
+      '<i class="d"><u>' + (o === undefined ? v : o) + '</u></i>' +
+      (o === undefined ? "" : '<i class="u f"><u>' + o + '</u></i><i class="d f"><u>' + v + '</u></i>');
+  }
+  function renderHeroSkeletonHtml() {
+    var units = cdUnitLabels();
+    var pair = function (u) {
+      return '<span class="tkc-p"><b data-nolang><span class="lm-sk-tile"></span><span class="lm-sk-tile"></span></b><em data-nolang>' + u + "</em></span>";
+    };
+    return (
+      '<div class="lm-v3-stage lm-v3-skel" aria-busy="true">' +
+        '<div class="lm-sk-pill"></div>' +
+        '<div class="tkc xl lm-v3-flip lm-v3-flip-sk" aria-hidden="true">' +
+          '<div class="tkc-g">' + units.map(pair).join('<span class="tkc-c"></span>') + "</div>" +
+        "</div>" +
+        '<div class="lm-v3-track"><i class="lm-v3-track-i lm-sk-bar"></i></div>' +
+        '<div class="lm-sk-steps"><span></span><span></span><span></span></div>' +
+      "</div>"
+    );
+  }
+  function renderBodySkeletonHtml() {
+    return (
+      '<div class="lm-skel-body" aria-busy="true">' +
+        '<div class="lm-v3-h lm-sk-hd"><span class="lm-sk-t1"></span><span class="lm-sk-t2"></span></div>' +
+        '<div class="lm-sk-row"><div class="lm-sk-card"></div><div class="lm-sk-card"></div><div class="lm-sk-card"></div></div>' +
+        '<div class="lm-sk-box"></div>' +
+        '<p class="lm-sk-hint">' + T("正在同步实时拼车期次与年化…") + "</p>" +
+      "</div>"
+    );
+  }
+  function updateFlipStage(st, now) {
+    if (!st) return false;
+    var target = Number(st.getAttribute("data-lm-stage")) || 0;
+    if (!target) return false;
+    var totalMs = Math.max(3600e3, Number(st.getAttribute("data-lm-total")) || (3 * 86400e3));
+    var inProc = st.getAttribute("data-lm-proc") === "1";
+    var left = target - now;
+    var sec = left > 0 ? Math.ceil(left / 1000) : 0;
+    var d = Math.floor(sec / 86400);
+    var h = Math.floor((sec % 86400) / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var s = sec % 60;
+    var showDays = d > 0;
+    var txt = (showDays ? pad2(d) : "") + pad2(h) + pad2(m) + pad2(s);
+    var units = cdUnitLabels();
+    var lang = curLangCode();
+    var flip = st.querySelector(".lm-v3-flip");
+    var grid = flip ? flip.querySelector(".tkc-g") : null;
+    if (flip && grid) {
+      var gridKey = (showDays ? "4:" : "3:") + lang;
+      if (flip._gKey !== gridKey) {
+        flip._gKey = gridKey;
+        var uList = showDays ? units : units.slice(1);
+        grid.innerHTML = uList.map(function (u) {
+          return '<span class="tkc-p"><b data-nolang><span></span><span></span></b><em data-nolang>' + u + "</em></span>";
+        }).join('<span class="tkc-c" aria-hidden="true"></span>');
+      }
+      var urgency = (left > 0 && sec <= 60) ? "red" : (inProc || (left > 0 && left < 6 * 3600e3)) ? "hot" : "";
+      flip.className = "tkc lm-v3-flip " + (showDays ? "xl" : "long") +
+        (urgency ? " " + urgency : "") +
+        (urgency === "red" ? " k" + (sec % 2) : "") +
+        (left <= 0 ? " done" : "");
+      var spans = grid.querySelectorAll("b > span");
+      for (var i = 0; i < spans.length; i++) flipTile(spans[i], txt.charAt(i));
+    }
+    var tbar = st.querySelector("[data-lm-tbar]");
+    if (tbar) {
+      var sc = left <= 0 ? 0 : Math.max(0.02, Math.min(1, left / totalMs));
+      tbar.style.transform = "scaleX(" + sc.toFixed(4) + ")";
+    }
+    if (left <= 0) {
+      st.classList.remove("urgent");
+      st.classList.add("expired");
+      if (st.getAttribute("data-cd-armed") === "1" && !cdCrossedKeys["st:" + target]) {
+        cdCrossedKeys["st:" + target] = 1;
+        st.setAttribute("data-cd-hit", "1");
+        return true;
+      }
+    } else {
+      st.setAttribute("data-cd-armed", "1");
+      st.classList.remove("expired");
+      if (!inProc && left < 6 * 3600e3) st.classList.add("urgent");
+      else st.classList.remove("urgent");
+    }
+    return false;
   }
   function splitCountdown(msLeft) {
     if (!(msLeft > 0)) return { d: "00", h: "00", m: "00", s: "00", expired: true };
@@ -479,8 +602,7 @@
     var h = Math.floor((s % 86400) / 3600);
     var m = Math.floor((s % 3600) / 60);
     var sec = s % 60;
-    var lang = "";
-    try { lang = String(window.AIL_LANG || document.documentElement.getAttribute("lang") || "zh").toLowerCase(); } catch (e) {}
+    var lang = curLangCode();
     var daySep = (lang.indexOf("zh") === 0 || lang === "hant" || lang === "") ? "天 " : "d ";
     return (d > 0 ? (d + daySep) : "") + pad2(h) + ":" + pad2(m) + ":" + pad2(sec);
   }
@@ -489,8 +611,7 @@
     if (v <= 0) return "0 " + sym;
     if (sym === "LGNS") {
       if (v >= 10000) {
-        var lang = "";
-        try { lang = String(window.AIL_LANG || document.documentElement.getAttribute("lang") || "zh").toLowerCase(); } catch (e) {}
+        var lang = curLangCode();
         if (lang.indexOf("zh") === 0 || lang === "hant" || lang === "") return (v / 10000).toFixed(2).replace(/\.?0+$/, "") + "万 LGNS";
         return (v / 1000).toFixed(1).replace(/\.0$/, "") + "k LGNS";
       }
@@ -501,13 +622,17 @@
   }
   function tickCountdowns() {
     if (!A.isCurrent(pageId)) {
-      if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+      if (cdTimer) { clearTimeout(cdTimer); cdTimer = null; }
+      return;
+    }
+    if (document.hidden) {
+      if (cdTimer) { clearTimeout(cdTimer); cdTimer = null; }
       return;
     }
     var root = document.getElementById("lm-root");
     if (!root) return;
     var els = root.querySelectorAll("[data-lm-cd]");
-    var now = Date.now(), crossed = false;
+    var now = srvNow(), crossed = false;
     Array.prototype.forEach.call(els, function (el) {
       var target = Number(el.getAttribute("data-lm-cd")) || 0;
       if (!target) return;
@@ -533,55 +658,31 @@
     });
     var stages = root.querySelectorAll("[data-lm-stage]");
     Array.prototype.forEach.call(stages, function (st) {
-      var target = Number(st.getAttribute("data-lm-stage")) || 0;
-      if (!target) return;
-      var totalMs = Math.max(3600e3, Number(st.getAttribute("data-lm-total")) || (3 * 86400e3));
-      var left = target - now;
-      var sp = splitCountdown(left);
-      var elD = st.querySelector("[data-lm-d]");
-      var elH = st.querySelector("[data-lm-h]");
-      var elM = st.querySelector("[data-lm-m]");
-      var elS = st.querySelector("[data-lm-s]");
-      var secBox = st.querySelector("[data-lm-secbox]");
-      var tbar = st.querySelector("[data-lm-tbar]");
-      if (elD && elD.textContent !== sp.d) elD.textContent = sp.d;
-      if (elH && elH.textContent !== sp.h) elH.textContent = sp.h;
-      if (elM && elM.textContent !== sp.m) elM.textContent = sp.m;
-      if (elS && elS.textContent !== sp.s) {
-        elS.textContent = sp.s;
-        if (secBox && left > 0) {
-          secBox.classList.remove("pop");
-          void secBox.offsetWidth;
-          secBox.classList.add("pop");
-        }
-      }
-      if (tbar) {
-        var sc = left <= 0 ? 0 : Math.max(0.02, Math.min(1, left / totalMs));
-        tbar.style.transform = "scaleX(" + sc.toFixed(4) + ")";
-      }
-      if (left <= 0) {
-        st.classList.remove("urgent");
-        st.classList.add("expired");
-        if (st.getAttribute("data-cd-armed") === "1" && !cdCrossedKeys["st:" + target]) {
-          cdCrossedKeys["st:" + target] = 1;
-          st.setAttribute("data-cd-hit", "1");
-          crossed = true;
-        }
-      } else {
-        st.setAttribute("data-cd-armed", "1");
-        st.classList.remove("expired");
-        if (left < 6 * 3600e3) st.classList.add("urgent");
-        else st.classList.remove("urgent");
-      }
+      if (updateFlipStage(st, now)) crossed = true;
     });
-    if (crossed) paintAll();
+    if (crossed) {
+      paintAll();
+      return;
+    }
+    syncSrvClock();
+    if (els.length || stages.length) {
+      cdTimer = setTimeout(tickCountdowns, 1003 - (srvNow() % 1000));
+    } else {
+      cdTimer = null;
+    }
   }
   function ensureCountdownTimer() {
-    if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+    if (cdTimer) { clearTimeout(cdTimer); cdTimer = null; }
     if (!A.isCurrent(pageId)) return;
+    if (!cdVisHooked) {
+      cdVisHooked = true;
+      document.addEventListener("visibilitychange", function () {
+        if (!document.hidden && A.isCurrent(pageId)) ensureCountdownTimer();
+      });
+    }
     var root = document.getElementById("lm-root");
     if (root && root.querySelector("[data-lm-cd], [data-lm-stage]")) {
-      cdTimer = setInterval(tickCountdowns, 1000);
+      tickCountdowns();
     }
   }
   function isAdminRoute() { return /^#\/lpmatch\/admin\b/.test(location.hash); }
@@ -911,9 +1012,79 @@
     // 兼容设备本地时钟偏差（允许快 10 分钟内、慢 5 分钟内），按两池有效 TVL 判断完整性（兼容合法 0 APR）
     return age > -600000 && age < 300000 && Number(pi.pools.glgns.tvl) > 0 && Number(pi.pools.lgns.tvl) > 0;
   }
+  function stripPersonalFields(api) {
+    if (!api || typeof api !== "object") return;
+    api.myBlocked = null;
+    api.myEntries = [];
+    api.myEip7702 = null;
+    api.myAutoReinvest = null;
+    api.mySummary = null;
+    api.myPayouts = [];
+    if (api.thanksBoard && typeof api.thanksBoard === "object") api.thanksBoard.me = null;
+  }
   function invalidateApiInFlight() {
     apiReqSeq++;
     apiDoneSeq = apiReqSeq;
+    apiAuthPid = 0;
+    apiAuthAcct = "";
+    personalLoaded = false;
+    personalLoadedAcct = "";
+    personalSyncFailed = false;
+  }
+  function loadPublicFast(reqPid) {
+    var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    var to = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 12000) : null;
+    var clearTo = function () { if (to) { clearTimeout(to); to = null; } };
+    var fOpts = ctrl ? { signal: ctrl.signal } : {};
+    return fetch("/api/lpmatch", fOpts)
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (j) {
+        clearTo();
+        if (!j || !j.ok || j.isAdmin) return null;
+        savePublicSwr(j, "");
+        if (j.poolInfo) {
+          var hp = hydratePoolInfo(j.poolInfo);
+          if (hp && (!poolInfo || !poolInfo.at || (hp.at > 0 && hp.at >= poolInfo.at))) {
+            poolInfo = hp;
+            savePoolSwr(hp);
+          }
+        }
+        if (!A.isCurrent(reqPid) || isAdminRoute() || (apiData && apiData.isAdmin)) return j;
+        // 仅当本页尚未收到当前账户的权威 loadApi 回包时，立即用边缘缓存公共数据秒绘页面（绝不覆盖权威个人回包）
+        var curA = account || "";
+        if (apiAuthPid === reqPid && apiAuthAcct === curA) return j;
+        var nextApi = applyGuardToApi(j);
+        // 若此前同账户已命中 sessionStorage 个人缓存，保留其个人字段等待 L2 权威同步刷新，避免界面闪烁
+        if (apiData && curA && personalLoaded && personalLoadedAcct === curA) {
+          nextApi.myBlocked = apiData.myBlocked;
+          nextApi.myEntries = apiData.myEntries;
+          nextApi.myEip7702 = apiData.myEip7702;
+          nextApi.myAutoReinvest = apiData.myAutoReinvest;
+          nextApi.mySummary = apiData.mySummary;
+          nextApi.myPayouts = apiData.myPayouts;
+          if (nextApi.thanksBoard && apiData.thanksBoard) nextApi.thanksBoard.me = apiData.thanksBoard.me;
+          personalSyncFailed = false;
+        } else {
+          personalLoaded = !curA;
+          personalLoadedAcct = "";
+          // 仅匿名态清空失败标记；已连钱包且个人数据尚未就绪时，绝不覆盖 L2 已置位的 personalSyncFailed，确保重试按钮不丢失
+          if (!curA) personalSyncFailed = false;
+        }
+        apiData = nextApi;
+        showAdminTab = false;
+        previewCustomer = false;
+        if (tab === "admin") tab = "match";
+        autoPickDefaultCoin();
+        paintAll();
+        return j;
+      })
+      .catch(function () {
+        clearTo();
+        return null;
+      });
   }
 
   function paintLoadError(errMsg) {
@@ -935,7 +1106,7 @@
     var btn = document.getElementById("lm-retry-load");
     if (btn) {
       btn.onclick = function () {
-        body.innerHTML = '<div class="en-loading">' + T(adm ? "正在读取专户工作台数据…" : "正在读取拼车期次与实时年化…") + "</div>";
+        body.innerHTML = adm ? ('<div class="en-loading">' + T("正在读取专户工作台数据…") + "</div>") : renderBodySkeletonHtml();
         refreshAll({ initial: true, fresh: true });
       };
     }
@@ -944,6 +1115,8 @@
   function loadApi(opts) {
     var allowPub = !!(opts && opts.allowPublicCache);
     var forceFresh = !!(opts && opts.fresh);
+    var requireSuccess = !!(opts && opts.requireSuccess);
+    var maxRetries = requireSuccess ? 1 : 2;
     var reqPid = pageId;
     var reqAcct = account || "";
     var reqAdm = isAdminRoute();
@@ -955,7 +1128,7 @@
     } else {
       adminKeyInput = "";
     }
-    var usePub = allowPub && !forceFresh && !reqAdm && !reqAcct && !hdrs["x-key"];
+    var usePub = allowPub && !forceFresh && !requireSuccess && !reqAdm && !reqAcct && !hdrs["x-key"];
     var qs = usePub ? "" : ("?_t=" + Date.now() + (reqAcct ? "&a=" + encodeURIComponent(reqAcct) : "") + (forceFresh ? "&fresh=1" : ""));
     var reqOpts = usePub ? { headers: hdrs } : { cache: "no-store", headers: hdrs };
 
@@ -972,66 +1145,88 @@
         })
         .then(function (j) {
           clearTo();
-          // R1-1/R3-1 防乱序覆盖：校验请求发出时的页面/账户/路由与单调序号仍有效，过期或异账户回包直接丢弃
+          // R1-1/R3-1 防乱序覆盖：校验请求发出时的页面/账户/路由与单调序号仍有效，过期或异账户回包直接丢弃（严格模式下强制 reject 阻断转账）
           if (!A.isCurrent(reqPid) || isAdminRoute() !== reqAdm || (account || "") !== reqAcct || reqSeq < apiDoneSeq) {
+            if (requireSuccess) throw new Error(T("页面状态或钱包账户已变化，已停止转账，请重试"));
             return apiData;
           }
           apiDoneSeq = reqSeq;
           if (!j || !j.ok) throw new Error((j && j.error) || "BAD_DATA");
-          apiData = applyGuardToApi(j);
-          if (apiData.poolInfo) {
-            var hp = hydratePoolInfo(apiData.poolInfo);
+          var freshObj = applyGuardToApi(j);
+          apiData = freshObj;
+          if (freshObj.poolInfo) {
+            var hp = hydratePoolInfo(freshObj.poolInfo);
             if (hp && (!poolInfo || !poolInfo.at || (hp.at > 0 && hp.at >= poolInfo.at))) {
               poolInfo = hp;
               savePoolSwr(hp);
             }
           }
           if (reqAdm) {
-            if (apiData.isAdmin) {
+            if (freshObj.isAdmin) {
               showAdminTab = true;
               tab = "admin";
+              apiAuthPid = reqPid;
+              apiAuthAcct = reqAcct;
+              personalLoaded = true;
+              personalLoadedAcct = reqAcct;
+              personalSyncFailed = false;
             } else {
               showAdminTab = false;
               previewCustomer = false;
-              if (modalState && (modalState.running || modalState.deploying)) return apiData;
+              if (modalState && (modalState.running || modalState.deploying)) return freshObj;
               adminKeyInput = "";
               try { sessionStorage.removeItem(KEY_CACHE); localStorage.removeItem("fbKey"); } catch (e) {}
               if (A.isCurrent(reqPid)) renderAdminLogin(reqPid, "口令不对或已失效，请重新输入");
-              return apiData;
+              return freshObj;
             }
           } else {
             showAdminTab = false;
             previewCustomer = false;
+            apiAuthPid = reqPid;
+            apiAuthAcct = reqAcct;
+            personalLoaded = true;
+            personalLoadedAcct = reqAcct;
+            personalSyncFailed = false;
             if (tab === "admin") tab = "match";
-            savePublicSwr(apiData, reqAcct);
+            savePublicSwr(freshObj, reqAcct);
             try {
-              sessionStorage.setItem(SWR_KEY, JSON.stringify({ at: Date.now(), a: reqAcct, api: apiData }));
+              sessionStorage.setItem(SWR_KEY, JSON.stringify({ at: Date.now(), a: reqAcct, api: freshObj }));
             } catch (e) {}
           }
-          return apiData;
+          return freshObj;
         })
         .catch(function (err) {
           clearTo();
           if (!A.isCurrent(reqPid) || isAdminRoute() !== reqAdm || (account || "") !== reqAcct || reqSeq < apiDoneSeq) {
+            if (requireSuccess) throw new Error(T("页面状态或钱包账户已变化，已停止转账，请重试"));
             return apiData;
           }
-          if (attempt < 2) {
+          if (attempt < maxRetries) {
             if (!apiData) {
               var bEl = document.getElementById("lm-body");
-              if (bEl) bEl.innerHTML = '<div class="en-loading">' + T(reqAdm ? "正在读取专户工作台数据…" : "正在读取拼车期次与实时年化…") + "（" + T("节点繁忙，自动重试") + " " + (attempt + 1) + "/2…）</div>";
+              if (bEl) bEl.innerHTML = '<div class="en-loading">' + T(reqAdm ? "正在读取专户工作台数据…" : "正在读取拼车期次与实时年化…") + "（" + T("节点繁忙，自动重试") + " " + (attempt + 1) + "/" + maxRetries + "…）</div>";
             }
             var waitMs = attempt === 0 ? (1500 + Math.floor(Math.random() * 600)) : (3000 + Math.floor(Math.random() * 900));
-            return new Promise(function (resolve) {
+            return new Promise(function (resolve, reject) {
               setTimeout(function () {
                 if (!A.isCurrent(reqPid) || isAdminRoute() !== reqAdm || (account || "") !== reqAcct || reqSeq < apiDoneSeq) {
+                  if (requireSuccess) return reject(new Error(T("页面状态或钱包账户已变化，已停止转账，请重试")));
                   return resolve(apiData);
                 }
-                resolve(fetchOnce(attempt + 1));
+                fetchOnce(attempt + 1).then(resolve, reject);
               }, waitMs);
             });
           }
           var em = err && err.name === "AbortError" ? T("请求超时") : String((err && err.message) || T("网络异常")).slice(0, 60);
-          if (!apiData) paintLoadError(em);
+          if (requireSuccess) {
+            throw new Error("🚫 " + T("核验最新拼车期次与额度失败，已停止转账，请稍后重试") + " (" + em + ")");
+          }
+          if (!apiData) {
+            paintLoadError(em);
+          } else if (!reqAdm && reqAcct && !personalLoaded) {
+            personalSyncFailed = true;
+            if (tab === "mine") paintBody();
+          }
           return apiData;
         });
     }
@@ -1869,17 +2064,33 @@
       if (draft.by && low(draft.by) !== account) { draft = {}; saveDraft(); }
       if (draft.tx && draft.batchId === bt.id && draft.side === selSide) return draft.tx;
 
+      var joinAcct = account;
       var amtW2 = parseDec(amtStr, sm.dec);
-      return K().balance(sm.addr, account).then(function (bal) {
+      return K().balance(sm.addr, joinAcct).then(function (bal) {
         if (BigInt(bal) < amtW2) throw new Error(T("钱包里的") + " " + sm.sym + " " + T("余额不足"));
         say(T("正在核验本期倒计时与官方专户…"), "");
         return Promise.all([
-          loadApi(),
+          loadApi({ fresh: true, requireSuccess: true }),
           A.verifyVaultDomain ? A.verifyVaultDomain(cfg.vault, cfg.vaultDomain || "") : Promise.resolve({ ok: true, mode: "addr_only", vault: low(cfg.vault), domain: "" })
         ]);
       }).then(function (arr) {
-        var chk = arr[1];
-        var freshBt = batches().find(function (x) { return x.id === bt.id; });
+        var freshApi = arr[0], chk = arr[1];
+        if (!freshApi || !freshApi.ok || freshApi.noKv || !freshApi.cfg || !/^0x[0-9a-fA-F]{40}$/.test(String(freshApi.cfg.vault || ""))) {
+          throw new Error("🚫 " + T("核验最新拼车期次与额度失败，已停止转账，请稍后重试"));
+        }
+        if (low(K().account() || "") !== joinAcct || (account || "") !== joinAcct) {
+          throw new Error("🚫 " + T("钱包账户已切换，已停止转账，请重新确认"));
+        }
+        if (freshApi.cfg.paused) {
+          throw new Error("🚫 " + T("当前暂停新单接入"));
+        }
+        if (low(freshApi.cfg.vault) !== low(cfg.vault)) {
+          throw new Error("🚫 " + T("官方专户配置已更新，已停止转账，请刷新页面后重试"));
+        }
+        if (freshApi.myBlocked) {
+          throw new Error("🚫 " + T("当前钱包处于安全风控拦截名单，已停止转账，请联系客服核验"));
+        }
+        var freshBt = (freshApi.batches || []).find(function (x) { return x.id === bt.id; });
         if (!freshBt || freshBt.status !== "open") {
           throw new Error("🚫 " + T("本期已封车或已发车，已停止转账，请刷新选择新期次"));
         }
@@ -6330,18 +6541,10 @@
         var inProc = isBatchProcessing(btNow);
         var stageTarget = inProc ? lAt : cAt;
         var totalMs = Math.max(3600e3, (inProc ? Math.max(0.1, pDays) : (Number(btNow.countdownDays) || 2)) * 86400e3);
-        var leftMs = stageTarget - Date.now();
-        var sp = splitCountdown(leftMs);
+        var nowClock = srvNow();
+        var leftMs = stageTarget - nowClock;
         var urg = !exp && leftMs > 0 && leftMs < 6 * 3600e3;
         var pctScale = (!inProc && exp) ? 0 : Math.max(0.03, Math.min(1, leftMs / totalMs));
-        var units = cdUnitLabels();
-        var pName = unifiedView ? T("全池自动撮合") : ((POOL_MAP[btNow.poolId] && POOL_MAP[btNow.poolId].name) || btNow.poolName || "");
-        var qCnt = unifiedView
-          ? opensAll.reduce(function (s, b) { return s + (Number(b.queuedCount) || 0); }, 0)
-          : (Number(btNow.queuedCount) || 0);
-        var mAil = unifiedView
-          ? opensAll.reduce(function (s, b) { return s + (Number(b.matchableAilEq) || 0); }, 0)
-          : (Number(btNow.matchableAilEq) || 0);
         var isLaunching = !inProc && exp;
         var allAilOnly = opensAll.length > 0 && opensAll.every(function (b) { return !!b.ailOnly; });
         var lgnsAilOnly = opensAll.some(function (b) { return b && b.poolId === "lgns" && !!b.ailOnly; });
@@ -6365,29 +6568,46 @@
             : (allAilOnly || lgnsAilOnly)
               ? ('<b data-nolang>' + fmtDateTime(cAt).slice(5) + "</b> " + T("截止") + " · " + T("AiLGNS 享 50% 净收益（0 抽成）"))
               : ('<b data-nolang>' + fmtDateTime(cAt).slice(5) + "</b> " + T("截止") + " · " + T("预计") + ' <b data-nolang>' + fmtDateTime(lAt).slice(5) + "</b> " + T("发车"));
-        var footRight = isLaunching
-          ? T("0 税上池起息")
-          : allAilOnly
-            ? T("0 抽成 · 单币入池")
-            : T("不限额 · 满额即配平");
         var step1Cls = (!inProc && !isLaunching) ? "on" : "done";
         var step2Cls = inProc ? "on" : isLaunching ? "done" : "";
         var step3Cls = isLaunching ? "on" : "";
         var stepLi = function (cls, n, txt) { return '<li class="lm-v3-step ' + cls + '"' + (cls === "on" ? ' aria-current="step"' : "") + '><i class="lm-v3-step-n">' + (cls === "done" ? "✓" : n) + "</i><span>" + txt + "</span></li>"; };
-        var cdCell = function (hook, val, unit, box) { return '<div class="lm-v3-cd-c"' + (box || "") + '><b class="lm-v3-cd-n" ' + hook + " data-nolang>" + val + '</b><span class="lm-v3-cd-u" data-nolang>' + unit + "</span></div>"; };
-        var colon = '<span class="lm-v3-cd-s" aria-hidden="true">:</span>';
+        var stepsHtml = stepLi(step1Cls, 1, T("拼车收单")) + stepLi(step2Cls, 2, T("处理") + " " + pDays + T("天")) + stepLi(step3Cls, 3, T("统一发车"));
+        var structKey = [btNow.id, stageTarget, totalMs, inProc ? 1 : 0, isLaunching ? 1 : 0, curLangCode()].join("|");
+        var existingSt = stageWrap.querySelector(".lm-v3-stage:not(.lm-v3-skel)");
         stageWrap.hidden = false;
-        stageWrap.innerHTML =
-          '<div class="' + stageCls + '"' + (isLaunching ? "" : (' data-lm-stage="' + stageTarget + '" data-lm-total="' + totalMs + '"')) + ">" +
-            '<div class="lm-v3-live"><i class="lm-v3-dot"></i><span>' + liveTxt + "</span></div>" +
-            (isLaunching
-              ? '<b class="lm-v3-cd-n">' + T("发车中") + "</b>"
-              : '<div class="lm-v3-cd" aria-live="off">' + cdCell("data-lm-d", sp.d, units[0]) + colon + cdCell("data-lm-h", sp.h, units[1]) + colon + cdCell("data-lm-m", sp.m, units[2]) + colon + cdCell("data-lm-s", sp.s, units[3], " data-lm-secbox") + "</div>" +
-                '<div class="lm-v3-track"><i class="lm-v3-track-i" data-lm-tbar style="transform:scaleX(' + pctScale.toFixed(4) + ')"></i></div>') +
-            '<ol class="lm-v3-steps" aria-label="' + T("本期节奏") + '">' + stepLi(step1Cls, 1, T("拼车收单")) + stepLi(step2Cls, 2, T("处理") + " " + pDays + T("天")) + stepLi(step3Cls, 3, T("统一发车")) + "</ol>" +
-            '<p class="lm-v3-note">' + footLeft + "</p>" +
-          "</div>";
+        if (stageWrap._lmStageKey === structKey && existingSt) {
+          // 后台静默同步完成时原地更新文案与进度，绝不销毁重建 3D 翻页时钟 DOM
+          existingSt.className = stageCls;
+          var lvSp = existingSt.querySelector(".lm-v3-live > span");
+          if (lvSp && lvSp.innerHTML !== liveTxt) lvSp.innerHTML = liveTxt;
+          var stOl = existingSt.querySelector(".lm-v3-steps");
+          if (stOl && stOl.innerHTML !== stepsHtml) stOl.innerHTML = stepsHtml;
+          var ntEl = existingSt.querySelector(".lm-v3-note");
+          if (ntEl && ntEl.innerHTML !== footLeft) ntEl.innerHTML = footLeft;
+          if (!isLaunching) updateFlipStage(existingSt, nowClock);
+        } else {
+          stageWrap._lmStageKey = structKey;
+          stageWrap.innerHTML =
+            '<div class="' + stageCls + '"' + (isLaunching ? "" : (' data-lm-stage="' + stageTarget + '" data-lm-total="' + totalMs + '" data-lm-proc="' + (inProc ? "1" : "0") + '"')) + ">" +
+              '<div class="lm-v3-live"><i class="lm-v3-dot"></i><span>' + liveTxt + "</span></div>" +
+              (isLaunching
+                ? '<b class="lm-v3-cd-n">' + T("发车中") + "</b>"
+                : '<div class="tkc lm-v3-flip" role="timer" aria-live="off"><div class="tkc-g"></div></div>' +
+                  '<div class="lm-v3-track"><i class="lm-v3-track-i" data-lm-tbar style="transform:scaleX(' + pctScale.toFixed(4) + ')"></i></div>') +
+              '<ol class="lm-v3-steps" aria-label="' + T("本期节奏") + '">' + stepsHtml + "</ol>" +
+              '<p class="lm-v3-note">' + footLeft + "</p>" +
+            "</div>";
+          if (!isLaunching) updateFlipStage(stageWrap.querySelector("[data-lm-stage]"), nowClock);
+        }
+      } else if (!isAdminRoute() && !apiData) {
+        stageWrap.hidden = false;
+        if (!stageWrap.querySelector(".lm-v3-skel")) {
+          stageWrap._lmStageKey = "skel";
+          stageWrap.innerHTML = renderHeroSkeletonHtml();
+        }
       } else {
+        stageWrap._lmStageKey = "";
         stageWrap.hidden = true;
         stageWrap.innerHTML = "";
       }
@@ -6857,6 +7077,12 @@
     if (tab === "mine") {
       if (!account) {
         body.innerHTML = '<div class="en-empty"><p>' + T("连接钱包查看你的拼车份额、每 3 天分红与到期续期/撤出") + '</p><button type="button" class="en-go" id="lm-conn2">' + T("连接钱包查看") + "</button></div>";
+        return;
+      }
+      if (!personalLoaded) {
+        body.innerHTML = personalSyncFailed
+          ? '<div class="en-empty"><p>' + T("个人份额同步超时，链上资产不受影响。") + '</p><button type="button" class="en-go" id="lm-retry-mine">🔄 ' + T("重新同步我的份额") + "</button></div>"
+          : '<div class="en-loading">⏳ ' + T("正在同步你的个人份额与分红记录…") + "</div>";
         return;
       }
       var sm2 = (apiData && apiData.mySummary) || { earnedAil: 0, paidAil: 0, reqLockedAil: 0, claimableAil: 0 };
@@ -8216,12 +8442,22 @@
     var root = document.getElementById("lm-root"); if (!root) return;
     var doConn = function () {
       try { K().useMarket("ailgns"); } catch (e) {}
-      K().connect().then(function (a) { invalidateApiInFlight(); account = low(a); return refreshAll({ fresh: false }); }, function (e) { say(K().niceError(e), "bad"); });
+      K().connect().then(function (a) {
+        invalidateApiInFlight();
+        account = low(a);
+        if (apiData && !isAdminRoute()) stripPersonalFields(apiData);
+        return refreshAll({ fresh: false });
+      }, function (e) { say(K().niceError(e), "bad"); });
     };
-    var c1 = document.getElementById("lm-conn"), c2 = document.getElementById("lm-conn2"), rf = document.getElementById("lm-ref");
+    var c1 = document.getElementById("lm-conn"), c2 = document.getElementById("lm-conn2"), rf = document.getElementById("lm-ref"), rm = document.getElementById("lm-retry-mine");
     if (c1) c1.onclick = doConn;
     if (c2) c2.onclick = doConn;
     if (rf) rf.onclick = function () { refreshAll({ fresh: true }); };
+    if (rm) rm.onclick = function () {
+      personalSyncFailed = false;
+      paintBody();
+      refreshAll({ initial: false, fresh: false });
+    };
 
     Array.prototype.forEach.call(root.querySelectorAll("[data-lmtab]"), function (b) {
       b.onclick = function () { tab = b.getAttribute("data-lmtab"); say("", ""); paintAll(); };
@@ -8635,6 +8871,10 @@
             if (na !== account) {
               invalidateApiInFlight();
               account = na;
+              if (apiData && !isAdminRoute()) {
+                stripPersonalFields(apiData);
+                personalLoaded = !account;
+              }
               if (A.isCurrent(pageId) && !(modalState && (modalState.kind === "admin_batch_refund" || modalState.kind === "admin_batch_pay" || modalState.running || modalState.deploying))) refreshAll({ fresh: false });
             }
           }
@@ -8680,7 +8920,7 @@
             '<div class="en-wal" id="lm-wal"></div>' +
           "</div>" +
           heroRulesRow +
-          '<div id="lm-hero-stage" hidden></div>' +
+          '<div id="lm-hero-stage"' + (admRoute ? " hidden" : "") + ">" + (admRoute ? "" : renderHeroSkeletonHtml()) + "</div>" +
           '<div class="lm-stats' + (admRoute ? "" : " lm-v3-kpis") + '">' +
             '<div><span>' + (admRoute ? T("最高年化") : T("最高复利年化")) + '</span><b class="hi" id="lm-k-apr">…</b><small id="lm-k-apr-s">' + T("AiLGNS 复利年化") + "</small></div>" +
             '<div><span>' + T("本期已上车") + '</span><b id="lm-k-bt">—</b><small id="lm-k-bt-s"></small></div>' +
@@ -8690,13 +8930,21 @@
         '<section class="card en-card">' +
           '<div class="en-tabs lm-tabs" id="lm-tabs"' + (admRoute ? " hidden" : "") + "></div>" +
           '<div class="en-say" id="lm-say" hidden></div>' +
-          '<div id="lm-body"><div class="en-loading">' + T(admRoute ? "正在读取专户工作台数据…" : "正在读取拼车期次与实时年化…") + "</div></div>" +
+          '<div id="lm-body">' + (admRoute ? ('<div class="en-loading">' + T("正在读取专户工作台数据…") + "</div>") : renderBodySkeletonHtml()) + "</div>" +
         "</section>" +
         faqHtml +
         '<div class="modal" id="lm-modal" hidden></div>' +
       "</div>";
 
-    // 0ms 秒开缓存（仅前台客户页使用：同标签 sessionStorage 按账户严格匹配；跨会话脱敏公开 localStorage 仅匿名未连钱包时启用）
+    syncSrvClock();
+    if (!admRoute) paintTabs();
+    apiAuthPid = 0;
+    apiAuthAcct = "";
+    personalLoaded = false;
+    personalLoadedAcct = "";
+    personalSyncFailed = false;
+
+    // L0（0ms 秒开）：前台客户页优先按账户命中 sessionStorage，未命中时无论是否已连钱包都先用脱敏公开 localStorage 瞬间画出舞台与翻页时钟
     if (!admRoute) {
       try {
         var swrP = JSON.parse(sessionStorage.getItem(SWR_KEY + ":pool2") || "null");
@@ -8711,7 +8959,8 @@
         var swrHit = (swrA && swrA.at && (Date.now() - swrA.at < 300000) && swrA.api && swrA.api.ok && !swrA.api.isAdmin && String(swrA.a || "") === String(account || ""))
           ? swrA.api
           : null;
-        if (!swrHit && !account) {
+        var swrIsPersonal = !!swrHit;
+        if (!swrHit) {
           var swrPub = JSON.parse(localStorage.getItem(SWR_PUB_KEY) || "null");
           if (swrPub && swrPub.at && (Date.now() - swrPub.at < 1800000) && swrPub.api && swrPub.api.ok && !swrPub.api.isAdmin) {
             swrHit = swrPub.api;
@@ -8719,6 +8968,10 @@
         }
         if (swrHit) {
           apiData = applyGuardToApi(swrHit);
+          if (!swrIsPersonal) stripPersonalFields(apiData);
+          personalLoaded = swrIsPersonal || !account;
+          personalLoadedAcct = swrIsPersonal ? (account || "") : "";
+          personalSyncFailed = false;
           if (!poolInfo && apiData.poolInfo) {
             var hp1 = hydratePoolInfo(apiData.poolInfo);
             if (hp1) poolInfo = hp1;
@@ -8729,12 +8982,34 @@
       } catch (e) {}
     }
 
-    // 钱包检测：前台最多等 220ms 不阻塞首屏；管理工作台等 650ms 避免未拿到钱包前多发一次大包请求
+    // L1（0ms 并行边缘热缓存）：客户页不等 silentAccount()，第 0 毫秒直打无参 /api/lpmatch 命中香港+CF 边缘缓存，~100ms 呈现完整翻页时钟与拼车期次
+    var pubFastP = !admRoute ? loadPublicFast(id) : null;
+
+    // L2（钱包探测 + 静默个人同步）：前台最多等 220ms；若未连钱包直接复用 L1 响应零重复请求；已连钱包在后台静默补齐个人份额
     var started = false;
     var kick = function () {
       if (started || !A.isCurrent(id)) return;
       started = true;
-      refreshAll({ initial: true });
+      if (!admRoute && !account && pubFastP) {
+        pubFastP.then(function (pubRes) {
+          if (!A.isCurrent(id)) return;
+          if (account) {
+            refreshAll({ initial: true, fresh: false });
+            return;
+          }
+          if (pubRes && apiData) {
+            var rp = function () { if (A.isCurrent(id) && apiData) paintAll(); };
+            loadVaultTurbine().then(rp);
+            loadDomainVerify().then(rp);
+            loadOtcSaved().then(rp);
+            if (!hasFreshServerPools(apiData)) loadPools().then(rp);
+            return;
+          }
+          refreshAll({ initial: true, fresh: false });
+        });
+        return;
+      }
+      refreshAll({ initial: true, fresh: false });
     };
     var sa = K() && K().silentAccount ? K().silentAccount() : Promise.resolve();
     var fastT = setTimeout(kick, admRoute ? 650 : 220);
@@ -8742,10 +9017,18 @@
       clearTimeout(fastT);
       var na = low(K().account() || "") || null;
       var changed = na !== account;
-      if (changed) invalidateApiInFlight();
-      account = na;
+      if (changed) {
+        invalidateApiInFlight();
+        account = na;
+        if (apiData && !admRoute) {
+          stripPersonalFields(apiData);
+          personalLoaded = !account;
+        }
+      } else {
+        account = na;
+      }
       if (!started) kick();
-      else if (changed && A.isCurrent(id)) refreshAll({ initial: true });
+      else if (changed && A.isCurrent(id)) refreshAll({ initial: true, fresh: false });
     }, function () {
       clearTimeout(fastT);
       kick();
