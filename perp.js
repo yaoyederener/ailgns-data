@@ -6,6 +6,7 @@
   "use strict";
 
   var A = window.AIL, W = A.wallet, WS = A.wallets;
+  var RELAY_PAUSED = true; // 2027-01-01：Relay 发生安全被盗事件，已全局暂停 Relay 跨链充提，仅保留 Arbitrum 官方桥
   var HL_EX = "https://api.hyperliquid.xyz/exchange";
   var ARB_USDC = "0xaf88d065e77c8cc2239327c5edb3a432268e5831";
   var HL_BRIDGE2 = "0x2df1c51e09aecf9cacb7bc98cb1742757f163df7";
@@ -1143,20 +1144,24 @@
     try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) {}
   }
 
-  // ---------- 💰 一键充值弹窗（Anubis DAI / AiLGNS / LGNS 全自动直充 + 多链一键充 + Arbitrum 0 费官方桥）----------
+  // ---------- 💰 一键充值弹窗（2027-01-01 Relay 暂停期间默认 Arbitrum 0 费官方桥）----------
   function openDepositModal() {
-    var mode = "anubis", anKey = "dai", pickKey = "bsc_usdt", balNum = null, curQuote = null, quoteTimer = 0;
+    var mode = RELAY_PAUSED ? "arb" : "anubis", anKey = "dai", pickKey = "bsc_usdt", balNum = null, curQuote = null, quoteTimer = 0;
     var anBal = {}, anBooks = {}, galeInfo = null, galeLiq = { polyUsdc: 0, bscUsdt: 0, ok: false }, anPollTimer = 0;
     function getOpt() { return DEP_OPTS.filter(function (x) { return x.k === pickKey; })[0] || DEP_OPTS[0]; }
     function getAnOpt() { return ANUBIS_OPTS.filter(function (x) { return x.k === anKey; })[0] || ANUBIS_OPTS[0]; }
 
+    var depTabsHtml = RELAY_PAUSED
+      ? ('<button type="button" data-dm="arb" class="on">💎 Arb 0 费桥</button>' +
+         '<button type="button" data-dm="anubis">🔥 Anubis 直充（暂停）</button>' +
+         '<button type="button" data-dm="relay">⚡ 多链直充（暂停）</button>')
+      : ('<button type="button" data-dm="anubis" class="on">🔥 Anubis 链直充</button>' +
+         '<button type="button" data-dm="relay">⚡ 多链一键充</button>' +
+         '<button type="button" data-dm="arb">💎 Arb 0 费桥</button>');
+
     var m = showModal(
       '<div class="card-head"><h2>💰 充值保证金（秒进合约账户）</h2><button type="button" class="ghost" data-close style="padding:4px 12px">关闭</button></div>' +
-      '<div class="pp-dtabs pp-dtabs-3">' +
-        '<button type="button" data-dm="anubis" class="on">🔥 Anubis 链直充</button>' +
-        '<button type="button" data-dm="relay">⚡ 多链一键充</button>' +
-        '<button type="button" data-dm="arb">💎 Arb 0 费桥</button>' +
-      '</div>' +
+      '<div class="pp-dtabs pp-dtabs-3">' + depTabsHtml + '</div>' +
       '<div id="pp-dbody"></div>'
     );
     var origClose = m.onclick;
@@ -1180,6 +1185,87 @@
       clearTimeout(anPollTimer);
       var body = document.getElementById("pp-dbody");
       if (!body) return;
+
+      if (RELAY_PAUSED && (mode === "anubis" || mode === "relay")) {
+        var origAcct = S.acct || "";
+        var step1Key = origAcct ? anubisStep1Key(origAcct) : "";
+        var pendKey = origAcct ? anubisPendKey(origAcct) : "";
+        var step1P = (mode === "anubis" && step1Key) ? loadLsJson(step1Key, 7 * 86400e3) : null;
+        var pendP = (mode === "anubis" && pendKey) ? loadLsJson(pendKey, 7 * 86400e3) : null;
+        body.innerHTML =
+          '<div class="pp-an-card bad" style="gap:8px">' +
+            '<b>🛡️ 该跨链充值通道已紧急暂停（保护资金安全）</b>' +
+            '<span>第三方跨链协议 Relay 于 2027-01-01 发生安全事件并全链停机，本站已第一时间熔断所有经 Relay 的跨链充值（含 Anubis 链直充与多链一键充），避免资金滞留或误卖币。</span>' +
+            '<span>✅ 你的钱包、已有合约仓位、开平仓下单，以及「💎 Arb 0 费桥」均直连 Hyperliquid 官方，100% 正常安全。</span>' +
+            '<button type="button" class="pp-go pri" id="pp-sw-arb" style="margin-top:4px">💎 改用 Arbitrum 官方桥（0 手续费直充）</button>' +
+          '</div>' +
+          '<div id="pp-an-resume"></div>' +
+          '<div id="pp-an-prog"></div>';
+        var swBtn = document.getElementById("pp-sw-arb");
+        if (swBtn) {
+          swBtn.onclick = function () {
+            mode = "arb";
+            m.querySelectorAll("[data-dm]").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-dm") === "arb"); });
+            drawBody();
+          };
+        }
+        var resElP = document.getElementById("pp-an-resume");
+        if (step1P && resElP) {
+          var rawDaiWei = String(step1P.daiWei || "").trim();
+          var s1Dai = /^\d+$/.test(rawDaiWei) ? (Number(BigInt(rawDaiWei)) / 1e18) : 0;
+          resElP.innerHTML =
+            '<div class="pp-an-card ok"><b>ℹ️ 上一步卖出的 ' + (s1Dai > 0 ? (fUsd(s1Dai, 2) + ' ') : '') + 'DAI 仍在你的 Anubis 钱包中安全未动</b>' +
+            '<span>因 Relay 暂停，暂不自动跨链，请直接在你的 Anubis 钱包查看 DAI 余额。</span>' +
+            '<button type="button" class="ghost pp-btn-sm" id="pp-an-drop">我知道了</button></div>';
+          var dBtn = document.getElementById("pp-an-drop");
+          if (dBtn) dBtn.onclick = function () { saveLsJson(step1Key, null); resElP.innerHTML = ""; };
+        }
+        var progElP = document.getElementById("pp-an-prog");
+        if (pendP && progElP) {
+          var origReqId = String(pendP.requestId || "");
+          var depCleared = false;
+          var showOldDep = function (p, errNote) {
+            if (!p || !progElP) { if (progElP) progElP.innerHTML = ""; return; }
+            var idTag = origReqId ? ('（单号：' + A.esc(origReqId.slice(0, 12)) + '…）') : '';
+            var stTxt = p.relayDone === "success"
+              ? "🎉 历史订单已完成入账 Hyperliquid 合约账户。"
+              : p.relayDone === "refund"
+                ? "⚠️ 历史订单已触发退回至同地址 " + A.esc(p.bridgeChain === "bsc" ? "BSC" : "Polygon") + " 钱包（" + A.esc(p.bridgeToken || "") + "），请切换钱包核对余额。"
+                : p.relayDone === "failure"
+                  ? "⚠️ 历史订单执行失败" + idTag + "，请核对源链与目标链钱包余额；若未到账或未退回，请保留单号提交工单核查。"
+                  : errNote
+                    ? "⚠️ 暂无法读取 Relay 状态" + idTag + "，请核对钱包余额或稍后再试。"
+                    : "⏳ 检测到暂停前提交的在途订单" + idTag + "，正在只读查询状态…";
+            progElP.innerHTML =
+              '<div class="pp-an-card"><b>📋 暂停前在途充值单状态</b><span>' + stTxt + '</span>' +
+              '<button type="button" class="ghost pp-btn-sm" id="pp-an-pclr">清除记录</button></div>';
+            var clr = document.getElementById("pp-an-pclr");
+            if (clr) clr.onclick = function () { depCleared = true; saveLsJson(pendKey, null); showOldDep(null); };
+          };
+          showOldDep(pendP, false);
+          if (!pendP.relayDone && origReqId) {
+            apiGet("a=relay-status&id=" + encodeURIComponent(origReqId)).then(function (st) {
+              if (depCleared || S.acct !== origAcct) return;
+              var cur = loadLsJson(pendKey, 7 * 86400e3);
+              if (!cur || String(cur.requestId || "") !== origReqId || cur.relayDone) return;
+              if (st && (st.status === "success" || st.status === "refund" || st.status === "failure")) {
+                cur.relayDone = st.status;
+                saveLsJson(pendKey, cur);
+                if (!m.hidden && mode === "anubis") showOldDep(cur, false);
+                if (st.status === "success") refreshUser(true);
+              } else if (!m.hidden && mode === "anubis") {
+                showOldDep(cur, true);
+              }
+            }, function () {
+              if (!depCleared && S.acct === origAcct && !m.hidden && mode === "anubis") {
+                var cur = loadLsJson(pendKey, 7 * 86400e3);
+                if (cur && String(cur.requestId || "") === origReqId) showOldDep(cur, true);
+              }
+            });
+          }
+        }
+        return;
+      }
 
       if (mode === "anubis") {
         var ao = getAnOpt();
@@ -1749,18 +1835,21 @@
   }
   function openWithdrawModal() {
     var wd = S.user ? S.user.withdrawable : 0;
-    var mode = "anubis", fastKey = "poly_usdt", galeInfo = null, galeAnDai = null, wdTimer = 0, qTimer = 0;
+    var mode = RELAY_PAUSED ? "arb" : "anubis", fastKey = "poly_usdt", galeInfo = null, galeAnDai = null, wdTimer = 0, qTimer = 0;
     var FAST_WD_OPTS = [
       { k: "poly_usdt", chain: "polygon", label: "Polygon · USDT", token: "USDT", badge: "约 5 秒" },
       { k: "bsc_usdt",  chain: "bsc",     label: "BSC · USDT",     token: "USDT", badge: "约 5 秒" }
     ];
+    var wdTabsHtml = RELAY_PAUSED
+      ? ('<button type="button" data-wm="arb" class="on">💎 Arb 官方桥</button>' +
+         '<button type="button" data-wm="anubis">🔥 提 Anubis（暂停）</button>' +
+         '<button type="button" data-wm="fast">⚡ 提 BSC/Pol（暂停）</button>')
+      : ('<button type="button" data-wm="anubis" class="on">🔥 提 Anubis DAI</button>' +
+         '<button type="button" data-wm="fast">⚡ 提 BSC / Pol</button>' +
+         '<button type="button" data-wm="arb">💎 Arb 官方桥</button>');
     var m = showModal(
       '<div class="card-head"><h2>📤 提现 USDC 回钱包</h2><button type="button" class="ghost" data-close style="padding:4px 12px">关闭</button></div>' +
-      '<div class="pp-dtabs pp-dtabs-3">' +
-        '<button type="button" data-wm="anubis" class="on">🔥 提 Anubis DAI</button>' +
-        '<button type="button" data-wm="fast">⚡ 提 BSC / Pol</button>' +
-        '<button type="button" data-wm="arb">💎 Arb 官方桥</button>' +
-      '</div>' +
+      '<div class="pp-dtabs pp-dtabs-3">' + wdTabsHtml + '</div>' +
       '<div id="pp-wbody"></div>'
     );
     var origClose = m.onclick;
@@ -1826,6 +1915,74 @@
       clearTimeout(qTimer);
       var body = document.getElementById("pp-wbody");
       if (!body) return;
+
+      if (RELAY_PAUSED && (mode === "anubis" || mode === "fast")) {
+        var wdOrigAcct = S.acct || "";
+        var wdPendKey = wdOrigAcct ? anubisWdPendKey(wdOrigAcct) : "";
+        var pendW = (mode === "anubis" && wdPendKey) ? loadLsJson(wdPendKey, 7 * 86400e3) : null;
+        body.innerHTML =
+          '<div class="pp-an-card bad" style="gap:8px">' +
+            '<b>🛡️ 该快速提现通道已紧急暂停（保护资金安全）</b>' +
+            '<span>第三方跨链协议 Relay 于 2027-01-01 发生安全事件并全链停机，本站已第一时间熔断所有经 Relay 的快速提现通道（提 Anubis DAI / 提 BSC·Polygon USDT）。</span>' +
+            '<span>✅ 请改用「💎 Arb 官方桥」0 Gas 提现 USDC 回 Arbitrum 钱包（Hyperliquid 原生直提，不经过 Relay，100% 正常安全）。</span>' +
+            '<button type="button" class="pp-go pri" id="pp-wsw-arb" style="margin-top:4px">💎 改用 Arbitrum 官方桥提现（0 Gas）</button>' +
+          '</div>' +
+          '<div id="pp-wprog"></div>';
+        var swW = document.getElementById("pp-wsw-arb");
+        if (swW) {
+          swW.onclick = function () {
+            mode = "arb";
+            m.querySelectorAll("[data-wm]").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-wm") === "arb"); });
+            drawWBody();
+          };
+        }
+        var wProg = document.getElementById("pp-wprog");
+        if (pendW && wProg) {
+          var wdReqId = String(pendW.requestId || "");
+          var wdCleared = false;
+          var showOldWd = function (p, errNote) {
+            if (!p || !wProg) { if (wProg) wProg.innerHTML = ""; return; }
+            var idTag = wdReqId ? ('（单号：' + A.esc(wdReqId.slice(0, 12)) + '…）') : '';
+            var stTxt = p.anubisTx
+              ? "🎉 历史提现已到账 Anubis 钱包（" + A.esc(p.gotDai || fUsd(p.estDai, 2)) + " DAI）。"
+              : p.relayDone === "success"
+                ? "✅ Relay 跨链步已完成" + idTag + "，请前往 Anubis 钱包核对 DAI 到账余额；若长时间未入账请保留单号提交工单。"
+                : p.relayDone === "refund"
+                  ? "⚠️ 历史快提已触发退回，请核对 Hyperliquid 合约账户或同地址 Polygon 钱包余额。"
+                  : p.relayDone === "failure"
+                    ? "⚠️ 历史快提执行失败" + idTag + "，请核对合约与钱包余额；若未退回请保留单号提交工单核查。"
+                    : errNote
+                      ? "⚠️ 暂无法读取 Relay 状态" + idTag + "，请核对钱包余额或稍后再试。"
+                      : "⏳ 检测到暂停前提交的在途提现单" + idTag + "，正在只读查询状态…";
+            wProg.innerHTML =
+              '<div class="pp-an-card"><b>📋 暂停前在途提现单状态</b><span>' + stTxt + '</span>' +
+              '<button type="button" class="ghost pp-btn-sm" id="pp-wd-clr">清除记录</button></div>';
+            var clrW = document.getElementById("pp-wd-clr");
+            if (clrW) clrW.onclick = function () { wdCleared = true; saveLsJson(wdPendKey, null); showOldWd(null); };
+          };
+          showOldWd(pendW, false);
+          if (!pendW.anubisTx && !pendW.relayDone && wdReqId) {
+            apiGet("a=relay-status&id=" + encodeURIComponent(wdReqId)).then(function (st) {
+              if (wdCleared || S.acct !== wdOrigAcct) return;
+              var cur = loadLsJson(wdPendKey, 7 * 86400e3);
+              if (!cur || String(cur.requestId || "") !== wdReqId || cur.anubisTx || cur.relayDone) return;
+              if (st && (st.status === "success" || st.status === "refund" || st.status === "failure")) {
+                cur.relayDone = st.status;
+                saveLsJson(wdPendKey, cur);
+                if (!m.hidden && mode === "anubis") showOldWd(cur, false);
+              } else if (!m.hidden && mode === "anubis") {
+                showOldWd(cur, true);
+              }
+            }, function () {
+              if (!wdCleared && S.acct === wdOrigAcct && !m.hidden && mode === "anubis") {
+                var cur = loadLsJson(wdPendKey, 7 * 86400e3);
+                if (cur && String(cur.requestId || "") === wdReqId) showOldWd(cur, true);
+              }
+            });
+          }
+        }
+        return;
+      }
 
       if (mode === "anubis") {
         var pend = S.acct ? loadLsJson(anubisWdPendKey(S.acct), 6 * 3600e3) : null;
@@ -2152,15 +2309,23 @@
     var subCoin = (location.hash.replace(/^#\/?/, "").split("/")[1] || "").toUpperCase();
     if (/^[A-Z0-9_-]{2,12}$/.test(subCoin)) S.coin = subCoin;
 
+    var relayNoticeHtml = RELAY_PAUSED
+      ? '<div class="pp-an-card bad" style="margin-top:10px;padding:10px 12px;font-size:13px;line-height:1.55">' +
+          '<b>🛡️ 安全公告：第三方跨链通道 Relay 发生安全事件，本站已第一时间暂停经 Relay 的跨链充值（Anubis 直充 / 多链直充）与快提通道。</b>' +
+          '<span>你的已有合约仓位、开平仓下单及「💎 Arbitrum 官方桥」0 费直充/官方提现均直连 Hyperliquid 官方，100% 正常安全（此前本站仅授权单笔精确额度，无无限授权残留，也可去 <a href="#/revoke">授权检测</a> 自查）。</span>' +
+        '</div>'
+      : '';
+
     A.app.innerHTML =
       '<section class="pp-hero">' +
         '<div class="pp-htop"><div><h1>⚡ 永续合约 <span class="pp-badge">非托管 · 0 KYC</span></h1>' +
-        '<p class="muted">直连 Hyperliquid 全网第一链上深度 · 支持 Anubis (DAI / AiLGNS / LGNS) 及多链一键直充 · 0 Gas 毫秒开平仓</p></div>' +
+        '<p class="muted">' + (RELAY_PAUSED ? '直连 Hyperliquid 全网第一链上深度 · Arbitrum 官方桥 0 费直充 · 0 Gas 毫秒开平仓' : '直连 Hyperliquid 全网第一链上深度 · 支持 Anubis (DAI / AiLGNS / LGNS) 及多链一键直充 · 0 Gas 毫秒开平仓') + '</p></div>' +
         '<div class="pp-qcoins" id="pp-qcoins">' +
           QUICK_COINS.map(function (c) { return '<button type="button" data-c="' + c + '"' + (c === S.coin ? ' class="on"' : '') + '>' + coinIconHtml(c, "xs") + '<span>' + c + '</span></button>'; }).join("") +
           '<button type="button" id="pp-more-c">更多 ▾</button>' +
         '</div></div>' +
         '<div class="pp-acctbar" id="pp-acctbar"></div>' +
+        relayNoticeHtml +
       '</section>' +
       '<section class="card pp-mcard"><div class="pp-mhead" id="pp-mhead"><span class="muted">⏳ 行情加载中…</span></div></section>' +
       '<div class="pp-grid">' +
@@ -2184,9 +2349,13 @@
       '<section class="card pp-how">' +
         '<h3>📘 三步上手（全程资产在自己链上账户，本站不托管）</h3>' +
         '<ul class="pp-steps">' +
-          '<li>① 充保证金：点上方「💰 充值」，支持直接用 Anubis 链 DAI / AiLGNS / LGNS 全自动直充（免切链、无需 POL/BNB；AiLGNS/LGNS 先走 OTC 0 卖税变 DAI 再自动跨链），也支持 Polygon LGNS、BSC/Polygon USDT 一键直充（统一含本站 0.3%），或 Arbitrum USDC 0 费官方桥（最低 5 USDC）。</li>' +
-          '<li>② 签一次名开启免密下单：0 Gas、不碰资金、不能提现；开启后买涨/买跌/止盈止损/一键平仓全部 0 弹窗毫秒成交。</li>' +
-          '<li>③ 随时 0 Gas 提现：点「📤 提现」支持直接 0 Gas 提现并自动转为 Anubis 链 DAI（约 25～45 秒，最低 10.5 USDC）或秒提 BSC/Polygon USDT（约 5 秒，统一含本站 0.3%），也支持 Arbitrum 官方直提 USDC（1 USDC 费，3～4 分钟）。</li>' +
+          (RELAY_PAUSED
+            ? '<li>① 充保证金：点上方「💰 充值」，通过「💎 Arbitrum 官方桥」使用 Arbitrum 原生 USDC 0 手续费直充（硬规则最低 5 USDC，约 1 分钟到账；第三方 Relay 跨链直充因安全事件已临时暂停）。</li>' +
+              '<li>② 签一次名开启免密下单：0 Gas、不碰资金、不能提现；开启后买涨/买跌/止盈止损/一键平仓全部 0 弹窗毫秒成交。</li>' +
+              '<li>③ 随时 0 Gas 提现：点「📤 提现」，通过「💎 Arbitrum 官方桥」0 Gas 签名提现 USDC 回 Arbitrum 钱包（Hyperliquid 官方固定收 1 USDC 跨链费，约 3～4 分钟到账；Relay 快提已临时暂停）。</li>'
+            : '<li>① 充保证金：点上方「💰 充值」，支持直接用 Anubis 链 DAI / AiLGNS / LGNS 全自动直充（免切链、无需 POL/BNB；AiLGNS/LGNS 先走 OTC 0 卖税变 DAI 再自动跨链），也支持 Polygon LGNS、BSC/Polygon USDT 一键直充（统一含本站 0.3%），或 Arbitrum USDC 0 费官方桥（最低 5 USDC）。</li>' +
+              '<li>② 签一次名开启免密下单：0 Gas、不碰资金、不能提现；开启后买涨/买跌/止盈止损/一键平仓全部 0 弹窗毫秒成交。</li>' +
+              '<li>③ 随时 0 Gas 提现：点「📤 提现」支持直接 0 Gas 提现并自动转为 Anubis 链 DAI（约 25～45 秒，最低 10.5 USDC）或秒提 BSC/Polygon USDT（约 5 秒，统一含本站 0.3%），也支持 Arbitrum 官方直提 USDC（1 USDC 费，3～4 分钟）。</li>') +
         '</ul>' +
         '<p class="note" style="margin:8px 0 0">⚠️ 风险提示：杠杆永续合约波动极大，可能触发强平损失全部保证金；撮合与清算由 Hyperliquid 链上协议独立执行，本站仅提供非托管前端界面，受限司法辖区用户请勿使用。</p>' +
       '</section>';

@@ -1,8 +1,11 @@
 // ⚡ 非托管永续合约数据与直充路由接口（/api/perp）
 // 1. 只读行情与账户状态代理自 Hyperliquid 官方公开 /info 接口（边缘缓存加速，减轻客户端请求）
 // 2. 自动检测平台 Builder 收款钱包（0xedb9...b1e6）在 Hyperliquid 的净值：≥ 100 USDC 自动启用 0.1% Builder 分润（协议上限，双边 0.2%）
-// 3. 一键直充（BSC / Polygon USDT、Arbitrum / Base USDC → Hyperliquid 保证金）经 Relay 官方接口报价并做严格交易安全校验
+// 3. 一键直充（BSC / Polygon USDT、Arbitrum / Base USDC → Hyperliquid 保证金）原经 Relay 报价；2027-01-01 因 Relay 被盗事件已全局硬熔断
 // 4. 绝不触碰用户私钥；所有下单/撤单/杠杆/提现签名均在客户浏览器本地完成并直连 Hyperliquid
+
+const RELAY_PAUSED = true;
+const RELAY_PAUSE_MSG = "第三方跨链协议 Relay 发生安全事件，为保护资金安全已紧急暂停 Relay 相关充值与快提通道。请改用「Arbitrum 官方桥」充提；已有仓位与开平仓交易 100% 不受影响。";
 
 const HL_INFO = "https://api.hyperliquid.xyz/info";
 const RELAY_QUOTE_V3 = "https://api.relay.link/quote/v3";
@@ -61,18 +64,11 @@ const DEPOSIT_TOKENS = {
   },
 };
 
-const RELAY_ROUTERS = new Set([
-  "0x4cd00e387622c35bddb9b4c962c136462338bc31",
-  "0xf5042e6ffac5a625d4e7848e0b01373d8eb9e222",
-  "0xa5f565650890fba1824ee0f21ebbbf660a179934",
-  "0x5567954cd026cebfe486062cb75848e0f1c12e58",
-]);
+// 2027-01-01：RelayDepository (0x4cd00e387622c35bddb9b4c962c136462338bc31) 发生安全被盗事件，
+// 停用期间清空全部 Relay 路由与 Hyperliquid 金库白名单（双保险拦截，绝不向任何 Relay 合约发起新资金交互）
+const RELAY_ROUTERS = new Set([]);
 
-// Relay 官方 Hyperliquid（chainId 1337）托管收款金库白名单（来源：https://api.relay.link/chains id=1337 protocol.v2.depository）
-// 快提时用户在 Hyperliquid 主网通过 sendAsset 将 USDC 发至 Relay 官方 depository，由 Relay 在目标链（Polygon/BSC）即时向 details.recipient（已强校验 === user）兑付
-const RELAY_HL_DEPOSITORIES = new Set([
-  "0x66cf0aace1b4e562593bec10ec7868fba9932224",
-]);
+const RELAY_HL_DEPOSITORIES = new Set([]);
 
 const IV_MS = {
   "1m": 60e3,
@@ -183,6 +179,7 @@ async function getMarkets() {
   mktCache = {
     ok: true,
     ts: now,
+    relayPaused: RELAY_PAUSED,
     builder: {
       addr: BUILDER_ADDR,
       feeTenthsBps: BUILDER_FEE_TENTHS_BPS,
@@ -452,6 +449,9 @@ export async function onRequest(context) {
     }
 
     if (request.method === "POST" && act === "relay-quote") {
+      if (RELAY_PAUSED) {
+        return jsonResp({ ok: false, error: RELAY_PAUSE_MSG, relayPaused: true }, 503);
+      }
       if (!getRelayKey(env)) {
         return jsonResp({ ok: false, error: "直充通道配置初始化中，请稍后再试" }, 503);
       }
@@ -603,6 +603,9 @@ export async function onRequest(context) {
     // 由 Relay /quote/v3 生成绑定客户地址的专属 Polygon/BSC 中转收款地址，客户全程留在 Anubis 链、无需 POL/BNB Gas
     // 异常自动按 refundTo 原路退回客户同地址 Polygon/BSC 钱包；统一收 0.3% 本站服务费（appFees=30）
     if (request.method === "POST" && act === "relay-dep-addr") {
+      if (RELAY_PAUSED) {
+        return jsonResp({ ok: false, error: RELAY_PAUSE_MSG, relayPaused: true }, 503);
+      }
       if (!getRelayKey(env)) {
         return jsonResp({ ok: false, error: "中转通道配置初始化中，请稍后再试" }, 503);
       }
@@ -720,6 +723,9 @@ export async function onRequest(context) {
     // 📤 提现快通道报价（Hyperliquid 永续 USDC → Anubis DAI 约 25 秒 / Polygon·BSC USDT 约 5 秒，全程 0 Gas）
     // Anubis DAI 路线在服务端写死构造 Polygon txs（USDC.approve + GaleBridge.deposit("6714,<user>,<Anubis DAI>")），绝不信任客户端传参
     if (request.method === "POST" && act === "relay-wd-quote") {
+      if (RELAY_PAUSED) {
+        return jsonResp({ ok: false, error: RELAY_PAUSE_MSG, relayPaused: true }, 503);
+      }
       if (!getRelayKey(env)) {
         return jsonResp({ ok: false, error: "快提通道配置初始化中，请稍后再试" }, 503);
       }
@@ -966,6 +972,9 @@ export async function onRequest(context) {
 
     // 📤 提交 Relay NonceMapping 授权签名（服务端转发避免跨域/墙内直连抖动；绝不返回 502 避免 Cloudflare/nginx 替换成 HTML）
     if (request.method === "POST" && act === "relay-auth") {
+      if (RELAY_PAUSED) {
+        return jsonResp({ ok: false, error: RELAY_PAUSE_MSG, relayPaused: true }, 503);
+      }
       if (!getRelayKey(env)) {
         return jsonResp({ ok: false, error: "授权通道配置初始化中，请稍后再试" }, 503);
       }
