@@ -121,7 +121,7 @@ export async function post(ctx, forceCnHk) {
     // 只测「没 @ 机器人的群消息要不要接话」那一道小判断
     if (body.pre) { const q = String((((body.messages || [])[0]) || {}).content || ""); return Response.json({ reply: await preFilterGroupWithDeepseek(ctx.env, q, q, null, false), ms: Date.now() - t0 }); }
     const rt = await answer(ctx.env, body.messages, {
-      a: body.a, ctxLines: body.ctx, engine: body.engine, noOpenAI: body.engine === "deepseek", oaFull: body.engine === "openai" && !!body.full, isCnHk: true, noCache: true, waitUntil: (p) => ctx.waitUntil(p),
+      a: body.a, ctxLines: body.ctx, engine: body.engine, noOpenAI: body.engine === "deepseek", isCnHk: true, noCache: true, waitUntil: (p) => ctx.waitUntil(p),
       think: !!body.think, effort: body.effort === "high" ? "high" : "low", dsModel: /^deepseek-[a-z0-9.-]{2,24}$/.test(String(body.model || "")) ? String(body.model) : "",
       full: !!body.full, noFocus: !!body.noFocus, check: !!body.check, checkThink: !!body.checkThink, checkModel: /^deepseek-[a-z0-9.-]{2,24}$/.test(String(body.checkModel || "")) ? String(body.checkModel) : "",
       isGroup: grp, style: grp ? groupStyleFor(body.group === "at", false, !!body.other) : "", maxTokens: grp ? 650 : 0,
