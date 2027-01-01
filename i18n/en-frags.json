@@ -10722,5 +10722,9 @@
   "直连 Hyperliquid 全网第一链上深度 · Arbitrum 官方桥 0 费直充 · 0 Gas 毫秒开平仓": "Direct Hyperliquid on-chain depth · 0% Fee Arbitrum Official Bridge · 0-Gas instant trading",
   "Relay Depository（2027-01-01 被盗合约）": "Relay Depository (2027-01-01 Exploited Contract)",
   "2027-01-01 Relay 跨链协议安全事件被盗合约（官方已全链暂停）；若曾给过代币授权建议立即撤销": "Exploited contract in the 2027-01-01 Relay incident (paused chain-wide). Revoke any existing token approvals immediately.",
-  "第三方跨链协议 Relay 发生安全事件，为保护资金安全已紧急暂停 Relay 相关充值与快提通道。请改用「Arbitrum 官方桥」充提；已有仓位与开平仓交易 100% 不受影响。": "Relay suffered a security incident. All Relay deposits and fast withdrawals are paused to protect funds. Use the Arbitrum Official Bridge instead; positions and trading are unaffected."
+  "第三方跨链协议 Relay 发生安全事件，为保护资金安全已紧急暂停 Relay 相关充值与快提通道。请改用「Arbitrum 官方桥」充提；已有仓位与开平仓交易 100% 不受影响。": "Relay suffered a security incident. All Relay deposits and fast withdrawals are paused to protect funds. Use the Arbitrum Official Bridge instead; positions and trading are unaffected.",
+  "你的已有合约仓位、开平仓下单及「💎 Arbitrum 官方桥」0 费直充/官方提现均直连 Hyperliquid 官方，100% 正常安全（此前本站仅授权单笔精确额度，无无限授权残留，也可去": "Your existing positions, trading, and 💎 Arbitrum Official Bridge deposits/withdrawals connect directly to Hyperliquid and remain 100% safe (this site only ever used exact single-tx approvals; you can also check ",
+  "自查）。": " anytime).",
+  "① 充保证金：点上方「💰 充值」，通过「💎 Arbitrum 官方桥」使用 Arbitrum 原生 USDC 0 手续费直充（硬规则最低 5 USDC，约 1 分钟到账；第三方 Relay 跨链直充因安全事件已临时暂停）。": "① Deposit margin: click 💰 Deposit and use 💎 Arbitrum Official Bridge for 0% fee native Arbitrum USDC deposits (min 5 USDC, ~1 min; Relay bridge is paused for security).",
+  "③ 随时 0 Gas 提现：点「📤 提现」，通过「💎 Arbitrum 官方桥」0 Gas 签名提现 USDC 回 Arbitrum 钱包（Hyperliquid 官方固定收 1 USDC 跨链费，约 3～4 分钟到账；Relay 快提已临时暂停）。": "③ Withdraw with 0 Gas: click 📤 Withdraw and use 💎 Arbitrum Official Bridge to withdraw USDC back to Arbitrum (1 USDC official fee, ~3–4 min; Relay fast withdrawal is paused)."
 }
