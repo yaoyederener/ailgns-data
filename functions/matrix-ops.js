@@ -4,7 +4,7 @@ export async function onRequestGet({ request }) {
   return new Response(null, {
     status: 302,
     headers: {
-      location: u.origin + "/#/matrix-ops",
+      location: "/#/matrix-ops",
       "cache-control": "no-store",
       "x-robots-tag": "noindex, nofollow",
     },

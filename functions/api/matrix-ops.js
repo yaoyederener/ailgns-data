@@ -107,7 +107,7 @@ const SITE_IDS = SITES.map((s) => s.id);
 const OPERATOR_GH = "yufei0322";
 
 const K_HIST = "mxops:hist:v1";
-const K_GH = "mxops:gh:v1";
+const K_GH = "mxops:gh:v2";
 const K_PROBE = "mxops:probe:v1";
 
 function bjDay(ms = Date.now()) {
@@ -395,51 +395,74 @@ async function loadProbes(kv, fresh) {
   return { ...out, cached: false };
 }
 
-async function fetchOneRepoCommits(s, ghToken) {
-  const hdrs = {
-    "user-agent": "AiLGNS-MatrixOps-Monitor/1.0",
-    accept: "application/vnd.github+json",
-  };
-  if (ghToken) hdrs.authorization = "Bearer " + ghToken;
+function decodeXml(s) {
+  return String(s || "")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function fetchOneRepoCommits(s) {
+  // 改用 GitHub 公开 commits/main.atom（无 60 次/小时匿名 API 限流，8 站并发 24×7 稳定直出）
   const r = await fetchWithTimeout(
-    "https://api.github.com/repos/" + s.repo + "/commits?sha=main&per_page=15",
-    { headers: hdrs },
-    6000
+    "https://github.com/" + s.repo + "/commits/main.atom",
+    { headers: { "user-agent": "AiLGNS-MatrixOps-Monitor/1.0", accept: "application/atom+xml, application/xml, text/xml" } },
+    6500
   );
   if (!r.ok || !r.res || r.status !== 200) {
     return { ok: false, status: r.status || 0, commits7d: 0, yufei7d: 0, latest: null };
   }
-  let arr = [];
-  try { arr = await r.res.json(); } catch (_) { arr = []; }
-  if (!Array.isArray(arr) || !arr.length) {
+  let xml = "";
+  try { xml = (await r.res.text()).slice(0, 120000); } catch (_) { xml = ""; }
+  const entryRe = /<entry>([\s\S]*?)<\/entry>/gi;
+  const entries = [];
+  let m;
+  while ((m = entryRe.exec(xml)) !== null && entries.length < 20) {
+    const blk = m[1];
+    const idM = blk.match(/Grit::Commit\/([0-9a-f]{7,40})/i);
+    const titleM = blk.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    const updM = blk.match(/<updated>([^<]+)<\/updated>/i);
+    const uriM = blk.match(/<author>[\s\S]*?<uri>https?:\/\/github\.com\/([^<\s\/]+)/i);
+    const nameM = blk.match(/<author>[\s\S]*?<name>([\s\S]*?)<\/name>/i);
+    const mailM = blk.match(/<author>[\s\S]*?<email>([^<@]+)/i);
+    const author = decodeXml((uriM && uriM[1]) || (nameM && nameM[1]) || (mailM && mailM[1]) || "unknown") || "unknown";
+    entries.push({
+      sha: idM ? idM[1].slice(0, 7) : "",
+      msg: decodeXml(titleM ? titleM[1] : "").slice(0, 90),
+      at: updM ? updM[1].trim() : "",
+      author,
+    });
+  }
+  if (!entries.length) {
     return { ok: true, status: 200, commits7d: 0, yufei7d: 0, latest: null };
   }
   const cut7d = Date.now() - 7 * 86400e3;
   let commits7d = 0, yufei7d = 0;
-  for (const c of arr) {
-    const dt = Date.parse(c && c.commit && c.commit.author && c.commit.author.date || "");
-    const login = String((c && c.author && c.author.login) || (c && c.commit && c.commit.author && c.commit.author.name) || "").toLowerCase();
+  for (const e of entries) {
+    const dt = Date.parse(e.at || "");
+    const al = e.author.toLowerCase();
     if (dt && dt >= cut7d) {
       commits7d += 1;
-      if (login === OPERATOR_GH || login.includes("yufei")) yufei7d += 1;
+      if (al === OPERATOR_GH || al.includes("yufei")) yufei7d += 1;
     }
   }
-  const top = arr[0];
-  const topLogin = (top && top.author && top.author.login) || (top && top.commit && top.commit.author && top.commit.author.name) || "unknown";
-  const topMsg = String((top && top.commit && top.commit.message) || "").split("\n")[0].slice(0, 90);
-  const topAt = (top && top.commit && top.commit.author && top.commit.author.date) || "";
-  const topSha = String((top && top.sha) || "").slice(0, 7);
+  const top = entries[0];
+  const tl = top.author.toLowerCase();
   return {
     ok: true,
     status: 200,
     commits7d,
     yufei7d,
     latest: {
-      sha: topSha,
-      author: topLogin,
-      isYufei: topLogin.toLowerCase() === OPERATOR_GH || topLogin.toLowerCase().includes("yufei"),
-      msg: topMsg,
-      at: topAt,
+      sha: top.sha,
+      author: top.author,
+      isYufei: tl === OPERATOR_GH || tl.includes("yufei"),
+      msg: top.msg,
+      at: top.at,
     },
   };
 }
@@ -447,21 +470,19 @@ async function fetchOneRepoCommits(s, ghToken) {
 async function loadGitHubStats(kv, env, fresh) {
   const cached = kv && (await kv.get(K_GH, "json").catch(() => null));
   const age = cached && cached.at ? (Date.now() - cached.at) : Infinity;
-  // GitHub 匿名接口限 60 次/小时，10 分钟缓存（手动刷新 2 分钟冷却）确保永不撞限流
-  if (cached && cached.bySite && age < (fresh ? 120e3 : 600e3)) {
+  // Atom feed 无限流，默认 5 分钟缓存（手动刷新 20 秒防刷冷却）
+  if (cached && cached.bySite && !cached.rateLimited && age < (fresh ? 20e3 : 300e3)) {
     return { ...cached, cached: true };
   }
-  const ghToken = (env && env.GITHUB_READ_TOKEN) || "";
-  const entries = await Promise.all(SITES.map((s) => fetchOneRepoCommits(s, ghToken).then((res) => [s.id, res])));
+  const entries = await Promise.all(SITES.map((s) => fetchOneRepoCommits(s).then((res) => [s.id, res])));
   const bySite = {};
-  let anyOk = false;
+  let okCount = 0;
   for (const [id, res] of entries) {
-    if (res.ok) anyOk = true;
-    // 若本次 GitHub 临时限流，优先回退到上次成功缓存的提交信息
+    if (res.ok) okCount++;
     bySite[id] = res.ok ? res : ((cached && cached.bySite && cached.bySite[id]) || res);
   }
-  const out = { at: Date.now(), bySite, rateLimited: !anyOk };
-  if (kv && anyOk) await kv.put(K_GH, JSON.stringify(out), { expirationTtl: 3600 }).catch(() => {});
+  const out = { at: Date.now(), bySite, rateLimited: okCount < SITES.length };
+  if (kv && okCount > 0) await kv.put(K_GH, JSON.stringify(out), { expirationTtl: 3600 }).catch(() => {});
   return { ...out, cached: false };
 }
 

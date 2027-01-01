@@ -181,7 +181,7 @@
           '<div class="mxo-kpi">' +
             '<div class="mxo-kpi-l">8 站在线健康</div>' +
             '<div class="mxo-kpi-v">' + (d ? (sum.onlineCount + ' / ' + sum.siteCount) : '—') + '</div>' +
-            '<div class="mxo-kpi-s">平均体检分 <b>' + (d ? (sum.avgScore + ' 分') : '—') + '</b> · 均耗时 ' + (d ? (sum.avgTtfb + ' ms') : '—') + '</div>' +
+            '<div class="mxo-kpi-s">平均体检分 <b>' + (d ? (sum.avgScore + '/100') : '—') + '</b> · 均耗时 ' + (d ? (sum.avgTtfb + ' ms') : '—') + '</div>' +
           '</div>' +
           '<div class="mxo-kpi">' +
             '<div class="mxo-kpi-l">累计已发布页面</div>' +
@@ -266,7 +266,7 @@
           '<td class="mxo-num">' + fmtInt(gh.commits7d || 0) + (gh.yufei7d > 0 ? ' <span class="mxo-yf-tag">郁飞 ' + gh.yufei7d + '</span>' : '') + '</td>' +
           '<td class="mxo-num"><b>' + fmtInt(tr.todayUv || 0) + '</b> / ' + fmtInt(tr.d7Uv || 0) + ' / ' + fmtInt(tr.d14Uv || 0) + '</td>' +
           '<td class="mxo-num">' + fmtInt(tr.d14W || 0) + ' / ' + fmtInt(tr.d14Conv || 0) + '</td>' +
-          '<td><span class="mxo-sc-pill ' + scCls + '">' + (pr.score || 0) + ' 分</span></td>' +
+          '<td><span class="mxo-sc-pill ' + scCls + '">' + (pr.score || 0) + '/100</span></td>' +
           '<td class="mxo-td-act">' +
             '<a class="mxo-mini-a" href="https://' + esc(s.domain) + '/" target="_blank" rel="noopener noreferrer nofollow">打开</a>' +
             '<a class="mxo-mini-a is-gh" href="https://github.com/' + esc(s.repo) + '" target="_blank" rel="noopener noreferrer nofollow">去修改</a>' +
