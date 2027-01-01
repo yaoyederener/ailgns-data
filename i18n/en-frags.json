@@ -10693,5 +10693,13 @@
   "7 天发布次数": "7d Commits",
   "主站连钱包": "Wallet Connects",
   "近 7 天引流主站走势": "7-Day Hub Referral Trend",
-  "自动诊断待优化": "Auto-Detected Action Items"
+  "自动诊断待优化": "Auto-Detected Action Items",
+  "切直连备用入口": "Switch to Direct Backup",
+  "专户工作台数据暂时拉取失败": "Failed to load workbench data",
+  "拼车数据暂时拉取失败": "Failed to load LP Pool data",
+  "网络或节点短暂繁忙，链上资产与账本不受影响。": "Network or node is temporarily busy. On-chain assets and records are safe.",
+  "立即重新加载": "Reload Now",
+  "节点繁忙，自动重试": "Node busy, auto-retrying",
+  "请求超时": "Request timed out",
+  "网络异常": "Network error"
 }

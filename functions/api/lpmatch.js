@@ -7677,39 +7677,54 @@ function buildAilThanksBoard(entries, rfLedger, userAddr) {
   };
 }
 
-export async function onRequestGet({ request, env, waitUntil }) {
-  const u = new URL(request.url);
-  const a = low(u.searchParams.get("a"));
-  const forceFresh = u.searchParams.get("fresh") === "1" || u.searchParams.get("sync") === "1";
-  const hasKeyHdr = request.headers.has("x-key");
-  const hdrKey = request.headers.get("x-key") || "";
-  const runBg = typeof waitUntil === "function" ? (p) => { try { waitUntil(p); } catch (e) {} } : null;
-  // 严格仅限无参数且无 x-key 头部的匿名公开 GET 允许命中短期边缘缓存（5s），带 ?a= / ?fresh= / ?_t= 或 x-key 一律直通不走缓存
-  const isPublicCacheable = request.method === "GET" && u.search === "" && !hasKeyHdr;
-  const pubCacheKey = isPublicCacheable ? new Request(u.origin + PUB_CACHE_PATH, { method: "GET" }) : null;
-  if (pubCacheKey && typeof caches !== "undefined" && caches.default) {
-    try {
-      const hit = await caches.default.match(pubCacheKey);
-      if (hit && hit.ok) {
-        const hdrs = new Headers(hit.headers);
-        hdrs.set("content-type", "application/json");
-        hdrs.set("cache-control", PUB_CACHE_CTL);
-        hdrs.set("vary", "x-key");
-        hdrs.set("x-lpm-cache", "HIT");
-        return new Response(hit.body, { status: 200, headers: hdrs });
-      }
-    } catch (e) {}
-  }
-  const kv = env.TEAM_KV;
-  const cfg = await loadCfg(kv);
-  const keyOk = adminKeyMatch(env, hdrKey);
-  // Astra W7：敏感管理全表视图严格仅凭已验证管理口令放行（绝不信任未签名 query ?a=<owner>）！
-  const isAdmin = Boolean(keyOk);
+const GET_BASE_TTL_MS = 6000;        // 普通只读 GET 快照有效期（从开始读 KV 算起，防过期时间膨胀）
+const GET_BASE_ADMIN_TTL_MS = 3000;  // 管理员非 fresh GET 快照有效期（任何 POST 写入会立即递增代次清空）
+const GET_BASE_FRESH_TTL_MS = 1500;  // 非管理员 ?fresh=1 防雪崩短快照（同隔离区 POST 后立即失效）
+let _getBaseGen = 0;                 // 任何 POST 入口与 finally 递增，令所有旧代快照失效
+let _getBaseSeq = 0;                 // 单调构建序号，严禁旧慢构建覆盖新快快照
+const _getBaseSnapMap = new Map();   // key = `${scope}:${vault}` -> { gen, seq, at, data }（仅存已解析纯数据，不共享在途 I/O Promise）
 
-  const [chain, poolInfoSrv, batches0, entries0, settles0, payouts0, accts, rfLedger, payLedger, blMap, myArRes, xrGet] = await Promise.all([
-    readVaultChainCached(kv, cfg.vault, forceFresh, runBg, isPublicCacheable).catch(() => null),
-    // 展示用池子年化始终走缓存（禁止未鉴权 ?fresh=1 放大 RPC）并加 2.0s 外层软超时，超时不拖慢主体响应且后台补齐 KV
-    withSoftTimeout(readPoolMetricsCached(kv, Boolean(forceFresh && isAdmin), runBg), 2000, runBg),
+function invalidateGetBaseSnap() {
+  _getBaseGen++;
+  _getBaseSnapMap.clear();
+}
+
+function pruneExpiredGetBaseSnaps(nowMs, activeVault) {
+  const activeSuffix = ":" + (activeVault || "none");
+  for (const [k, v] of _getBaseSnapMap.entries()) {
+    if (!v || v.gen !== _getBaseGen || (nowMs - v.at) >= GET_BASE_TTL_MS || !k.endsWith(activeSuffix)) {
+      _getBaseSnapMap.delete(k);
+    }
+  }
+}
+
+function peekGetBaseSnap(vaultKey, nowMs, maxAgeMs, expectedGen) {
+  const v = _getBaseSnapMap.get(vaultKey);
+  if (!v) return null;
+  if (v.gen !== expectedGen || (nowMs - v.at) >= maxAgeMs) {
+    if (v.gen !== expectedGen || (nowMs - v.at) >= GET_BASE_TTL_MS) _getBaseSnapMap.delete(vaultKey);
+    return null;
+  }
+  return v.data;
+}
+
+function publishGetBaseSnap(vaultKey, startGen, buildSeq, startedAt, data) {
+  if (!data || !data.canCache) return;
+  if (startGen !== _getBaseGen) return;
+  if ((Date.now() - startedAt) >= GET_BASE_TTL_MS) return;
+  const prev = _getBaseSnapMap.get(vaultKey);
+  if (prev && prev.gen === startGen && buildSeq <= prev.seq) return;
+  _getBaseSnapMap.set(vaultKey, { gen: startGen, seq: buildSeq, at: startedAt, data });
+}
+
+function stripEntryHistMaps(e) {
+  if (!e || typeof e !== "object") return e;
+  const { earnedBy: _eb, paidBy: _pb, ...rest } = e;
+  return rest;
+}
+
+async function loadGetBaseRawKv(kv, env) {
+  const [batches0, entries0, settles0, payouts0, accts, rfLedger, payLedger, blMap, xrGet, pendListRes] = await Promise.all([
     kv ? kv.get(K_BATCHES, "json") : [],
     kv ? kv.get(K_ENTRIES, "json") : [],
     kv ? kv.get(K_SETTLES, "json") : [],
@@ -7718,9 +7733,15 @@ export async function onRequestGet({ request, env, waitUntil }) {
     kv ? loadRfLedger(kv) : { byEntry: {}, byTx: {} },
     kv ? loadPayLedger(kv) : { byPayout: {}, recent: [] },
     kv ? loadBlacklistMap(kv) : {},
-    kv && isAddr(a) ? loadUserAutoReinvestStrict(kv, a).catch(() => ({ ok: false })) : Promise.resolve({ ok: true, enabled: true, explicit: false, ts: 0, updatedAt: 0 }),
-    loadExitReqs(env)
+    loadExitReqs(env),
+    kv ? listKvKeysPaged(kv, K_PEND_PREFIX, 4).catch(() => ({ ok: false, keys: [] })) : Promise.resolve({ ok: true, keys: [] })
   ]);
+  return { batches0, entries0, settles0, payouts0, accts, rfLedger, payLedger, blMap, xrGet, pendListRes };
+}
+
+async function buildGetBaseData(kv, env, cfg, chain, userAddrs, prefetchedRawKv) {
+  const rawKv = prefetchedRawKv || (await loadGetBaseRawKv(kv, env));
+  const { batches0, entries0, settles0, payouts0, accts, rfLedger, payLedger, blMap, xrGet, pendListRes } = rawKv;
 
   const rawBatches = Array.isArray(batches0) ? batches0 : [];
   let entries = Array.isArray(entries0) ? entries0 : [];
@@ -7729,18 +7750,23 @@ export async function onRequestGet({ request, env, waitUntil }) {
   let payouts = Array.isArray(payouts0) ? payouts0 : [];
 
   // GET 路径对业务账表严格只读（仅 readVaultChainCached 缓存链上行情快照）：严禁回写整块 K_ENTRIES / K_PAYOUTS 覆盖并发写入
+  let mergeOk = Boolean(kv);
   try {
-    const mg = await mergePendingEntries(kv, rawBatches, entries, chain, cfg, { readOnly: true, rfLedger, payLedger, payouts });
+    const mgOpts = { readOnly: true, rfLedger, payLedger, payouts };
+    if (pendListRes && pendListRes.ok) mgOpts.prefetchedListRes = pendListRes;
+    const mg = await mergePendingEntries(kv, rawBatches, entries, chain, cfg, mgOpts);
     entries = mg.entries;
-  } catch (e) {}
+    if (mg && mg.ok === false) mergeOk = false;
+  } catch (e) { mergeOk = false; }
   let reqPayIdsMeta = [];
   let userPayIdxIdsRead = [];
   try {
-    const pr = await mergePendingPayoutReqs(kv, payouts, { withMeta: true, userAddrs: isAddr(a) ? [a] : [] });
+    const pr = await mergePendingPayoutReqs(kv, payouts, { withMeta: true, userAddrs: Array.isArray(userAddrs) ? userAddrs : [] });
     payouts = pr.payouts;
     reqPayIdsMeta = pr.reqIds || [];
     userPayIdxIdsRead = pr.userIndexIds || [];
-  } catch (e) {}
+    if (pr && pr.ok === false) mergeOk = false;
+  } catch (e) { mergeOk = false; }
 
   // 永久防重账本对账（业务账表只读内存视图，不回写覆写并发写入）
   const recRes = reconcileEntriesWithRefundLedger(entries, rfLedger);
@@ -7773,10 +7799,6 @@ export async function onRequestGet({ request, env, waitUntil }) {
     .sort((a, b) => (prioRank(a) - prioRank(b)) || ((Number(a.createdAt) || 0) - (Number(b.createdAt) || 0)))
     .concat(rawBatches.filter((b) => !b || b.status !== "open"));
   const batches = rawSorted.map((bt) => enrichBatch(bt, viewEntries, chain));
-  let qInfo = {};
-  try { if (isAddr(a)) qInfo = buildQueueInfo(viewEntries, batches, a); } catch (e) {}
-  const openBatches = batches.filter((b) => b.status === "open").length;
-  const activeBatches = batches.filter((b) => b.status === "active").length;
 
   let activeEntries = 0, queuedEntries = 0, refundReqCount = 0, exitReqCount = 0, unpaidRewardAil = 0;
   for (const e of entries) {
@@ -7794,13 +7816,181 @@ export async function onRequestGet({ request, env, waitUntil }) {
     totalDistributedNetAil = r6(totalDistributedNetAil + (Number(st.netAil) || 0));
   }
 
+  // 仅保留 buildAilThanksBoard 所需的已退键索引（约 18KB），立即释放 5.19MB payLedger 与 1.39MB rfLedger 原始对象供 GC 回收
+  const rfByEntrySlim = {};
+  if (rfLedger && rfLedger.byEntry && typeof rfLedger.byEntry === "object") {
+    for (const k of Object.keys(rfLedger.byEntry)) rfByEntrySlim[k] = 1;
+  }
+  const coveredPayIds = new Set(reqPayIdsForRead);
+  const settledPayIds = new Set();
+  for (const p of payouts) {
+    if (p && p.id && p.status !== "requested") settledPayIds.add(String(p.id));
+  }
+  if (payLedger && payLedger.byPayout && typeof payLedger.byPayout === "object") {
+    for (const k of Object.keys(payLedger.byPayout)) settledPayIds.add(String(k));
+  }
+
+  return {
+    rawBatches,
+    entries,
+    viewEntries,
+    settles,
+    payouts,
+    accts,
+    blMap,
+    rfSlim: { byEntry: rfByEntrySlim },
+    rawReinvPendingEntries,
+    payStatesRead,
+    payRecConflicts: payRecRes.conflicts || [],
+    reb,
+    batches,
+    coveredPayIds,
+    settledPayIds,
+    statsBase: {
+      openBatches: batches.filter((b) => b.status === "open").length,
+      activeBatches: batches.filter((b) => b.status === "active").length,
+      activeEntries,
+      queuedEntries,
+      refundReqCount,
+      exitReqCount,
+      unpaidRewardAil,
+      pendingPayoutCount,
+      totalSettledGrossAil,
+      totalDistributedNetAil
+    },
+    canCache: Boolean(kv && mergeOk && payStatesRead.ok && xrGet.ok && chain && !(chain.vault && chain.vault.rpcFailed) && (!userAddrs || userAddrs.length === 0))
+  };
+}
+
+export async function onRequestGet({ request, env, waitUntil }) {
+  const u = new URL(request.url);
+  const a = low(u.searchParams.get("a"));
+  const forceFresh = u.searchParams.get("fresh") === "1" || u.searchParams.get("sync") === "1";
+  const hasKeyHdr = request.headers.has("x-key");
+  const hdrKey = request.headers.get("x-key") || "";
+  const runBg = typeof waitUntil === "function" ? (p) => { try { waitUntil(p); } catch (e) {} } : null;
+  // 严格仅限无参数且无 x-key 头部的匿名公开 GET 允许命中短期边缘缓存（5s），带 ?a= / ?fresh= / ?_t= 或 x-key 一律直通不走缓存
+  const isPublicCacheable = request.method === "GET" && u.search === "" && !hasKeyHdr;
+  const pubCacheKey = isPublicCacheable ? new Request(u.origin + PUB_CACHE_PATH, { method: "GET" }) : null;
+  if (pubCacheKey && typeof caches !== "undefined" && caches.default) {
+    try {
+      const hit = await caches.default.match(pubCacheKey);
+      if (hit && hit.ok) {
+        const hdrs = new Headers(hit.headers);
+        hdrs.set("content-type", "application/json");
+        hdrs.set("cache-control", PUB_CACHE_CTL);
+        hdrs.set("vary", "x-key");
+        hdrs.set("x-lpm-cache", "HIT");
+        return new Response(hit.body, { status: 200, headers: hdrs });
+      }
+    } catch (e) {}
+  }
+  const kv = env.TEAM_KV;
+  const cfg = await loadCfg(kv);
+  const keyOk = adminKeyMatch(env, hdrKey);
+  // Astra W7：敏感管理全表视图严格仅凭已验证管理口令放行（绝不信任未签名 query ?a=<owner>）！
+  const isAdmin = Boolean(keyOk);
+
+  // 在发起任何依赖读取（chain / KV）之前先捕获快照代次与起始时间戳，彻底防止并发 POST 或慢构建覆盖新快照（R1-1）
+  const reqStartGen = _getBaseGen;
+  const reqStartAt = Date.now();
+  const scopeKey = isPublicCacheable ? "pub" : "auth";
+  const vaultNorm = low(cfg && cfg.vault) || "none";
+  const vaultKey = scopeKey + ":" + vaultNorm;
+  pruneExpiredGetBaseSnaps(reqStartAt, vaultNorm);
+
+  // 管理员显式 fresh=1 强制实时穿透；管理员普通 GET 允许命中 3s 快照（POST 写入后立即失效）；
+  // 非管理员 fresh=1 保留 1.5s 防雪崩保护（同隔离区 POST 写入后立即失效）；普通 GET 命中 6s 快照
+  const snapMaxAgeMs = isAdmin
+    ? (forceFresh ? 0 : GET_BASE_ADMIN_TTL_MS)
+    : (forceFresh ? GET_BASE_FRESH_TTL_MS : GET_BASE_TTL_MS);
+  let cachedBase = snapMaxAgeMs > 0 ? peekGetBaseSnap(vaultKey, reqStartAt, snapMaxAgeMs, reqStartGen) : null;
+  if (!cachedBase) {
+    // 若该桶仅存在超龄但未满总 TTL 的旧快照，跳过复用但不妨碍冷读前优先释放过期对象
+    const curSnap = _getBaseSnapMap.get(vaultKey);
+    if (curSnap && (curSnap.gen !== reqStartGen || (reqStartAt - curSnap.at) >= GET_BASE_TTL_MS)) {
+      _getBaseSnapMap.delete(vaultKey);
+    }
+  }
+  const buildSeq = cachedBase ? 0 : (++_getBaseSeq);
+
+  // 冷未命中时与 chain / poolInfoSrv / 单用户索引在同一个 Promise.all 并行拉取 10 路基础 KV/D1，冷路径零延迟回归！
+  const [chain, poolInfoSrv, myArRes, myUserPayIdx, rawKvPrefetch] = await Promise.all([
+    // 禁止未鉴权 ?fresh=1 放大 RPC 读链请求，仅管理员显式 fresh 穿透 15s 链缓存
+    readVaultChainCached(kv, cfg.vault, Boolean(forceFresh && isAdmin), runBg, isPublicCacheable).catch(() => null),
+    // 展示用池子年化始终走缓存（禁止未鉴权 ?fresh=1 放大 RPC）并加 2.0s 外层软超时，超时不拖慢主体响应且后台补齐 KV
+    withSoftTimeout(readPoolMetricsCached(kv, Boolean(forceFresh && isAdmin), runBg), 2000, runBg),
+    kv && isAddr(a) ? loadUserAutoReinvestStrict(kv, a).catch(() => ({ ok: false })) : Promise.resolve({ ok: true, enabled: true, explicit: false, ts: 0, updatedAt: 0 }),
+    kv && isAddr(a) ? loadUserPayReqIndex(kv, [a], true).catch(() => ({ ok: false, ids: [] })) : Promise.resolve({ ok: true, ids: [] }),
+    cachedBase ? Promise.resolve(null) : loadGetBaseRawKv(kv, env)
+  ]);
+
+  let base = cachedBase;
+  if (base) {
+    // 若命中共享快照，核对当前用户精确待发索引：索引读取失败或存在未覆盖待发单时，先释放快照引用再执行唯一一次单用户构建
+    const needUserRebuild = Boolean(
+      kv && isAddr(a) && (
+        !myUserPayIdx ||
+        !myUserPayIdx.ok ||
+        (Array.isArray(myUserPayIdx.ids) && myUserPayIdx.ids.some((id) => id && !base.coveredPayIds.has(id) && !base.settledPayIds.has(id)))
+      )
+    );
+    if (needUserRebuild) {
+      base = null;
+      cachedBase = null;
+      base = await buildGetBaseData(kv, env, cfg, chain, [a], null);
+    }
+  } else {
+    // 冷路径：单次 GET 严格最多只读一次 KV；若该用户有待发索引或索引读取失败，直接合并进本次构建，绝不二次读 11MB KV
+    const hasUserIdxNeed = Boolean(
+      kv && isAddr(a) && (
+        !myUserPayIdx ||
+        !myUserPayIdx.ok ||
+        (Array.isArray(myUserPayIdx.ids) && myUserPayIdx.ids.length > 0)
+      )
+    );
+    if (hasUserIdxNeed) {
+      base = await buildGetBaseData(kv, env, cfg, chain, [a], rawKvPrefetch);
+    } else {
+      base = await buildGetBaseData(kv, env, cfg, chain, [], rawKvPrefetch);
+      publishGetBaseSnap(vaultKey, reqStartGen, buildSeq, reqStartAt, base);
+    }
+  }
+
+  // 管理员辅助在途状态严格在主账本 base 解析完成之后统一并行读取（1 次 RTT），保持「先账本、后在途广播」的因果顺序
+  const adminAux = (isAdmin && kv)
+    ? await Promise.all([
+        load7702PolicyListStrict(kv).catch(() => ({ ok: false, safe: {}, bad: {} })),
+        loadPendingPayBroadcasts(kv).catch(() => []),
+        loadPendingRfBroadcasts(kv).catch(() => []),
+        listKvKeysPaged(kv, K_EXIT_ACTIVE_OP, 20).catch(() => ({ ok: false, keys: [] })),
+        kv.get(K_RESYNC_ACTIVE, "json").catch(() => null),
+        kv.get(K_CLAIM_LEDGER, "json").catch(() => null)
+      ])
+    : null;
+
+  const {
+    rawBatches, entries, viewEntries, settles, payouts, accts, blMap,
+    rfSlim, rawReinvPendingEntries, payStatesRead, payRecConflicts, reb, batches, statsBase
+  } = base;
+  const {
+    openBatches, activeBatches, activeEntries, queuedEntries, refundReqCount,
+    exitReqCount, unpaidRewardAil, pendingPayoutCount, totalSettledGrossAil, totalDistributedNetAil
+  } = statsBase;
+
+  let qInfo = {};
+  try { if (isAddr(a)) qInfo = buildQueueInfo(viewEntries, batches, a); } catch (e) {}
+
   const vaultAil = (chain && chain.vault) ? chain.vault.ailBal : 0;
   const availableMatchAil = r6(Math.max(0, vaultAil - unpaidRewardAil));
 
   let myEntries = isAddr(a)
-    ? viewEntries.filter((e) => low(e.user) === a).map((e) => (e.status === "queued"
-      ? { ...e, ...(e.side === "ail" ? { autoPool: true } : {}), ...(qInfo[e.id] ? { queueInfo: qInfo[e.id] } : {}) }
-      : e))
+    ? viewEntries.filter((e) => low(e.user) === a).map((e) => {
+        const clean = stripEntryHistMaps(e);
+        return clean.status === "queued"
+          ? { ...clean, ...(clean.side === "ail" ? { autoPool: true } : {}), ...(qInfo[clean.id] ? { queueInfo: qInfo[clean.id] } : {}) }
+          : clean;
+      })
     : [];
   if (kv && myEntries.length) {
     const myRfList = myEntries.filter((e) => e.status === "refund_requested").slice(0, 12);
@@ -7848,7 +8038,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
       platformAcct: { earned: accts.platform.earned, paid: accts.platform.paid, recouped: accts.platform.recouped }
     },
     settles: isAdmin ? settles.slice(0, 30) : settles.slice(0, 20).map(slimPublicSettle),
-    thanksBoard: (() => { try { return buildAilThanksBoard(entries, rfLedger, a); } catch (e) { return null; } })(),
+    thanksBoard: (() => { try { return buildAilThanksBoard(entries, rfSlim, a); } catch (e) { return null; } })(),
     isAdmin,
     myBlocked: (() => {
       const rawBlk = isAddr(a) ? getRefundBlockInfo(a, blMap) : null;
@@ -7892,22 +8082,20 @@ export async function onRequestGet({ request, env, waitUntil }) {
           ...(e.rolledFrom ? { rolledFrom: e.rolledFrom } : {})
         }
       : e);
-    resp.allEntries = liveAll.map(slimQueued).concat(doneAll.slice(0, 60));
+    // 仅在 HTTP 返回体中剥离前端零引用的历史明细字典 earnedBy/paidBy（立减 ~1.66MB 响应体积与序列化内存），绝不改动 KV 账本
+    const slimAdminEntry = (e) => (e && e.status === "queued" ? slimQueued(e) : stripEntryHistMaps(e));
+    resp.allEntries = liveAll.map(slimAdminEntry).concat(doneAll.slice(0, 60).map(slimAdminEntry));
     const pendPayoutsAll = payouts.filter((p) => p && p.status === "requested");
     const donePayoutsAll = payouts.filter((p) => p && p.status !== "requested");
     resp.allPayouts = pendPayoutsAll.concat(donePayoutsAll.slice(0, 60));
     resp.blacklist = blInfo.list;
     resp.blacklistMap = blInfo.map;
-    const pol7702Get = kv ? await load7702PolicyListStrict(kv).catch(() => ({ ok: false, safe: {}, bad: {} })) : { ok: true, safe: {}, bad: {} };
+    const pol7702Get = adminAux ? adminAux[0] : { ok: true, safe: {}, bad: {} };
     resp.policy7702 = buildAdmin7702Policy((pol7702Get && pol7702Get.ok) ? pol7702Get : { safe: {}, bad: {} });
     if (pol7702Get && !pol7702Get.ok) resp.policy7702LoadErr = pol7702Get.error || "KV_LIST_FAIL";
-    const [pendPayBc, pendRfBc, exActKeysAdmin] = kv
-      ? await Promise.all([
-          loadPendingPayBroadcasts(kv).catch(() => []),
-          loadPendingRfBroadcasts(kv).catch(() => []),
-          listKvKeysPaged(kv, K_EXIT_ACTIVE_OP, 20).catch(() => ({ ok: false, keys: [] }))
-        ])
-      : [[], [], { ok: true, keys: [] }];
+    const pendPayBc = adminAux ? adminAux[1] : [];
+    const pendRfBc = adminAux ? adminAux[2] : [];
+    const exActKeysAdmin = adminAux ? adminAux[3] : { ok: true, keys: [] };
     resp.pendingPayBroadcasts = pendPayBc;
     resp.pendingRfBroadcasts = pendRfBc;
     let activeExitOps = [];
@@ -7967,7 +8155,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
       });
     }
     resp.preparedReinvests = Array.from(prepReinvMap.values());
-    const activeResyncRec = kv ? await kv.get(K_RESYNC_ACTIVE, "json").catch(() => null) : null;
+    const activeResyncRec = adminAux ? adminAux[4] : null;
     const rcList = settles
       .filter((s) => s && s.poolId === "all" && !s.resynced && Number(s.v || 0) < 5 && isTx(s.unlockTx))
       .map((s) => ({ id: s.id, unlockTx: low(s.unlockTx), grossAil: s.grossAil, netAil: s.netAil, at: s.at, entryCount: s.entryCount }));
@@ -8002,7 +8190,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
       safeSellAfterUnfillAil: toDec(safeSellAfterUnfillWei, 18),
       autoMatchVault: !!cfg.autoMatchVault
     };
-    const claimLedRead = kv ? await kv.get(K_CLAIM_LEDGER, "json").catch(() => null) : null;
+    const claimLedRead = adminAux ? adminAux[5] : null;
     resp.claimLedgerSummary = claimLedRead && typeof claimLedRead === "object"
       ? {
           claimCount: Array.isArray(claimLedRead.claims) ? claimLedRead.claims.length : 0,
@@ -8019,7 +8207,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
     });
     const arCandSum = !payStatesRead.ok
       ? { ok: false, error: "待发权威状态读取超时，自动复投候选摘要暂不可用，请刷新重试" }
-      : buildAutoReinvestCandidates(entries, payouts, payStatesRead.map, blMap, cfg, payRecRes.conflicts || [], nowAdmAr);
+      : buildAutoReinvestCandidates(entries, payouts, payStatesRead.map, blMap, cfg, payRecConflicts, nowAdmAr);
     resp.autoReinvestSummary = arCandSum.ok
       ? {
           ok: true,
@@ -20374,18 +20562,23 @@ export async function onRequestPost(context) {
     if (!b || !b.action) return J({ ok: false, error: "缺少 action" }, 400);
 
     const cfg = await loadCfg(kv);
+    invalidateGetBaseSnap();
     let res;
-    if (b.action === "join") res = await handleJoin(env, kv, cfg, b);
-    else if (b.action === "sync_user") res = await handleSyncUser(env, kv, cfg, b);
-    else if (b.action === "request_claim") res = await handleRequestClaim(env, kv, b);
-    else if (b.action === "reinvest_claim") res = await handleReinvestClaim(env, kv, cfg, b);
-    else if (b.action === "set_auto_reinvest") res = await handleSetAutoReinvest(env, kv, cfg, b);
-    else if (b.action === "request_exit") res = await handleExitToggle(env, kv, b, false);
-    else if (b.action === "cancel_exit") res = await handleExitToggle(env, kv, b, true);
-    else if (b.action === "request_refund") res = await handleRefundToggle(env, kv, cfg, b, false);
-    else if (b.action === "cancel_refund") res = await handleRefundToggle(env, kv, cfg, b, true);
-    else if (b.action === "confirm_7702_waiver") res = await handleConfirm7702Waiver(env, kv, b);
-    else res = await handleAdmin(env, kv, cfg, b, request.headers.get("x-key") || "", runBg);
+    try {
+      if (b.action === "join") res = await handleJoin(env, kv, cfg, b);
+      else if (b.action === "sync_user") res = await handleSyncUser(env, kv, cfg, b);
+      else if (b.action === "request_claim") res = await handleRequestClaim(env, kv, b);
+      else if (b.action === "reinvest_claim") res = await handleReinvestClaim(env, kv, cfg, b);
+      else if (b.action === "set_auto_reinvest") res = await handleSetAutoReinvest(env, kv, cfg, b);
+      else if (b.action === "request_exit") res = await handleExitToggle(env, kv, b, false);
+      else if (b.action === "cancel_exit") res = await handleExitToggle(env, kv, b, true);
+      else if (b.action === "request_refund") res = await handleRefundToggle(env, kv, cfg, b, false);
+      else if (b.action === "cancel_refund") res = await handleRefundToggle(env, kv, cfg, b, true);
+      else if (b.action === "confirm_7702_waiver") res = await handleConfirm7702Waiver(env, kv, b);
+      else res = await handleAdmin(env, kv, cfg, b, request.headers.get("x-key") || "", runBg);
+    } finally {
+      invalidateGetBaseSnap();
+    }
     // 任意成功写操作后立即异步失效本 PoP 公开边缘缓存及金库链缓存键，保障最新余额与状态快速可见
     if (res && res.status >= 200 && res.status < 300) {
       try {

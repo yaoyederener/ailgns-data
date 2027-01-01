@@ -916,8 +916,34 @@
     apiDoneSeq = apiReqSeq;
   }
 
+  function paintLoadError(errMsg) {
+    var body = document.getElementById("lm-body");
+    if (!body || apiData) return;
+    var adm = isAdminRoute();
+    var altHtml = (adm && location.hostname === "ailgns.dev")
+      ? ' <a class="en-un-btn ghost" href="https://ailgnsotc.com/#/lpmatch/admin" rel="noopener">🚀 ' + T("切直连备用入口") + " (ailgnsotc.com)</a>"
+      : "";
+    body.innerHTML =
+      '<div class="en-loading" style="padding:28px 16px;text-align:center">' +
+        '<div style="font-size:15px;font-weight:700;color:#b45309;margin-bottom:8px">⚠️ ' + T(adm ? "专户工作台数据暂时拉取失败" : "拼车数据暂时拉取失败") + "</div>" +
+        '<div class="muted" style="font-size:13px;margin-bottom:14px">' + T("网络或节点短暂繁忙，链上资产与账本不受影响。") + (errMsg ? " (" + esc(errMsg) + ")" : "") + "</div>" +
+        '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">' +
+          '<button type="button" class="en-go" id="lm-retry-load">🔄 ' + T("立即重新加载") + "</button>" +
+          altHtml +
+        "</div>" +
+      "</div>";
+    var btn = document.getElementById("lm-retry-load");
+    if (btn) {
+      btn.onclick = function () {
+        body.innerHTML = '<div class="en-loading">' + T(adm ? "正在读取专户工作台数据…" : "正在读取拼车期次与实时年化…") + "</div>";
+        refreshAll({ initial: true, fresh: true });
+      };
+    }
+  }
+
   function loadApi(opts) {
     var allowPub = !!(opts && opts.allowPublicCache);
+    var forceFresh = !!(opts && opts.fresh);
     var reqPid = pageId;
     var reqAcct = account || "";
     var reqAdm = isAdminRoute();
@@ -929,18 +955,29 @@
     } else {
       adminKeyInput = "";
     }
-    var usePub = allowPub && !reqAdm && !reqAcct && !hdrs["x-key"];
-    var qs = usePub ? "" : ("?_t=" + Date.now() + (reqAcct ? "&a=" + encodeURIComponent(reqAcct) : ""));
+    var usePub = allowPub && !forceFresh && !reqAdm && !reqAcct && !hdrs["x-key"];
+    var qs = usePub ? "" : ("?_t=" + Date.now() + (reqAcct ? "&a=" + encodeURIComponent(reqAcct) : "") + (forceFresh ? "&fresh=1" : ""));
     var reqOpts = usePub ? { headers: hdrs } : { cache: "no-store", headers: hdrs };
-    return fetch("/api/lpmatch" + qs, reqOpts)
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        // R1-1/R3-1 防乱序覆盖：校验请求发出时的页面/账户/路由与单调序号仍有效，过期或异账户回包直接丢弃
-        if (!A.isCurrent(reqPid) || isAdminRoute() !== reqAdm || (account || "") !== reqAcct || reqSeq < apiDoneSeq) {
-          return apiData;
-        }
-        apiDoneSeq = reqSeq;
-        if (j && j.ok) {
+
+    function fetchOnce(attempt) {
+      var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      var to = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 28000) : null;
+      var clearTo = function () { if (to) { clearTimeout(to); to = null; } };
+      var fOpts = ctrl ? Object.assign({}, reqOpts, { signal: ctrl.signal }) : reqOpts;
+      var url = "/api/lpmatch" + (attempt > 0 && !usePub ? (qs + "&r=" + attempt) : qs);
+      return fetch(url, fOpts)
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
+        .then(function (j) {
+          clearTo();
+          // R1-1/R3-1 防乱序覆盖：校验请求发出时的页面/账户/路由与单调序号仍有效，过期或异账户回包直接丢弃
+          if (!A.isCurrent(reqPid) || isAdminRoute() !== reqAdm || (account || "") !== reqAcct || reqSeq < apiDoneSeq) {
+            return apiData;
+          }
+          apiDoneSeq = reqSeq;
+          if (!j || !j.ok) throw new Error((j && j.error) || "BAD_DATA");
           apiData = applyGuardToApi(j);
           if (apiData.poolInfo) {
             var hp = hydratePoolInfo(apiData.poolInfo);
@@ -971,9 +1008,34 @@
               sessionStorage.setItem(SWR_KEY, JSON.stringify({ at: Date.now(), a: reqAcct, api: apiData }));
             } catch (e) {}
           }
-        }
-        return apiData;
-      }, function () { return apiData; });
+          return apiData;
+        })
+        .catch(function (err) {
+          clearTo();
+          if (!A.isCurrent(reqPid) || isAdminRoute() !== reqAdm || (account || "") !== reqAcct || reqSeq < apiDoneSeq) {
+            return apiData;
+          }
+          if (attempt < 2) {
+            if (!apiData) {
+              var bEl = document.getElementById("lm-body");
+              if (bEl) bEl.innerHTML = '<div class="en-loading">' + T(reqAdm ? "正在读取专户工作台数据…" : "正在读取拼车期次与实时年化…") + "（" + T("节点繁忙，自动重试") + " " + (attempt + 1) + "/2…）</div>";
+            }
+            var waitMs = attempt === 0 ? (1500 + Math.floor(Math.random() * 600)) : (3000 + Math.floor(Math.random() * 900));
+            return new Promise(function (resolve) {
+              setTimeout(function () {
+                if (!A.isCurrent(reqPid) || isAdminRoute() !== reqAdm || (account || "") !== reqAcct || reqSeq < apiDoneSeq) {
+                  return resolve(apiData);
+                }
+                resolve(fetchOnce(attempt + 1));
+              }, waitMs);
+            });
+          }
+          var em = err && err.name === "AbortError" ? T("请求超时") : String((err && err.message) || T("网络异常")).slice(0, 60);
+          if (!apiData) paintLoadError(em);
+          return apiData;
+        });
+    }
+    return fetchOnce(0);
   }
 
   function readDayCache() {
@@ -1279,8 +1341,9 @@
     var initial = !!(opts && opts.initial);
     var admRoute = isAdminRoute();
     var repaint = function () { if (A.isCurrent(curPid) && apiData) paintAll(); };
-    // 非阻塞并发加载：首屏允许匿名公开走边缘短缓存，且后端已内嵌实时池子年化快照时跳过浏览器端 eth_getLogs 阻塞
-    var pApi = loadApi({ allowPublicCache: initial && !admRoute && !account }).then(function (resApi) {
+    // 非阻塞并发加载：首屏允许匿名公开走边缘短缓存；写操作或手动刷新带 fresh=1 穿透后端短快照确保立即可见，连钱包/切号走 fresh=false 共享快照
+    var wantFresh = (opts && typeof opts.fresh === "boolean") ? opts.fresh : !initial;
+    var pApi = loadApi({ allowPublicCache: initial && !admRoute && !account, fresh: wantFresh }).then(function (resApi) {
       if (!A.isCurrent(curPid)) return;
       if (!resApi) {
         return loadPools().then(repaint);
@@ -8153,12 +8216,12 @@
     var root = document.getElementById("lm-root"); if (!root) return;
     var doConn = function () {
       try { K().useMarket("ailgns"); } catch (e) {}
-      K().connect().then(function (a) { invalidateApiInFlight(); account = low(a); return refreshAll(); }, function (e) { say(K().niceError(e), "bad"); });
+      K().connect().then(function (a) { invalidateApiInFlight(); account = low(a); return refreshAll({ fresh: false }); }, function (e) { say(K().niceError(e), "bad"); });
     };
     var c1 = document.getElementById("lm-conn"), c2 = document.getElementById("lm-conn2"), rf = document.getElementById("lm-ref");
     if (c1) c1.onclick = doConn;
     if (c2) c2.onclick = doConn;
-    if (rf) rf.onclick = function () { refreshAll(); };
+    if (rf) rf.onclick = function () { refreshAll({ fresh: true }); };
 
     Array.prototype.forEach.call(root.querySelectorAll("[data-lmtab]"), function (b) {
       b.onclick = function () { tab = b.getAttribute("data-lmtab"); say("", ""); paintAll(); };
@@ -8572,7 +8635,7 @@
             if (na !== account) {
               invalidateApiInFlight();
               account = na;
-              if (A.isCurrent(pageId) && !(modalState && (modalState.kind === "admin_batch_refund" || modalState.kind === "admin_batch_pay" || modalState.running || modalState.deploying))) refreshAll();
+              if (A.isCurrent(pageId) && !(modalState && (modalState.kind === "admin_batch_refund" || modalState.kind === "admin_batch_pay" || modalState.running || modalState.deploying))) refreshAll({ fresh: false });
             }
           }
         });
@@ -8666,7 +8729,7 @@
       } catch (e) {}
     }
 
-    // 钱包检测最多等 220ms 就不阻塞首屏请求；若稍后检测到已连接钱包则立即作废在途匿名请求并补刷个人数据
+    // 钱包检测：前台最多等 220ms 不阻塞首屏；管理工作台等 650ms 避免未拿到钱包前多发一次大包请求
     var started = false;
     var kick = function () {
       if (started || !A.isCurrent(id)) return;
@@ -8674,7 +8737,7 @@
       refreshAll({ initial: true });
     };
     var sa = K() && K().silentAccount ? K().silentAccount() : Promise.resolve();
-    var fastT = setTimeout(kick, 220);
+    var fastT = setTimeout(kick, admRoute ? 650 : 220);
     sa.then(function () {
       clearTimeout(fastT);
       var na = low(K().account() || "") || null;
