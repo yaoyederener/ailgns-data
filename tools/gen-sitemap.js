@@ -17,7 +17,8 @@ const TITLES = literal(app, "var PAGE_TITLES = ", "};\n");
 const GROUPS = literal(menu, "var GROUPS = ", "\n  ];");
 const strip = (s) => String(s).replace(/<[^>]+>/g, "").trim();
 const stepName = (s) => strip(s[0]);
-const TOP = { otc: "OTC", lpmatch: "LP拼车", cnh: "出金", turbine: "涡轮助手", power: "抢算力", names: "域名" };
+const TOP = { otc: "OTC", lpmatch: "LP拼车", usdt: "跨链桥", turbine: "涡轮助手", power: "抢算力", names: "域名" };
+const HIDDEN_TITLES = new Set(["ddz", "gd", "mj", "br", "gxlight", "play", "pixel", "g2048", "snake", "tetris", "flappy", "mines", "brick", "merge", "pet", "lp2", "party", "teahouse", "offramp", "zodiac", "zodiac-preview"]);
 let out = "【网站地图（从网站代码自动生成，每次上线同步）】\n";
 out += "统一官网短网址：https://ailgns.dev（发给客户一律写 https://ailgns.dev，必须带 https:// 方便 DeBox 直接点击跳转，不要带 #/xxx 后缀，用栏目或菜单名指引）。\n";
 out += "顶部 6 个栏目：" + Object.keys(TOP).map((k) => "「" + TOP[k] + "」").join("、") + "。左上角 ☰「更多」菜单里是其余功能。\n";
@@ -32,7 +33,7 @@ out += "☰ 更多菜单（打开 https://ailgns.dev 点左上角 ☰ 更多 →
 for (const [name, , items] of GROUPS) {
   out += "- " + name + "：" + items.map((x) => strip(x[1]) + (/^https?:\/\//.test(x[0]) ? "（" + x[0] + "）" : x[0] === "#group" ? "（弹出新群「Ailgns OTC2群」的二维码；群链接 https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp）" : "")).join("；") + "\n";
 }
-out += "其他站内页面：" + Object.entries(TITLES).filter(([k]) => !GUIDES[k]).map(([, v]) => strip(v)).join("、") + "\n";
+out += "其他站内页面：" + Object.entries(TITLES).filter(([k]) => !GUIDES[k] && !HIDDEN_TITLES.has(k)).map(([, v]) => strip(v)).join("、") + "\n";
 // App 安装向导：wallets.js 里每种手机 / 浏览器一条（name + note）
 const wal = read("wallets.js"), guides = [];
 for (const m of wal.matchAll(/name: "([^"]+)", dev: "([^"]+)", note: "([^"]*)"/g)) guides.push("  · " + m[1] + "：" + strip(m[3].replace(/<br>/g, " ")));

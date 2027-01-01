@@ -26,6 +26,7 @@
     bolt: '<path d="M13 3L5.5 13.5H11L10 21l8.5-11H13z"/>',
     swap: '<path d="M4.5 10a7.8 7.8 0 0 1 14-3.2"/><path d="M19 3v4h-4"/><path d="M19.5 14a7.8 7.8 0 0 1-14 3.2"/><path d="M5 21v-4h4"/>',
     drop: '<path d="M12 3.5c3.3 3.9 5.5 6.8 5.5 10a5.5 5.5 0 0 1-11 0c0-3.2 2.2-6.1 5.5-10z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/>',
+    cash: '<path d="M7 9m0 2a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z"/><path d="M14 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M17 9v-2a2 2 0 0 0 -2 -2h-10a2 2 0 0 0 -2 2v6a2 2 0 0 0 2 2h2"/>',
     candle: '<path d="M7.5 4v3M7.5 15v5"/><rect x="5.5" y="7" width="4" height="8" rx="1"/><path d="M16.5 4v5M16.5 15v5"/><rect x="14.5" y="9" width="4" height="6" rx="1"/>'
   };
   // [分组名, 英文, [[链接, 名字, 图标, 是否外链]]]
@@ -39,15 +40,15 @@
   //   5 组全部单排展开零折叠（官方助手 5 / 发奖活动 4 / 交易 5 / 销毁乐园 5 / 会员与服务 5），极简一屏直达
   // 站长 2026-12-27：LP 拼车、合规出金、涡轮助手首页顶部已经有了，菜单里拿掉（页面和顶部入口都还在）；账本加「查询」角标
   var GROUPS = [
-    ["官方助手", "OFFICIAL", [["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/usdt", "🌉 跨链桥（0手续费 · 官方桥/秒到）", "bridge"], ["#/revoke", "🛡️ 授权安全检测（多链一键撤销）", "shield"], ["#/rescue-check", "🛡️ 资产抢回（抢不到不收费）", "shield"], ["#/scan", "📒 AiLGNS 账本", "wallet"]]],
+    ["官方助手", "OFFICIAL", [["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/cnh", "💴 合规出金（人民币直付 · 不冻卡）", "cash"], ["#/revoke", "🛡️ 授权安全检测（多链一键撤销）", "shield"], ["#/rescue-check", "🛡️ 资产抢回（抢不到不收费）", "shield"], ["#/scan", "📒 AiLGNS 账本", "wallet"]]],
     ["发奖活动", "REWARDS", [["#/checkin", "📅 每日签到（领农场金币 · 7天连签）", "promo"], ["#/lucky", "🎲 幸运随机空投（统一奖池 · 抽锦鲤）", "promo"], ["#/oracle", "🔮 预测（猜价赢大奖池）", "promo"], ["#/topics", "🔥 热点盘口（三币轻预测）", "fire"]]],
     ["交易", "TRADE", [["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/trade", "📊 交易所模式（专业版）", "candle"], ["#/lend", "🏦 抵押借贷", "otc"], ["#/chart", "看盘", "candle"]]],
-    // 2026-12-30 站长拍板：全新「⚔️ 域名战斗竞技场（4大3A模式）」正式上线销毁乐园；原 /play/ 19 款旧小游戏继续隐藏重构；开心农场、斗地主、掼蛋、血流成河麻将照常开放
-    ["销毁乐园（游戏）", "PLAY", [["/arena-lab/", "⚔️ 域名战斗竞技场（真人联机）", "fire"], ["#/farm", "🏡 开心农场", "fire"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"]]],
+    // 2027-01-01 站长拍板：销毁乐园隐藏斗地主、掼蛋、血流成河麻将（公开入口收起，代码与历史数据保留）；保留域名战斗竞技场与开心农场
+    ["销毁乐园（游戏）", "PLAY", [["/arena-lab/", "⚔️ 域名战斗竞技场（真人联机）", "fire"], ["#/farm", "🏡 开心农场", "fire"]]],
     ["会员与服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["https://autoask.dev", "✦ 聚合 AI（Auto 自动选模）", "promo", 1], ["#/rank", "🏆 荣耀榜", "promo"], ["#/videos", "🎬 视频教程", "promo"], ["#/rpc", "🛰 备用节点", "promo"]]],
   ];
   // 🎮 游戏按真实周活 + 未来最火固定整排展示（不折行不折叠）
-  var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "/arena-lab/": 6, "#/farm": 5, "https://ddz.ailgnsotc.cc/": 3, "#/gd": 2, "#/mj": 1 }, moreOpen = false;
+  var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "/arena-lab/": 6, "#/farm": 5 }, moreOpen = false;
   function sortGames(counts) {
     if (!GAME_GROUP || !counts) return;
     gameHot = counts;
