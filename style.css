@@ -29436,6 +29436,11 @@ html.night .mxo-tasks.is-clean { background: rgba(22, 163, 74, 0.16); border-col
 .bgg-row em { font-style: normal; font-size: 13.5px; color: var(--muted); }
 .bgg-addr { padding: 12px 14px; border-radius: 12px; background: #f6f4fd; font-size: 15px; font-weight: 600; word-break: break-all; }
 .bgg-in { display: block; width: 100%; box-sizing: border-box; margin: 12px 0 0; padding: 12px 14px; border: 1.5px solid var(--soft-line); border-radius: 13px; background: #fff; color: inherit; font: inherit; font-size: 16px; }
+.bgg-lab { display: block; margin: 18px 0 0; font-weight: 650; }
+.bgg-lab .bgg-in { margin-top: 8px; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bgg-row > .bgg-full { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.5; word-break: break-all; }
+.bgg-rows { margin: 12px 0 0; }
+.bgg-low { color: #b4530a; }
 .bgg-x { flex: none; padding: 8px 16px; border: 1.5px solid var(--soft-line); border-radius: 11px; background: #fff; color: var(--gold); font-size: 15px; font-weight: 600; }
 .bgg-ul { margin: 0; padding: 0 0 0 20px; line-height: 1.7; }
 .bgg-ul li { margin: 7px 0 0; }
