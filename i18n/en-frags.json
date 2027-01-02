@@ -10735,5 +10735,7 @@
   "核验最新拼车期次与额度失败，已停止转账，请稍后重试": "Failed to verify latest carpool round & quota. Transfer aborted; please retry later.",
   "钱包账户已切换，已停止转账，请重新确认": "Wallet account switched. Transfer aborted; please confirm again.",
   "官方专户配置已更新，已停止转账，请刷新页面后重试": "Official vault config updated. Transfer aborted; please refresh and retry.",
-  "当前钱包处于安全风控拦截名单，已停止转账，请联系客服核验": "This wallet is on the security risk blocklist. Transfer aborted; please contact support."
+  "当前钱包处于安全风控拦截名单，已停止转账，请联系客服核验": "This wallet is on the security risk blocklist. Transfer aborted; please contact support.",
+  "🎮 大逃杀暂未开放公开入口（原有农场金币完整保留）；「☰ 更多 → 销毁乐园（游戏）」下的域名战斗竞技场、开心农场、斗地主、掼蛋、血流成河麻将均照常开放。": "🎮 Battle Royale is not publicly open right now (all existing Farm Gold is safely preserved). Domain Battle Arena, Happy Farm, Dou Dizhu, Guandan, and Bloody River Mahjong under ☰ More → Burn Arcade (Games) are all open as usual.",
+  "🃏 「销毁乐园（游戏）」棋牌玩法正式恢复上线！（入口：打开 https://ailgns.dev → 左上角 ☰ 更多 → 销毁乐园（游戏））：应社区玩家喜爱，「🃏 斗地主（联机）」（含免费模拟体验桌与 Anubis 链实战大厅）、「🃏 掼蛋（单机 · 联机）」与「🀄 血流成河麻将（试玩 · 房卡联机）」全部恢复公开入口，与「⚔️ 域名战斗竞技场」「🏡 开心农场」一同开放畅玩，原有房卡与记录完整保留。": "🃏 Burn Arcade Card & Board Games are back online! (Open https://ailgns.dev → top-left ☰ More → Burn Arcade (Games)): Back by popular community demand, Dou Dizhu (Online — Free Practice Table & Anubis Chain Live Lobby), Guandan (Solo & Online), and Bloody River Mahjong (Beta & Room Card Online) are all restored alongside Domain Battle Arena and Happy Farm, with all existing room cards and records intact."
 }

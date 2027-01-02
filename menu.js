@@ -43,12 +43,12 @@
     ["官方助手", "OFFICIAL", [["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/cnh", "💴 合规出金（人民币直付 · 不冻卡）", "cash"], ["#/revoke", "🛡️ 授权安全检测（多链一键撤销）", "shield"], ["#/rescue-check", "🛡️ 资产抢回（抢不到不收费）", "shield"], ["#/scan", "📒 AiLGNS 账本", "wallet"]]],
     ["发奖活动", "REWARDS", [["#/checkin", "📅 每日签到（领农场金币 · 7天连签）", "promo"], ["#/lucky", "🎲 幸运随机空投（统一奖池 · 抽锦鲤）", "promo"], ["#/oracle", "🔮 预测（猜价赢大奖池）", "promo"], ["#/topics", "🔥 热点盘口（三币轻预测）", "fire"]]],
     ["交易", "TRADE", [["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/trade", "📊 交易所模式（专业版）", "candle"], ["#/lend", "🏦 抵押借贷", "otc"], ["#/chart", "看盘", "candle"]]],
-    // 2027-01-01 站长拍板：销毁乐园隐藏斗地主、掼蛋、血流成河麻将（公开入口收起，代码与历史数据保留）；保留域名战斗竞技场与开心农场
-    ["销毁乐园（游戏）", "PLAY", [["/arena-lab/", "⚔️ 域名战斗竞技场（真人联机）", "fire"], ["#/farm", "🏡 开心农场", "fire"]]],
+    // 2027-01-03 站长拍板：恢复上线销毁乐园棋牌玩法（斗地主、掼蛋、血流成河麻将），与域名战斗竞技场、开心农场一同开放；原 /play/ 19 款旧小游戏继续隐藏重构
+    ["销毁乐园（游戏）", "PLAY", [["/arena-lab/", "⚔️ 域名战斗竞技场（真人联机）", "fire"], ["#/farm", "🏡 开心农场", "fire"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"]]],
     ["会员与服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["https://autoask.dev", "✦ 聚合 AI（Auto 自动选模）", "promo", 1], ["#/rank", "🏆 荣耀榜", "promo"], ["#/videos", "🎬 视频教程", "promo"], ["#/rpc", "🛰 备用节点", "promo"]]],
   ];
   // 🎮 游戏按真实周活 + 未来最火固定整排展示（不折行不折叠）
-  var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "/arena-lab/": 6, "#/farm": 5 }, moreOpen = false;
+  var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "/arena-lab/": 6, "#/farm": 5, "https://ddz.ailgnsotc.cc/": 3, "#/gd": 2, "#/mj": 1 }, moreOpen = false;
   function sortGames(counts) {
     if (!GAME_GROUP || !counts) return;
     gameHot = counts;

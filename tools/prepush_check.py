@@ -198,7 +198,7 @@ def run_browser_check(base_url):
                 open: !!dw && getComputedStyle(dw).display !== 'none',
                 logoVis: !!logo && getComputedStyle(logo).display !== 'none',
                 walVis: !!wal && getComputedStyle(wal).display !== 'none',
-                hasRemoved: /创世销毁|大逃杀|商户合作|商务合作|每日熄灯|互助保障|宣传海报|交流群|AI 资讯|链上广场|一键发币|aiswap|美股闪兑|极速预言|斗地主|掼蛋|麻将/.test(txt)
+                hasRemoved: /创世销毁|大逃杀|商户合作|商务合作|每日熄灯|互助保障|宣传海报|交流群|AI 资讯|链上广场|一键发币|aiswap|美股闪兑|极速预言/.test(txt)
             };
         }""")
         print(f"[{name}] DRAWER: {drawer}")
