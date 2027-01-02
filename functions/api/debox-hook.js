@@ -6,6 +6,7 @@ import { SUPPORT_USER } from "../../lib/support.js";
 import { domainsText, pushDomains } from "../../lib/domains.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { answer, kbExtraReset } from "../../lib/chatbot.js";
+import { serviceModel } from "../../lib/openai.js";
 import { GROUP, OLD_GROUPS } from "../../lib/group.js";
 import { maskSensitivePiiText } from "../../lib/pii.js";
 import { scrubOutputForUser, hasBackendPrivacyLeak, isGroupUnsureOrTicketSpam, cutTicketLines, isSkipControlToken, RE_EXPLICIT_TICKET_ASK, RE_TICKET_GUIDE_SENTENCE } from "../../lib/privacy-guard.js";
@@ -789,6 +790,7 @@ export async function onRequestPost(ctx) {
                   waitUntil: (p) => ctx.waitUntil(p),
                   maxTokens: 650,
                   cacheNs: mention ? "grp-at" : "grp",
+                  oaModel: serviceModel(ctx.env, "group"),
                   noCache: isInteractive || explicitTicketAsk || !!around,
                   around,
                   lang: "zh",
@@ -1070,6 +1072,7 @@ export async function onRequestPost(ctx) {
         isCnHk: true,
         timeoutMs: 18000,
         maxTokens: 800,
+        oaModel: serviceModel(ctx.env, "group"),
         waitUntil: (p) => ctx.waitUntil(p),
       });
       const rawPlain = r && r.answer ? cleanPlainForGroup(r.answer) : "";

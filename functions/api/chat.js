@@ -2,6 +2,7 @@
 import { groupStyleFor } from "../../lib/group-style.js";
 import { preFilterGroupWithDeepseek, classifyGroupMessage } from "./debox-hook.js";
 import { answer } from "../../lib/chatbot.js";
+import { serviceModel } from "../../lib/openai.js";
 import { clientIp } from "../../lib/clientip.js";
 import { adminKeyOk, readAdminKey, safeJsonBody, validateImageDataUrl } from "../../lib/sec.js";
 // GET ?key=FEEDBACK_KEY&log=1 → 最近 300 条问答（不含钱包地址），巡检机器人复核客服有没有答错用
@@ -174,6 +175,7 @@ export async function post(ctx, forceCnHk) {
     waitUntil: (p) => ctx.waitUntil(p),
     style,
     image: validImg,
+    oaModel: serviceModel(ctx.env, "web"),
   });
   if (r.error === "no question") return new Response("no question", { status: 400 });
   const wantDebug = isAdmin && !!body.debug;
