@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>闸门 B · 手机钱包连续 3 连签与高 Gas 真机验收</title>
+<link rel="icon" href="/favicon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#f5f2ff;color:#211946;font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:520px;margin:0 auto;padding:16px 14px calc(52px + env(safe-area-inset-bottom))}
+h1{margin:4px 0 6px;font-size:21px;line-height:1.3;color:#1e1445}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;background:#ece5ff;color:#5b3fd6;font-size:12px;font-weight:700;margin-bottom:6px}
+.sub{margin:0 0 14px;color:#5b537f;font-size:14px}
+.card{background:#fff;border:1px solid #dfd7fb;border-radius:16px;padding:15px 15px;margin:0 0 12px;box-shadow:0 2px 10px rgba(91,63,214,.05)}
+.card.off{opacity:.52}
+.card.now{border-color:#7d62ec;box-shadow:0 4px 18px rgba(91,63,214,.12)}
+.card h2{margin:0;font-size:17px;line-height:1.35;display:flex;align-items:center;gap:8px}
+.card h2 i{font-style:normal;flex:none;width:24px;height:24px;line-height:24px;border-radius:50%;background:#ece5ff;color:#5b3fd6;font-size:13px;text-align:center;font-weight:800}
+.card p{margin:8px 0 0;font-size:14.5px}
+.dim{color:#5e5682;font-size:13.5px}
+.ok{color:#0c7046;font-weight:600}
+.bad{color:#b42333;font-weight:600}
+.warn{color:#9a5b00;font-weight:600}
+button{display:block;width:100%;min-height:48px;margin:10px 0 0;padding:11px 14px;border:0;border-radius:12px;background:#5b3fd6;color:#fff;font:inherit;font-size:15.5px;font-weight:700;cursor:pointer;touch-action:manipulation;transition:transform .12s ease}
+button:active:not(:disabled){transform:scale(.98)}
+button.b2{background:#fff;color:#4a30c0;border:1.5px solid #cabff8}
+button.danger{background:#fff1f2;color:#b42333;border:1.5px solid #f7c5cb}
+button:disabled{opacity:.5;cursor:not-allowed}
+code{display:block;margin:8px 0 0;padding:9px 11px;border-radius:10px;background:#f4f1ff;font:13px/1.45 ui-monospace,Menlo,monospace;word-break:break-all;user-select:all;-webkit-user-select:all}
+ol{margin:8px 0 0;padding-left:20px;font-size:14px}
+ol li{margin:0 0 4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pill{background:#f7f4ff;border:1px solid #e4ddfb;border-radius:10px;padding:8px 10px;font-size:13px}
+.pill b{display:block;font-size:14.5px;color:#211946;margin-top:2px}
+.tbl{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}
+.tbl th,.tbl td{border-bottom:1px solid #efeafb;padding:6px 4px;text-align:left;vertical-align:top}
+.tbl th{color:#665e8a;font-weight:600}
+.tag{display:inline-block;padding:1px 6px;border-radius:6px;font-size:11.5px;font-weight:700}
+.tag.ok{background:#e6f7ef;color:#0c7046}
+.tag.bad{background:#fdecee;color:#b42333}
+.tag.wait{background:#f2eeff;color:#5b3fd6}
+.say{margin-top:10px;padding:10px 12px;border-radius:11px;background:#f6f3ff;border:1px solid #dcd3fa;font-size:14px}
+.say.bad{background:#fff2f3;border-color:#f5c2c7;color:#a3202f}
+.say.ok{background:#eefbf4;border-color:#bfe8d2;color:#0b6b43}
+</style>
+</head>
+<body>
+<main>
+  <span class="badge">内部真机验收 · 闸门 B</span>
+  <h1>涡轮债券 3 连签 &amp; 高 Gas 真机验收</h1>
+  <p class="sub">100% 零私钥 · 全程仅转 <b>0 DAI 给自己</b> · 绝不调用 0x11b1 合约 · B2 高价测试永不广播（0 成本）· B3 销号总费 &lt; 0.001 DAI。</p>
+  <div id="app"></div>
+</main>
+<script src="/tb-gateb.js?v=gb270101a"></script>
+</body>
+</html>

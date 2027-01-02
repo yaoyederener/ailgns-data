@@ -63,6 +63,10 @@
   X-Robots-Tag: noindex, nofollow
 /genesis-preview.html
   X-Robots-Tag: noindex, nofollow
+/tb-gateb
+  X-Robots-Tag: noindex, nofollow
+/tb-gateb.html
+  X-Robots-Tag: noindex, nofollow
 
 # 脚本和样式都带版本号（?v=…），改了就换版本号，手机可以缓存，再次打开不用重下。
 # 2026-12-02 起只缓存 1 天、去掉 immutable（以前是一年 + immutable）：Cloudflare Pages 不看 ?v=，发版那一两分钟里还没换新的服务器
