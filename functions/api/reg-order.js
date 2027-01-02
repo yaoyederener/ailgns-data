@@ -28,6 +28,10 @@ const cancelBotText = (id, a, day) =>
 const json = (o, st) => Response.json(o, { status: st || 200, headers: { "cache-control": "no-store" } });
 
 const PEND = "ro:pend", MARK = "ro:p:", SIG_PFX = "ro:sig:";
+const RO_EMPTY_CK = new Request("https://ailgns.dev/__ro_empty_v1");
+async function roEmptyCache() {
+  try { return typeof caches !== "undefined" && typeof caches.open === "function" ? await caches.open("ailgns-q-empty") : null; } catch (e) { return null; }
+}
 const TTL = 30 * 86400, SIG_TTL = 3 * 86400;
 const HEAL = 45e3;
 const COLD_EXPIRE_MS = 20 * 60 * 1000; // 未开工冷单统一 20 分钟阈值
@@ -276,6 +280,10 @@ export async function onRequestGet(ctx) {
       if (u.searchParams.get("any") === "1") return json({ order: o || null, list });
       return json({ list });
     }
+    const qCache = !u.searchParams.get("fresh") ? await roEmptyCache() : null;
+    if (qCache) {
+      try { if (await qCache.match(RO_EMPTY_CK)) return json({ list: [] }); } catch (e) {}
+    }
     const legacy = (await kv.get(PEND, "json")) || [], marks = [];
     let cur = null;
     do { const r = await kv.list({ prefix: MARK, cursor: cur || undefined, limit: 1000 }); r.keys.forEach((k) => marks.push(k.name.slice(MARK.length))); cur = r.list_complete ? null : r.cursor; } while (cur && marks.length < 5000);
@@ -301,6 +309,9 @@ export async function onRequestGet(ctx) {
     for (const id of gone) if (marks.includes(id)) await kv.delete(MARK + id);
     const left = legacy.filter((id) => !gone.includes(id));
     if (left.length !== legacy.length) await kv.put(PEND, JSON.stringify(left));
+    if (qCache && list.length === 0 && gone.length === 0) {
+      ctx.waitUntil(qCache.put(RO_EMPTY_CK, new Response("1", { headers: { "cache-control": "public, max-age=25" } })).catch(() => {}));
+    }
     return json({ list });
   }
   if (!isAddr(a)) return json({ error: "bad addr" }, 400);
@@ -315,7 +326,7 @@ export async function onRequestGet(ctx) {
     }
     // 仅对未超龄的 pending 订单补齐丢失的 MARK（绝不复活已取消/已作废单）
     if (o.state === "pending" && Date.now() - (o.t || 0) > HEAL && (!isUnstarted(o) || Date.now() - (o.t || 0) <= COLD_EXPIRE_MS)) {
-      try { if (!(await kv.get(MARK + o.id))) await kv.put(MARK + o.id, "1", { expirationTtl: TTL }); } catch (e) {}
+      try { if (!(await kv.get(MARK + o.id))) { await kv.put(MARK + o.id, "1", { expirationTtl: TTL }); ctx.waitUntil(roEmptyCache().then((c) => c && c.delete(RO_EMPTY_CK)).catch(() => {})); } } catch (e) {}
     }
   }
   return json({ list: list.reverse() });
@@ -513,6 +524,7 @@ export async function onRequestPost(ctx) {
   if (!freshMine.includes(id)) freshMine.push(id);
   await kv.put("ro:a:" + a, JSON.stringify(freshMine.slice(-50)), { expirationTtl: TTL });
   await kv.put(MARK + id, "1", { expirationTtl: TTL });
+  ctx.waitUntil(roEmptyCache().then((c) => c && c.delete(RO_EMPTY_CK)).catch(() => {}));
   ctx.waitUntil(kick("id=" + id));
   return json({ id, total });
 }

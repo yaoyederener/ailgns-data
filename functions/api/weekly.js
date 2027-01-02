@@ -14,6 +14,12 @@ import { alertOwner } from "../../lib/alert.js";
 import { claimPrimaryBatch, claimPrimaryOf } from "../../lib/invitereview.js";
 
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
+const WK_PUB_CK = new Request("https://ailgns.dev/api/weekly/__pub_v1");
+function clearWkEdge(ctx) {
+  if (typeof caches !== "undefined" && caches.default) {
+    try { ctx.waitUntil(caches.default.delete(WK_PUB_CK).catch(() => {})); } catch (e) {}
+  }
+}
 const RETIRED = true; // 2026-12-21：周榜奖金已停办，余款回收至主账户并升级合并为统一奖池「幸运随机空投」
 let wkRefAt = 0;
 // 📣 站长 2026-11-23：「让中奖的人记得发截图或视频，上级领导要求我们加强宣传」→ 结算通知、到账通知里都带这一句。是提醒、自愿的（领奖前上传宣传凭证是另一条硬规定）
@@ -76,12 +82,16 @@ export async function onRequestGet(ctx) {
         : "现在分到 " + WK_BURN_MIN + " DAI 及以下的不用销毁创世名了，改成：" + how + "，传上来机器人就自动发。\n截止时间不变：" + dueCn + " 前没上传算放弃。") + "\n⚠️ 领奖全程在网页上自助，官方不会私聊你，不会索要助记词、私钥。", "#/weekly"); } catch (e) { /* 通知失败不影响发奖 */ }
     }
     if (wkExpire(pays, now)) { touched = true; await pinForfeits(kv, pays, live); }
-    if (touched) { if (done) await new Promise((r) => setTimeout(r, 1100)); await savePays(kv, pays); await kv.delete("wk:cache"); } // 这一轮刚结算、已经写过一次名单：等 1 秒多再写（同一个键 1 秒内写两次会被 KV 拒绝）
+    if (touched) { if (done) await new Promise((r) => setTimeout(r, 1100)); await savePays(kv, pays); await kv.delete("wk:cache"); clearWkEdge(ctx); } // 这一轮刚结算、已经写过一次名单：等 1 秒多再写（同一个键 1 秒内写两次会被 KV 拒绝）
     const stuck = pays.filter((x) => wkState(x) === "sending" && now - x.lock > WK_STUCK);
     for (const x of stuck) { try { await alertOwner(ctx.env, kv, "wkstuck:" + x.id, 6 * 3600, "🏆 周榜有一笔奖金卡在「发放中」：" + x.name + " " + x.amt + " DAI（" + x.cyc + " 那一周）。机器人锁住后没记成已发，不会自动重发。请让技术人员到账本核对奖金钱包有没有转出这笔。", "#/scan/" + WK_POOL); } catch (e) { /* 提醒失败不影响发奖 */ } }
     const ready = pays.filter((x) => wkState(x) === "ready");
     const pm = ready.length ? await claimPrimaryBatch(ready.map((x) => x.a)) : {}; // 🌐 硬门槛：领奖钱包必须保持已设置主域名才放行发奖
     return json({ pool: WK_POOL, settled: done ? done.cyc : null, pay: ready.filter((x) => !!pm[x.a]).map((x) => ({ id: x.id, a: x.a, amt: x.amt })), stuck: stuck.map((x) => ({ id: x.id, a: x.a, amt: x.amt })) });
+  }
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  if (cache) {
+    try { const hit = await cache.match(WK_PUB_CK); if (hit) return hit; } catch (e) {}
   }
   let c = await kv.get("wk:cache", "json");
   if (!c) {
@@ -90,7 +100,9 @@ export async function onRequestGet(ctx) {
     wkRefAt = now;
     ctx.waitUntil(view(ctx, kv, now).then((nc) => kv.put("wk:cache", JSON.stringify(nc), { expirationTtl: 600 })).catch(() => {}));
   }
-  return json(c);
+  const resp = Response.json(c, { headers: { "cache-control": "public, max-age=30" } });
+  if (cache) ctx.waitUntil(cache.put(WK_PUB_CK, resp.clone()).catch(() => {}));
+  return resp;
 }
 
 export async function onRequestPost(ctx) {
@@ -115,7 +127,7 @@ export async function onRequestPost(ctx) {
     if (b.ok === false) delete x.ok; else { x.ok = { at: now }; delete x.rej; delete x.anom; }
     await savePays(kv, ps);
     try { await pinSet(kv, x.id, x.ok ? { ok: x.ok, rejOff: now } : { okOff: now }); } catch (e) { /* 钉不上：名单里已经记了 */ }
-    await kv.delete("wk:cache");
+    await kv.delete("wk:cache"); clearWkEdge(ctx);
     if (x.ok) { try { await pushInbox(kv, x.a, "sys", "✅ 你的周榜领奖申请已通过人工审核（" + x.cyc + " 那一周）。" + (wkState(x) === "ready" || !needBurn(x) ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "销毁 1 枚创世名以后，机器人自动把 AiLGNS 发到这个钱包。") + "\n⚠️ 领奖全程自助，官方不会私聊你。", "#/weekly"); } catch (e) { /* 通知失败不影响认证 */ } }
     return json({ ok: true, st: wkState(x) });
   }
@@ -130,7 +142,7 @@ export async function onRequestPost(ctx) {
     x.rej = { why, at: now };
     await savePays(kv, ps);
     try { await pinSet(kv, x.id, { rej: x.rej, okOff: now }); } catch (e) { /* 钉不上：名单里已经记了 */ }
-    await kv.delete("wk:cache");
+    await kv.delete("wk:cache"); clearWkEdge(ctx);
     try { await pushInbox(kv, x.a, "sys", "❌ 你的周榜领奖申请暂未通过审核（" + x.cyc + " 那一周）\n原因：" + why + "\n请到周榜页核对或补充 3 位好友群昵称后重新提交。", "#/weekly"); } catch (e) { /* 通知失败不影响退回 */ }
     return json({ ok: true, st: wkState(x) });
   }
@@ -160,14 +172,14 @@ export async function onRequestPost(ctx) {
   const ld = await loadPays(kv), pays = ld.pays, x = pays.find((p) => p.id === b.id);
   if (!x) return json({ error: "没有这笔" }, 404);
   if (x.tx) { // 已经记过（名单上有，或者从机器人那一份补回来的）：只回 already，不再发第二条到账通知
-    if (ld.changed) { await savePays(kv, pays); await kv.delete("wk:cache"); }
+    if (ld.changed) { await savePays(kv, pays); await kv.delete("wk:cache"); clearWkEdge(ctx); }
     if (ld.fromPin.has(x.id) && !(await kv.get(WK_NOTE + x.id))) await paidNotice(kv, x); // 上次写名单失败了：到账通知还没发过，补发
     return json({ ok: true, already: true });
   }
   x.tx = b.tx; x.paidAt = Date.now(); x.ail = Math.max(0, Math.round(Number(b.ail || 0) * 1e6) / 1e6);
   await savePays(kv, pays); // 先写名单（写不进机器人会再报）
   await botPin(kv, x.id, { lock: x.lock, tx: x.tx, paidAt: x.paidAt, ail: x.ail }); // 再钉
-  await kv.delete("wk:cache");
+  await kv.delete("wk:cache"); clearWkEdge(ctx);
   await paidNotice(kv, x);
   return json({ ok: true });
 }

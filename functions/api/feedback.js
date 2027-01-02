@@ -89,6 +89,71 @@ async function nextTicketId(env, kv) {
 }
 
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
+
+// 后台工单列表双层版本号缓存（tk:seq + tk:mut）：空闲轮询仅读 2 个 KV 键，有新增或变更立即击穿刷新
+let tkMem = null;
+let tkSaltPromise = null;
+let tkMutWriteAt = 0;
+function tkCacheSalt(env) {
+  if (!tkSaltPromise) {
+    const seed = String((env && (env.FEEDBACK_KEY || env.BACKUP_KEY || env.TICKET_BOT_KEY)) || "tk-fallback");
+    tkSaltPromise = sha256Hex("tkc:v1:" + seed).then((h) => h.slice(0, 20));
+  }
+  return tkSaltPromise;
+}
+async function bumpTkMut(kv, waitSafe) {
+  tkMem = null;
+  const now = Date.now();
+  if (waitSafe && tkMutWriteAt && now - tkMutWriteAt < 1100) {
+    await new Promise((r) => setTimeout(r, 1150 - (now - tkMutWriteAt)));
+  }
+  tkMutWriteAt = Date.now();
+  try {
+    await kv.put("tk:mut", String(tkMutWriteAt));
+  } catch (e) {
+    if (waitSafe) {
+      await new Promise((r) => setTimeout(r, 1150));
+      tkMutWriteAt = Date.now();
+      await kv.put("tk:mut", String(tkMutWriteAt)).catch(() => {});
+    }
+  }
+}
+async function loadAdminTickets(ctx, kv) {
+  const [seqRaw, mutRaw] = await Promise.all([kv.get("tk:seq"), kv.get("tk:mut")]);
+  const ver = String(seqRaw || "0") + "_" + String(mutRaw || "0");
+  const now = Date.now();
+  if (tkMem && tkMem.ver === ver && now - tkMem.at < 180000) return tkMem.snap;
+  let cache = null, ck = null;
+  if (typeof caches !== "undefined" && typeof caches.open === "function") {
+    try {
+      cache = await caches.open("ailgns-adm-tk");
+      const salt = await tkCacheSalt(ctx.env);
+      ck = new Request("https://ailgns.dev/__tk_adm_v1/" + salt + "/" + encodeURIComponent(ver));
+      const hit = await cache.match(ck);
+      if (hit) {
+        const snap = await hit.json();
+        if (snap && Array.isArray(snap.ids) && Array.isArray(snap.ts)) {
+          tkMem = { ver, at: now, snap };
+          return snap;
+        }
+      }
+    } catch (e) {}
+  }
+  const ids = ((await kv.get("tk:list", "json")) || []).slice(-300).reverse();
+  const ts = (await Promise.all(ids.map((id) => kv.get("tk:" + id, "json")))).filter(Boolean).map(maskTicketRecord);
+  const snap = { ids, ts };
+  tkMem = { ver, at: now, snap };
+  if (cache && ck) {
+    try {
+      ctx.waitUntil(
+        cache.put(ck, new Response(JSON.stringify(snap), {
+          headers: { "content-type": "application/json", "cache-control": "public, max-age=180" },
+        })).catch(() => {})
+      );
+    } catch (e) {}
+  }
+  return snap;
+}
 const isAddr = (a) => /^0x[0-9a-f]{40}$/.test(a || "");
 /* 🔓 私密工单锁定已取消（站长 2026-12-09：全部放权给自动化/后台处理；产品体验官仍保留星标置顶与优先采纳，不再锁在站长钱包签名下） */
 const BOSS = [OWNER].concat(OWNER_ALSO);
@@ -131,6 +196,7 @@ async function runTriage(ctx, kv, t, rawInputTxt) {
     const fresh = (await kv.get("tk:" + t.id, "json")) || t;
     fresh.tri = { ok: true, lv: (secLeak || survHit) ? 0 : 2, cat: (secLeak || survHit) ? "资金安全" : "reply", topic: (secLeak || survHit) ? "🚨 高危站内信" : "💬 回复站内信", why: (secLeak || survHit) ? "命中生死存亡/凭据泄露红线" : "客户回复站内信，由云端工单助手秒处理", dup: 0 };
     await kv.put("tk:" + fresh.id, JSON.stringify(fresh), { expirationTtl: 180 * 86400 });
+    await bumpTkMut(kv, true);
     if (secLeak || survHit) {
       await pushInbox(kv, OWNER, "ticket", "🚨 高危站内信回复 #" + fresh.id + "\n" + safeSnip(300), "#/feedback/admin/" + fresh.id).catch(() => {});
     }
@@ -140,6 +206,7 @@ async function runTriage(ctx, kv, t, rawInputTxt) {
     const fresh = (await kv.get("tk:" + t.id, "json")) || t;
     fresh.tri = { ok: true, lv: (secLeak || survHit) ? 0 : 2, cat: (secLeak || survHit) ? "资金安全" : "review", topic: "⭐ " + fresh.vip + "反馈", why: fresh.nosig ? "没有本人签名，可能是冒填，请核对" : ((secLeak || survHit) ? "命中生死存亡/凭据泄露红线" : "由云端工单助手秒回复并归档"), dup: 0 };
     await kv.put("tk:" + fresh.id, JSON.stringify(fresh), { expirationTtl: 180 * 86400 });
+    await bumpTkMut(kv, true);
     if (fresh.nosig || secLeak || survHit) {
       const head = fresh.nosig ? "⚠️ 没有本人签名（可能是冒填）· " + fresh.vip + "地址的新反馈 #" + fresh.id + "，请到后台核对" // 冒填的不带正文：免得冒填的话术、链接直接出现在站长手机上
         : "🚨 生死存亡/高危 · ⭐ " + fresh.vip + "反馈 #" + fresh.id + "\n" + safeSnip(200);
@@ -162,6 +229,7 @@ async function runTriage(ctx, kv, t, rawInputTxt) {
   if (!tri.ok && fresh.st === "new") fresh.st = "skip";
   if (tri.ok && fresh.tri.lv === 3 && tri.reply && !fresh.note) fresh.bot = tri.reply;
   await kv.put("tk:" + fresh.id, JSON.stringify(fresh), { expirationTtl: 180 * 86400 });
+  await bumpTkMut(kv, true);
   // 极严人工推送门禁：仅 0 级生死存亡/凭据泄露（绝不因常规 lv=1 或普通加急打扰人工）；若含疑似明文私钥/助记词强制脱敏不外发 DeBox
   if (tri.ok && fresh.tri.lv === 0) {
     const msg = LV_NAME[0] + " 工单 #" + fresh.id + (tri.dup ? "（" + tri.dup + " 人反馈同一问题）" : "") + "\n主题：" + tri.topic + "\n钱包：" + fresh.a + "\n内容：" + safeSnip(300) + "\n\n处理 👉 https://ailgns.dev/#/feedback/admin/" + fresh.id;
@@ -247,8 +315,10 @@ export async function onRequestGet(ctx) {
   if (u.searchParams.get("pending")) {
     const seeAll = BOSS.includes(signerOf(u.searchParams)) || (await keyOk(ctx.env, reqKey)) || (await readOnlyCockpitKeyOk(ctx.request, ctx.env));
     if (!seeAll) return json({ error: "口令不对" }, 403);
-    const ids = ((await kv.get("tk:list", "json")) || []).slice(-100);
-    const ts = (await Promise.all(ids.map((id) => kv.get("tk:" + id, "json")))).filter(Boolean);
+    const snap = await loadAdminTickets(ctx, kv);
+    const ids = snap.ids.slice(0, 100);
+    const idSet = new Set(ids);
+    const ts = snap.ts.filter((t) => t && idSet.has(t.id));
     const open = ts.filter((t) => t.st === "new" || t.st === "doing"), lv = [0, 0, 0, 0];
     open.forEach((t) => { lv[clampLv(t.tri ? t.tri.lv : 2)]++; });
     const top = open.slice().sort(cmpTicket)[0];
@@ -297,8 +367,8 @@ export async function onRequestGet(ctx) {
     return json({ t: maskTicketRecord(t), boss, me });
   }
   const st = u.searchParams.get("st") || "";
-  const ids = ((await kv.get("tk:list", "json")) || []).slice(-300).reverse();
-  let ts = (await Promise.all(ids.map((id) => kv.get("tk:" + id, "json")))).filter((t) => t && (boss || !isPriv(t) || t.a === me)); // 🔒 私密工单只给站长钱包，和发单人自己
+  const snap = await loadAdminTickets(ctx, kv);
+  let ts = snap.ts.filter((t) => t && (boss || !isPriv(t) || t.a === me)); // 🔒 私密工单只给站长钱包，和发单人自己
   const cnt = { new: 0, doing: 0, done: 0, skip: 0, del: 0 };
   ts.forEach((t) => { cnt[t.st] = (cnt[t.st] || 0) + 1; });
   const own = me ? ts.filter((t) => t.a === me && !t.nosig && t.st !== "del").sort((x, y) => y.t - x.t) : []; // 🙋 签名的这个钱包自己提交的（各栏都算，回收站除外），页面上单独标出来（站长 2026-11-28）
@@ -306,7 +376,7 @@ export async function onRequestGet(ctx) {
   else ts = ts.filter((t) => t.st !== "del"); // 不分栏看全部时，不带回收站里的
   if (st === "done" || st === "skip") ts.sort((x, y) => ((y.up || y.t) - (x.up || x.t))); // 已解决 / 无效：最近处理的在前（站长 2026-11-08：之前按级别排，老单子一直占着第一条）
   else ts.sort(cmpTicket); // 🚨 加急 > ⭐ 已签名体验官 > 💬 站内信回复 > 级别高的在前 > 同级新的在前
-  return json({ list: ts.map(maskTicketRecord), cnt, boss, me, own: Array.isArray(own) ? own.map(maskTicketRecord) : own });
+  return json({ list: ts, cnt, boss, me, own });
 }
 
 const VID_OK = /^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/i, VID_MAX = 20 * 1024 * 1024;
@@ -419,6 +489,7 @@ async function putVideo(ctx, kv, u) {
     fresh.v = 1; fresh.vs = size; fresh.vn = n; fresh.vt = type;
     delete fresh.vp;
     await kv.put("tk:" + id, JSON.stringify(fresh), { expirationTtl: 180 * 86400 });
+    await bumpTkMut(kv);
     await kv.delete(sessKey).catch(() => {});
     return json({ ok: true, i, done: true });
   }
@@ -446,6 +517,7 @@ async function putVideo(ctx, kv, u) {
   fresh.v = 1; fresh.vs = buf.byteLength;
   delete fresh.vp;
   await kv.put("tk:" + id, JSON.stringify(fresh), { expirationTtl: 180 * 86400 });
+  await bumpTkMut(kv);
   return json({ ok: true });
 }
 
@@ -481,6 +553,7 @@ export async function onRequestPost(ctx) {
     if (b.undo) { if (t.st === "del") { t.st = t.st0 && t.st0 !== "del" && Object.prototype.hasOwnProperty.call(ST, t.st0) ? t.st0 : "new"; delete t.st0; delete t.dl; } }
     else if (t.st !== "del") { t.st0 = t.st; t.st = "del"; t.dl = Date.now(); } // dl = 什么时候删的（回收站里看）
     await kv.put("tk:" + t.id, JSON.stringify(t), { expirationTtl: 180 * 86400 });
+    await bumpTkMut(kv);
     return json({ ok: true, id: t.id, st: t.st });
   }
   if (b.action === "set") {
@@ -494,7 +567,7 @@ export async function onRequestPost(ctx) {
     if (b.st === "del") { // 后台的「删除」按钮（老页面也是走这里）：一样只能删自己提交的（站长 2026-11-28，见 canDel）
       if (!me) return json({ error: "先用提交这张工单的钱包签个名（到 📬 收件箱用它登录一次，免费），再回来删", sign: 1 }, 403);
       if (!canDel(me, t, true)) return json({ error: t.nosig && me === t.a ? "这张提交时没有这个钱包的签名，不算你本人提交的，删不了；要处理请找站长（站长可以标「无效」）" : "只能删除你自己提交的工单。别人的工单可以标「无效」" }, 403);
-      if (t.st !== "del") { t.st0 = t.st; t.st = "del"; t.dl = Date.now(); await kv.put("tk:" + t.id, JSON.stringify(t), { expirationTtl: 180 * 86400 }); }
+      if (t.st !== "del") { t.st0 = t.st; t.st = "del"; t.dl = Date.now(); await kv.put("tk:" + t.id, JSON.stringify(t), { expirationTtl: 180 * 86400 }); await bumpTkMut(kv); }
       return json({ ok: true, t });
     }
     if (isPriv(t) && !BOSS.includes(me)) return t.a === me ? json({ error: t.nosig ? "这张提交时没有这个钱包的签名，不算你本人提交的，删不了；要处理请找站长（站长可以标「无效」）" : "这是你自己提交的工单，站长亲自处理：你这里只能删除，不能回复、改状态" }, 403) : json({ error: "没有这个工单" }, 404); // 🔒 私密工单只有站长钱包能回复 / 改状态
@@ -523,6 +596,7 @@ export async function onRequestPost(ctx) {
     }
     t.up = Date.now();
     await kv.put("tk:" + t.id, JSON.stringify(t), { expirationTtl: 180 * 86400 });
+    await bumpTkMut(kv);
     if (t.note && t.st !== "del") {
       await kv.put("tk:up:" + t.a, String(t.up), { expirationTtl: 180 * 86400 }).catch(() => {});
       if (t.rtH) await kv.put(rtokUpKey(t.rtH), String(t.up), { expirationTtl: 180 * 86400 }).catch(() => {});
@@ -633,6 +707,7 @@ export async function onRequestPost(ctx) {
         failed.push(id);
       }
     }
+    if (updated.length) await bumpTkMut(kv);
     for (const [addr, maxUp] of upByAddr.entries()) {
       await kv.put("tk:up:" + addr, String(maxUp), { expirationTtl: 180 * 86400 }).catch(() => {});
     }
@@ -719,6 +794,7 @@ export async function onRequestPost(ctx) {
   await kv.put("tk:" + id, JSON.stringify(t), { expirationTtl: 180 * 86400 });
   const list = ((await kv.get("tk:list", "json")) || []).concat(id).slice(-1000);
   await kv.put("tk:list", JSON.stringify(list));
+  await bumpTkMut(kv);
   const mine = ((await kv.get("tk:a:" + a, "json")) || []).concat(id).slice(-50);
   await kv.put("tk:a:" + a, JSON.stringify(mine));
   ctx.waitUntil(runTriage(ctx, kv, t, rawTxt).catch(() => {})); // AI 分诊：明文仅做泄露告警检测，落盘与外发均用脱敏文本

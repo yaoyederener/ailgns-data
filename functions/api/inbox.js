@@ -94,6 +94,7 @@ export async function onRequestPost(ctx) {
     await pushInbox(kv, t.a, "ticket", "📣 站长通知\n" + msg + (said ? "\n\n—— 回复你的留言：" + said : ""), "#/inbox");
     t.note = msg; t.st = "done"; t.up = Date.now();
     await kv.put("tk:" + t.id, JSON.stringify(t), { expirationTtl: 180 * 86400 });
+    await kv.put("tk:mut", String(t.up)).catch(() => {});
     if (!t.vip && !privLog({ to: [t.a] })) { // 私密工单的回复不记进发送记录
       const log = pubLog(await kv.get("ib:adminlog", "json"));
       log.unshift({ t: Date.now(), to: [t.a], msg: ("【回复工单 #" + t.id + "】" + msg).slice(0, 300), link: "#/inbox" });

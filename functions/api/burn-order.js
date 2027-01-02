@@ -17,6 +17,10 @@ const isId = (s) => /^[0-9a-z]{6,24}$/.test(s || "");
 const burnText = (n, keep, a, day) => "AiLGNS 代销毁委托\n请机器人把我钱包里的 " + n + " 个 .ailgns 名字转进黑洞地址（永久销毁，拿不回来），用来领取预言家大奖。\n不动的名字：" + (keep ? keep + ".ailgns" : "无") + "\n我的地址：" + a + "\n日期：" + day;
 const json = (o, st) => Response.json(o, { status: st || 200, headers: { "cache-control": "no-store" } });
 const PEND = "bo:pend", BMARK = "bo:p:", TTL = 14 * 86400, MAX_AGE = 2 * 86400e3, MAX_N = 3000, MAX_QUEUE = 50, HEAL = 45e3;
+const BO_EMPTY_CK = new Request("https://ailgns.dev/__bo_empty_v1");
+async function boEmptyCache() {
+  try { return typeof caches !== "undefined" && typeof caches.open === "function" ? await caches.open("ailgns-q-empty") : null; } catch (e) { return null; }
+}
 const pub = (o) => ({ id: o.id, a: o.a, n: o.n, keep: o.keep, t: o.t, state: o.state, done: o.done || 0, fail: o.fail || 0, note: o.note || "", doneAt: o.doneAt || 0 });
 
 const enc = new TextEncoder();
@@ -68,6 +72,10 @@ export async function onRequestGet(ctx) {
   if (key) {
     if (!(await keyOk(ctx.env, key))) return json({ error: "forbidden" }, 403);
     bell(ctx); // 🔔 机器人每分钟来看一次，顺手当整点闹钟（债券自动领）
+    const qCache = !u.searchParams.get("fresh") ? await boEmptyCache() : null;
+    if (qCache) {
+      try { if (await qCache.match(BO_EMPTY_CK)) return json({ list: [] }); } catch (e) {}
+    }
     const legacy = (await kv.get(PEND, "json")) || [], marks = [];
     let cur = null;
     do { const r = await kv.list({ prefix: BMARK, cursor: cur || undefined, limit: 1000 }); r.keys.forEach((k) => marks.push(k.name.slice(BMARK.length))); cur = r.list_complete ? null : r.cursor; } while (cur && marks.length < 1000);
@@ -91,12 +99,15 @@ export async function onRequestGet(ctx) {
     for (const id of gone) if (marks.includes(id)) await kv.delete(BMARK + id);
     const nextLegacy = legacy.filter((id) => !gone.includes(id));
     if (nextLegacy.length !== legacy.length) await kv.put(PEND, JSON.stringify(nextLegacy));
+    if (qCache && list.length === 0 && gone.length === 0) {
+      ctx.waitUntil(qCache.put(BO_EMPTY_CK, new Response("1", { headers: { "cache-control": "public, max-age=25" } })).catch(() => {}));
+    }
     return json({ list });
   }
   if (!isAddr(a)) return json({ error: "bad addr" }, 400);
   const id = await kv.get("bo:a:" + a), o = id ? await kv.get("bo:" + id, "json") : null;
   if (o && o.state === "pending" && Date.now() - (o.t || 0) > HEAL && Date.now() - (o.t || 0) < MAX_AGE) {
-    try { if (!(await kv.get(BMARK + o.id))) await kv.put(BMARK + o.id, "1", { expirationTtl: TTL }); } catch (e) {}
+    try { if (!(await kv.get(BMARK + o.id))) { await kv.put(BMARK + o.id, "1", { expirationTtl: TTL }); ctx.waitUntil(boEmptyCache().then((c) => c && c.delete(BO_EMPTY_CK)).catch(() => {})); } } catch (e) {}
   }
   return json({ order: o ? pub(o) : null });
 }
@@ -207,6 +218,7 @@ export async function onRequestPost(ctx) {
   await kv.put("bo:" + id, JSON.stringify(o), { expirationTtl: TTL });
   await kv.put("bo:a:" + a, id, { expirationTtl: TTL });
   await kv.put(BMARK + id, "1", { expirationTtl: TTL });
+  ctx.waitUntil(boEmptyCache().then((c) => c && c.delete(BO_EMPTY_CK)).catch(() => {}));
   ctx.waitUntil(kickBurn());
   return json({ id, n });
 }

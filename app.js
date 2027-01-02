@@ -1831,10 +1831,15 @@
               dev: dev, lang: (navigator.language || "").slice(0, 16)
             });
           };
+          var lastPingAt = 0;
           var sendPing = function (force) {
+            var nowMs = Date.now();
             var dw = getDwell();
             if (!force && dw <= lastSent) return;
+            // 防止 visibilitychange(hidden) 与紧随其后的 pagehide 在 1.5s 内双发两次重复 KV 写入
+            if (force && lastPingAt && nowMs - lastPingAt < 1500 && dw === lastSent) return;
             lastSent = dw;
+            lastPingAt = nowMs;
             var body = mkBody("ping");
             if (activeEp === "/api/visit") {
               try { navigator.sendBeacon("/api/visit", body); } catch (e) {}
@@ -1845,9 +1850,11 @@
           };
           var pingSoon = function () {
             var nowMs = Date.now();
-            if (nowMs - lastActPing < 6000) return;
+            // 真实深度转化（hasConv）仍即时上报；普通点击/切页合并为 45 秒节流 + 离页兜底，大幅砍掉 KV 写消耗
+            var gap = hasConv ? 6000 : 45000;
+            if (nowMs - lastActPing < gap) return;
             lastActPing = nowMs;
-            setTimeout(function () { sendPing(true); }, 1200);
+            setTimeout(function () { sendPing(true); }, 1500);
           };
           setTimeout(function () {
             if (!isNew) return;
@@ -1912,8 +1919,7 @@
             if (visAt) { accMs += Math.max(0, Date.now() - visAt); visAt = 0; }
             sendPing(true);
           });
-          setTimeout(function () { if (!document.hidden) sendPing(false); }, 20000);
-          setTimeout(function () { if (!document.hidden) sendPing(false); }, 75000);
+          setTimeout(function () { if (!document.hidden) sendPing(false); }, 60000);
         } catch (e) {}
       })();
       // 自动刷新带的 ?v=…（和修复记号 fx=1）、渠道参数 ?from= / ?utm_source= 加载完就从地址栏抹掉，复制出去只剩 https://ailgns.dev/#/页面
