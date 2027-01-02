@@ -28501,6 +28501,33 @@ html.night .zd-login { background: #201D30; color: #F6F4FF; border-color: #38344
 .bhn-f.hit { margin: 4px; padding: 8px; }
 .bhn-f.hit code { background: #fff; }
 .pw-say .bhn { margin: 12px 0; gap: 10px; }
+/* 弹钱包以前那一步：照欧易的样子画的小图，要点的那一格框出来（auto.js 的 stage） */
+.bhs { display: grid; gap: 12px; scroll-margin-top: 136px; }
+.bhs .bhn { gap: 14px; }
+.bh .bhs-a { flex-flow: row nowrap; }
+.bh .bhs-a > .pwb-cta { width: auto; flex: 1 1 auto; }
+.bh .bhs-a > .pwb-cta.sec { flex: 0 0 auto; order: -1; padding: 12px 16px; }
+.bhs-h { font-size: 18px; line-height: 1.4; color: #2e2654; }
+.bhs .bhn > li > p:first-child strong { color: #5b2fb0; font-variant-numeric: tabular-nums lining-nums; }
+.bhw { display: grid; gap: 10px; max-width: 420px; padding: 10px 12px; border-radius: 14px; background: #fff; border: 1px solid #ddd5ee; color: #6b6480; font-size: 13px; line-height: 1.4; }
+.bhw em, .bhw i { font-style: normal; }
+.bhw .hit { outline: 2.5px solid #7027d9; outline-offset: 3px; }
+.bhw-t { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #2e2654; color: #fff; }
+.bhw-t svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.bhw-b { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 4px; }
+.bhw-b i { padding: 9px; border-radius: 999px; background: #ece9f3; color: #2e2654; font-weight: 700; text-align: center; }
+.bhw-b i.ok { background: #2e2654; color: #fff; }
+.bhw-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 4px; padding: 8px 10px; border-radius: 10px; }
+.bhw-r code { min-width: 0; color: #2e2654; font-size: 12.5px; overflow-wrap: anywhere; }
+.bhw-r i { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #b9b0cf; }
+.bhw-r i.on { border: 5.5px solid #5b2fb0; }
+.bhw-n { font-style: normal; font-size: 12px; color: var(--sub); }
+.bhw-b i.ok { opacity: .45; }
+.bhw-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bhw-k { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px; padding: 8px 10px; border-radius: 10px; }
+.bhw-k i { color: #2e2654; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
+.bhw-c { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.bhw-c i { flex: none; width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid #b9b0cf; }
 .bhn-tl { margin: 0; padding: 12px 14px; list-style: none; display: grid; gap: 10px; border-radius: 14px; background: #f6f2ff; }
 .bhn-tl li { display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1.6; color: #3d2f63; }
 .bhn-tl b { flex: none; min-width: 34px; color: #5b2fb0; }

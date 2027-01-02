@@ -30,7 +30,7 @@
   // F = 这一栏的 A.flow；paint = 重画这一栏；id = 卡片、按钮和本机存东西的前缀；kind = 问后台哪一样；get() = 这一样东西自己的那部分（每次现取：切换语言以后，字才跟着变）：
   //   title / go / off / lead / cost 这些是写给客户的字；held(m, st, d) 约着的时候写什么，result(m, st) 有结果了写什么；
   //   make(me, ms) 按到点那一刻试跑，返回请钱包签的那一笔 { to, call, gas, price, until, say }
-  //   下面几样可以没有：tp 也收 TP 钱包；who 哪些钱包能用，不写就是只有欧易；need / want 钱包签出来的 Gas 上限、出价（gwei）最少要多少，写进交易末尾，低了后台不收；fix(me, p, no) 低了没收的，记住这个钱包怎么改数、告诉客户再来一次怎么点；got(p, m) 收下了，也记一下；up(m, d) 约着的时候那张卡上多一个按钮 [按钮, 说明]，点了再约一笔新的换掉它；today(me) 约以前先看今天能不能直接办，能就写 me.now = true 再抛原因，按钮变成 nowGo，点了走 now(me)；spare 约以前先签一张取消单，弹钱包的时候说什么；gone(tk) 取消成了说什么（tk 见 lib/bondauto.js 的 cancel）；jam 取消以后钱包还卡着的（没有取消单的才会），教他怎么解开 [标题, 为什么, [一步步], 小字]；stop 闹钟停着的时候说什么（写了它，这张卡就一直在）；need 要满足什么条件
+  //   下面几样可以没有：tp 也收 TP 钱包；who 哪些钱包能用，不写就是只有欧易；need / want 钱包签出来的 Gas 上限、出价（gwei）最少要多少，写进交易末尾，低了后台不收；fix(me, p, no) 低了没收的，记住这个钱包怎么改数、告诉客户再来一次怎么点；got(p, m) 收下了，也记一下；up(m, d) 约着的时候那张卡上多一个按钮 [按钮, 说明]，点了再约一笔新的换掉它；today(me) 约以前先看今天能不能直接办，能就写 me.now = true 再抛原因，按钮变成 nowGo，点了走 now(me)；spare 约以前先签一张取消单，弹钱包的时候说什么；gone(tk) 取消成了说什么（tk 见 lib/bondauto.js 的 cancel）；jam 取消以后钱包还卡着的（没有取消单的才会），教他怎么解开 [标题, 为什么, [一步步], 小字, 动手以前先看的一句]；hole(n) 缺了第 n 号的，也这样教；fee(me, p, sig) 取消单签成了 sig = [Gas 上限, gwei]，照它把 p 里给钱包的数调好，要客户自己填的返回 [价格, 上限]；stop 闹钟停着的时候说什么（写了它，这张卡就一直在）；need 要满足什么条件
   A.auto = function (F, paint, id, kind, get) {
     var T = F.T, U = {}, ls = "ail_" + id + "_", Q = null, asking = false, nth = 0, newest = 0, skew = 0;   // skew：后台的钟比手机快多少；Q：最近一次问后台的结果 { a 哪个钱包（没连是空的）, d 回答 }；nth / newest：先问的后到，不许盖掉新的
 
@@ -45,15 +45,32 @@
     }
     // 取消了、没发成的那一笔，我们这边擦掉了，钱包却还当它没完成：它占着一个序号，后面发的每一笔都排在它后头、上不了链（2026-12-31 查到：取消过的 10 个钱包，6 个还卡着）
     // 链上的序号走过它，才算完：在钱包里取消掉，或者那个序号被别的交易用掉
-    var J = null;   // { a 哪个钱包, h 哪一笔, on 还卡着, told 点按钮的时候提醒过了 }
+    var J = null;   // { a 哪个钱包, h 哪一笔, n 第几号, on 还卡着, told 点按钮的时候提醒过了 }
+    // 不是我们这边取消的、缺了一号的也会这样：约着的时候他从官方节点又发了别的，排在约好的那一笔后头，三个小时就被节点丢了；等约好的那一笔用掉以后，丢了的那一号就成了缺口（2027-01-02）
+    // 节点说「前面有一笔没上链」的时候记下缺第几号，这张卡就教他补上，直到链上走过去
+    function gap(a) { try { var g = JSON.parse(localStorage.getItem(ls + "gap")); return g && g.a === a && g.n >= 0 ? g : null; } catch (e) { return null; } }
+    function lost(me) {
+      return F.read(function () { return [["eth_getTransactionCount", [me.a, "latest"]], ["eth_getTransactionCount", [me.a, "pending"]]]; }, function (r) { return /^0x/.test(r[0]) && /^0x/.test(r[1]); }).then(function (x) {
+        if (x) try { localStorage.setItem(ls + "gap", JSON.stringify({ a: me.a, n: Math.max(Number(x.r[0]), Number(x.r[1])) })); } catch (e) {}
+        return x && snag(me.a);
+      }).catch(function () {});
+    }
     // 有取消单的，后台会替他把序号占掉，不用他动手；五分钟了还没成，才教他自己来
-    function left(a) { var m = Q && Q.a === a && Q.d.mine; return get().jam && m && m.n >= 0 && (m.st === "drop" || m.st === "late" || m.st === "void") ? m : null; }
+    function left(a) {
+      var m = Q && Q.a === a && Q.d.mine, g = gap(a);
+      if (!get().jam) return null;
+      if (g && !tp() && !(m && (live(m) || m.n >= g.n))) return { h: "gap" + g.n, n: g.n, st: "gap", tk: "" };
+      return m && m.n >= 0 && (m.st === "drop" || m.st === "late" || m.st === "void") ? m : null;
+    }
     function old(a) { var m = left(a); return m && !tp() && (m.tk ? m.ago > 300000 : m.st !== "void") ? m : null; }   // 没有取消单的作废，是他自己的交易用了同一个序号，上了链就通，不用他再做什么
     function past(a, n) { return F.read(function (k) { return [["eth_getTransactionCount", [a, k]]]; }, function (r) { return /^0x/.test(r[0]); }).then(function (x) { return x ? Number(x.r[0]) > n : null; }); }   // 链上的序号走过 n 没有；没问到是空的
     function snag(a) {
       var m = left(a);
       if (!m) return Promise.resolve(J = null);
-      return past(a, m.n).then(function (y) { if (y !== null && acct() === a) J = { a: a, h: m.h, on: !y, told: !!(J && J.h === m.h && J.told) }; });
+      return past(a, m.n).then(function (y) {
+        if (y && m.st === "gap") try { localStorage.removeItem(ls + "gap"); } catch (e) {}
+        if (y !== null && acct() === a) J = { a: a, h: m.h, n: m.n, on: !y, told: !!(J && J.h === m.h && J.told) };
+      });
     }
     function stuck() { var m = old(acct()); return !!(m && J && J.a === acct() && J.h === m.h && J.on); }
     function peek() {   // 打开这一栏、换钱包、约着的时候，悄悄问一下后台
@@ -68,10 +85,11 @@
     }
     function seen() { try { return localStorage.getItem(ls + "on") === "1"; } catch (e) { return false; } }   // 上次来的时候闹钟在响：先把卡片画出来，免得晚一秒冒出来把别的按钮挤走
     function keyOf(a, h) { try { var k = JSON.parse(localStorage.getItem(ls + a)) || {}; return h && k.h !== h && k.o && k.o.h === h ? k.o : k; } catch (e) { return {}; } }   // h：要哪一笔的。加价重约没约成的，老的那一笔还在，凭证存在 o 里
+    function behind() { return T("没约上：这个钱包里有一笔更早的交易没上链（刚取消的那一笔也算）。在欧易钱包首页把网络切到 Anubis，点开 DAI，往下看它的「交易历史」，找到「确认中」里最早的那一笔，点「取消交易」，等它完成再回来约。没花钱。"); }
     // 节点为什么没收。钱包报的错、后台记的那一笔，都是同一句英文（lib/bondauto.js 的 take）
     function denied(m, o) {
       m = String(m || "");
-      return tp() && /not on chain yet|nonce too low/.test(m) ? T("没约上：这个钱包还有一笔交易没上链。等它完成了再点一次。没花钱。") : /not on chain yet|nonce too low/.test(m) ? T("没约上：这个钱包里有一笔更早的交易没上链（刚取消的那一笔也算）。在欧易钱包首页把网络切到 Anubis，点开 DAI，往下看它的「交易历史」，找到「确认中」里最早的那一笔，点「取消交易」，等它完成再回来约。没花钱。") :
+      return tp() && /not on chain yet|nonce too low/.test(m) ? T("没约上：这个钱包还有一笔交易没上链。等它完成了再点一次。没花钱。") : /not on chain yet|nonce too low/.test(m) ? behind() :
         /(fee|limit) is too low|not enough DAI/.test(m) ? T("没约上，没花钱：钱包自己改了矿工费。再点一次，照页面上写的填。") : /queue is full/.test(m) ? o.full : /has expired/.test(m) ? T("没约上：在钱包里确认得太晚，这一场赶不上了。没花钱，再点一次就是约下一场。") :
         /within 24 hours/.test(m) ? T("没约上：这个创世域名 24 小时内刚在别的钱包上领过。没花钱。") : /Genesis/.test(m) ? T("没约上：这个钱包的主名字不是创世域名了。没花钱。") : /nothing was sent/.test(m) ? T("没约上，没花钱。请再点一次。") : "";
     }
@@ -95,17 +113,18 @@
       try { if (v) sessionStorage.setItem(ls + "tk", JSON.stringify(v)); last = JSON.parse(sessionStorage.getItem(ls + "tk")) || v || last; } catch (e) { last = v || last; }
       return last || {};
     }
+    function nth1(me, p) { return me.up ? me.d.mine.n + 1 : p.n; }   // 这一回要签第几号
+    function saved(me, p) { var k = kept(); return k.a === me.a && k.n === nth1(me, p) && Math.abs(Date.now() - k.t) < 600000 && !!me.d.tk && me.d.tk[2] === k.tag; }
     function spare(me, p, o) {
-      var t0 = performance.now(), end = 0, bad = null, heard = false, shut, n = me.up ? me.d.mine.n + 1 : p.n, tag = hexOf(crypto.getRandomValues(new Uint8Array(4)));
+      var t0 = performance.now(), end = 0, bad = null, heard = false, shut, n = nth1(me, p), tag = hexOf(crypto.getRandomValues(new Uint8Array(4)));
       function next(w) { return Promise.race([shut, wait(3000)]).then(function () { me.ask = false; me.two = w; F.say(me, w); }); }
-      var k = kept();
-      if (!o.spare || k.a === me.a && k.n === n && Math.abs(Date.now() - k.t) < 600000 && me.d.tk && me.d.tk[2] === k.tag) return Promise.resolve();
+      if (!o.spare || saved(me, p)) return Promise.resolve();
       shut = Promise.resolve().then(function () { return F.ask(me, { to: me.a, value: "0x0", data: "0x" + SPARE + tag, gas: "0x7530", gasPrice: "0x4a817c800" }, o.spare); }).catch(function (e) { bad = e || {}; }).then(function () { end = performance.now(); });
       return (function look() {   // 有的钱包停在「失败」那一页，一直不回话：不干等它，隔三秒也问一次后台
         var at = 0;
         return Promise.race([end ? wait(800) : shut, wait(3000)]).then(function () { at = performance.now(); return ask(me.a); }).then(function (d) {
           F.same(me); heard = heard || !!d;
-          if (d && d.tk && d.tk[2] === tag) { kept({ a: me.a, n: n, tag: tag, t: Date.now() }); return next(T("取消单存好了。")); }
+          if (d && d.tk && d.tk[2] === tag) { kept({ a: me.a, n: n, tag: tag, t: Date.now() }); me.sig = d.tk.slice(3); me.d.tk = d.tk; return next(T("取消单存好了。")); }   // sig：钱包把它签成了多少 [Gas 上限, 出价 gwei]，真约的那一笔多半也这样改
           var no = d && d.no && d.no[1] < performance.now() - t0 && d.no[0], w = no && denied(no, o);
           if (/cancel ticket/.test(no)) return next(T("取消单没存上，不碍事。"));   // 钱包自己改了数，我们没收。能回绝它，就说明发交易真的走我们的节点：照样往下约，只是没有取消单
           if (w) throw { say: w, kind: "bad" };
@@ -114,9 +133,39 @@
           if (!end || performance.now() - end < 7000) return look();
           if (!heard) throw { say: T("没连上后台，没约上，没花钱。请再点一次。"), kind: "bad" };
           me.node = true;
-          throw { say: T("没约上：钱包读数走我们的节点，发交易没走，这样约了会白扣矿工费，所以先停下了。点左上角「×」关掉这一页，把欧易从手机后台划掉，重新打开，再进本站点一次。还不行，看看「自定义网络」里是不是有两个 Anubis，只留下改好网址的那一个。刚才那一笔要是发出去了，只是给自己转 0 个 DAI，LGNS 没动。"), kind: "bad" };
+          throw { say: T("没约上：刚才那一笔没走我们的节点，所以先停下了。就算发出去了，也只是给自己转 0 个 DAI，LGNS 没动。钱包问过你「选择 RPC」的：要选 ailgns.dev 那一个，再点一次就行。没问过的：点左上角「×」关掉这一页，把欧易从手机后台划掉，重新打开，再进本站点一次。还不行，看看「自定义网络」里是不是有两个 Anubis，只留下改好网址的那一个。"), kind: "bad" };
         });
       })();
+    }
+
+    // ---------- 弹钱包以前停一下，用图讲清楚 ----------
+    // 2027-01-02：一天三百多人来约，人人第 1 次确认都会看到「RPC 节点数据异常」。话写在网页上，钱包一弹就盖住了；钱包那一页又不会自己关，客户以为坏了，停在那儿一直重按「确认」，第 2 次就弹不出来。所以先讲清楚，他点了才弹
+    // what："two" 讲会弹两次；"fee" 讲要自己填哪两个数。等着的时候换了钱包、切走了的，就到此为止
+    function pause(me, what) {
+      me.stage = what; me.yes = me.no = false; F.say(me, "");
+      var e = document.getElementById(id + "-st"); if (e && e.scrollIntoView) e.scrollIntoView({ block: "start", behavior: "smooth" });
+      return new Promise(function (ok, no) {
+        (function look() {
+          try { F.same(me); } catch (x) { no(x); return; }
+          if (me.yes) ok(); else if (me.no) no({ say: T("没弹钱包，没花钱。想约了再点一次。") }); else setTimeout(look, 150);
+        })();
+      }).then(function () { me.stage = ""; F.say(me, T("正在检查…")); }, function (x) { me.stage = ""; throw x; });
+    }
+    function knows() { try { return localStorage.getItem(ls + "two") === "1"; } catch (e) { return false; } }   // 在这台手机上这样约成过一次的，不再讲
+    // 两张图照客户录屏里欧易的样子画，只画要点的那几格
+    function stage(me) {
+      var f = me.fee, h = '<div class="bhs" id="' + id + '-st">';
+      if (me.stage === "fee") return h + '<b class="bhs-h">' + T("第 2 次，先看一眼矿工费") + '</b><ol class="bhn">' +
+        '<li><p>' + T("钱包弹出来，看「网络费用」那一行。是 {f} 上下，直接点「确认」").replace("{f}", '<strong>' + f[2] + '</strong>') + '</p><div class="bhw"><em class="bhw-n">' + T("钱包里长这样，这里点不动") + '</em><span class="bhw-k hit"><em>' + T("网络费用") + '</em><i>' + f[2] + ' DAI ›</i></span></div></li>' +
+        '<li><p>' + T("差得远的（比如只有 0.00 几），点进去选「自定义」：「Gas 价格」要是 {x}，「Gas 上限」要是 {y}，不一样的才改").replace("{x}", '<strong>' + f[0] + '</strong>').replace("{y}", '<strong>' + f[1] + '</strong>') + '</p><div class="bhw"><span class="bhw-2"><span class="bhn-f"><em>' + T("Gas 价格") + '</em><code>' + f[0] + '</code></span><span class="bhn-f"><em>' + T("Gas 上限") + '</em><code>' + f[1] + '</code></span></span><span class="bhw-c"><i></i>' + T("保存为默认网络费用设置") + '</span></div>' +
+          '<p class="pwb-subnote">' + T("怕记不住，先截个图。价格一共 {n} 位数，别多打一个 0。「保存为默认」别勾，不然以后每一笔都这么贵。").replace("{n}", String(f[0]).length) + '</p></li>' +
+        '<li><p>' + T("改好点「确认」，回到前一页再点一次「确认」，这次才是真的约") + '</p></li></ol><p class="pwb-subnote">' + T("没改对的，这一单我们不收：没约上，也不扣钱。") + '</p></div>';
+      return h + '<b class="bhs-h">' + T("钱包会弹两次，第 1 次报错是正常的") + '</b><p class="pwb-sd">' + T("钱包先问「选择 RPC」的，两次都改选下面这个，别用默认勾着的。没问的不用管。") + '</p><div class="bhw"><span class="bhw-r hit"><code>' + NODE + '</code><i class="on"></i></span></div><ol class="bhn">' +
+        '<li><p>' + T("第 1 次：点「确认」。跳出「RPC 节点数据异常」，别再点「确认」，点「拒绝」关掉") + '</p><div class="bhw"><em class="bhw-n">' + T("钱包里长这样，这里点不动") + '</em><span class="bhw-t">' + svg('<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>') + T("RPC 节点数据异常，请稍后重试") + '</span><span class="bhw-b"><i class="hit">' + T("拒绝") + '</i><i class="ok">' + T("确认") + '</i></span></div>' +
+          '<p class="pwb-subnote">' + T("这只是第 1 步存好了，还没约上，也没扣钱。钱包这一页不会自己关，你关掉它，才会弹第 2 次。") + '</p></li>' +
+        '<li><p>' + T("第 2 次：再点「确认」，这次才是真的约") + '</p>' +
+          '<p class="pwb-subnote">' + T("这次也报错，就是没约上，没扣钱，回到这个网页看写的原因。看到「约好了」才算数。") + '</p></li></ol>' +
+        '<p class="pwb-subnote">' + T("第 1 次的矿工费不用改。第 2 次要是得改，弹钱包以前这里会先教你。") + '</p></div>';
     }
 
     // ---------- TP 钱包 ----------
@@ -183,7 +232,7 @@
         if (d.gate.wait) throw { say: T("创世域名「{n}」刚在别的钱包上领过。一个创世域名 24 小时只给一个钱包自动领，这个钱包要等到 {t}（北京时间）。").replace("{n}", d.gate.name).replace("{t}", new Date(d.gate.wait + 28800000).toISOString().slice(5, 16).replace("T", " ")) };
         return snag(me.a).then(function () {
           F.same(me);
-          if (stuck() && !J.told) { J.told = true; throw { say: T("先照上面的三步，在欧易里把那一笔也取消掉，再点。DAI 那一页找不到没完成的，就再点一次。") }; }
+          if (stuck() && !J.told) { J.told = true; throw { say: /^gap/.test(J.h) ? T("先照上面的三步做完，再点一次按钮。") : T("先照上面的三步，在欧易里把那一笔也取消掉，再点。DAI 那一页找不到没完成的，就再点一次。") }; }
           return o.today && o.today(me);
         }).then(function () {
           me.tp = !!o.tp && tp();
@@ -199,7 +248,13 @@
         try { localStorage.setItem(ls + me.a, JSON.stringify({ h: "0x" + "0".repeat(64), k: key, o: me.o })); } catch (e) {}
         if (keyOf(me.a).k !== key) throw { say: T("没约：这台手机存不下取消用的凭证，约了就取消不了。先清一下欧易里的浏览器缓存，再点一次。没花钱。"), kind: "bad" };
         return me.tp || here(me);
-      }).then(function () { return (me.tp ? tpSpare : spare)(me, p, o); }).then(function () {
+      }).then(function () {
+        if (me.tp) return tpSpare(me, p, o);
+        return (o.spare && !saved(me, p) && !knows() ? pause(me, "two").then(function () { if (p.late) p.late(); return here(me); }) : Promise.resolve()).then(function () { return spare(me, p, o); }).then(function () {
+          me.fee = o.fee && o.fee(me, p, me.sig);   // 看刚才那张签成了多少：照这个钱包的脾气把数调好；不听网页的，返回要他自己填的两个数
+          return me.fee && pause(me, "fee").then(function () { if (p.late) p.late(); return here(me); });
+        });
+      }).then(function () {
         return crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
       }).then(function (b) {
         F.same(me);
@@ -218,15 +273,18 @@
           if (acct() !== me.a) throw { say: "" };   // 换了钱包：不占着按钮，换回来卡片上自然看得到
           return ask(me.a).then(function (d) {
             heard = heard || !!d;
-            if (d && d.mine && d.mine.h === h) { me.h = h; if (o.got) o.got(p, d.mine); return o.ok; }
+            if (d && d.mine && d.mine.h === h) { me.h = h; if (o.got) o.got(p, d.mine); try { if (!me.tp) localStorage.setItem(ls + "two", "1"); } catch (e) {} return o.ok; }
             var w = why(me, p, d, t0, o);
             if (w) throw { say: w, kind: "bad" };
             if (i < 8) return wait(1500).then(function () { return look(i + 1); });
             me.tx = h;
             if (!heard) throw { say: T("没连上后台，不知道约上没有。刷新这一页就能看到。"), kind: "bad" };
-            throw { say: T("没约上：钱包把这一笔直接发出去了，没有经过我们的节点。点链上记录看一眼，再检查一下节点换好没有。"), kind: "bad" };
+            throw { say: T("没约上：钱包把这一笔直接发出去了，没有经过我们的节点。点链上记录看一眼，再检查一下节点换好没有。") + T("钱包问过你「选择 RPC」的，要选 ailgns.dev 那一个。"), kind: "bad" };
           });
         })(0);
+      }).catch(function (e) {
+        if (!e || me.up || me.tp || e.say !== behind()) throw e;
+        return lost(me).then(function () { throw e; });   // 缺了一号的：记下是第几号，卡片上教他怎么补
       }).catch(function (e) {   // TP 里取消单签好了，后面那次点了取消：过十几分钟，后台替他用掉（lib/bondauto.js 的 tick），先说一声
         throw e && e.code === 4001 && me.tf && me.tf < 1e16 ? { say: T("你点了取消，没约上。签好的取消单，过一会儿会替你用掉，免得钱包卡住，手续费不到 0.01 DAI。想接着约，再点一次就行。") } : e;
       });
@@ -263,7 +321,7 @@
         '<li><p>' + T("点「Anubis」那一行") + '</p><div class="bhn-pic"><b class="bhn-h mid">' + T("自定义网络") + '</b><span class="bhn-row hit"><u>A</u><span><b>Anubis</b><small>https://rpc…</small></span><i>›</i></span><span class="bhn-add">' + T("添加网络") + '</span></div>' +
           '<p class="pwb-subnote">' + T("列表里没有 Anubis，就点最下面的「添加网络」，再照下一张图把每一格填上。") + '</p></li>' +
         '<li><p>' + T("把「RPC URL」那一格删空，粘贴刚才复制的网址，点「确认」") + '</p><div class="bhn-pic">' + row("网络名称", "Anubis") + row("RPC URL", NODE, 1) + row("链 ID", "6714") + row("符号", "DAI") + '<span class="bhn-ok">' + T("确认") + '</span></div>' +
-          '<p class="pwb-subnote">' + T("别的格子原来有的不用动。欧易版本不同，叫法可能差一两个字。") + '</p></li>' +
+          '<p class="pwb-subnote">' + T("别的格子原来有的不用动。欧易版本不同，叫法可能差一两个字。") + T("新版欧易会把两个网址都留着，每次发交易都问「选择 RPC」：选 ailgns.dev 那一个。") + '</p></li>' +
         '<li><p>' + (on ? T("回到这一页，点下面的「我换好了」") + '</p><p class="pwb-subnote">' + o.again : o.back) + '</p></li></ol>';
     }
     // 原理，三句话讲清楚（站长 2026-12-30：「把原理也告诉客户」）
@@ -277,6 +335,10 @@
       var o = get(), d = Q && Q.a === acct() ? Q.d : { on: !!o.stop || seen() }, m = d.mine, me = r && r.job === "auto" ? r : null, st = m && (m.st !== "drop" || m.why === "moved") && (U.now() - m.t2 < 86400000 || live(m)) ? m.st : "", body, btn;
       if (!(d.on || st || o.stop)) return "";
       var held = live(m), node = me && me.node, now = me && me.now;
+      if (me && me.on && me.stage) {   // 正停在弹钱包以前那一步
+        body = stage(me); btn = '<button type="button" class="pwb-cta" id="' + id + '-yes">' + (me.stage === "fee" ? T("记住了，弹钱包") : T("明白了，弹钱包")) + '</button><button type="button" class="pwb-cta sec" id="' + id + '-no">' + T("先不约") + '</button>';
+        return '<section class="u2d-card pw-card bh" id="' + id + '-card"><div class="pw-sec-h"><b>' + o.title + '</b><span class="bh-tag">' + T("试运行") + '</span></div>' + body + '<div class="pwb-acts bhs-a">' + btn + '</div></section>';
+      }
       if (held) {
         body = o.held(m, st, d);
         var up = st === "held" && o.up && d.on ? o.up(m, d) : null;   // 出价低了的：一个按钮换成新的
@@ -285,7 +347,8 @@
       } else {
         var res = o.result(m, st);
         if (res) res = '<div class="pw-say' + (st === "done" ? ' ok' : '') + '">' + res + '</div>';
-        if (stuck()) res += '<div class="pw-say"><b>' + o.jam[0] + '</b><p class="pwb-sd">' + o.jam[1] + '</p><ol class="bhn">' + o.jam[2].map(function (x) { return '<li><p>' + x + '</p></li>'; }).join("") + '</ol><p class="pwb-subnote">' + o.jam[3] + '</p></div>';
+        var jam = stuck() && (/^gap/.test(J.h) ? o.hole(J.n) : o.jam);
+        if (jam) res += '<div class="pw-say"><b>' + jam[0] + '</b><p class="pwb-sd">' + jam[1] + '</p><p class="pwb-sd"><b>' + jam[4] + '</b></p><ol class="bhn">' + jam[2].map(function (x) { return '<li><p>' + x + '</p></li>'; }).join("") + '</ol><p class="pwb-subnote">' + jam[3] + '</p></div>';
         body = res + (node ? '<p class="pwb-sd"><b>' + T("第一次要换成我们的私人节点，只换这一次") + '</b></p>' +
             '<p class="pwb-sd">' + o.path + '</p>' + guide(1) +
             '<p class="pwb-subnote">' + T("换了以后，平常转账、交易照样用。哪天不想用了，或者 Anubis 连不上了，把网址改回 {u} 就行，币不会少。").replace("{u}", OFFICIAL) + '</p>' :
@@ -305,7 +368,7 @@
     U.bid = function () { return Q && Q.d.bid || 0; };   // 后台说现在该出多少（gwei）
     U.mine = function () { return Q && Q.a === acct() ? Q.d.mine : null; };
     U.taken = function () { return !!(Q && Q.a === acct() && live(Q.d.mine)); };   // 正约着：旁边那个手点的助手先灰着，两个都点会把约好的那笔挤掉
-    U.busy = function () { return !Q || Q.a !== acct() || U.taken() || !!Q.d.other || !!left(Q.a) && !(J && J.h === Q.d.mine.h && !J.on); };   // 还没问过、换过钱包、正约着的（不管哪一样）、没成的那一笔还占着钱包的序号的：隔一阵再问一次后台
+    U.busy = function () { return !Q || Q.a !== acct() || U.taken() || !!Q.d.other || !!left(Q.a) && !(J && J.h === left(Q.a).h && !J.on); };   // 还没问过、换过钱包、正约着的（不管哪一样）、没成的那一笔还占着钱包的序号的：隔一阵再问一次后台
     // 手点的助手开始以前、弹钱包以前：当场问一次后台他约没约自动的，约着的到此为止。等满 ms 还没问到的照样往下走，不耽误他抢
     U.free = function (me, ms) {
       return Promise.race([ask(me.a), wait(ms || 8000)]).then(function () {
@@ -317,6 +380,8 @@
     };
     U.click = function (e) {
       function hit(x) { return e.target.closest("#" + id + "-" + x); }
+      if (F.run && hit("yes")) F.run.yes = true;
+      if (F.run && hit("no")) F.run.no = true;
       if (hit("go")) { var was = !!(F.run && F.run.node); F.start("auto", function (me) { me.was = me.node = was; return go(me); }); }
       if (hit("now")) F.start("auto", get().now);
       if (hit("up")) { var wa = !!(F.run && F.run.node); F.start("auto", function (me) { me.was = me.node = wa; me.up = true; return go(me); }); }
