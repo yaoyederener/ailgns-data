@@ -51,6 +51,7 @@ GROUPS = {
     "helix":    ["turbine.js", "power.js", "countdown.js", "wins.js", "flow.js", "auto.js", "bond-claim.js", "burn-helper.js", "burn-ailgns.js", "earn.js"],
     "lpmatch":  ["lpmatch.js"],
     "lp2":      ["lp2.js"],
+    "bigg":     ["bigg.js"],
     "bridge":   ["usdt.js", "gale.js"],
     "checkin":  ["checkin.js"],
     "revoke":   ["revoke.js"],
@@ -549,6 +550,7 @@ def upload_check():
 CSS_SPLIT_RULES = {
     "lpmatch":  ("lm-",),
     "lp2":      ("lp2-",),
+    "bigg":     ("bgg-",),
     "names":    ("names-", "nmt-", "gs-", "gcn-", "gc-", "nmb-", "nmx-"),
     "cnh":      ("cnh-", "rcpt-"),
     "admin":    ("tea-", "stl-", "ptn-", "rsq-", "gp-", "ops-", "arb-", "adm-", "od-", "med-", "ntf-"),

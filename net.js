@@ -8,7 +8,7 @@
   if (!window.fetch || window.__ailNet) return; window.__ailNet = 1;
   var real = window.fetch.bind(window), mem = {};
   var cp = (window.caches && caches.open) ? caches.open("api-v1").catch(function () { return null; }) : Promise.resolve(null);
-  var SKIP = /^\/api\/(hit|chat|chat-reply|danmaku|feedback|debox-bot|push|inbox-ack|name-check|reg-order|reg-status|batch-mark|now|bond-auto|lpmatch)/; // 实时 / 一次性 / 决定能不能注册的 / 自带重试与 SWR 的超大接口（lpmatch：自带重试+防4MB管理数据落盘缓存，2027-01-01）
+  var SKIP = /^\/api\/(hit|chat|chat-reply|danmaku|feedback|debox-bot|push|inbox-ack|name-check|reg-order|reg-status|batch-mark|now|bond-auto|pg-auto|lpmatch)/; // 实时 / 一次性 / 决定能不能注册的 / 自带重试与 SWR 的超大接口（lpmatch：自带重试+防4MB管理数据落盘缓存，2027-01-01）
   function delay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function attempt(input, init, n) {
     var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, o = {}, k;

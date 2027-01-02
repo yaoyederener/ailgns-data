@@ -53,6 +53,7 @@
   function safeText(a) {
     var m = a && a.method, d = (a && a.params && a.params[0] && a.params[0].data) || "";
     if (m === "eth_requestAccounts" || m === "wallet_requestPermissions") return "🔒 连接 / 登录只是让本站看到你的钱包地址（DeBox 还有昵称头像），<b>不会转走任何币，也不花一分钱</b>。";
+    if (/"primaryType":"Permit"/.test((a && a.params && a.params[1]) || "")) return "🔒 这是一张<b>授权字条</b>：签名不花钱，签的时候不动你的币。签了以后，最多能动多少、给谁用、到什么时候，钱包里都写着，看清楚再点确认。";   // 2027-01-01：抢大 G。授权不是「确认身份」，不能说「不会动你的币」
     if (m === "personal_sign" || /^eth_signTypedData/.test(m || "")) return "🔒 这只是签名确认身份，<b>不是转账，不会动你的币</b>，也不花 Gas。";
     if (m !== "eth_sendTransaction") return "";
     /* 站长 2026-12-01：钱包（欧易等）在 Anubis 这种「网站帮你加进去的网络」上发交易时，会先弹「此交易……请确认使用的网络是否正确」，客户被吓到不敢点。

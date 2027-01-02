@@ -1,6 +1,6 @@
 // ⏳ 高亮倒计时（站长 2026-12-30：「我喜欢用高亮的倒计时，制造紧迫感…你以后设计先用这个设计，滴答滴答倒计时多好」）
 // 翻牌式：每秒翻一下；平时紫色，最后 5 分钟橙色，最后 1 分钟红色、每秒跳一下；到点写「开抢！」，几秒后接着数下一场。
-// 只给真的到点的事用。哪一页要用，就在那一块最前面放 AIL.countdown("hour"、"burn"、"zero" 或 "lp2", 发车毫秒)，数字自己会走；加新的一种，只要在 NEXT 里写下一次是几点。
+// 只给真的到点的事用。哪一页要用，就在那一块最前面放 AIL.countdown("hour"、"burn"、"zero"、"eight" 或 "lp2", 发车毫秒)，数字自己会走；加新的一种，只要在 NEXT 里写下一次是几点。
 (function () {
   "use strict";
   var A = window.AIL; if (!A) return;
@@ -10,6 +10,7 @@
     hour: function (n) { return (Math.floor(n / HOUR) + 1) * HOUR; },                                                        // 每个整点
     burn: function (n) { var t = Math.floor((n + BJ) / DAY) * DAY - BJ + 11 * HOUR + 59 * 60000; return t > n ? t : t + DAY; },  // 每天北京时间 11:59
     zero: function (n) { return (Math.floor((n + BJ) / DAY) + 1) * DAY - BJ; },                                               // 每天北京时间 0 点
+    eight: function (n) { return (Math.floor(n / DAY) + 1) * DAY; },                                                          // 每天北京时间 8 点（抢大 G）
     lp2: function (n, box) { return Number(box.getAttribute("data-at")); }                                                    // LP 拼车 V2：发车时间由那一页给
   };
   function two(n) { return (n < 10 ? "0" : "") + n; }
