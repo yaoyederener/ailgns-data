@@ -48,43 +48,8 @@
 
   function saved() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function save(id) { try { localStorage.setItem(KEY, id); } catch (e) { /* 隐私模式不保存 */ } }
-  // 钱包弹窗出来时，在屏幕顶部（钱包弹窗一般在下半屏）说明这一步在做什么、为什么放心；钱包一回应就收起
-  // 只写事实（连接只读地址、授权对象是开源无管理员的合约、可随时取消），不说「绝对零风险」
-  function safeText(a) {
-    var m = a && a.method, d = (a && a.params && a.params[0] && a.params[0].data) || "";
-    if (m === "eth_requestAccounts" || m === "wallet_requestPermissions") return "🔒 连接 / 登录只是让本站看到你的钱包地址（DeBox 还有昵称头像），<b>不会转走任何币，也不花一分钱</b>。";
-    if (/"primaryType":"Permit"/.test((a && a.params && a.params[1]) || "")) return "🔒 这是一张<b>授权字条</b>：签名不花钱，签的时候不动你的币。签了以后，最多能动多少、给谁用、到什么时候，钱包里都写着，看清楚再点确认。";   // 2027-01-01：抢大 G。授权不是「确认身份」，不能说「不会动你的币」
-    if (m === "personal_sign" || /^eth_signTypedData/.test(m || "")) return "🔒 这只是签名确认身份，<b>不是转账，不会动你的币</b>，也不花 Gas。";
-    if (m !== "eth_sendTransaction") return "";
-    /* 站长 2026-12-01：钱包（欧易等）在 Anubis 这种「网站帮你加进去的网络」上发交易时，会先弹「此交易……请确认使用的网络是否正确」，客户被吓到不敢点。
-       这是钱包自己的提醒，网站去不掉；在这里先打招呼，并教他核对两样东西（网址、链 ID），对不上就取消 */
-    var net = '<span class="ws-net">📱 钱包要是先弹「请确认使用的网络是否正确」：这是钱包对 Anubis 网络的常规提醒。网址是 <b>ailgns.dev</b>、网络是 <b>Anubis（链 ID 6714）</b>，点「网络正确，继续交易」就行；对不上就取消。</span>';
-    if (/^0x095ea7b3/i.test(d)) return "🔒 <b>授权说明</b>：授权给的是本站托管合约 <span class=\"mono\">" + ("0x" + d.slice(34, 38) + "…" + d.slice(70, 74)) + "</span>。合约代码开源、<b>无管理员、无后门、谁都改不了</b>，只会在<b>你本人</b>下单或成交时转你的币，任何人（包括我们）都动不了。授权只需一次，不放心可随时在钱包里取消。" + net;
-    return "🔒 这笔交易由你本人发起，金额以钱包里显示的为准；托管合约开源、无管理员、无后门，币只按合约规则走。" + net;
-  }
-  /* 站长 2026-11-27：「头顶提示总是存在，需要刷新才消失」。原来只在「钱包回话」时才收起；有的钱包把弹窗关掉后根本不回话（既不算同意也不算拒绝），
-     提示就一直挂在页面顶上。现在多三条收起的路：① 最多挂 25 秒；② 客户点一下提示本身；③ 客户又在页面上点了别的东西、或者换了页面——
-     能点到页面，说明钱包弹窗已经不在了。每次显示有自己的编号，旧的定时器不会误收新的提示。 */
-  var safeSeq = 0, safeTimer = 0, safeAt = 0;
-  function safeShow(t) {
-    var el = document.getElementById("safe-tip");
-    clearTimeout(safeTimer);
-    if (!t) return el && el.remove();
-    if (!el) { el = document.createElement("div"); el.id = "safe-tip"; el.className = "safe-tip"; document.body.appendChild(el); }
-    el.innerHTML = t;
-    var my = ++safeSeq; safeAt = Date.now();
-    safeTimer = setTimeout(function () { if (my === safeSeq) safeShow(""); }, 25000);
-  }
-  try {
-    document.addEventListener("pointerdown", function (e) {
-      var el = document.getElementById("safe-tip"); if (!el) return;
-      if (el.contains(e.target)) return safeShow(""); // 点提示本身：马上收起
-      if (Date.now() - safeAt > 1500) safeShow(""); // 提示出来 1.5 秒以后还能点到页面：钱包弹窗已经不在了（1.5 秒内的点击多半就是点「连接」的那一下）
-    }, true);
-    window.addEventListener("hashchange", function () { if (document.getElementById("safe-tip")) safeShow(""); });
-  } catch (e) { /* 监听加不上不影响连接钱包 */ }
-  // 弹钱包时顺便显示说明。不改钱包对象本身（OKX 钱包内部会回调自己的 request，改了会无限循环）
-  /* 钱包锁着或没选账户时会回一个空名单，以前被当成地址「undefined」拿去读链直接报错（2026-11-13 错误日志）：不是正常地址就当没连上 */
+  // 站长 2027-01-02 拍板：去掉顶部绿色大浮层（#safe-tip），避免遮挡导航栏及在第三方合约授权时误报「本站托管合约」；保留静默 sayNet 防欧易网络误报
+  // 钱包锁着或没选账户时会回一个空名单，以前被当成地址「undefined」拿去读链直接报错（2026-11-13 错误日志）：不是正常地址就当没连上
   var ADDR_OK = /^0x[0-9a-f]{40}$/i;
   // 钱包正在弹窗 / 刚用过钱包：记在 window.AIL_WALLET（n = 还没回话的请求数，t = 最近一次的时间）。
   // app.js 的自动换新版靠它判断「客户是不是正在钱包里确认」——这种时候绝不能刷新页面。只记要客户动手的请求，查账户 / 查链号这种不记
@@ -114,8 +79,6 @@
     return p.then(function (v) { fin(); return v; }, function (e) { fin(); throw e; });
   }
   function ask0(eth, a) {
-    var t = safeText(a);
-    if (t) safeShow(t);
     // 个别安卓钱包发交易时不自己估 Gas，直接回「"gas" is missing」（2026-11-15 错误日志，预言家上链预测）：
     // 只在钱包这么报错、而且我们确实没填 gas 时，先估一下（多留三成）带上 gas 再发一次；估不出来就按原来的错误报
     var send = function () {
@@ -145,7 +108,7 @@
         throw e;
       });
     };
-    return send().then(function (r) { if (t) safeShow(""); if (a && a.method === "eth_requestAccounts" && !(r && ADDR_OK.test(String(r[0])))) throw new Error("钱包没有给出地址。请先在钱包里解锁、选好账户，再回来点一次。"); try { noteInbox(a, r, eth); } catch (e) {} return r; }, function (e) { if (t) safeShow(""); throw e; });
+    return send().then(function (r) { if (a && a.method === "eth_requestAccounts" && !(r && ADDR_OK.test(String(r[0])))) throw new Error("钱包没有给出地址。请先在钱包里解锁、选好账户，再回来点一次。"); try { noteInbox(a, r, eth); } catch (e) {} return r; });
   }
   // 🔔 钱包一返回交易哈希就告诉收件箱（每笔操作即时通知，2026-11-11）；拿到地址也顺手记一下，铃铛好亮未读数。出错不影响交易本身
   // 🛡 客户现在连着的钱包地址（防转错 addrguard.js：自己的地址完整显示、能复制）。各页面不管走哪条路问到地址，都在这里记一下
