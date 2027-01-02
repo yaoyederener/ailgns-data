@@ -1,6 +1,6 @@
 // 网站客服窗口的接口：POST { messages, a, ctx } → { answer, human, engine }。大脑在 lib/chatbot.js（DeBox 机器人共用）
 import { groupStyleFor } from "../../lib/group-style.js";
-import { preFilterGroupWithDeepseek } from "./debox-hook.js";
+import { preFilterGroupWithDeepseek, classifyGroupMessage } from "./debox-hook.js";
 import { answer } from "../../lib/chatbot.js";
 import { clientIp } from "../../lib/clientip.js";
 import { adminKeyOk, readAdminKey, safeJsonBody, validateImageDataUrl } from "../../lib/sec.js";
@@ -104,6 +104,15 @@ async function remember(kv, q, a, engine, err) { // 只存问题和回答，不�
   } catch (e) { /* 存不上就算了 */ }
 }
 
+// 客户用哪种语言的页面，就用哪种语言答（后台测试入口用的也是这一份，考的和真跑的才是同一套）
+const webLang = (v) => (v === "en" || v === "ko" || v === "hi" || v === "hant") ? v : "zh";
+function webStyleFor(lang) {
+  return lang === "en" ? "【这位客户用的是英文版页面】请用简单的英文回答（AiLGNS、LGNS、DAI、.ailgns 这些名字保持原样）；知识库里没有的不要编；答完直接结束，不要加客套结束语。"
+    : lang === "ko" ? "【这位客户用的是韩文版页面】请用简单、礼貌的韩文回答（한국어，~합니다 / ~하세요 的说法；AiLGNS、LGNS、DAI、.ailgns 这些名字保持原样，不要用汉字）；知识库里没有的不要编；答完直接结束，不要加客套结束语。"
+    : lang === "hi" ? "【这位客户用的是印地语版页面】请用简单、自然的现代印地语（हिन्दी，Devanagari 字母；AiLGNS、LGNS、DAI、USDT、.ailgns、OTC、DeBox 这些名称保持原样）回答；知识库里没有的不要编；答完直接结束，不要加客套结束语。"
+    : lang === "hant" ? "【這位客戶用的是繁體中文版頁面】請用繁體中文簡潔回答（AiLGNS、LGNS、DAI、.ailgns 保持原樣）；知識庫裡沒有的不要編；答完直接結束，不要加客套結束語。" : "";
+}
+
 export async function onRequestPost(ctx) { return post(ctx, false); }
 
 // forceCnHk = true：香港中转入口（chat-hk.js）来的请求，客户基本都在大陆 / 香港，跳过 Anthropic 直连 GPT-6.3 Astra（新加坡中转）→ DeepSeek V4 Pro 旗舰链路
@@ -119,13 +128,13 @@ export async function post(ctx, forceCnHk) {
     const t0 = Date.now();
     const grp = body.group === "at" || body.group === "free";
     // 只测「没 @ 机器人的群消息要不要接话」那一道小判断
-    if (body.pre) { const q = String((((body.messages || [])[0]) || {}).content || ""); return Response.json({ reply: await preFilterGroupWithDeepseek(ctx.env, q, q, null, false), ms: Date.now() - t0 }); }
+    if (body.pre) { const q = String((((body.messages || [])[0]) || {}).content || ""); const kind = classifyGroupMessage(q, false, false).kind; return Response.json({ kind, reply: await preFilterGroupWithDeepseek(ctx.env, q, q, null, false, body.pre === "strict"), ms: Date.now() - t0 }); }
     const rt = await answer(ctx.env, body.messages, {
       a: body.a, ctxLines: body.ctx, engine: body.engine, noOpenAI: body.engine === "deepseek", isCnHk: true, noCache: true, waitUntil: (p) => ctx.waitUntil(p),
       think: !!body.think, effort: body.effort === "high" ? "high" : "low", dsModel: /^deepseek-[a-z0-9.-]{2,24}$/.test(String(body.model || "")) ? String(body.model) : "",
       oaModel: /^gpt-6\.[123]-(?:astra|sol|terra)$/.test(String(body.oaModel || "")) ? String(body.oaModel) : "", zones: !!body.zones,
       full: !!body.full, noFocus: !!body.noFocus, check: !!body.check, checkThink: !!body.checkThink, checkModel: /^deepseek-[a-z0-9.-]{2,24}$/.test(String(body.checkModel || "")) ? String(body.checkModel) : "",
-      isGroup: grp, style: grp ? groupStyleFor(body.group === "at", false, !!body.other) + String(body.extra || "").slice(0, 1200) : "", maxTokens: grp ? Math.max(650, Math.min(2500, Number(body.cap) || 650)) : 0,
+      isGroup: grp, style: grp ? groupStyleFor(body.group === "at", false, !!body.other) + String(body.extra || "").slice(0, 1200) : webStyleFor(webLang(body.lang)) + String(body.extra || "").slice(0, 1200), lang: webLang(body.lang), maxTokens: grp ? Math.max(650, Math.min(2500, Number(body.cap) || 650)) : 0,
       around: grp ? String(body.around || "").slice(0, 700) : "",
       image: typeof body.img === "string" && body.img ? ((iv) => (iv.ok ? iv.dataUrl : ""))(validateImageDataUrl(body.img, { maxLen: 1.5e6, minBytes: 32 })) : "",
       reasoningEffort: /^(?:low|medium|high)$/.test(String(body.reff || "")) ? String(body.reff) : "",
@@ -148,11 +157,7 @@ export async function post(ctx, forceCnHk) {
   // 其他地区：Claude Opus 5.6（$4/$20 半价同级最强旗舰 + 原生识图）→ GPT-6.3 Astra → DeepSeek V4 Pro
   const cc = ctx.request.headers.get("cf-ipcountry") || "";
   const isCnHk = !!(forceCnHk || cc === "CN" || cc === "HK");
-  const lang = (body.lang === "en" || body.lang === "ko" || body.lang === "hi" || body.lang === "hant") ? body.lang : "zh";
-  const style = lang === "en" ? "【这位客户用的是英文版页面】请用简单的英文回答（AiLGNS、LGNS、DAI、.ailgns 这些名字保持原样）；知识库里没有的不要编；答完直接结束，不要加客套结束语。"
-    : lang === "ko" ? "【这位客户用的是韩文版页面】请用简单、礼貌的韩文回答（한국어，~합니다 / ~하세요 的说法；AiLGNS、LGNS、DAI、.ailgns 这些名字保持原样，不要用汉字）；知识库里没有的不要编；答完直接结束，不要加客套结束语。"
-    : lang === "hi" ? "【这位客户用的是印地语版页面】请用简单、自然的现代印地语（हिन्दी，Devanagari 字母；AiLGNS、LGNS、DAI、USDT、.ailgns、OTC、DeBox 这些名称保持原样）回答；知识库里没有的不要编；答完直接结束，不要加客套结束语。"
-    : lang === "hant" ? "【這位客戶用的是繁體中文版頁面】請用繁體中文簡潔回答（AiLGNS、LGNS、DAI、.ailgns 保持原樣）；知識庫裡沒有的不要編；答完直接結束，不要加客套結束語。" : "";
+  const lang = webLang(body.lang), style = webStyleFor(lang);
 
   let validImg = "";
   if (typeof body.img === "string" && body.img) {
