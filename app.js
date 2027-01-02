@@ -1474,43 +1474,70 @@
       };
     });
   }
-  // 🗂 后台统一导航栏（2026-12-21 站长定：按重要程度与收入高低排序——核心创收：OTC总盘 / LP拼车 / CNY出金（未来爆款），其余按创收与转化降序归类）
+  // 🗂 后台统一导航栏（2027-01-01 GPT-6.3 Astra 设计重构：保留 5 组 25 入口结构不变，按当前真实创收排行重排主次与统一线性 SVG 排版）
+  var AD_SVG = {
+    partner: '<path d="M4 19h16M7 16v-5M12 16V7M17 16v-8"/>',
+    lpmatch: '<path d="M9 7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M3 20v-1.5a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4V20M16 4.5a3 3 0 0 1 0 5.5M21 20v-1.5a4 4 0 0 0-3-3.8"/>',
+    lp2: '<path d="M12 3l2.2 5.4L20 10.6l-5.8 2.2L12 18.2l-2.2-5.4L4 10.6l5.8-2.2z"/>',
+    cnh: '<path d="M7 5l5 7l5-7M12 12v7M8 14h8M8 17h8"/>',
+    settle: '<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>',
+    admin: '<circle cx="12" cy="12" r="8.5"/><path d="M15.2 8.8l-2 5.2l-5.2 2l2-5.2z"/>',
+    swap: '<path d="M13 3L5.5 13.5H11L10 21l8.5-11H13z"/>',
+    orders: '<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/>',
+    arb: '<path d="M3 12h4l2.5-6l4 12l2.5-6H21"/>',
+    rescue: '<path d="M12 3l7 3v5c0 4.5-3 8.2-7 10c-4-1.8-7-5.5-7-10V6z"/><path d="M9.5 12l1.8 1.8l3.5-3.8"/>',
+    power: '<path d="M12 20c3.6 0 6-2.5 6-6c0-3.3-2.3-5.2-3.4-8c-1.5 1.5-2 3-2 4.2C11.4 8.2 10 5.8 10.4 3C7.2 5.2 6 9 6 14c0 3.5 2.4 6 6 6z"/>',
+    feedback: '<path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 9l8 5l8-5"/>',
+    growth: '<path d="M4 17l6-6l4 4l6-7"/><path d="M15 8h5v5"/>',
+    aireport: '<path d="M4 19h16M7 15l3.5-4l3 2.5L18 8"/><circle cx="18" cy="8" r="1.2"/>',
+    lucky: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="12" cy="12" r="1"/>',
+    zodiac: '<path d="M6 5h12l3 5l-9 10L3 10z"/><path d="M3 10h18M9 5l3 15l3-15"/>',
+    party: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v5M8.5 20h7"/>',
+    offramp: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10h18M7 14.5h3"/>',
+    notify: '<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/>',
+    videos: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.5l5 2.5l-5 2.5z"/>',
+    labs: '<path d="M9 3h6M10 3v5.5L5.5 17a2 2 0 0 0 1.7 3h9.6a2 2 0 0 0 1.7-3L14 8.5V3"/>',
+    todo: '<path d="M9 7h11M9 12h11M9 17h11M4 7l1.2 1.2L7 6M4 12l1.2 1.2L7 11M4 17l1.2 1.2L7 16"/>',
+    updates: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.8 1.8"/>',
+    posters: '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.2"/><path d="M5 17l4.5-4.5l3 3l2.5-2.5L19 17"/>',
+    med: '<path d="M8.5 15.5l7-7a3.5 3.5 0 0 0-5-5l-7 7a3.5 3.5 0 0 0 5 5zM9 9l6 6"/>'
+  };
   var AD_GROUPS = [
     ["核心创收", [
-      ["partner", "#/partner", "📊 OTC总盘"],
-      ["settle", "#/partner/settle", "💸 结算互转"],
-      ["lpmatch", "#/lpmatch/admin", "🤝 LP拼车"],
-      ["lp2", "#/lp2/admin", "🚗 共赢专车"],
-      ["cnh", "#/cnh/admin", "💴 CNY出金"],
-      ["admin", "#/admin", "🧭 总控台"]
+      ["partner", "#/partner", "OTC总盘", "#1", "top"],
+      ["lpmatch", "#/lpmatch/admin", "LP拼车", "#2", "top"],
+      ["lp2", "#/lp2/admin", "共赢专车", "新", "new"],
+      ["cnh", "#/cnh/admin", "CNY出金", "↗", "up"],
+      ["settle", "#/partner/settle", "结算互转"],
+      ["admin", "#/admin", "总控台"]
     ], "core"],
     ["交易创收", [
-      ["swap", "#/partner/swap", "⚡ 闪兑报表"],
-      ["orders", "#/orders", "📋 OTC订单"],
-      ["arb", "#/arb", "🤖 套利监控"],
-      ["rescue", "#/rescue/admin", "🛡️ 被盗抢回"],
-      ["power", "#/power/admin", "🔥 销毁拼车"]
-    ]],
+      ["swap", "#/partner/swap", "闪兑报表", "#3", "top"],
+      ["orders", "#/orders", "OTC订单"],
+      ["arb", "#/arb", "套利监控"],
+      ["rescue", "#/rescue/admin", "被盗抢回"],
+      ["power", "#/power/admin", "销毁拼车"]
+    ], "std"],
     ["获客留存", [
-      ["feedback", "#/feedback/admin", "📮 客户工单"],
-      ["growth", "#/partner/growth", "🚀 流量推广"],
-      ["aireport", "https://ailgns.dev/admin/ai-report/", "📈 AI 流量"],
-      ["lucky", "#/lucky/admin", "🎲 空投奖池"]
-    ]],
+      ["feedback", "#/feedback/admin", "客户工单"],
+      ["growth", "#/partner/growth", "流量推广"],
+      ["aireport", "https://ailgns.dev/admin/ai-report/", "AI 流量"],
+      ["lucky", "#/lucky/admin", "空投奖池"]
+    ], "std"],
     ["衍生变现", [
-      ["zodiac", "#/zodiac-preview", "🐲 空投NFT"],
-      ["party", "#/party/admin", "🎉 派对奖池"],
-      ["offramp", "#/offramp/admin", "💳 消费卡"],
-      ["notify", "#/notify", "📣 发站内信"],
-      ["videos", "#/videos/admin", "🎬 上传视频"]
-    ]],
+      ["zodiac", "#/zodiac-preview", "空投NFT"],
+      ["party", "#/party/admin", "派对奖池"],
+      ["offramp", "#/offramp/admin", "消费卡"],
+      ["notify", "#/notify", "发站内信"],
+      ["videos", "#/videos/admin", "上传视频"]
+    ], "std"],
     ["站务维护", [
-      ["posters", "#/posters/admin", "🖼 宣传海报"],
-      ["labs", "#/labs", "🧪 开发中…"],
-      ["todo", "#/todo", "📝 待办"],
-      ["updates", "#/updates", "🆕 更新日志"],
-      ["med", "#/med", "💊 吃药"]
-    ], "wide"]
+      ["labs", "#/labs", "开发中"],
+      ["todo", "#/todo", "待办"],
+      ["updates", "#/updates", "更新日志"],
+      ["posters", "#/posters/admin", "宣传海报"],
+      ["med", "#/med", "吃药"]
+    ], "util"]
   ];
   function resolveAdCur(cur) {
     if (cur === "labs") {
@@ -1528,16 +1555,23 @@
     opts = opts || {};
     cur = resolveAdCur(cur);
     var labN = 1; // 当前内测待审核数量（创世十二生肖视频 NFT 隐藏预览待站长验收）
+    var mob = typeof window !== "undefined" && window.innerWidth <= 760;
+    var mkLink = function (it) {
+      var k = it[0], on = cur === k;
+      var extra = (k === "airdrop" ? ' id="ad-nb-airdrop"' : "") + (k === "feedback" && opts.fbDataS ? ' data-s="new"' : "") + (on ? ' aria-current="page"' : "");
+      var cls = "ad-nb" + (on ? " on" : "") + (k === "labs" ? " ad-nb-lab" : "") + (k === "admin" ? " ad-nb-hub" : "");
+      var ic = AD_SVG[k] ? '<svg class="ad-ic" viewBox="0 0 24 24" aria-hidden="true">' + AD_SVG[k] + "</svg>" : "";
+      var badge = k === "labs" && labN > 0 ? '<em class="ad-dot">' + labN + "</em>" : (it[3] ? '<em class="ad-mk is-' + (it[4] || "top") + '">' + it[3] + "</em>" : "");
+      return '<a href="' + it[1] + '" class="' + cls + '"' + extra + ">" + ic + '<span class="ad-lb">' + it[2] + "</span>" + badge + "</a>";
+    };
     var inner = AD_GROUPS.map(function (g) {
-      var kind = g[2] || "";
-      var cntCls = g[1].length >= 5 ? " n5" : (g[1].length >= 4 ? " n4" : "");
-      return '<div class="ad-ng' + (kind === "core" ? " ad-ng-core" : (kind === "wide" ? " ad-ng-wide" : "")) + '"><span class="ad-ng-t">' + g[0] + '</span><div class="ad-ng-b' + cntCls + '">' + g[1].map(function (it) {
-        var k = it[0], on = cur === k;
-        var extra = (k === "airdrop" ? ' id="ad-nb-airdrop"' : "") + (k === "feedback" && opts.fbDataS ? ' data-s="new"' : "");
-        var cls = "ad-nb" + (on ? " on" : "") + (k === "labs" ? " ad-nb-lab" : "") + (k === "admin" ? " ad-nb-hub" : "");
-        var badge = k === "labs" && labN > 0 ? ' <em class="ad-dot">' + labN + "</em>" : "";
-        return '<a href="' + it[1] + '" class="' + cls + '"' + extra + ">" + it[2] + badge + "</a>";
-      }).join("") + "</div></div>";
+      var kind = g[2] || "std", items = g[1], hasCur = items.some(function (it) { return it[0] === cur; });
+      var links = items.map(mkLink).join("");
+      if (mob && kind !== "core") {
+        var curIt = hasCur ? items.filter(function (it) { return it[0] === cur; })[0] : null;
+        return '<details class="ad-fold is-' + kind + (hasCur ? " has-on" : "") + '"' + (hasCur ? " open" : "") + '><summary class="ad-fold-s"><b>' + g[0] + '</b><span class="ad-fold-m">' + (curIt ? '<i class="ad-fold-dot" aria-hidden="true"></i><i class="ad-fold-cur">' + curIt[2] + "</i>" : items.length + " 项") + '<svg class="ad-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6l6-6"/></svg></span></summary><div class="ad-row-g" data-n="' + items.length + '">' + links + "</div></details>";
+      }
+      return '<section class="ad-row is-' + kind + '" data-n="' + items.length + '"><b class="ad-row-t">' + g[0] + '</b><div class="ad-row-g" data-n="' + items.length + '">' + links + "</div></section>";
     }).join("");
     if (opts.innerOnly) return inner;
     return '<nav class="ad-nav" data-nolang="1" aria-label="后台导航"' + (opts.id ? ' id="' + esc(opts.id) + '"' : "") + (opts.hidden ? " hidden" : "") + ">" + (opts.hidden ? "" : inner) + "</nav>";
