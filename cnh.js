@@ -275,7 +275,7 @@
     var pill = g("cnh-win-pill");
     if (pill) {
       if (isPaused) {
-        pill.className = "cnh-win suspended";
+        if (pill.className.indexOf("cnh-mh-pill") < 0) pill.className = "cnh-win suspended";
         pill.innerHTML = "<i></i>全自动打款优化中 · 暂停接单";
       } else {
         pill.className = "cnh-win " + fx.badgeCls;
@@ -3258,21 +3258,70 @@
     var jumpMeta = activeOrd ? ((pubData.statusMeta && pubData.statusMeta[activeOrd.status]) || { label: activeOrd.status }) : null;
     var showPubNotice = !!(pubNotice && !(cfg.paused && /全自动打款优化中/.test(pubNotice)));
 
+    if (cfg.paused) {
+      A.app.innerHTML =
+        '<div class="cnh cnh-opus cnh-maint-mode">' +
+          '<section class="cnh-maint-hero" id="cnh-maint-banner" role="status">' +
+            '<div class="cnh-mh-top">' +
+              '<div class="cnh-mh-brand">' +
+                '<img src="icons/tokens/chain-anubis.png?v=4" width="36" height="36" alt="Anubis">' +
+                '<span class="cnh-mh-pill" id="cnh-win-pill"><i></i>全自动打款优化中 · 暂停接单</span>' +
+              '</div>' +
+              '<button type="button" class="cnh-help-mob cnh-mh-csicon" id="cnh-help-mob" aria-label="在线客服" title="在线客服">' +
+                '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"></path><circle cx="9" cy="9.6" r="1.2" fill="#fff"></circle><circle cx="12" cy="9.6" r="1.2" fill="#fff"></circle><circle cx="15" cy="9.6" r="1.2" fill="#fff"></circle></svg>' +
+              '</button>' +
+            '</div>' +
+            '<div class="cnh-mh-main">' +
+              '<h1>全自动打款优化中</h1>' +
+              '<p class="cnh-mh-sub">合规出金入口已全面暂停新单受理，全自动打款系统升级完成后第一时间恢复开放。</p>' +
+              (showPubNotice ? ('<div class="cnh-mh-notice">📣 ' + esc(pubNotice) + '</div>') : "") +
+            '</div>' +
+            '<div class="cnh-mh-grid">' +
+              '<div class="cnh-mh-item"><b>⚡ 全自动打款升级</b><span>全面优化链上核验、合规结汇与自动到卡链路，恢复后更稳更快。</span></div>' +
+              '<div class="cnh-mh-item"><b>🛡️ 在途订单 100% 安全</b><span>维护前已提交的在途订单不受任何影响，照常处理与打款，资金零风险。</span></div>' +
+              '<div class="cnh-mh-item"><b>📄 查单与回执照常开放</b><span>下方随时按 CNH 单号查询实时进度、补验到账或下载英文合规回执。</span></div>' +
+            '</div>' +
+            '<div class="cnh-mh-acts">' +
+              '<a class="cnh-mh-btn pri" href="#/otc">返回 OTC 交易 →</a>' +
+              '<button type="button" class="cnh-mh-btn sec" id="cnh-maint-cs">联系在线客服</button>' +
+            '</div>' +
+          '</section>' +
+
+          '<section class="cnh-opus-card cnh-maint-lookup" id="cnh-step-4">' +
+            '<div class="cnh-ml-hd">' +
+              '<h2>在途订单查询与英文回执</h2>' +
+              '<p>已下单用户可随时输入单号查询实时打款进度，或下载已完成订单的英文合规回执。</p>' +
+            '</div>' +
+            '<div class="cnh-opus-body">' +
+              (pendAnubis && pendAnubis.orderId && pendAnubis.tx
+                ? ('<div class="cnh-pend"><span>⚡ 检测到一笔 Anubis DAI 转账待补验（单号 <b class="mono" data-nolang>' + esc(pendAnubis.orderId) + "</b> · " + esc(pendAnubis.amt) + " " + esc(pendAnubis.asset) + '）</span><button type="button" class="cnh-rec" id="cnh-rec-go">立即补验到账</button></div>')
+                : "") +
+              (activeOrd ? renderActiveOrderCard(activeOrd) : "") +
+              '<div class="cnh-opus-lk">' +
+                '<input id="cnh-find-in" type="text" placeholder="输入 CNH-... 订单号查询实时进度">' +
+                '<button type="button" id="cnh-find-go">查询订单</button>' +
+              '</div>' +
+              (orders.length
+                ? ('<div class="cnh-olist">' + orders.map(function (o) {
+                    var on = o.id === activeId;
+                    var cnhVal = o.actualCnh > 0 ? o.actualCnh : (o.quote ? o.quote.cnhNet : 0);
+                    var sym = o.asset || (o.net === "ANUBIS" ? "DAI" : "USDT");
+                    var amtV = o.tokenAmt || o.usdt || 0;
+                    return '<div class="cnh-orow-wrap' + (on ? " on" : "") + '">' +
+                      '<button type="button" class="cnh-orow' + (on ? " on" : "") + '" data-cnh-oid="' + esc(o.id) + '">' +
+                        '<div class="cnh-ol"><b class="mono" data-nolang>' + esc(o.id) + '</b><small data-nolang>' + bjTime(o.createdAt) + " · " + esc(o.net === "ANUBIS" ? "Anubis" : o.net) + " · " + esc((o.recipient && o.recipient.bankName) || "") + "</small></div>" +
+                        '<div class="cnh-or"><b data-nolang>' + fmtTok(amtV, sym) + " " + esc(sym) + " → ¥" + num(cnhVal, 2) + "</b>" + (o.bankRejected ? '<span class="cnh-st warn">银行退单 · 请换卡</span>' : statusBadge(o.status)) + "</div>" +
+                      "</button>" +
+                      (o.status === "done" ? ('<button type="button" class="cnh-orow-rcpt" data-cnh-rcpt-oid="' + esc(o.id) + '">📄 英文回执</button>') : "") +
+                    "</div>";
+                  }).join("") + "</div>")
+                : '<p class="cnh-empty">暂无本机在途记录；如有历史订单号，可直接在上方输入 CNH-... 单号查询。</p>') +
+            '</div>' +
+          '</section>' +
+        '</div>';
+    } else {
     A.app.innerHTML =
       '<div class="cnh cnh-opus">' +
-        (cfg.paused
-          ? ('<section class="cnh-opus-card cnh-maint-banner" id="cnh-maint-banner" role="status">' +
-              '<div class="cnh-maint-hd">' +
-                '<span class="cnh-maint-badge">🛠️ 系统维护中</span>' +
-                '<h2>全自动打款优化中 · 暂停接单</h2>' +
-              '</div>' +
-              '<p class="cnh-maint-desc">合规出金通道正在升级全自动打款系统，当前暂时暂停新单受理，优化完成后将第一时间恢复开放。</p>' +
-              '<p class="cnh-maint-safe">🛡️ <b>已下单用户放心：</b>在途订单不受任何影响，照常处理与打款；您仍可在下方第 4 步实时查询进度、补验到账或下载英文合规回执。</p>' +
-              '<div class="cnh-maint-acts">' +
-                '<button type="button" class="cnh-maint-jump" id="cnh-maint-jump">查看我的订单与进度 ↓</button>' +
-              '</div>' +
-            '</section>')
-          : "") +
         '<section class="cnh-opus-card cnh-opus-quote">' +
           '<div class="cnh-opus-qhd">' +
             '<div class="cnh-opus-qhd-l">' +
@@ -3281,7 +3330,7 @@
             '</div>' +
             '<div class="cnh-opus-qhd-r">' +
               '<span class="cnh-ref-tip-slot" id="cnh-ref-tip-slot"></span>' +
-              '<span class="cnh-win ' + esc(cfg.paused ? "suspended" : fx.badgeCls) + '" id="cnh-win-pill"><i></i>' + esc(cfg.paused ? "全自动打款优化中 · 暂停接单" : fx.badgeText) + '</span>' +
+              '<span class="cnh-win ' + esc(fx.badgeCls) + '" id="cnh-win-pill"><i></i>' + esc(fx.badgeText) + '</span>' +
               '<button type="button" class="cnh-help-mob" id="cnh-help-mob" aria-label="在线客服" title="在线客服">' +
                 '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"></path><circle cx="9" cy="9.6" r="1.2" fill="#fff"></circle><circle cx="12" cy="9.6" r="1.2" fill="#fff"></circle><circle cx="15" cy="9.6" r="1.2" fill="#fff"></circle></svg>' +
               '</button>' +
@@ -3512,10 +3561,13 @@
         '</section>' +
         '<div id="cnh-ref-card-slot"></div>' +
       '</div>';
+    }
 
-    updateQuoteDom();
-    updateRecipientFieldWarns(false);
-    renderRefSlots();
+    if (!cfg.paused) {
+      updateQuoteDom();
+      updateRecipientFieldWarns(false);
+      renderRefSlots();
+    }
 
     // 模式切换
     Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-mode]"), function (b) {
@@ -3541,6 +3593,13 @@
     var helpMob = g("cnh-help-mob");
     if (helpMob) {
       helpMob.onclick = function () {
+        var fab = document.querySelector(".cb-fab");
+        if (fab && fab.click) fab.click();
+      };
+    }
+    var maintCsBtn = g("cnh-maint-cs");
+    if (maintCsBtn) {
+      maintCsBtn.onclick = function () {
         var fab = document.querySelector(".cb-fab");
         if (fab && fab.click) fab.click();
       };
