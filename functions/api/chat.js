@@ -123,6 +123,7 @@ export async function post(ctx, forceCnHk) {
     const rt = await answer(ctx.env, body.messages, {
       a: body.a, ctxLines: body.ctx, engine: body.engine, noOpenAI: body.engine === "deepseek", isCnHk: true, noCache: true, waitUntil: (p) => ctx.waitUntil(p),
       think: !!body.think, effort: body.effort === "high" ? "high" : "low", dsModel: /^deepseek-[a-z0-9.-]{2,24}$/.test(String(body.model || "")) ? String(body.model) : "",
+      oaModel: /^gpt-6\.[123]-(?:astra|sol|terra)$/.test(String(body.oaModel || "")) ? String(body.oaModel) : "", zones: !!body.zones,
       full: !!body.full, noFocus: !!body.noFocus, check: !!body.check, checkThink: !!body.checkThink, checkModel: /^deepseek-[a-z0-9.-]{2,24}$/.test(String(body.checkModel || "")) ? String(body.checkModel) : "",
       isGroup: grp, style: grp ? groupStyleFor(body.group === "at", false, !!body.other) : "", maxTokens: grp ? 650 : 0,
       timeoutMs: Math.max(8000, Math.min(35000, Number(body.ms) || 22000)),
