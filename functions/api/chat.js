@@ -126,6 +126,8 @@ export async function post(ctx, forceCnHk) {
       oaModel: /^gpt-6\.[123]-(?:astra|sol|terra)$/.test(String(body.oaModel || "")) ? String(body.oaModel) : "", zones: !!body.zones,
       full: !!body.full, noFocus: !!body.noFocus, check: !!body.check, checkThink: !!body.checkThink, checkModel: /^deepseek-[a-z0-9.-]{2,24}$/.test(String(body.checkModel || "")) ? String(body.checkModel) : "",
       isGroup: grp, style: grp ? groupStyleFor(body.group === "at", false, !!body.other) + String(body.extra || "").slice(0, 1200) : "", maxTokens: grp ? Math.max(650, Math.min(2500, Number(body.cap) || 650)) : 0,
+      around: grp ? String(body.around || "").slice(0, 700) : "",
+      image: typeof body.img === "string" && body.img ? ((iv) => (iv.ok ? iv.dataUrl : ""))(validateImageDataUrl(body.img, { maxLen: 1.5e6, minBytes: 32 })) : "",
       reasoningEffort: /^(?:low|medium|high)$/.test(String(body.reff || "")) ? String(body.reff) : "",
       timeoutMs: Math.max(8000, Math.min(35000, Number(body.ms) || 22000)),
     });
