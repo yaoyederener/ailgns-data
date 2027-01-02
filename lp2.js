@@ -118,21 +118,21 @@
   }
 
   // ---------- 专属社区 ----------
-  // 站长 2027-01-01：钱包里有 1 枚创世域名就能自己申请、当场生效；一共 108 个席位；席位跟着那枚域名走
+  // 站长 2027-01-01：必须官方社区等级达到 P1 或以上 + 钱包持有 1 枚创世域名才能申请、当场生效；一共 108 个席位；席位跟着那枚域名走
   function chairs() {
     var z = D.seat || { n: 108, used: 0 }, left = Math.max(0, z.n - z.used), fill = z.n && z.used > 0 ? Math.min(100, Math.max(2, Math.round(z.used / z.n * 100))) : 0;
     return '<section class="card lp2-pass"><div class="lp2-pass-top"><span class="lp2-pass-tag">' + T("专属社区通行证") + '</span><span class="lp2-pass-cap">' + T("限量 {n} 席", { n: z.n }) + '</span></div>' +
       '<div class="lp2-pass-main"><span class="lp2-pass-lb">' + T("当前剩余名额") + '</span><div class="lp2-pass-num">' + (left ? "<b>" + left + "</b><i>" + T("/ {n} 席", { n: z.n }) + "</i>" : '<b class="is-full">' + T("已满员") + "</b><i>" + T("/ {n} 席", { n: z.n }) + "</i>") + "</div></div>" +
       '<div class="lp2-pass-btm"><div class="lp2-bar">' + (fill ? '<span style="width:' + fill + '%"></span>' : "") + '</div>' +
-      '<div class="lp2-pass-foot"><span>' + T("已开启 {u} 席", { u: z.used }) + "</span><span>" + (left ? T("先到先得 · 随域名流转") : T("域名转让或挂单后自动释放")) + "</span></div></div></section>";
+      '<div class="lp2-pass-foot"><span>' + T("已开启 {u} 席", { u: z.used }) + "</span><span>" + (left ? T("限 P1+ 及创世域名") : T("域名转让或挂单后自动释放")) + "</span></div></div></section>";
   }
   function pageTeam() {
     var t = me && me.team, left = !D.seat || D.seat.used < D.seat.n;
-    var intro = '<div class="lp2-sec-hd"><h3>' + T("共建你的专属社区") + '</h3><span class="lp2-pill-sub">' + T("官方社区自动同步") + '</span></div><p class="lp2-team-desc">' + T("专为创世域名持有者打造的社区共享通道。官方社区关系自动同步，无需重复绑定；同社区伙伴同行上车，优先同车配对，共享专属社区共建回馈。") + "</p>";
+    var intro = '<div class="lp2-sec-hd"><h3>' + T("共建你的专属社区") + '</h3><span class="lp2-pill-sub">' + T("官方社区自动同步") + '</span></div><p class="lp2-team-desc">' + T("专为官方 P1 及以上且持有创世域名的专属社区打造的共享通道。官方社区关系自动同步，无需重复绑定；同社区伙伴同行上车，优先同车配对，共享专属社区共建回馈。") + "</p>";
     if (t && t.st === 2) return '<div class="lp2-grid lp2-team-grid">' + chairs() + '<section class="card lp2-team">' + intro + '<p class="lp2-warn">' + T("平台已暂停该钱包的专属社区资格，如有疑问请联系客服。") + "</p>" + note0() + "</section></div>";
     if (!t || t.st !== 1) return '<div class="lp2-grid lp2-team-grid">' + chairs() + '<section class="card lp2-team">' + intro +
-      (t && t.st === 3 ? '<p class="lp2-warn">' + T("创世域名曾转出该钱包，原席位未能保留。") + T(left ? "域名转回后即可重新申请。" : "当前席位已满，待有空位释放后可重新申请。") + "</p>" : "") +
-      '<ul class="lp2-3"><li>' + ICO_CHK + "<span>" + T("持有 1 枚创世域名即可免费开通") + "</span></li><li>" + ICO_CHK + "<span>" + T("有空位即刻生效，社区伙伴自动识别") + "</span></li><li>" + ICO_CHK + "<span>" + T("席位随创世域名流转，转让或挂单后自动释放") + "</span></li></ul>" +
+      (t && t.st === 3 ? '<p class="lp2-warn">' + T("创世域名曾转出该钱包，原席位未能保留。") + T(left ? "达到 P1 或以上且域名转回后即可重新申请。" : "当前席位已满，待有空位释放后可重新申请。") + "</p>" : "") +
+      '<ul class="lp2-3"><li>' + ICO_CHK + "<span>" + T("官方社区等级达到 P1 或以上，且持有 1 枚创世域名即可免费开通") + "</span></li><li>" + ICO_CHK + "<span>" + T("有空位即刻生效，社区伙伴自动识别") + "</span></li><li>" + ICO_CHK + "<span>" + T("席位随创世域名流转，转让或挂单后自动释放") + "</span></li></ul>" +
       (acct() ? go("team", T(left ? "申请开启专属社区" : "有空位时立即申请")) : go("login", T("连接钱包申请"))) +
       (left ? '<p class="lp2-fine lp2-buy">' + T("还没有创世域名？") + ' <a href="#/names/otc">' + T("去域名市场看看 →") + "</a></p>" : "") + note0() + "</section></div>";
     if (!crew) return '<div class="lp2-grid lp2-team-grid">' + chairs() + '<section class="card lp2-team">' + intro +
@@ -321,9 +321,9 @@
         '<div class="lp2-b-card"><h4>核心业务开关</h4><div class="lp2-b-sw"><div><b>接收新客户入场</b><span>当前状态：' + (c.open ? '<i class="ok">已开启</i>' : '<i class="warn">已暂停</i>') + "</span></div>" + go("b-open~" + (c.open ? 0 : 1), c.open ? "暂停收单" : "开启收单", c.open ? "sub" : "") + '</div><div class="lp2-b-sw"><div><b>专属社区回馈发放</b><span>当前状态：' + (c.leadOn ? '<i class="ok">已开启</i>' : '<i class="warn">已关闭</i>') + "</span></div>" + go("b-leadon~" + (c.leadOn ? 0 : 1), c.leadOn ? "关闭发放" : "开启发放", "sub") + '</div><p class="lp2-fine">所有设置变更均通过专户钱包 0 Gas 签名即时生效。</p></div>' +
         '<div class="lp2-b-card"><h4>额度与发车排期</h4><div class="lp2-b-inline">' + inp("lp2-cap", "AiLGNS 单侧收单上限", c.cap / UA, "双边合计约 " + num(c.cap / UA * B.pool.px * 2, 0) + " DAI") + go("b-cap", "保存上限", "sub") + '</div><div class="lp2-b-inline">' + inp("lp2-t0", "下一班发车时间（北京时间）", full(B.sched.next), "之后每 " + num(c.step / 86400, 1) + " 天同一时刻发车") + go("b-t0", "保存时间", "sub") + "</div></div></div>";
     } else if (cur === "lead") {
-      h += '<div class="lp2-b-pane"><div class="lp2-sec-hd"><h3>专属社区席位管理' + (L ? "（" + L.filter(function (l) { return l.st === 1; }).length + " / " + L.n + " 席）" : "") + '</h3><span class="lp2-pill-sub">持创世域名自助开通</span></div>' +
+      h += '<div class="lp2-b-pane"><div class="lp2-sec-hd"><h3>专属社区席位管理' + (L ? "（" + L.filter(function (l) { return l.st === 1; }).length + " / " + L.n + " 席）" : "") + '</h3><span class="lp2-pill-sub">限 P1+ 且持创世域名</span></div>' +
         (c.leadOn ? "" : '<p class="lp2-warn">专属社区回馈当前为关闭状态（仅统计不发放），如需开启请切回「运营设置」打开。</p>') +
-        '<p class="lp2-fine">持有创世域名的钱包可自主免费申请并即时生效；若域名出售、转让或挂单，席位将在每日派息前自动释放。</p>' +
+        '<p class="lp2-fine">官方社区等级达到 P1 或以上且持有创世域名的钱包可自主免费申请并即时生效；若域名出售、转让或挂单，席位将在每日派息前自动释放。</p>' +
         (L ? (L.map(function (l) { return '<div class="lp2-item lp2-b-item"><div><b>' + name(l.a) + '</b> <a class="lp2-tx" href="#/scan/' + l.a + '">查钱包</a><p>' + (l.st === 1 ? "已生效" + (/^\d+:/.test(l.nm) ? "（创世 #" + parseInt(l.nm, 10) + "）" : "") : l.st === 2 ? "已停用" : "域名已转出，席位已释放") + " · 同行伙伴 " + l.own + " 人 · 累计回馈 " + coin("a", l.led) + "</p></div><div class=\"lp2-b-item-act\">" + (l.st === 1 ? go("b-lead~" + l.a + "~2", "暂停资格", "sub") : l.st === 2 ? go("b-lead~" + l.a + "~0", "恢复申请资格", "sub") : "") + "</div></div>"; }).join("") || '<p class="lp2-b-empty">当前还没有社区开通席位。</p>') : '<p class="lp2-b-empty">正在读取专属社区列表…</p>') + "</div>";
     } else if (cur === "ask") {
       h += '<div class="lp2-b-pane"><div class="lp2-sec-hd"><h3>非本人钱包直转 · 待人工认领</h3><span class="lp2-pill-sub">共 ' + B.ask.length + " 笔</span></div>" +

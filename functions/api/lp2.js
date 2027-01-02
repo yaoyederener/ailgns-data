@@ -199,9 +199,19 @@ async function leads(db, S, ms, all) { // all：所有人都重新数一遍：�
 }
 
 // ---------- 团队长的席位 ----------
-// 站长 2027-01-01 定：钱包里有 1 枚创世域名，自己申请、当场生效，不用审核；一共 M.CHIEFS 个席位，先到先得。lp2_lead 的 st：0 没有席位、可以申请，1 有席位，2 平台取消的，3 域名不在了、席位空出来的；nm 记「创世编号:域名编号」
+// 站长 2027-01-01 定：必须官方社区等级达到 P1 或以上（level >= 1）且钱包持有 1 枚创世域名，才可自助申请、当场生效；一共 M.CHIEFS 个席位，先到先得。lp2_lead 的 st：0 没有席位、可以申请，1 有席位，2 平台取消的，3 域名不在了、席位空出来的；nm 记「创世编号:域名编号」
 // 席位跟着域名走：卖掉、转走、挂出去卖，席位就空出来。不然拿一枚域名在几个钱包之间倒一圈，就能占好几个席位
 const NAMES = "0xbc408e9d7350967e7247c917a086cb4ece0ed988", tid = (nm) => (String(nm).match(/^\d+:([0-9a-f]{64})$/) || [])[1];
+async function levelOf(a) { // 查询官方社区等级（P1 及以上为 level >= 1）；读不到或返回异常一律抛错，不放行
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
+  try {
+    const r = await fetch("https://awakehelix.io/api/v1/level/" + a, { headers: { "user-agent": "Mozilla/5.0", accept: "application/json" }, signal: c.signal });
+    if (!r.ok) throw new Error("level http " + r.status);
+    const j = await r.json();
+    if (!j || low(j.address) !== a || (j.level !== null && !Number.isInteger(j.level))) throw new Error("level bad");
+    return j.level || 0;
+  } finally { clearTimeout(t); }
+}
 const held = async (L) => (await agree(L.map((x) => ["eth_call", [{ to: NAMES, data: "0x6352211e" + x.id }, "latest"], 3]))).map((r, i) => !!r && adr(r) === L[i].a && !isStolen(L[i].id)); // 去链上核对主人：这枚域名现在真的在这个钱包里
 async function genesis(ctx, a, had) { // 这个钱包手里的创世域名。先用现成的名单找（被盗的、销毁的、挂在市场里的都不在里面），再去链上核对
   const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); let j = {};
@@ -329,9 +339,14 @@ export async function onRequestPost(ctx) {
     if (act === "sync") { const r = await checkAtomicRateLimits(env, kv, ctx, [{ name: "lp2", key: "lp2:sync", limit: 1, ttlMs: 6000 }]); if (r.allowed) { await sync(env, ctx).catch((e) => { if (!e.halt) throw e; }); memo = null; } const S = await peek(env); return S ? J({ ...pub(S), me: isA(q.a) ? await mine(db, S, q.a) : null }) : J({ ok: 0, off: 1, now: now() }); }
     if (Object.keys(WORD).includes(act)) {                                                                                               // 客户：都要钱包签名
       const h = signed(q); memo = null;
-      if (act === "team") { // 有创世域名就当场生效
-        const S = await load(db), st = async () => ((await rows(db, "SELECT st FROM lp2_lead WHERE a=?", q.a))[0] || { st: 0 }).st; if (!S) say("还没开张"); if (q.a === S.cfg.v) say("专户不能当团队长"); const s0 = await st(); if (s0 === 2) say("平台取消了这个钱包的团队长资格，有疑问请联系客服。");
-        const G = await genesis(ctx, q.a).catch(() => say("域名没读到，请再点一次。")); if (!G.length) say("这个钱包里没有创世域名。刚买到的，等一两分钟再点；挂在市场里卖的不算。");
+      if (act === "team") { // 官方 P1 或以上 + 钱包持有创世域名，当场生效
+        const S = await load(db), st = async () => ((await rows(db, "SELECT st FROM lp2_lead WHERE a=?", q.a))[0] || { st: 0 }).st; if (!S) say("还没开张"); if (q.a === S.cfg.v) say("专户不能申请专属社区"); const s0 = await st(); if (s0 === 2) say("平台已暂停该钱包的专属社区资格，如有疑问请联系客服。");
+        const [lv, G] = await Promise.all([levelOf(q.a).catch(() => -1), genesis(ctx, q.a).catch(() => null)]);
+        if (lv < 0) say("官方社区等级暂时没读到，请再点一次。");
+        if (!G) say("域名没读到，请再点一次。");
+        if (lv < 1 && !G.length) say("需要官方社区等级达到 P1 或以上，且钱包持有创世域名才能申请。");
+        if (lv < 1) say("需要官方社区等级达到 P1 或以上才能申请（当前钱包未达 P1）。");
+        if (!G.length) say("这个钱包里没有创世域名。刚买到的，等一两分钟再点；挂在市场里卖的不算。");
         if (s0 !== 1) {
           await sweep(ctx, db); const T = new Set((await rows(db, "SELECT nm FROM lp2_lead WHERE st=1")).map((r) => r.nm)), nm = G.find((x) => !T.has(x)); if (!nm) say("域名没读到，请再点一次。"); // 还记在别人名下：刚转过来，那一位的名单一时没读到。同一枚域名不能占两个席位
           await run(db, "INSERT INTO lp2_lead (a,st,t,nm) SELECT ?,1,?,? WHERE (SELECT COUNT(*) FROM lp2_lead WHERE st=1)<? ON CONFLICT(a) DO UPDATE SET st=1, t=excluded.t, nm=excluded.nm WHERE lp2_lead.st<>2", q.a, now(), nm, M.CHIEFS); // 数席位和占席位是一句话：两个人同时抢最后一个，只有一个能占到
