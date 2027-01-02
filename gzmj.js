@@ -978,7 +978,7 @@
       '<div class="gzmj-hero">' +
         '<div class="gzmj-hero-rings" aria-hidden="true"></div>' +
         '<div class="gzmj-hero-top">' +
-          '<span class="gzmj-badge-priv">内部预览 · 仅本机记分</span>' +
+          '<span class="gzmj-badge-priv">免费畅玩 · 仅本机记分</span>' +
           '<span class="gzmj-badge-week">今日星期鸡：' + dow + ' 点（周' + dowCn + '）</span>' +
         '</div>' +
         '<div class="gzmj-hero-main">' +
