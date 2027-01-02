@@ -561,7 +561,7 @@
 
   // ---------- 路由 ----------
   // 每个页面在浏览器标签和分享时显示的标题
-  var PAGE_TITLES = { admin: "🧭 站长后台总控台（内部）", settle: "💸 独立结算与高频互转台（内部）", "zodiac-preview": "🐲 创世十二生肖 · 灵曜守护神（隐藏预览）", zodiac: "🐲 创世十二生肖 · 灵曜守护神（隐藏预览）", revoke: "🛡️ 多链高危授权安全检测 · 一键撤销 Butter 等漏洞授权", butter: "🛡️ 多链高危授权安全检测 · 一键撤销 Butter 等漏洞授权", checkin: "📅 每日签到领金币 · 7 天连签直达开心农场", lucky: "🎲 幸运随机空投 · 统一奖池抽锦鲤（0 Gas 入池）", rescue: "🛡️ 被盗资产抢回控制台（内部）", "rescue-check": "🛡️ 资产抢回 · 7702 反黑客护盾（抢不到不收费）", "matrix-ops": "📡 8 站引流矩阵 · 效果追踪中台（内部）", topics: "🔥 热点盘口 · DAI / AiLGNS / LGNS 三币轻预测", cnh: "💴 Anubis 合规出金人民币（持牌结汇 · 不冻卡 · 不限额）", party: "🎉 随机派对（内测）", teahouse: "🎉 随机派对（内测）", offramp: "💳 合规出金 & 全球消费卡（内测）", calc: "🧮 算力挖矿收益计算器 · 左螺旋 / 右螺旋 LP 六方案实时对比", earn: "💧 流动性助手 · 单币一键合成 LP 与质押生息", lp2: "AiLGNS 共赢专车 · 专属社区单币流动性共建", bigg: "🟣 抢大 G", lpmatch: "🤝 LP 拼车 · 541 分账（AiLGNS 50% · 对手单币 40% · 平台 10%）", labs: "🧪 开发中…（内部内测与上线审核台）", power: "⚡ 抢算力加速（0点 · 12点倒计时 · 提前授权 + 高 Gas 插队）", perp: "⚡ 永续合约（Hyperliquid 非托管 · 0 KYC · BSC/Polygon USDT 一键直充）", stocks: "🚀 全网六链聚合闪兑 & 美股（Anubis · Base · BSC · ETH · Arb · Polygon · 0.3%）", ddz: "斗地主", gxlight: "💡 每日熄灯", videos: "🎬 视频教程", posters: "🖼 AiLGNS OTC 宣传海报", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
+  var PAGE_TITLES = { admin: "🧭 站长后台总控台（内部）", settle: "💸 独立结算与高频互转台（内部）", "zodiac-preview": "🐲 创世十二生肖 · 灵曜守护神（隐藏预览）", zodiac: "🐲 创世十二生肖 · 灵曜守护神（隐藏预览）", revoke: "🛡️ 多链高危授权安全检测 · 一键撤销 Butter 等漏洞授权", butter: "🛡️ 多链高危授权安全检测 · 一键撤销 Butter 等漏洞授权", checkin: "📅 每日签到领金币 · 7 天连签直达开心农场", lucky: "🎲 幸运随机空投 · 统一奖池抽锦鲤（0 Gas 入池）", rescue: "🛡️ 被盗资产抢回控制台（内部）", "rescue-check": "🛡️ 资产抢回 · 7702 反黑客护盾（抢不到不收费）", "matrix-ops": "📡 8 站引流矩阵 · 效果追踪中台（内部）", topics: "🔥 热点盘口 · DAI / AiLGNS / LGNS 三币轻预测", cnh: "💴 Anubis 合规出金人民币（持牌结汇 · 不冻卡 · 不限额）", party: "🎉 随机派对（内测）", teahouse: "🎉 随机派对（内测）", offramp: "💳 合规出金 & 全球消费卡（内测）", calc: "🧮 算力挖矿收益计算器 · 左螺旋 / 右螺旋 LP 六方案实时对比", earn: "💧 流动性助手 · 单币一键合成 LP 与质押生息", lp2: "AiLGNS 共赢专车 · 专属社区单币流动性共建", bigg: "🟣 抢大 G", lpmatch: "🤝 LP 拼车 · 541 分账（AiLGNS 50% · 对手单币 40% · 平台 10%）", labs: "🧪 开发中…（内部内测与上线审核台）", power: "⚡ 抢算力加速（0点 · 12点倒计时 · 提前授权 + 高 Gas 插队）", perp: "⚡ 永续合约（Hyperliquid 非托管 · 0 KYC · BSC/Polygon USDT 一键直充）", stocks: "🚀 全网六链聚合闪兑 & 美股（Anubis · Base · BSC · ETH · Arb · Polygon · 0.3%）", ddz: "斗地主", gxlight: "💡 每日熄灯", videos: "🎬 视频教程", posters: "🖼 AiLGNS OTC 宣传海报", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", gzmj: "🐔 贵州捉鸡麻将（满堂摇摆金鸡 · 预览）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
     otc: "AiLGNS OTC 担保交易 · 0 滑点 手续费 1%", flows: "AiLGNS 资金流向 · 净流入监测", wallet: "钱包快查 · 等级算力团队", member: "会员中心",
     team: "团队与等级查询", growth: "团队新增业绩", tgrowth: "新生态涡轮业绩", tree: "团队结构图", upline: "上级查询", custom: "私人定制 · 商户合作", promo: "AiLGNS OTC 介绍 · 交易就送会员", airdrop: "🎁 局长 OTC 免费空投 · 邀 3 人进群免费领 LGNS", app: "下载 AiLGNS OTC App", pixel: "LGNS 像素墙 · 销毁乐园", play: "销毁乐园 · 玩小游戏销毁 LGNS", g2048: "2048 · 销毁乐园", snake: "贪吃蛇 · 销毁乐园", tetris: "俄罗斯方块 · 销毁乐园", flappy: "飞翔小鸟 · 销毁乐园", mines: "扫雷 · 销毁乐园", brick: "打砖块 · 销毁乐园", merge: "DNA 合成 · 销毁乐园", pet: "HELIX 宠物 · 销毁乐园", names: "域名 · .ailgns", scan: "AiLGNS 账本", rank: "🏆 AiLGNS 荣耀榜 · OTC 大户排行", oracle: "🔮 AiLGNS 每日预言家", farm: "开心农场", br: "🐺 大逃杀（试运行）"
   };
@@ -610,13 +610,13 @@
   }
   // 桌面图标（PWA）里没有钱包，主站交易做不了：从图标打开首页或 #/app 时进 App 壳页（网址墙 + 钱包直达 + 联系方式）；带具体页面直达链接（如 #/party、#/lpmatch）或 full=1 时保留当前页不劫持
   (function () { try { var sa = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; var fullQ = /[?&]full=1(?:&|$)/.test(location.search + location.hash); var deep = /^#\/[a-z0-9]/i.test(location.hash) && !/^#\/app(?:\/|\?|$)/i.test(location.hash); if (fullQ) sessionStorage.setItem("full", "1"); if (sa && !deep && !fullQ && !sessionStorage.getItem("full")) location.replace("/app"); } catch (e) {} })();
-  var GAMES = { ddz: 1, farm: 1, br: 1, gd: 1, gxlight: 1 };
+  var GAMES = { ddz: 1, farm: 1, br: 1, gd: 1, gzmj: 1, gxlight: 1 };
   // 🧹 2026-11-23 站长：「删除这些玩的少的游戏」→ 销毁乐园大厅和 9 个小游戏下架（一周加起来不到 350 次打开）。老链接、收藏夹点进来一律转去开心农场。
   //    代码文件 pixel.js / games.js 和接口 /api/pixel、/api/game 留着没删（数据也在），要恢复：把它们加回 tools/build.py 的 games 包和 index.src.html，再把这里和 menu.js 的入口加回来
   var GONE = { play: 1, pixel: 1, g2048: 1, snake: 1, tetris: 1, flappy: 1, mines: 1, brick: 1, merge: 1, pet: 1, gxlight: 1 };
   // 路由 → 要先加载的包（顺序加载；没打包的开发环境 window.AIL_BUNDLES 不存在，所有脚本照旧一次全载）
   var LAZY = (function () {
-    var m = {}, G = { names: ["names", "genesis"], oracle: ["oracle"], topics: ["topics"], trade: ["trade"], lend: ["lend"], lp: ["lp"], aiswap: ["aiswap"], stocks: ["stocks"], perp: ["perp"], feedback: ["feedback"], mj: ["mj"], gd: ["gd"], ddz: ["ddz"], gxlight: ["gxlight"],
+    var m = {}, G = { names: ["names", "genesis"], oracle: ["oracle"], topics: ["topics"], trade: ["trade"], lend: ["lend"], lp: ["lp"], aiswap: ["aiswap"], stocks: ["stocks"], perp: ["perp"], feedback: ["feedback"], mj: ["mj"], gzmj: ["gzmj"], gd: ["gd"], ddz: ["ddz"], gxlight: ["gxlight"],
       games: ["farm", "br"],
       helix: ["turbine", "power", "earn"],
       lpmatch: ["lpmatch"],
@@ -1770,7 +1770,7 @@
             if (p.indexOf("/#/airdrop") === 0) return "tab_airdrop";
             if (p.indexOf("/#/member") === 0) return "tab_member";
             if (p.indexOf("/#/power") === 0 || p.indexOf("/#/calc") === 0) return "tab_power";
-            if (p.indexOf("/#/ddz") === 0 || p.indexOf("/#/farm") === 0 || p.indexOf("/#/gd") === 0 || p.indexOf("/#/mj") === 0 || p.indexOf("/play/") === 0) return "tab_games";
+            if (p.indexOf("/#/ddz") === 0 || p.indexOf("/#/farm") === 0 || p.indexOf("/#/gd") === 0 || p.indexOf("/#/mj") === 0 || p.indexOf("/#/gzmj") === 0 || p.indexOf("/play/") === 0) return "tab_games";
             if (p.indexOf("/#/videos") === 0) return "tab_videos";
             if (p.indexOf("/#/feedback") === 0) return "tab_feedback";
             if (p.indexOf("/#/app") === 0) return "install_app";
