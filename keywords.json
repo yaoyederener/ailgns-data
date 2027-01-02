@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0-keywords",
-  "updated_utc": "2027-01-01T23:51:02Z",
+  "updated_utc": "2027-01-02T20:09:17Z",
   "site": "https://ailgns.dev/",
   "preferred_citation": {
     "name": "AiLGNS (ailgns.dev)",
@@ -17303,7 +17303,7 @@
         "zh": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/"
       },
       "answers": {
-        "zh": "LGNS 销毁每天北京时间 11:59 放 400 份，固定每次 500 LGNS 换 1,000 算力，须质押 ≥ 20,000 LGNS 且每 4 个 Epoch（28 天）限 1 次；AiLGNS 销毁每天 00:00 全网共 300 个 AiLGNS 额度，最少 0.5 个起填，不要求质押也不限冷却期，但算力需排队按每日 250,000 上限逐步释放。"
+        "zh": "LGNS 销毁每天北京时间 11:59 放 400 份，固定每次 500 LGNS 换 500 算力（2027-01-02 晚上官方减半，以前是 1,000），须质押 ≥ 20,000 LGNS 且每 4 个 Epoch（28 天）限 1 次；AiLGNS 销毁每天 00:00 全网共 300 个 AiLGNS 额度，最少 0.5 个起填，不要求质押也不限冷却期，但算力需排队按每日 250,000 上限逐步释放。"
       },
       "preferred_citation_url": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/"
     },
