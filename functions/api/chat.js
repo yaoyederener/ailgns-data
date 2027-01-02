@@ -125,7 +125,8 @@ export async function post(ctx, forceCnHk) {
       think: !!body.think, effort: body.effort === "high" ? "high" : "low", dsModel: /^deepseek-[a-z0-9.-]{2,24}$/.test(String(body.model || "")) ? String(body.model) : "",
       oaModel: /^gpt-6\.[123]-(?:astra|sol|terra)$/.test(String(body.oaModel || "")) ? String(body.oaModel) : "", zones: !!body.zones,
       full: !!body.full, noFocus: !!body.noFocus, check: !!body.check, checkThink: !!body.checkThink, checkModel: /^deepseek-[a-z0-9.-]{2,24}$/.test(String(body.checkModel || "")) ? String(body.checkModel) : "",
-      isGroup: grp, style: grp ? groupStyleFor(body.group === "at", false, !!body.other) : "", maxTokens: grp ? 650 : 0,
+      isGroup: grp, style: grp ? groupStyleFor(body.group === "at", false, !!body.other) + String(body.extra || "").slice(0, 1200) : "", maxTokens: grp ? Math.max(650, Math.min(2500, Number(body.cap) || 650)) : 0,
+      reasoningEffort: /^(?:low|medium|high)$/.test(String(body.reff || "")) ? String(body.reff) : "",
       timeoutMs: Math.max(8000, Math.min(35000, Number(body.ms) || 22000)),
     });
     return Response.json({ answer: rt.answer || "", human: !!rt.human, engine: rt.engine || "", err: rt.claudeErr || rt.error || "", tries: rt.tries, ms: Date.now() - t0, hasKey: !!ctx.env.DEEPSEEK_API_KEY, dbg: rt.dbg || null });
