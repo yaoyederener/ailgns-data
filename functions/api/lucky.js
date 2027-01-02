@@ -5,7 +5,7 @@ import { pushInbox, OWNER } from "../../lib/inbox.js";
 import { clientIp, fromHK } from "../../lib/clientip.js";
 import { eqSecret, adminKeyOk, readAdminKey, safeJsonBody, validateImageDataUrl, normRateIp } from "../../lib/sec.js";
 import {
-  AUTO_APPROVE_MAX_DAI, AI_MAX_TRIES, IMG_MIN, IMG_MAX, IMG_RE, GRACE_MS, CLAIM_LEASE_MS, DRAW_MUTEX_MS, STUCK_MS,
+  AUTO_APPROVE_MAX_DAI, AI_MAX_TRIES, IMG_MIN, IMG_MAX, IMG_RE, CLAIM_DAYS, GRACE_MS, CLAIM_LEASE_MS, DRAW_MUTEX_MS, STUCK_MS,
   K_CFG, K_ROUND, K_DRAW, K_REG, K_APP, K_WIN, K_WIMG,
   NEED_AILGNS_JOIN_ERR, NEED_AILGNS_CLAIM_ERR, ailgnsPrimaryOf,
   isAddr, lc, sh, pidOf, sha256ImageDataUrl, ensureLuckySchema, acquireMutex, renewMutex, releaseMutex,
@@ -43,7 +43,7 @@ async function cachedPublic(db, kv, round, ctx) {
   const [dv, regs, cfg] = await Promise.all([drawView(db, kv, round), listRegistered(kv, true).catch(() => []), getCfg(kv)]);
   const out = {
     round, pool: dv.pool,
-    cfg: { autoDraw: cfg.autoDraw, minDraw: cfg.minDraw, minManual: cfg.minManual, cooldownH: cfg.cooldownH, autoApproveMax: AUTO_APPROVE_MAX_DAI },
+    cfg: { autoDraw: false, minDraw: cfg.minDraw, minManual: cfg.minManual, cooldownH: cfg.cooldownH, autoApproveMax: AUTO_APPROVE_MAX_DAI, claimDays: CLAIM_DAYS },
     stats: { registered: regs.length, eligibleReg: regs.filter((x) => Number((x.m && x.m.t) || 0) > 0).length, totalPaidCount: dv.totalPaidCount, totalPaidDai: dv.totalPaidDai },
     draws: dv.draws, paid: dv.paid, at: Date.now(),
   };
@@ -101,7 +101,9 @@ export async function onRequestPost(ctx) {
     // ── 0. 机器人推进开奖（仅限 x-backup-key 请求头）─────────────────────────
     if (A === "draw_tick") {
       if (!(await botOk(env, ctx.request))) return new Response("forbidden", { status: 403 });
-      return json(await drawTick(env, db, kv, now));
+      const res = await drawTick(env, db, kv, now);
+      if (res && res.round && Array.isArray(res.log) && res.log.length > 0) ctx.waitUntil(bustCache(res.round));
+      return json(res);
     }
 
     // ── 1. 免费一键登记入池（0 Gas 签名 + D1 原子邀请绑定）──────────────────
@@ -219,7 +221,7 @@ export async function onRequestPost(ctx) {
       if (d1Pre.st === "ok" || d1Pre.st === "lock" || d1Pre.st === "paid") return json({ error: "这笔空投已审核通过或已发放，无需重复提交" }, 400);
       if (d1Pre.st === "rv") return json({ error: "你的领奖截图正在等待站长复核，请耐心等候" }, 400);
       if (d1Pre.st === "checking" && Number(d1Pre.claim_exp || 0) > now) return json({ error: "你的截图正在 AI 审图中，请稍候几秒刷新查看" }, 409);
-      if (d1Pre.st === "gone" || now > Number(d1Pre.due) + GRACE_MS) return json({ error: "已超过领奖截止时间，该笔奖金已滚回奖池" }, 400);
+      if (d1Pre.st === "gone" || now > Number(d1Pre.due) + GRACE_MS) return json({ error: "已超过领奖截止时间，该笔奖金已作废滚回奖池" }, 400);
       if (ts <= Number(d1Pre.last_sig_at || 0)) return json({ error: "该领奖签名已使用过，请重新签名提交" }, 400);
 
       const pri = await ailgnsPrimaryOf(a);
@@ -321,7 +323,7 @@ export async function onRequestPost(ctx) {
       if (A === "config") {
         const cur = await getCfg(kv);
         const next = {
-          autoDraw: b.autoDraw !== undefined ? !!b.autoDraw : cur.autoDraw,
+          autoDraw: false,
           minDraw: b.minDraw !== undefined ? Math.max(20, Math.min(100000, Number(b.minDraw) || cur.minDraw)) : cur.minDraw,
           minManual: b.minManual !== undefined ? Math.max(10, Math.min(10000, Number(b.minManual) || cur.minManual)) : cur.minManual,
           cooldownH: b.cooldownH !== undefined ? Math.max(1, Math.min(720, Number(b.cooldownH) || cur.cooldownH)) : cur.cooldownH,

@@ -5,6 +5,11 @@ import {
   DAI_TOKEN,
   AIL_TOKEN,
   GAS_KEEP,
+  CLAIM_DAYS,
+  CLAIM_MS,
+  GRACE_MS,
+  DEFAULT_CFG,
+  getCfg,
   computeWeight,
   planPrizeTiers,
   drawLuckyWinners,
@@ -376,7 +381,74 @@ async function main() {
   });
   assert.equal(lagScan.found, null, "节点落后于 seedBlock 时严禁返回 found:false，必须 fail-closed 返回 found:null");
 
-  console.log("✅ test_lucky.mjs 全部 10 组安全、步骤④与链上防滞后断言通过！(sample tag=" + tagVal + ")");
+  // 11. 2027-01-03 规则验证：3 天不领作废滚回奖池、200 DAI 目标、纯手动开奖（禁止自动开奖）
+  assert.equal(CLAIM_DAYS, 3, "领奖有效期必须为 3 天");
+  assert.equal(CLAIM_MS, 3 * 86400e3, "CLAIM_MS 必须严格等于 3 天毫秒数");
+  assert.equal(DEFAULT_CFG.autoDraw, false, "默认必须关闭自动开奖（纯手动开奖）");
+  assert.equal(DEFAULT_CFG.minDraw, 200, "默认目标奖池必须提高至 200 DAI");
+
+  // 即使 KV 中残留 autoDraw:true，getCfg 仍必须强锁 autoDraw=false
+  const lockedCfg = await getCfg({ async get() { return { autoDraw: true, minDraw: 200 }; } });
+  assert.equal(lockedCfg.autoDraw, false, "getCfg 必须始终锁定纯手动开奖，拒绝被旧 KV autoDraw:true 触发自动开奖");
+  assert.equal(lockedCfg.minDraw, 200);
+
+  // 200 DAI 保持现有名额规则（2 锦鲤 + 14 普照 = 200 DAI，0 超发）
+  const p200 = planPrizeTiers(200, 30);
+  assert.equal(p200.koi.length, 2, "200 DAI 维持 2 名锦鲤大奖");
+  assert.equal(p200.lucky.length, 14, "200 DAI 维持 14 名普照奖");
+  assert.equal(p200.total, 200, "200 DAI 分配合计必须精确等于 200");
+
+  // 超过 3 天未领：drawTickLocked 必须原子置 gone 并将金额滚回奖池，同时不触发自动开奖
+  const expiredPid = "lk:2:" + wSybil;
+  let goneUpdated = false;
+  let kvWroteGone = false;
+  let autoDrawStarted = false;
+  const expDb = {
+    async batch() { return []; },
+    prepare(sql) {
+      let args = [];
+      return {
+        bind(...a) { args = a; return this; },
+        async all() {
+          if (sql.includes("SELECT pid, r, a, dai FROM lucky_wins")) {
+            return { results: [{ pid: expiredPid, r: 2, a: wSybil, dai: 10.06 }] };
+          }
+          return { results: [] };
+        },
+        async first() {
+          return { owed: goneUpdated ? 0 : 10.06, cnt: 0, dai: 0, n: 0 };
+        },
+        async run() {
+          if (sql.includes("SET st = 'gone'")) {
+            assert.equal(args[1], expiredPid);
+            goneUpdated = true;
+            return { meta: { changes: 1 } };
+          }
+          return { meta: { changes: 0 } };
+        },
+      };
+    },
+  };
+  const expKv = {
+    async get(k) {
+      if (k === "lk:cfg") return { autoDraw: true, minDraw: 200 };
+      if (k === "lk:round") return { no: 3 };
+      if (k === "lk:w:2:" + wSybil) return { r: 2, a: wSybil, dai: 10.06, st: "up", due: now - GRACE_MS - 1000 };
+      return null;
+    },
+    async put(k, v) {
+      if (k === "lk:w:2:" + wSybil && JSON.parse(v).st === "gone") kvWroteGone = true;
+      if (k === "lk:draw:3") autoDrawStarted = true;
+    },
+    async list() { return { keys: [], list_complete: true }; },
+  };
+  const expOut = await drawTickLocked({}, expDb, expKv, now, "");
+  assert.equal(goneUpdated, true, "超 3 天未领的奖金必须在 D1 原子置为 gone");
+  assert.equal(kvWroteGone, true, "超 3 天未领的奖金必须同步 KV 为 gone 滚回奖池");
+  assert.equal(autoDrawStarted, false, "即便 KV 残留 autoDraw:true 也绝不允许自动新开期次");
+  assert.ok(expOut.log.some((s) => s.includes("过期作废滚回奖池")), "日志必须记录过期作废滚回奖池");
+
+  console.log("✅ test_lucky.mjs 全部 11 组安全、3天过期回池、手动开奖与链上防滞后断言通过！(sample tag=" + tagVal + ")");
 }
 
 main().catch((e) => {

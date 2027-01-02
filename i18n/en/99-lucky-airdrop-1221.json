@@ -132,5 +132,17 @@
   "未来区块哈希定输赢：": "Verifiable Future Block Hash: ",
   "封榜生成 SHA-{0} 权重快照指纹，再用未来第 +{1} 个区块哈希加权不放回抽签，谁都无法操控。": "Locks a SHA-{0} weight snapshot hash, then draws without replacement using block +{1} hash — 100% tamper-proof.",
   "{0}% 锦鲤 + {1}% 普照：": "{0}% Koi + {1}% Lucky Pool: ",
-  "{0}~{1} 名大额锦鲤引爆社群，其余 {2}% 按 {3}~{4} DAI/份广洒幸运普照奖。": "{0}-{1} high-value Koi jackpots plus {2}% spread across ~{3}-{4} DAI lucky prizes."
+  "{0}~{1} 名大额锦鲤引爆社群，其余 {2}% 按 {3}~{4} DAI/份广洒幸运普照奖。": "{0}-{1} high-value Koi jackpots plus {2}% spread across ~{3}-{4} DAI lucky prizes.",
+  "✅ 已达 {0} DAI，待站长手动启动开奖": "✅ Reached {0} DAI — awaiting manual draw by admin",
+  "距本期目标 {0} DAI 还差 {1} DAI · 站长手动开奖": "{1} DAI away from {0} DAI target · Manual draw by admin",
+  "⚡ 极简两步领奖（3 天内有效）": "⚡ Simple 2-Step Claim (3-Day Window)",
+  "由站长一键复核放行。": " are approved by admin. ",
+  "3 天不领自动作废并滚回奖池": "Unclaimed prizes expire after 3 days and roll back to the pool",
+  "手动打入、手动开奖：": "Manually Funded & Drawn: ",
+  "所有空投预算由站长手动转入唯一地址": "All airdrop funds are manually deposited to one unified address ",
+  "（参考目标 {0} DAI，站长随时手动启动开奖），扣除未发负债与 {1} DAI Gas 后 {2}% 分配。": " (target {0} DAI; manually drawn by admin anytime), distributing {2}% after unclaimed liabilities and {1} DAI gas.",
+  "连接钱包免费一键登记入池，提升你的 7 维生态权重签数。站长手动打入资金（目标 200 DAI）并随时手动启动开奖（30% 锦鲤大奖 + 70% 随机幸运普照），中奖后 3 天内领奖，逾期作废滚回奖池！": "Connect your wallet to register free (0 Gas) and boost your 7-factor ticket weight. Manually funded (200 DAI target) and manually drawn by admin (30% Koi Jackpot + 70% Lucky Pool). Claim within 3 days or expired prizes roll back to the pool!",
+  "（{0} 截止，3 天不领作废滚回奖池）": "(Deadline {0}; unclaimed after 3 days expires back to pool)",
+  "已过期作废滚回奖池": "Expired & Returned to Pool",
+  "（{0} 截止，逾期作废滚回奖池）": "(Deadline {0}; unclaimed prizes expire back to pool)"
 }

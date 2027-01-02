@@ -339,7 +339,7 @@
             '<div class="lk-spot-hd-l">' +
               '<span class="lk-spot-badge">' + tierLabel + ' · 第 ' + w.r + ' 期</span>' +
               '<div class="lk-spot-amt"><b class="lk-mono">' + n2(w.dai) + '</b><em>DAI</em><span>自动折发 AiLGNS</span></div>' +
-              (canSubmit ? '<p class="lk-spot-due">⏰ 领奖剩余 <b>' + leftTxt(w.due) + '</b>（' + bjTime(w.due) + ' 截止，过期滚回奖池）</p>' : "") +
+              (canSubmit ? '<p class="lk-spot-due">⏰ 领奖剩余 <b>' + leftTxt(w.due) + '</b>（' + bjTime(w.due) + ' 截止，逾期作废滚回奖池）</p>' : "") +
             '</div>' +
             '<span class="' + stCls + '">' + esc(ST_TXT[w.st] || w.st) + '</span>' +
           '</div>' +
@@ -353,7 +353,7 @@
     var top = el("lk-top");
     if (!top) return;
     var p = (data && data.pool) || { a: POOL, bal: null, owed: 0, avail: null };
-    var cfg = (data && data.cfg) || { autoDraw: false, minDraw: 100, minManual: 20, cooldownH: 24 };
+    var cfg = (data && data.cfg) || { autoDraw: false, minDraw: 200, minManual: 20, cooldownH: 24, claimDays: 3 };
     var stats = (data && data.stats) || { registered: 0, eligibleReg: 0 };
     var d0 = data && data.draws && data.draws[0];
     var going = d0 && (d0.st === "close" || d0.st === "commit");
@@ -366,8 +366,8 @@
       : going
         ? "🎲 第 " + d0.r + " 期正在封榜开奖，约 1~5 分钟出结果"
         : avail >= cfg.minDraw
-          ? (cfg.autoDraw ? "✅ 已达 " + n0(cfg.minDraw) + " DAI，即将自动开奖" : "✅ 已达 " + n0(cfg.minDraw) + " DAI，待站长启动开奖")
-          : "还差 " + n2(cfg.minDraw - avail) + " DAI 满 " + n0(cfg.minDraw) + " 自动开奖";
+          ? "✅ 已达 " + n0(cfg.minDraw) + " DAI，待站长手动启动开奖"
+          : "距本期目标 " + n0(cfg.minDraw) + " DAI 还差 " + n2(cfg.minDraw - avail) + " DAI · 站长手动开奖";
 
     var myTag = account && wt
       ? (me && me.registered ? " · 已入池 · " + n0(wt.total) + " 签" : " · 预计 " + n0(wt.total) + " 签")
@@ -497,13 +497,13 @@
         '<summary><span>📖 极简两步领奖流程 & 区块哈希公平抽签说明</span><em>展开 / 收起</em></summary>' +
         '<div class="lk-gbody">' +
           '<div class="lk-gcols">' +
-            '<div class="lk-gcol"><h3>⚡ 极简两步领奖（7 天内有效）</h3><ol>' +
+            '<div class="lk-gcol"><h3>⚡ 极简两步领奖（3 天内有效）</h3><ol>' +
               '<li><b>绑定主域名：</b>确认中奖钱包已在「域名」页设置 <code>.ailgns</code> 主名字（免费设置）。</li>' +
               '<li><b>发 DeBox 宣传帖：</b>复制中奖文案/海报在 DeBox 发帖并上传 <b>1 张截图</b>。</li>' +
-              '<li><b>秒审自动发币：</b><b>≤ 30 DAI</b> 经 AI 视觉审核通过即秒批，机器人自动在 OTC 买成 <b>AiLGNS</b> 发到钱包；<b>&gt; 30 DAI 锦鲤大奖</b>由站长一键复核放行。过期自动滚回下期奖池。</li>' +
+              '<li><b>秒审自动发币：</b><b>≤ 30 DAI</b> 经 AI 视觉审核通过即秒批，机器人自动在 OTC 买成 <b>AiLGNS</b> 发到钱包；<b>&gt; 30 DAI 锦鲤大奖</b>由站长一键复核放行。<b>3 天不领自动作废并滚回奖池</b>。</li>' +
             '</ol></div>' +
             '<div class="lk-gcol"><h3>🔍 100% 链上公开可复算抽签</h3><ol>' +
-              '<li><b>手动打多少、发多少：</b>所有空投预算集中到唯一地址 <code>0xf1a8…a6c2</code>，满 100 DAI 自动抽（或站长随时触发），扣除未发负债与 2 DAI Gas 后 100% 分配。</li>' +
+              '<li><b>手动打入、手动开奖：</b>所有空投预算由站长手动转入唯一地址 <code>0xf1a8…a6c2</code>（参考目标 200 DAI，站长随时手动启动开奖），扣除未发负债与 2 DAI Gas 后 100% 分配。</li>' +
               '<li><b>未来区块哈希定输赢：</b>封榜生成 SHA-256 权重快照指纹，再用未来第 +30 个区块哈希加权不放回抽签，谁都无法操控。</li>' +
               '<li><b>30% 锦鲤 + 70% 普照：</b>1~3 名大额锦鲤引爆社群，其余 70% 按 10~20 DAI/份广洒幸运普照奖。</li>' +
             '</ol></div>' +
@@ -546,7 +546,7 @@
       drawHtml =
         '<section class="lk-card lk-empty-draw">' +
           '<h2>🎲 第 1 期蓄力中 · 即将迎来首期大开奖</h2>' +
-          '<p>连接钱包免费一键登记入池，提升你的 7 维生态权重签数。站长打入资金满 100 DAI 自动开奖（30% 锦鲤大奖 + 70% 随机幸运普照），中奖者站内信第一时间通知！</p>' +
+          '<p>连接钱包免费一键登记入池，提升你的 7 维生态权重签数。站长手动打入资金（目标 200 DAI）并随时手动启动开奖（30% 锦鲤大奖 + 70% 随机幸运普照），中奖后 3 天内领奖，逾期作废滚回奖池！</p>' +
         '</section>';
     }
 
@@ -898,11 +898,11 @@
             '<span>已中未发 ' + n2(p.owed) + ' DAI · 本期可开奖 <b class="lk-ok-txt">' + (p.avail != null ? n2(p.avail) : "—") + ' DAI</b></span>' +
             '<div class="lk-cpacts" style="margin-top:8px"><button type="button" class="lk-btn-soft" id="lk-adm-cp">📋 复制奖池地址（手动打 DAI）</button><a class="lk-btn-soft" href="#/scan/' + POOL + '">📒 账本 ›</a></div>' +
           '</div>' +
-          '<div class="lk-adm-stat"><small>第 ' + n0(d.round) + ' 期 · 自动开奖控制</small>' +
-            '<b>' + (cfg.autoDraw ? '🟢 自动开奖已开启' : '⏸ 自动开奖暂关闭') + '</b>' +
-            '<span>已登记 ' + n0(d.registered) + ' 钱包 · 待人工复核 <b style="color:#d97706">' + rvCount + '</b> 笔</span>' +
+          '<div class="lk-adm-stat"><small>第 ' + n0(d.round) + ' 期 · 手动开奖控制（3 天不领作废回池）</small>' +
+            '<b>🖐 纯手动开奖模式</b>' +
+            '<span>目标奖池 ' + n0(cfg.minDraw || 200) + ' DAI · 已登记 ' + n0(d.registered) + ' 钱包 · 待人工复核 <b style="color:#d97706">' + rvCount + '</b> 笔</span>' +
             '<div class="lk-cpacts" style="margin-top:8px">' +
-              '<button type="button" class="lk-btn-soft" id="lk-adm-toggle">' + (cfg.autoDraw ? '⏸ 暂停自动开奖' : '▶️ 开启自动开奖(满' + n0(cfg.minDraw) + 'DAI)') + '</button>' +
+              '<button type="button" class="lk-btn-soft" id="lk-adm-target">⚙️ 改目标奖池(' + n0(cfg.minDraw || 200) + ' DAI)</button>' +
               '<button type="button" class="lk-go lk-adm-trig" id="lk-adm-draw">⚡ 立即手动开奖</button>' +
             '</div>' +
           '</div>' +
@@ -932,11 +932,15 @@
           : '<p class="muted">暂无中奖记录。</p>');
 
       var cp = el("lk-adm-cp"); if (cp) cp.onclick = function () { copyText(POOL, cp, "📋 复制奖池地址（手动打 DAI）"); };
-      var tog = el("lk-adm-toggle");
-      if (tog) tog.onclick = function () {
-        fetch("/api/lucky", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "config", key: k, autoDraw: !cfg.autoDraw }) })
-          .then(function (r) { return r.json(); }).then(function (j) { if (j.error) throw new Error(j.error); sayA("✅ 自动开奖已" + (j.cfg.autoDraw ? "开启" : "暂停")); loadAdmin(); })
-          .catch(function (e) { sayA(e.message || "切换失败", true); });
+      var tgt = el("lk-adm-target");
+      if (tgt) tgt.onclick = function () {
+        var val = window.prompt("请输入前台展示的目标奖池金额（DAI，仅作进度参考，手动开奖随时可点）：", String(cfg.minDraw || 200));
+        if (val == null) return;
+        var num = Number(val);
+        if (!(num >= 20 && num <= 100000)) { sayA("请输入 20 ~ 100,000 之间的数字", true); return; }
+        fetch("/api/lucky", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "config", key: k, autoDraw: false, minDraw: num }) })
+          .then(function (r) { return r.json(); }).then(function (j) { if (j.error) throw new Error(j.error); sayA("✅ 目标奖池已更新为 " + n0(j.cfg.minDraw) + " DAI（纯手动开奖）"); loadAdmin(); })
+          .catch(function (e) { sayA(e.message || "更新失败", true); });
       };
       var drw = el("lk-adm-draw");
       if (drw) drw.onclick = function () {
