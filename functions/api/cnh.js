@@ -2526,7 +2526,7 @@ export async function onRequestPost({ request, env }) {
     if (!db) return J({ ok: false, error: "CNH_DB 未绑定，暂停接单（fail-closed）" }, 503);
     let cfg;
     try { cfg = await loadEffectiveCfg(kv, db, true); } catch (e) { return J({ ok: false, error: "配置存储读取异常，请稍后重试" }, 503); }
-    if (cfg.paused) return J({ ok: false, error: "通道当前已暂停接单，请稍后再试" }, 403);
+    if (cfg.paused) return J({ ok: false, error: "全自动打款优化中，当前暂停接单，请稍后再试" }, 403);
     const net = String(b.net || "").toUpperCase();
     if (!isValidNet(net)) return J({ ok: false, error: "不支持的网络类型" }, 400);
     if (net !== "ANUBIS") {

@@ -269,39 +269,53 @@
 
   function syncLiveWindowDom() {
     if (!pubData || !pubData.cfg || /^#\/cnh\/admin\b/.test(location.hash)) return;
+    var isPaused = !!pubData.cfg.paused;
     var fx = computeLiveFxWindow();
     pubData.fxWindow = fx;
     var pill = g("cnh-win-pill");
     if (pill) {
-      pill.className = "cnh-win " + fx.badgeCls;
-      pill.innerHTML = "<i></i>" + esc(fx.badgeText);
+      if (isPaused) {
+        pill.className = "cnh-win suspended";
+        pill.innerHTML = "<i></i>全自动打款优化中 · 暂停接单";
+      } else {
+        pill.className = "cnh-win " + fx.badgeCls;
+        pill.innerHTML = "<i></i>" + esc(fx.badgeText);
+      }
     }
     var qNotice = g("cnh-queue-strip");
     if (qNotice) {
-      qNotice.className = "cnh-queue-strip" + (fx.holidayAlert === "suspended" ? " is-susp" : "");
-      if (!fx.open) {
-        qNotice.style.display = "";
-        qNotice.innerHTML = '<b>⏳ ' + esc(fx.queueReason || "当前非实时出金时段") + '</b><span>照常锁价转入 DAI · 2 秒链上验真后排入优先队列，将于' + esc(fx.nextOpenText) + '。</span>';
-      } else if (fx.holidayAlert === "early_cutoff_open") {
-        qNotice.style.display = "";
-        qNotice.innerHTML = '<b>⏰ ' + esc(fx.windowText) + '</b><span>请在北京时间 ' + esc(fx.closeTimeText) + ' 前完成转入以享当日出款，之后订单自动顺延至下个工作日批量出金。</span>';
-      } else {
+      if (isPaused) {
         qNotice.style.display = "none";
+      } else {
+        qNotice.className = "cnh-queue-strip" + (fx.holidayAlert === "suspended" ? " is-susp" : "");
+        if (!fx.open) {
+          qNotice.style.display = "";
+          qNotice.innerHTML = '<b>⏳ ' + esc(fx.queueReason || "当前非实时出金时段") + '</b><span>照常锁价转入 DAI · 2 秒链上验真后排入优先队列，将于' + esc(fx.nextOpenText) + '。</span>';
+        } else if (fx.holidayAlert === "early_cutoff_open") {
+          qNotice.style.display = "";
+          qNotice.innerHTML = '<b>⏰ ' + esc(fx.windowText) + '</b><span>请在北京时间 ' + esc(fx.closeTimeText) + ' 前完成转入以享当日出款，之后订单自动顺延至下个工作日批量出金。</span>';
+        } else {
+          qNotice.style.display = "none";
+        }
       }
     }
     var subWin = g("cnh-q-win");
-    if (subWin) subWin.textContent = fx.windowText;
+    if (subWin) subWin.textContent = isPaused ? "全自动打款优化中 · 暂停接单" : fx.windowText;
     var holBox = g("cnh-hol-box");
     if (holBox) {
-      var wasOpen = holBox.open;
-      var tmpWrap = document.createElement("div");
-      tmpWrap.innerHTML = renderHolidaySectionHtml(fx);
-      var nextBox = tmpWrap.firstChild;
-      if (nextBox) {
-        nextBox.open = wasOpen || fx.holidayAlert === "suspended" || fx.holidayAlert === "early_cutoff_open" || fx.holidayAlert === "early_cutoff_preopen" || fx.holidayAlert === "early_cutoff_closed";
-        holBox.parentNode.replaceChild(nextBox, holBox);
-      } else {
+      if (isPaused) {
         holBox.parentNode.removeChild(holBox);
+      } else {
+        var wasOpen = holBox.open;
+        var tmpWrap = document.createElement("div");
+        tmpWrap.innerHTML = renderHolidaySectionHtml(fx);
+        var nextBox = tmpWrap.firstChild;
+        if (nextBox) {
+          nextBox.open = wasOpen || fx.holidayAlert === "suspended" || fx.holidayAlert === "early_cutoff_open" || fx.holidayAlert === "early_cutoff_preopen" || fx.holidayAlert === "early_cutoff_closed";
+          holBox.parentNode.replaceChild(nextBox, holBox);
+        } else {
+          holBox.parentNode.removeChild(holBox);
+        }
       }
     }
     updateQuoteDom();
@@ -965,13 +979,18 @@
     var ctaMeta = g("cnh-cta-meta");
     var fxNow = computeLiveFxWindow();
     if (ctaMeta) {
-      ctaMeta.className = "cnh-opus-eta " + (fxNow.open ? "open" : "queue");
-      if (fxNow.open) {
-        ctaMeta.innerHTML = fxNow.holidayAlert === "early_cutoff_open"
-          ? ('<strong>24 小时以内（一般当天处理）</strong><p>今日 <b>' + esc(fxNow.closeTimeText) + '</b> 前完成转入，接正规持牌渠道通知，因每笔均需制作对应合规结汇文件以保障银行直付不冻卡，打款一般当天处理、24 小时以内到账。</p><p class="cnh-opus-eta-sub">超时后订单自动锁价排队，顺延至下个工作日 09:30（北京时间）起按顺序制作合规文件并处理出款。</p>')
-          : '<strong>24 小时以内（一般当天处理）</strong><p>接正规持牌渠道通知，因走正规合规结汇通道、每笔均需制作对应合规文件（确保银行直付不冻卡），打款一般当天处理、24 小时以内合规直付到卡。</p><p class="cnh-opus-eta-sub">夜间、周末及法定节假日照常锁价接单，下个工作日 09:30（北京时间）起按顺序处理出款。</p>';
+      if (cfg.paused) {
+        ctaMeta.className = "cnh-opus-eta maint";
+        ctaMeta.innerHTML = '<strong>🛠️ 全自动打款优化中 · 暂停接单</strong><p>合规出金通道正在升级全自动打款系统，当前暂停受理新单。已提交的在途订单不受影响，请在下方第 4 步查看实时进度或下载英文回执。</p>';
       } else {
-        ctaMeta.innerHTML = '<strong>锁价排队 · 24 小时以内</strong><p><span>' + esc(fxNow.queueReason || "当前非实时出金时段") + '</span><span>，现在下单自动锁价，将于</span><span>' + esc(fxNow.nextOpenText || "下个工作日 09:30（北京时间）按顺序批量出金") + '</span><span>。</span></p><p class="cnh-opus-eta-sub">接正规持牌渠道通知，因走正规合规通道、每笔均正在制作对应合规文件以保障银行直付不冻卡，工作日（周一至周五 09:30–18:30 北京时间）一般当天处理，24 小时以内到账。</p>';
+        ctaMeta.className = "cnh-opus-eta " + (fxNow.open ? "open" : "queue");
+        if (fxNow.open) {
+          ctaMeta.innerHTML = fxNow.holidayAlert === "early_cutoff_open"
+            ? ('<strong>24 小时以内（一般当天处理）</strong><p>今日 <b>' + esc(fxNow.closeTimeText) + '</b> 前完成转入，接正规持牌渠道通知，因每笔均需制作对应合规结汇文件以保障银行直付不冻卡，打款一般当天处理、24 小时以内到账。</p><p class="cnh-opus-eta-sub">超时后订单自动锁价排队，顺延至下个工作日 09:30（北京时间）起按顺序制作合规文件并处理出款。</p>')
+            : '<strong>24 小时以内（一般当天处理）</strong><p>接正规持牌渠道通知，因走正规合规结汇通道、每笔均需制作对应合规文件（确保银行直付不冻卡），打款一般当天处理、24 小时以内合规直付到卡。</p><p class="cnh-opus-eta-sub">夜间、周末及法定节假日照常锁价接单，下个工作日 09:30（北京时间）起按顺序处理出款。</p>';
+        } else {
+          ctaMeta.innerHTML = '<strong>锁价排队 · 24 小时以内</strong><p><span>' + esc(fxNow.queueReason || "当前非实时出金时段") + '</span><span>，现在下单自动锁价，将于</span><span>' + esc(fxNow.nextOpenText || "下个工作日 09:30（北京时间）按顺序批量出金") + '</span><span>。</span></p><p class="cnh-opus-eta-sub">接正规持牌渠道通知，因走正规合规通道、每笔均正在制作对应合规文件以保障银行直付不冻卡，工作日（周一至周五 09:30–18:30 北京时间）一般当天处理，24 小时以内到账。</p>';
+        }
       }
     }
     if (goBtn && !busy && payMode === "anubis" && cfg.anubisReady && !cfg.paused) {
@@ -2448,7 +2467,7 @@
     var cfg = pubData.cfg;
     var tok = getCurAnubisTok();
     if (cfg.paused || !tok || !tok.ready) {
-      A.errTip(cfg.paused ? "通道当前暂停接单，请稍后再试" : "Anubis 收款钱包暂未就绪，请稍后再试", g("cnh-go") || A.app);
+      A.errTip(cfg.paused ? "全自动打款优化中，当前暂停接单，请稍后再试" : "Anubis 收款钱包暂未就绪，请稍后再试", g("cnh-go") || A.app);
       return;
     }
     if (activeClipSeq > 0) {
@@ -3234,12 +3253,26 @@
     var curCardNo = cleanSingleField("cardNo", draft.cardNo || "");
     var canSubmit = !cfg.paused && !busy && curTok.ready;
     var pubNotice = sanitizePublicText(cfg.notice || "");
-    var showQueueStrip = !fx.open || fx.holidayAlert === "early_cutoff_open";
+    var showQueueStrip = !cfg.paused && (!fx.open || fx.holidayAlert === "early_cutoff_open");
     var showJumpOrd = !!(activeOrd && (activeOrd.bankRejected || (activeOrd.status !== "done" && activeOrd.status !== "cancelled")));
     var jumpMeta = activeOrd ? ((pubData.statusMeta && pubData.statusMeta[activeOrd.status]) || { label: activeOrd.status }) : null;
+    var showPubNotice = !!(pubNotice && !(cfg.paused && /全自动打款优化中/.test(pubNotice)));
 
     A.app.innerHTML =
       '<div class="cnh cnh-opus">' +
+        (cfg.paused
+          ? ('<section class="cnh-opus-card cnh-maint-banner" id="cnh-maint-banner" role="status">' +
+              '<div class="cnh-maint-hd">' +
+                '<span class="cnh-maint-badge">🛠️ 系统维护中</span>' +
+                '<h2>全自动打款优化中 · 暂停接单</h2>' +
+              '</div>' +
+              '<p class="cnh-maint-desc">合规出金通道正在升级全自动打款系统，当前暂时暂停新单受理，优化完成后将第一时间恢复开放。</p>' +
+              '<p class="cnh-maint-safe">🛡️ <b>已下单用户放心：</b>在途订单不受任何影响，照常处理与打款；您仍可在下方第 4 步实时查询进度、补验到账或下载英文合规回执。</p>' +
+              '<div class="cnh-maint-acts">' +
+                '<button type="button" class="cnh-maint-jump" id="cnh-maint-jump">查看我的订单与进度 ↓</button>' +
+              '</div>' +
+            '</section>')
+          : "") +
         '<section class="cnh-opus-card cnh-opus-quote">' +
           '<div class="cnh-opus-qhd">' +
             '<div class="cnh-opus-qhd-l">' +
@@ -3248,7 +3281,7 @@
             '</div>' +
             '<div class="cnh-opus-qhd-r">' +
               '<span class="cnh-ref-tip-slot" id="cnh-ref-tip-slot"></span>' +
-              '<span class="cnh-win ' + esc(fx.badgeCls) + '" id="cnh-win-pill"><i></i>' + esc(fx.badgeText) + '</span>' +
+              '<span class="cnh-win ' + esc(cfg.paused ? "suspended" : fx.badgeCls) + '" id="cnh-win-pill"><i></i>' + esc(cfg.paused ? "全自动打款优化中 · 暂停接单" : fx.badgeText) + '</span>' +
               '<button type="button" class="cnh-help-mob" id="cnh-help-mob" aria-label="在线客服" title="在线客服">' +
                 '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"></path><circle cx="9" cy="9.6" r="1.2" fill="#fff"></circle><circle cx="12" cy="9.6" r="1.2" fill="#fff"></circle><circle cx="15" cy="9.6" r="1.2" fill="#fff"></circle></svg>' +
               '</button>' +
@@ -3296,13 +3329,13 @@
                   '<span class="cnh-opus-jump-r">查看进度 ↓</span>' +
                 '</button>')
               : "") +
-            (pubNotice ? ('<div class="cnh-notice">📣 ' + esc(pubNotice) + '</div>') : "") +
+            (showPubNotice ? ('<div class="cnh-notice">📣 ' + esc(pubNotice) + '</div>') : "") +
             '<div class="cnh-queue-strip' + (fx.holidayAlert === "suspended" ? " is-susp" : "") + '" id="cnh-queue-strip"' + (showQueueStrip ? "" : ' style="display:none"') + '>' +
               (!fx.open
                 ? ('<b>⏳ ' + esc(fx.queueReason || "当前非实时出金时段") + '</b><span>照常锁价转入 DAI · 2 秒链上验真后排入优先队列，将于' + esc(fx.nextOpenText) + '。</span>')
                 : ('<b>⏰ ' + esc(fx.windowText) + '</b><span>请在北京时间 ' + esc(fx.closeTimeText) + ' 前完成转入以享当日出款，之后订单自动顺延至下个工作日批量出金。</span>')) +
             '</div>' +
-            renderHolidaySectionHtml(fx) +
+            (cfg.paused ? "" : renderHolidaySectionHtml(fx)) +
             (pendAnubis && pendAnubis.orderId && pendAnubis.tx
               ? ('<div class="cnh-pend"><span>⚡ 检测到一笔 Anubis DAI 转账待补验（单号 <b class="mono" data-nolang>' + esc(pendAnubis.orderId) + "</b> · " + esc(pendAnubis.amt) + " " + esc(pendAnubis.asset) + '）</span><button type="button" class="cnh-rec" id="cnh-rec-go">立即补验到账</button></div>')
               : "") +
@@ -3422,7 +3455,7 @@
           '<div class="cnh-opus-body">' +
             '<div class="cnh-opus-eta ' + (fx.open ? "open" : "queue") + '" id="cnh-cta-meta"></div>' +
             '<button type="button" class="cnh-opus-cta" id="cnh-go"' + (!canSubmit ? " disabled" : "") + '>' +
-              (cfg.paused ? "通道暂时维护中" : (curTok.ready
+              (cfg.paused ? "全自动打款优化中 · 暂停接单" : (curTok.ready
                 ? (fx.open ? ("确认出金 · 转入 " + esc(amtStr || "0") + " DAI") : ("确认排队出金 · 转入 " + esc(amtStr || "0") + " DAI"))
                 : "请先在后台开启 Anubis 收款钱包")) +
             '</button>' +
@@ -3638,6 +3671,13 @@
     var jumpOrdBtn = g("cnh-jump-ord");
     if (jumpOrdBtn) {
       jumpOrdBtn.onclick = function () {
+        var card = g("cnh-act-card") || g("cnh-step-4");
+        if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    }
+    var maintJumpBtn = g("cnh-maint-jump");
+    if (maintJumpBtn) {
+      maintJumpBtn.onclick = function () {
         var card = g("cnh-act-card") || g("cnh-step-4");
         if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
       };

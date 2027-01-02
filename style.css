@@ -15310,6 +15310,26 @@ html.night .cnh { --cnh-card-bg: rgba(24, 19, 48, .92); --cnh-card-bd: rgba(167,
 .cnh-max-pill { margin: 0; height: auto; box-shadow: none; min-height: 30px; padding: 3px 10px; border-radius: 999px; border: 1px solid #86efac; background: #ecfdf5; color: #047857; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .cnh-max-pill:active { transform: scale(.96); }
 .cnh-notice { padding: 10px 13px; border-radius: 12px; background: #fff7eb; border: 1px solid #f3d5a5; color: #92520c; font-size: 13.5px; font-weight: 600; line-height: 1.55; }
+.cnh-maint-banner { background: linear-gradient(145deg, #fffaf2 0%, #fff3f6 100%) !important; border: 1.5px solid #f5b58a !important; box-shadow: 0 10px 28px rgba(180, 83, 9, .09) !important; display: grid; gap: 10px; padding: 18px 20px !important; }
+.cnh-maint-hd { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cnh-maint-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: #ffe4e6; border: 1px solid #fda4af; color: #9f1239; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.cnh-maint-hd h2 { margin: 0; font-size: 18px; font-weight: 900; color: #7c2d12; line-height: 1.35; }
+.cnh-maint-desc { margin: 0; font-size: 14.5px; font-weight: 600; color: #5c3317; line-height: 1.6; }
+.cnh-maint-safe { margin: 0; padding: 10px 12px; border-radius: 11px; background: rgba(255, 255, 255, .78); border: 1px solid #f3d5a5; font-size: 13.5px; color: #6b4214; line-height: 1.58; }
+.cnh-maint-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.cnh-maint-jump { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 16px; border-radius: 11px; border: 1.5px solid #d97706; background: #fff; color: #9a3412; font-size: 14px; font-weight: 800; cursor: pointer; touch-action: manipulation; transition: transform .12s ease, background .15s ease; }
+.cnh-maint-jump:hover { background: #fff7ed; }
+.cnh-maint-jump:active { transform: scale(.98); }
+.cnh-opus-eta.maint { background: #fff5f5; border-color: #fda4af; color: #9f1239; }
+.cnh-opus-eta.maint strong { color: #9f1239; }
+html.night .cnh-maint-banner { background: linear-gradient(145deg, rgba(120, 53, 15, .32) 0%, rgba(136, 19, 55, .28) 100%) !important; border-color: rgba(251, 146, 60, .48) !important; box-shadow: 0 12px 30px rgba(0, 0, 0, .38) !important; }
+html.night .cnh-maint-badge { background: rgba(136, 19, 55, .5); border-color: rgba(251, 113, 133, .55); color: #fecdd3; }
+html.night .cnh-maint-hd h2 { color: #fed7aa; }
+html.night .cnh-maint-desc { color: #fde68a; }
+html.night .cnh-maint-safe { background: rgba(20, 15, 36, .62); border-color: rgba(251, 191, 36, .35); color: #fef3c7; }
+html.night .cnh-maint-jump { background: rgba(28, 22, 48, .9); border-color: rgba(251, 146, 60, .6); color: #fed7aa; }
+html.night .cnh-opus-eta.maint { background: rgba(136, 19, 55, .32); border-color: rgba(251, 113, 133, .45); color: #fecdd3; }
+html.night .cnh-opus-eta.maint strong { color: #fecdd3; }
 .cnh-warn-bar { padding: 10px 13px; border-radius: 12px; background: #fff7eb; border: 1px solid #f3d5a5; color: #92520c; font-size: 13px; line-height: 1.55; }
 .cnh-queue-hero { padding: 11px 14px; border-radius: 13px; background: #fff7eb; border: 1px solid #f3d5a5; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
 .cnh-open-hero { padding: 11px 14px; border-radius: 13px; background: #ecfdf5; border: 1px solid #a7f3d0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
