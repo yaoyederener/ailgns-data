@@ -132,7 +132,7 @@ export async function post(ctx, forceCnHk) {
     const rt = await answer(ctx.env, body.messages, {
       a: body.a, ctxLines: body.ctx, engine: body.engine, noOpenAI: body.engine === "deepseek", isCnHk: true, noCache: true, waitUntil: (p) => ctx.waitUntil(p),
       think: !!body.think, effort: body.effort === "high" ? "high" : "low", dsModel: /^deepseek-[a-z0-9.-]{2,24}$/.test(String(body.model || "")) ? String(body.model) : "",
-      oaModel: /^gpt-6\.[123]-(?:astra|sol|terra)$/.test(String(body.oaModel || "")) ? String(body.oaModel) : "", zones: !!body.zones,
+      oaModel: /^gpt-6\.[123]-(?:astra|sol|terra)$/.test(String(body.oaModel || "")) ? String(body.oaModel) : "", zones: body.zones !== 0,
       full: !!body.full, noFocus: !!body.noFocus, check: !!body.check, checkThink: !!body.checkThink, checkModel: /^deepseek-[a-z0-9.-]{2,24}$/.test(String(body.checkModel || "")) ? String(body.checkModel) : "",
       isGroup: grp, style: grp ? groupStyleFor(body.group === "at", false, !!body.other, !!body.sure) + String(body.extra || "").slice(0, 1200) : webStyleFor(webLang(body.lang)) + String(body.extra || "").slice(0, 1200), lang: webLang(body.lang), maxTokens: grp ? Math.max(650, Math.min(2500, Number(body.cap) || 650)) : 0,
       around: grp ? String(body.around || "").slice(0, 700) : "",
