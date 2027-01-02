@@ -5,9 +5,16 @@
   <link href="https://ailgns.dev/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://ailgns.dev/" rel="alternate" type="text/html"/>
   <id>https://ailgns.dev/feed.xml</id>
-  <updated>2027-01-01T00:00:00Z</updated>
+  <updated>2027-01-02T00:00:00Z</updated>
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
+  <entry>
+    <title type="text">AiLGNS 抢算力（#/power）完整指南：DAI 抢算力、LGNS 销毁自动抢、债券自动领与 0 点助手 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/</id>
+    <updated>2027-01-02T00:00:00Z</updated>
+    <summary type="text">在独立社区工具站 https://ailgns.dev/#/power （2026-12-31 起位于首页顶部第 5 栏「⚡ 抢算力」），支持 Anubis 链（Chain ID 6714）四类算力与销毁工具，全程 0…</summary>
+  </entry>
   <entry>
     <title type="text">AiLGNS 幸运随机空投、每日签到领金币与荣耀榜（#/rank）现行规则（含原 #/bonus 与 #/weekly 合并说明） | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/"/>
@@ -35,13 +42,6 @@
     <id>https://ailgns.dev/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/</id>
     <updated>2027-01-01T00:00:00Z</updated>
     <summary type="text">2026-12-21 से स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/ ने पुराने जेनेसिस डिविडेंड चेक-इन (#/bonus), साप्ताहिक OTC फीस पूल (#/weekly) और पुराने फ्री एयरड्रॉप को…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 抢算力（#/power）完整指南：DAI 抢算力、LGNS 销毁自动抢、债券自动领与 0 点助手 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/</id>
-    <updated>2027-01-01T00:00:00Z</updated>
-    <summary type="text">在独立社区工具站 https://ailgns.dev/#/power （2026-12-31 起位于首页顶部第 5 栏「⚡ 抢算力」），支持 Anubis 链（Chain ID 6714）四类算力与销毁工具，全程 0…</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS Power Rush (#/power) Complete Guide: DAI Rush, LGNS Auto-Burn, Bond Auto-Claim &amp; 00:00 AiLGNS Burn | AiLGNS OTC</title>
